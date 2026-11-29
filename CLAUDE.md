@@ -9,6 +9,10 @@ Every time Claude tells the owner "I should not have…" (or admits a mistake in
 record the lesson in the same turn: here, and in the Project doc `claude/lessons.md`
 (the full table with what went wrong is there). Tell the owner it was recorded.
 
+- Name exactly what is missing. When a source holds totals but not the detail, say so: "the
+  totals are in the journals of exit pay machines #04 and #05; there is no record of each
+  stay". Never "not in any file". Claude wrote "paying customers are not in any file" while its
+  own simulation used their cash totals from those slips; the owner corrected it (2026-11-29).
 - Simulations: a shop's validation value is the time it offers multiplied by the unit price of
   the simulated rate, with no cap applied (at 200円 per 30 minutes: 1 hour 400円, 3 hours 1,200円).
   Check that the rule gives today's values at today's rate (300円, 900円, 1,200円) before using
