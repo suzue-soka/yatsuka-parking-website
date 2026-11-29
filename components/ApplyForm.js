@@ -3,9 +3,9 @@
 import { startTransition, useActionState, useEffect, useState } from 'react';
 import { submitApplication } from '@/lib/actions/apply';
 import { programText } from '@/lib/content/program';
-import { DISCOUNT_TYPES, CATEGORIES, USAGE, USAGE_COUNT, DOC_KINDS, estimateMonthly } from '@/lib/program-data';
+import { CATEGORIES, DOC_KINDS } from '@/lib/program-data';
 import { href } from '@/lib/i18n';
-import MachineFields from '@/components/MachineFields';
+import ValueFields from '@/components/ValueFields';
 import { getContent } from '@/lib/content';
 
 function Field({ id, label, req, t, children }) {
@@ -19,48 +19,12 @@ function Field({ id, label, req, t, children }) {
   );
 }
 
-// Estimated monthly invoice for the chosen usage and discount types (one line per type).
-export function Estimate({ usage, picked, t, yen }) {
-  const count = USAGE_COUNT[usage];
-  if (!count || picked.length === 0) {
-    return usage === 'unknown' && picked.length ? <p className="small muted">{t.est.unknown}</p> : null;
-  }
-  const rows = DISCOUNT_TYPES.filter((d) => picked.includes(d.code)).map((d) => ({ d, e: estimateMonthly(count, d.yen) }));
-  return (
-    <div className="estimate" role="status" aria-live="polite">
-      <strong>{t.est.title}</strong>
-      <p className="small" style={{ margin: '2px 0 8px' }}>
-        {t.est.basis(count, usage === 'u801+')}
-      </p>
-      {rows.map(({ d, e }) => (
-        <div key={d.code} className="estimate-row">
-          <span>
-            {(() => {
-              const l = d.hours ? t.discountLabel(d.hours) : t.amountLabel(d.yen.toLocaleString('ja-JP'));
-              return rows.length > 1 ? t.est.onlyType(l) : l;
-            })()}
-            <span className="small muted" style={{ display: 'block' }}>
-              {t.est.calc(yen(d.yen), e.count, yen(e.gross), e.rate)}
-            </span>
-          </span>
-          <strong className="num">{yen(e.total)}</strong>
-        </div>
-      ))}
-      <p className="small muted" style={{ margin: '8px 0 0' }}>
-        {t.est.note}
-      </p>
-    </div>
-  );
-}
-
 export default function ApplyForm({ lang = 'ja' }) {
   const t = programText(lang);
   const c = getContent(lang);
   const yen = (n) => c.yen(n.toLocaleString('ja-JP'));
   const [state, action, pending] = useActionState(submitApplication.bind(null, lang), null);
   const [started, setStarted] = useState(0);
-  const [picked, setPicked] = useState([]);
-  const [usage, setUsage] = useState('');
   useEffect(() => setStarted(Date.now()), []);
 
   if (state?.ok) {
@@ -126,27 +90,7 @@ export default function ApplyForm({ lang = 'ja' }) {
       </Field>
 
       <h2>{t.sections.service}</h2>
-      <Field id="usage" label={t.f.usage} req t={t}>
-        <select id="usage" name="usage" required value={usage} onChange={(e) => setUsage(e.target.value)}>
-          <option value="" disabled>
-            {t.choose}
-          </option>
-          {USAGE.map((u) => (
-            <option key={u} value={u}>
-              {t.usage[u]}
-            </option>
-          ))}
-        </select>
-      </Field>
-      <h3 className="apply-sub">{t.f.machines}</h3>
-      <p className="small muted" style={{ margin: 0 }}>
-        {t.machinesHint}
-      </p>
-      <MachineFields
-        labels={{ ...t.mf, discount: t.discountLabel('{h}'), yenFormat: c.yen('{n}') }}
-        onChange={(items) => setPicked([...new Set(items.flatMap((m) => m.discounts))])}
-      />
-      <Estimate usage={usage} picked={picked} t={t} yen={yen} />
+      <ValueFields lang={lang} yen={yen} />
 
       <h2>{t.sections.document}</h2>
       <fieldset>

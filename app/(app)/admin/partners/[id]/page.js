@@ -1,3 +1,5 @@
+import { itemLabel } from '@/lib/value-items';
+import { applyValuesText } from '@/lib/content/apply-values';
 import SubmitButton from '@/components/SubmitButton';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -53,7 +55,7 @@ export default async function AdminPartner({ params, searchParams }) {
   const { data: requests } = await supabase.from('machine_requests').select('*').eq('partner_id', id).order('id', { ascending: false });
   const appRequest = (requests || []).find((r) => r.kind === 'application');
   const itemsText = (items) =>
-    (items || []).map((m, i) => `${B.orderForm.machine.replace('{n}', i + 1)}：${m.discounts.map(label).join('・')}`);
+    (items || []).map((m, i) => `${B.orderForm.machine.replace('{n}', i + 1)}：${itemLabel(m, (v) => T.yen(v.toLocaleString('ja-JP')), label)}`);
   const label = (code) => discountText(T, code);
   // Every invoice waiting for payment (machine and monthly), oldest first.
   const unpaidList = (invoices || [])
@@ -98,7 +100,8 @@ export default async function AdminPartner({ params, searchParams }) {
                   </a>
                 )}
               </Row>
-              <Row label={A.usage}>{P.usage[p.expected_usage] || p.expected_usage}</Row>
+              {p.expected_usage && <Row label={A.usage}>{P.usage[p.expected_usage] || p.expected_usage}</Row>}
+              {p.open_time && <Row label={applyValuesText(lang).hours}>{`${p.open_time} – ${p.close_time}`}</Row>}
               <Row label={P.f.machines}>
                 {appRequest
                   ? itemsText(appRequest.items).map((t) => <div key={t}>{t}</div>)

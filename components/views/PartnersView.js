@@ -75,56 +75,15 @@ export default function PartnersView({ lang = 'ja' }) {
         ))}
       </ol>
 
-      <div className="grid" style={{ marginTop: 32, alignItems: 'start' }}>
-        <div className="card">
-          <h2 style={{ marginTop: 0, fontSize: 20 }}>{t.discountsTitle}</h2>
-          <p className="small muted">{t.discountsNote}</p>
-          <div className="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th scope="col">{t.thDiscount}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {DISCOUNT_TYPES.map((d) => (
-                  <tr key={d.code}>
-                    <td className="num">{priceLabel(c.yen(yenNum(d.yen)), d.hours ? t.discountLabel(d.hours) : '')}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-        <div className="card">
-          <h2 style={{ marginTop: 0, fontSize: 20 }}>{t.volumeTitle}</h2>
-          <p className="small muted">{t.volumeNote}</p>
-          <div className="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th scope="col">{t.thVolume[0]}</th>
-                  <th scope="col" className="right">
-                    {t.thVolume[1]}
-                  </th>
-                  <th scope="col" className="right">
-                    {t.thVolume[2]}
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {VOLUME_TIERS.map((v) => (
-                  <tr key={v.min}>
-                    <td className="num">{t.range(v.min, v.max)}</td>
-                    <td className="right num">{v.rate}%</td>
-                    <td className="right num">{t.pays(100 - v.rate)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <p className="small">{t.example}</p>
-        </div>
+      {/* Rule B (owner, 2026-11-29): the shop pays what its QR ticket actually took off the fee.
+          The fixed price list, the volume-discount table and the 300円 × 80件 example are gone. */}
+      <div className="card" style={{ marginTop: 32 }}>
+        <h2 style={{ marginTop: 0, fontSize: 20 }}>{t.billing.title}</h2>
+        <ul style={{ marginBottom: 0 }}>
+          {t.billing.items.map((x) => (
+            <li key={x}>{x}</li>
+          ))}
+        </ul>
       </div>
 
       <div style={{ marginTop: 16 }}>

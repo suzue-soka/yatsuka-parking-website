@@ -1,0 +1,43 @@
+// Rule B application values (owner, 2026-11-29): opening hours → fee, 1–2 values per machine in yen.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { windowFee, stayFee, minutesForValue } from '../lib/partner-rate.js';
+import { valueItems, hasValues, itemLabel } from '../lib/value-items.js';
+
+const fd = (o) => ({ get: (k) => (k in o ? o[k] : null) });
+
+test('fee from opening to closing at the planned rate', () => {
+  assert.equal(windowFee('10:00', '19:00'), 1200); // day cap
+  assert.equal(windowFee('15:00', '10:00'), 2600); // 1,200 + 600 + 800
+  assert.equal(windowFee('09:00', '23:30'), 1400);
+  assert.equal(stayFee(10 * 60, 60), 400); // 1 hour by day
+  assert.equal(minutesForValue(400), 60);
+});
+
+test('accepts one or two values per machine, in 100-yen steps up to the fee', () => {
+  const r = valueItems(fd({ open_time: '10:00', close_time: '19:00', count: '2', v_0_0: '400', v_0_1: '1200', v_1_0: '300' }));
+  assert.deepEqual(r, { open: '10:00', close: '19:00', total: 1200, items: [{ values: [400, 1200] }, { values: [300] }] });
+  assert.equal(hasValues(r.items), true);
+  assert.equal(itemLabel(r.items[0], (v) => `${v}円`, (c) => c), '400円・1200円');
+});
+
+test('same value on both buttons is kept once', () => {
+  const r = valueItems(fd({ open_time: '9:00', close_time: '18:00', count: '1', v_0_0: '400', v_0_1: '400' }));
+  assert.deepEqual(r.items, [{ values: [400] }]);
+  assert.equal(r.open, '09:00');
+});
+
+test('rejects values above the fee, off-step values, missing hours and bad counts', () => {
+  const base = { open_time: '10:00', close_time: '19:00', count: '1' };
+  assert.equal(valueItems(fd({ ...base, v_0_0: '1300' })), null);
+  assert.equal(valueItems(fd({ ...base, v_0_0: '450' })), null);
+  assert.equal(valueItems(fd({ ...base, v_0_0: '0' })), null);
+  assert.equal(valueItems(fd({ ...base })), null);
+  assert.equal(valueItems(fd({ open_time: '', close_time: '19:00', count: '1', v_0_0: '400' })), null);
+  assert.equal(valueItems(fd({ ...base, count: '6', v_0_0: '400' })), null);
+});
+
+test('older requests with discount codes still read', () => {
+  assert.equal(hasValues([{ discounts: ['1h'] }]), false);
+  assert.equal(itemLabel({ discounts: ['1h', '3h'] }, (v) => v, (c) => c.toUpperCase()), '1H・3H');
+});

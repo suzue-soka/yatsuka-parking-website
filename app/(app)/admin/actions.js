@@ -1,6 +1,7 @@
 'use server';
 
 import { headers } from 'next/headers';
+import { itemLabel } from '@/lib/value-items';
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { requireAdmin } from '@/lib/admin-guard';
@@ -138,7 +139,7 @@ export async function decideMachineRequest(fd) {
     const mail = requestApprovedMail(lang, {
       name: p.name,
       code: p.partner_code,
-      lines: r.items.map((m) => m.discounts.map((c) => discountText(T, c)).join('・')),
+      lines: r.items.map((m) => itemLabel(m, (v) => T.yen(v.toLocaleString('ja-JP')), (c) => discountText(T, c))),
       portalUrl: `${await origin()}/portal/billing`,
     });
     await sendMail({ to: p.email, ...mail });

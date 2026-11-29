@@ -1,4 +1,6 @@
 import Link from 'next/link';
+import { itemLabel, hasValues } from '@/lib/value-items';
+import { applyValuesText } from '@/lib/content/apply-values';
 import SortableTable from '@/components/SortableTable';
 import PortalHeader from '@/components/PortalHeader';
 import Notice from '@/components/Notice';
@@ -37,6 +39,8 @@ export default async function Billing({ searchParams }) {
   // Paid machines (numbered), shipped or not yet, in machine-number order.
   const shippedList = (machines || []).filter((m) => m.machine_code && !m.cancelled_at).sort((a, b) => (a.machine_no ?? 0) - (b.machine_no ?? 0));
   const open = (requests || []).find((r) => ['pending', 'approved'].includes(r.status));
+  // Requests made with validation values in yen (rule B) have no purchase step on this page.
+  const byValues = hasValues(open?.items);
   const lastRejected = !open && requests?.[0]?.status === 'rejected' && requests[0].kind === 'additional' ? requests[0] : null;
   const unit = price?.unit_yen ?? 46200;
   const unpaidEquipment = (invoices || []).some((i) => i.kind === 'equipment' && i.status === 'published');
@@ -67,19 +71,23 @@ export default async function Billing({ searchParams }) {
           {open && (
             <div className="request-box">
               <h3 className="shipment-title">{open.status === 'approved' ? B.approvedTitle : B.pendingTitle}</h3>
-              <p className="small">{open.status === 'approved' ? B.approvedText(T.yen(yen(unit))) : B.pendingText}</p>
+              {/* Requests with validation values in yen (rule B, 2026-11-29): 鈴江 sends the order form to Amano
+                  after approval, so there is no order button here. The purchase flow below is for older requests. */}
+              <p className="small">{byValues ? applyValuesText(lang).orderNote : open.status === 'approved' ? B.approvedText(T.yen(yen(unit))) : B.pendingText}</p>
               <ul className="request-items">
                 {open.items.map((m, i) => (
                   <li key={i}>
-                    {B.orderForm.machine.replace('{n}', i + 1)}：{m.discounts.map((c) => discountText(T, c)).join('・')}
+                    {B.orderForm.machine.replace('{n}', i + 1)}：{itemLabel(m, (v) => T.yen(yen(v)), (c) => discountText(T, c))}
                   </li>
                 ))}
               </ul>
-              <p className="order-total">
-                {B.estimate}：<strong>{T.yen(yen(unit * open.items.length))}</strong>
-                <span className="small muted">（{T.yen(yen(unit))} × {open.items.length}）</span>
-              </p>
-              {open.status === 'approved' && !unpaidEquipment && (
+              {!byValues && (
+                <p className="order-total">
+                  {B.estimate}：<strong>{T.yen(yen(unit * open.items.length))}</strong>
+                  <span className="small muted">（{T.yen(yen(unit))} × {open.items.length}）</span>
+                </p>
+              )}
+              {!byValues && open.status === 'approved' && !unpaidEquipment && (
                 <form action={orderRequest} className="form">
                   <input type="hidden" name="request" value={open.id} />
                   <label className="check">
