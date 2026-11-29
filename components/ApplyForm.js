@@ -5,7 +5,8 @@ import { submitApplication } from '@/lib/actions/apply';
 import { programText } from '@/lib/content/program';
 import { DISCOUNT_TYPES, CATEGORIES, USAGE, USAGE_COUNT, DOC_KINDS, estimateMonthly } from '@/lib/program-data';
 import { href } from '@/lib/i18n';
-import MachineFields from '@/components/MachineFields';
+import ValueFields from '@/components/ValueFields';
+import { applyValuesText } from '@/lib/content/apply-values';
 import { getContent } from '@/lib/content';
 
 function Field({ id, label, req, t, children }) {
@@ -79,10 +80,8 @@ export default function ApplyForm({ lang = 'ja' }) {
     <form
       className="form card apply-form"
       onSubmit={(e) => {
-        // Submitted by hand (not the form action prop) so the entries stay if there is an error.
+        // Preview: nothing is sent.
         e.preventDefault();
-        const fd = new FormData(e.currentTarget);
-        startTransition(() => action(fd));
       }}
     >
       <input type="hidden" name="started" value={started} />
@@ -126,27 +125,7 @@ export default function ApplyForm({ lang = 'ja' }) {
       </Field>
 
       <h2>{t.sections.service}</h2>
-      <Field id="usage" label={t.f.usage} req t={t}>
-        <select id="usage" name="usage" required value={usage} onChange={(e) => setUsage(e.target.value)}>
-          <option value="" disabled>
-            {t.choose}
-          </option>
-          {USAGE.map((u) => (
-            <option key={u} value={u}>
-              {t.usage[u]}
-            </option>
-          ))}
-        </select>
-      </Field>
-      <h3 className="apply-sub">{t.f.machines}</h3>
-      <p className="small muted" style={{ margin: 0 }}>
-        {t.machinesHint}
-      </p>
-      <MachineFields
-        labels={{ ...t.mf, discount: t.discountLabel('{h}'), yenFormat: c.yen('{n}') }}
-        onChange={(items) => setPicked([...new Set(items.flatMap((m) => m.discounts))])}
-      />
-      <Estimate usage={usage} picked={picked} t={t} yen={yen} />
+      <ValueFields lang={lang} yen={yen} />
 
       <h2>{t.sections.document}</h2>
       <fieldset>
@@ -209,7 +188,11 @@ export default function ApplyForm({ lang = 'ja' }) {
           {state.code ? ` (${state.code})` : ''}
         </p>
       )}
-      <button className="btn btn-primary" type="submit" disabled={pending || !started}>
+      {/* Preview (branch partner-form-rule-b): sending stays off until the database, admin pages and invoices follow rule B. */}
+      <p className="alert" role="note">
+        {applyValuesText(lang).preview}
+      </p>
+      <button className="btn btn-primary" type="submit" disabled>
         {pending ? t.sending : t.submit}
       </button>
     </form>
