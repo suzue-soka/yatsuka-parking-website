@@ -41,3 +41,14 @@ test('older requests with discount codes still read', () => {
   assert.equal(hasValues([{ discounts: ['1h'] }]), false);
   assert.equal(itemLabel({ discounts: ['1h', '3h'] }, (v) => v, (c) => c.toUpperCase()), '1H・3H');
 });
+
+test('cost estimate: customers × validation value; value from a daytime duration', async () => {
+  const { monthlyEstimate, valueForMinutes } = await import('../lib/partner-rate.js');
+  assert.equal(valueForMinutes(60), 400);
+  assert.equal(valueForMinutes(180), 1200);
+  assert.equal(valueForMinutes(30), 200);
+  assert.equal(monthlyEstimate(200, 400), 80000);
+  assert.equal(monthlyEstimate(0, 400), null);
+  assert.equal(monthlyEstimate('', 400), null);
+  assert.equal(monthlyEstimate(1.5, 400), null);
+});
