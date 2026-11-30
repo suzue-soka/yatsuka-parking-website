@@ -158,6 +158,17 @@ export default function HomeView({ lang = 'ja' }) {
         <p className="small veh-other">{c.vehicles.ng.join(c.vehicles.sep)}</p>
       </section>
 
+      {/* For drivers: which shops cover the parking fee (owner, 2026-11-30); placed above FACILITY the same day. The list is filled once shops agree to be listed (permission_a). */}
+      <section id="partner-stores" className="wrap section" aria-labelledby="partner-stores-h">
+        <SectionHead kicker="PARTNER STORES" title={c.partnersPage.title} id="partner-stores-h" />
+        <div className="card prose">
+          <p style={{ marginTop: 0 }}>{c.partnersPage.intro}</p>
+          <p className="muted" style={{ marginBottom: 0 }}>
+            {c.partnersPage.pending}
+          </p>
+        </div>
+      </section>
+
       <section className="wrap section" aria-labelledby="facility-h">
         <SectionHead kicker="FACILITY" title={c.facility.title} id="facility-h" />
         <FacilityGrid
@@ -375,17 +386,6 @@ export default function HomeView({ lang = 'ja' }) {
             ))}
           </ul>
           {c.help.langNote && <p className="small sup-note">{c.help.langNote}</p>}
-        </div>
-      </section>
-
-      {/* For drivers: which shops cover the parking fee (owner, 2026-11-30). The list is filled once shops agree to be listed (permission_a). */}
-      <section id="partner-stores" className="wrap section" aria-labelledby="partner-stores-h">
-        <SectionHead kicker="PARTNER STORES" title={c.partnersPage.title} id="partner-stores-h" />
-        <div className="card prose">
-          <p style={{ marginTop: 0 }}>{c.partnersPage.intro}</p>
-          <p className="muted" style={{ marginBottom: 0 }}>
-            {c.partnersPage.pending}
-          </p>
         </div>
       </section>
 
