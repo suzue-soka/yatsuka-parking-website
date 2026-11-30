@@ -40,7 +40,7 @@ export default async function Portal({ searchParams }) {
     const d = jstDate(r.paid_at);
     const cur = byDay.get(d) || { count: 0, amount: 0 };
     cur.count += r.quantity;
-    cur.amount += r.quantity * r.unit_yen;
+    cur.amount += r.discount_yen; // rule B: what the QR tickets actually took off (owner, 2026-11-30)
     byDay.set(d, cur);
   }
   const days = [...byDay.entries()].sort((a, b) => (a[0] < b[0] ? 1 : -1));
@@ -61,11 +61,7 @@ export default async function Portal({ searchParams }) {
           <span className="value">{T.count(charge.validation_count)}</span>
         </div>
         <div className="card stat">
-          <span className="small muted">{t.gross}</span>
-          <span className="value">{T.yen(yen(charge.gross_yen))}</span>
-        </div>
-        <div className="card stat">
-          <span className="small muted">{t.estimate(Math.round(Number(charge.volume_rate) * 100))}</span>
+          <span className="small muted">{t.estimate}</span>
           <span className="value">{T.yen(yen(charge.total_yen))}</span>
         </div>
       </div>

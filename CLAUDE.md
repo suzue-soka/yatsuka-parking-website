@@ -9,6 +9,9 @@ Every time Claude tells the owner "I should not have…" (or admits a mistake in
 record the lesson in the same turn: here, and in the Project doc `claude/lessons.md`
 (the full table with what went wrong is there). Tell the owner it was recorded.
 
+- Open a page before naming it to the owner. Claude called `/portal/terms` "the 約款 page" from a
+  file name in a search result; it is the portal's contract summary (ご契約内容), and the 約款 itself
+  (`/partners/terms`) is a placeholder awaiting legal review (2026-11-30).
 - Name exactly what is missing. When a source holds totals but not the detail, say so: "the
   totals are in the journals of exit pay machines #04 and #05; there is no record of each
   stay". Never "not in any file". Claude wrote "paying customers are not in any file" while its
