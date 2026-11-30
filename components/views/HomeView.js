@@ -1,5 +1,5 @@
 import { facilityIconSvg } from '@/lib/facility-icons';
-import { partnerIconSvg } from '@/lib/partner-icons';
+import { partnerIconSvg, storePlaceholderSvg } from '@/lib/partner-icons';
 import { vehicleLimitIconSvg } from '@/lib/vehicle-limit-icons';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -52,7 +52,7 @@ function jsonLd(c, lang) {
     description: c.description,
     url: `${SITE.url}${href(lang, '/') === '/' ? '' : href(lang, '/')}`,
     inLanguage: lang === 'zh' ? 'zh-Hans' : lang,
-    image: `${SITE.url}/images/hero.jpg`,
+    image: `${SITE.url}/images/hero-wide.jpg`,
     telephone: SITE.telIntl,
     address: {
       '@type': 'PostalAddress',
@@ -156,14 +156,6 @@ export default function HomeView({ lang = 'ja' }) {
           ))}
         </div>
         <p className="small veh-other">{c.vehicles.ng.join(c.vehicles.sep)}</p>
-      </section>
-
-      <section className="wrap section" aria-labelledby="facility-h">
-        <SectionHead kicker="FACILITY" title={c.facility.title} id="facility-h" />
-        <FacilityGrid
-          items={c.facility.items.map((a) => ({ ...a, svg: facilityIconSvg(a.icon) }))}
-          labels={{ showAll: c.facility.showAll(c.facility.items.filter((a) => !PAY_ICONS.includes(a.icon)).length), showLess: c.facility.showLess }}
-        />
       </section>
 
       <section id="rates" className="wrap section" aria-labelledby="rates-h">
@@ -298,6 +290,33 @@ export default function HomeView({ lang = 'ja' }) {
             </a>
           </div>
         </div>
+      </section>
+
+      {/* PARTNER STORES and FACILITY placed above ACCESS (owner, 2026-11-30) */}
+      {/* For drivers: which shops cover the parking fee (owner, 2026-11-30); placed above FACILITY the same day. The list is filled once shops agree to be listed (permission_a). */}
+      <section id="partner-stores" className="wrap section" aria-labelledby="partner-stores-h">
+        <SectionHead kicker="PARTNER STORES" title={c.partnersPage.title} id="partner-stores-h" />
+        <div className="card prose">
+          <p style={{ marginTop: 0 }}>{c.partnersPage.intro}</p>
+          {/* Placeholder logos until real shops are listed (owner, 2026-11-30) */}
+          <div className="store-placeholders">
+            {['store', 'restaurant', 'clinic'].map((k, i) => (
+              <div key={k} className="store-placeholder">
+                <span className="store-placeholder-icon" dangerouslySetInnerHTML={{ __html: storePlaceholderSvg(k) }} />
+                <strong>{c.partnersPage.placeholders[i]}</strong>
+                <span className="store-placeholder-soon">{c.partnersPage.comingSoon}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="wrap section" aria-labelledby="facility-h">
+        <SectionHead kicker="FACILITY" title={c.facility.title} id="facility-h" />
+        <FacilityGrid
+          items={c.facility.items.map((a) => ({ ...a, svg: facilityIconSvg(a.icon) }))}
+          labels={{ showAll: c.facility.showAll(c.facility.items.filter((a) => !PAY_ICONS.includes(a.icon)).length), showLess: c.facility.showLess }}
+        />
       </section>
 
       <section id="access" className="wrap section" aria-labelledby="access-h">
