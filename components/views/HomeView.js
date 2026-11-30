@@ -249,7 +249,8 @@ export default function HomeView({ lang = 'ja' }) {
 
       {/* For drivers: which shops cover the parking fee. Card with no title, above MONTHLY; its title moved to the recruitment section below (owner, 2026-11-30). The list is filled once shops agree to be listed (permission_a). */}
       <section id="partner-stores" className="wrap section" aria-label={c.partnersPage.title}>
-        <div className="card prose">
+        {/* Full width so it lines up with the cards above (owner, 2026-11-30) */}
+        <div className="card prose" style={{ maxWidth: 'none' }}>
           <p style={{ marginTop: 0 }}>{c.partnersPage.intro}</p>
           {/* Placeholder logos until real shops are listed (owner, 2026-11-30) */}
           <div className="store-placeholders">
