@@ -2060,3 +2060,35 @@ p.rates-sub-row.rates-pc {
   place-items: center;
 }
 .apply-form .apply-step { font-weight: 700; margin: 20px 0 4px; }
+
+/* Home, partner stores: placeholder logos until real shops are listed (owner, 2026-11-30) */
+.store-placeholders {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+.store-placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 18px 12px 14px;
+  border: 2px dashed var(--line-2);
+  border-radius: var(--radius);
+  background: var(--bg);
+  text-align: center;
+}
+.store-placeholder-icon {
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  background: var(--white);
+  border: 1px solid var(--line);
+  display: grid;
+  place-items: center;
+}
+.store-placeholder strong { color: var(--navy); font-size: 17px; line-height: 1.35; }
+.store-placeholder-soon { color: var(--orange-text); font-size: 13px; font-weight: 700; white-space: nowrap; }
+@media (max-width: 640px) {
+  .store-placeholders { grid-template-columns: 1fr; }
+}

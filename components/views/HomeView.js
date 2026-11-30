@@ -1,5 +1,5 @@
 import { facilityIconSvg } from '@/lib/facility-icons';
-import { partnerIconSvg } from '@/lib/partner-icons';
+import { partnerIconSvg, storePlaceholderSvg } from '@/lib/partner-icons';
 import { vehicleLimitIconSvg } from '@/lib/vehicle-limit-icons';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -298,9 +298,17 @@ export default function HomeView({ lang = 'ja' }) {
         <SectionHead kicker="PARTNER STORES" title={c.partnersPage.title} id="partner-stores-h" />
         <div className="card prose">
           <p style={{ marginTop: 0 }}>{c.partnersPage.intro}</p>
-          <p className="muted" style={{ marginBottom: 0 }}>
-            {c.partnersPage.pending}
-          </p>
+          <p className="muted">{c.partnersPage.pending}</p>
+          {/* Placeholder logos until real shops are listed (owner, 2026-11-30) */}
+          <div className="store-placeholders">
+            {['store', 'restaurant', 'clinic'].map((k, i) => (
+              <div key={k} className="store-placeholder">
+                <span className="store-placeholder-icon" dangerouslySetInnerHTML={{ __html: storePlaceholderSvg(k) }} />
+                <strong>{c.partnersPage.placeholders[i]}</strong>
+                <span className="store-placeholder-soon">{c.partnersPage.comingSoon}</span>
+              </div>
+            ))}
+          </div>
         </div>
       </section>
 
