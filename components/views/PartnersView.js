@@ -33,12 +33,7 @@ export default function PartnersView({ lang = 'ja' }) {
           {c.nav.login}
         </a>
       </div>
-      <div className="card prose">
-        <p style={{ marginTop: 0 }}>{p.intro}</p>
-        <p className="muted" style={{ marginBottom: 0 }}>
-          {p.pending}
-        </p>
-      </div>
+      {/* The note for drivers and the partner store list moved to the home page (owner, 2026-11-30) */}
 
       <div className="band" style={{ marginTop: 24 }}>
         <p className="kicker" style={{ color: 'inherit', opacity: 0.8 }}>

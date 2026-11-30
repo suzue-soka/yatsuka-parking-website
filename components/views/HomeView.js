@@ -378,6 +378,17 @@ export default function HomeView({ lang = 'ja' }) {
         </div>
       </section>
 
+      {/* For drivers: which shops cover the parking fee (owner, 2026-11-30). The list is filled once shops agree to be listed (permission_a). */}
+      <section id="partner-stores" className="wrap section" aria-labelledby="partner-stores-h">
+        <SectionHead kicker="PARTNER STORES" title={c.partnersPage.title} id="partner-stores-h" />
+        <div className="card prose">
+          <p style={{ marginTop: 0 }}>{c.partnersPage.intro}</p>
+          <p className="muted" style={{ marginBottom: 0 }}>
+            {c.partnersPage.pending}
+          </p>
+        </div>
+      </section>
+
       <section id="partners" className="wrap section" aria-labelledby="partner-h">
         <div className="band">
           <h2 id="partner-h" style={{ marginTop: 0 }}>
