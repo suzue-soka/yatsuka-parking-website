@@ -40,19 +40,23 @@ async function invite(partner) {
 // Owner's flow (2026-11-30): when 鈴江 approves a shop (or its extra machines), the shop's contact details
 // and machine settings go to Amano by email, and Amano sends the order form to the shop. A copy goes to
 // 鈴江's own mailbox. Returns 'sent', 'unset' (no Amano address yet) or the error text; never throws.
+// Without a request id it sends the latest approved request (the application, or the last extra machines).
+const addressList = (v) => String(v || '').split(',').map((a) => a.trim()).filter(Boolean);
 async function notifyAmano(supabase, partnerId, requestId = null) {
   try {
-    const to = String(SITE.amanoOrderEmail || '').trim();
-    if (!to) return 'unset';
+    const to = addressList(SITE.amanoOrderEmail);
+    if (!to.length) return 'unset';
+    const cc = [...new Set([...addressList(SITE.amanoOrderCc), ownAddress()].filter(Boolean))];
     const { data: p } = await supabase
       .from('partners')
       .select('name, partner_code, representative, contact_name, address, phone, email, open_time, close_time')
       .eq('id', partnerId)
       .single();
-    let q = supabase.from('machine_requests').select('id, items').eq('partner_id', partnerId).eq('status', 'approved').order('id');
+    let q = supabase.from('machine_requests').select('id, kind, items').eq('partner_id', partnerId).eq('status', 'approved').order('id', { ascending: false }).limit(1);
     if (requestId) q = q.eq('id', requestId);
     const { data: reqs } = await q;
-    const items = (reqs || []).flatMap((r) => r.items || []);
+    const req = (reqs || [])[0];
+    const items = req?.items || [];
     if (!p || !items.length) throw new Error('no approved machine request');
     const T = appText('ja');
     const yenText = (v) => T.yen(Number(v).toLocaleString('ja-JP'));
@@ -71,8 +75,10 @@ async function notifyAmano(supabase, partnerId, requestId = null) {
       email: p.email,
       hours: p.open_time && p.close_time ? `${p.open_time}〜${p.close_time}` : null,
       machines,
+      // Extra machines use the same store ID as the shop's first machine (owner, 2026-11-30).
+      additional: req.kind === 'additional',
     });
-    await sendMail({ to, cc: ownAddress() || undefined, ...mail });
+    await sendMail({ to: to.join(', '), cc: cc.length ? cc.join(', ') : undefined, ...mail });
     return 'sent';
   } catch (e) {
     return e.message || 'error';
