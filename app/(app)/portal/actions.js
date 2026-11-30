@@ -4,6 +4,8 @@ import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { machineItems } from '@/lib/machine-items';
 import { requirePartner } from '@/lib/portal-guard';
+import { createAdminClient } from '@/lib/supabase/admin';
+import { discountType } from '@/lib/program-data';
 
 const s = (fd, k, max = 300) => String(fd.get(k) ?? '').trim().slice(0, max);
 const go = (path, params) => redirect(`${path}?${new URLSearchParams(params)}`);
@@ -39,9 +41,24 @@ export async function requestChange(fd) {
 
 // Ask for extra machines (1–5, each with 1–2 discount values). After the admin approves, the details go to
 // Amano and the shop orders from Amano directly (owner, 2026-11-30); the site issues no machine invoice.
+// A shop can ask again after an earlier request was approved; the new machine uses the same store ID (owner,
+// 2026-11-30). The database function request_more_machines still refuses that, so the same checks are made here
+// and the row is written with the service key: one request under review at a time, no unpaid machine order.
 export async function requestMachines(fd) {
-  const { supabase } = await requirePartner('/portal/billing');
-  const { error } = await supabase.rpc('request_more_machines', { p_items: machineItems(fd) });
+  const { supabase, claims, partner } = await requirePartner('/portal/billing');
+  const items = machineItems(fd);
+  const fail = (err) => go('/portal/billing', { err });
+  if (!partner || !['approved', 'preparing', 'shipped', 'active'].includes(partner.status)) fail('machines cannot be requested now');
+  if (items.some((m) => m.discounts.length < 1 || m.discounts.some((c) => !discountType(c)))) fail('choose 1 or 2 discount values for each machine');
+  const [{ data: pending }, { data: unpaid }] = await Promise.all([
+    supabase.from('machine_requests').select('id').eq('status', 'pending').limit(1),
+    supabase.from('invoices').select('id').eq('kind', 'equipment').eq('status', 'published').limit(1),
+  ]);
+  if (pending?.length) fail('there is already a machine request under review');
+  if (unpaid?.length) fail('there is already an unpaid machine order');
+  const admin = createAdminClient();
+  const { data: row, error } = await admin.from('machine_requests').insert({ partner_id: partner.id, kind: 'additional', items }).select('id').single();
+  if (!error) await admin.from('audit_log').insert({ actor: claims.sub, action: 'request_machines', entity: 'machine_request', entity_id: String(row.id), detail: { items } });
   revalidatePath('/portal');
   go('/portal/billing', error ? { err: error.message } : { ok: 'requested' });
 }

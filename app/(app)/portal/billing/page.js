@@ -36,8 +36,12 @@ export default async function Billing({ searchParams }) {
   const storeNotes = Object.fromEntries((storeRows || []).filter((r) => r.note).map((r) => [r.store_no, r.note]));
   // Paid machines (numbered), shipped or not yet, in machine-number order.
   const shippedList = (machines || []).filter((m) => m.machine_code && !m.cancelled_at).sort((a, b) => (a.machine_no ?? 0) - (b.machine_no ?? 0));
-  const open = (requests || []).find((r) => ['pending', 'approved'].includes(r.status));
-  const lastRejected = !open && requests?.[0]?.status === 'rejected' && requests[0].kind === 'additional' ? requests[0] : null;
+  // Only a request still under review blocks a new one; approved requests are listed and the shop can ask again
+  // (owner, 2026-11-30).
+  const pending = (requests || []).find((r) => r.status === 'pending');
+  const approved = (requests || []).filter((r) => r.status === 'approved');
+  const openList = [...(pending ? [pending] : []), ...approved];
+  const lastRejected = !pending && requests?.[0]?.status === 'rejected' && requests[0].kind === 'additional' ? requests[0] : null;
   const unpaidEquipment = (invoices || []).some((i) => i.kind === 'equipment' && i.status === 'published');
   // Machine orders not completely shipped yet (unpaid ones can be cancelled; paid ones are final).
   const openOrders = (invoices || []).filter(
@@ -63,8 +67,8 @@ export default async function Billing({ searchParams }) {
       <div>
         <div className="card">
           <h2 style={{ marginTop: 0, fontSize: 20 }}>{B.machineTitle}</h2>
-          {open && (
-            <div className="request-box">
+          {openList.map((open) => (
+            <div className="request-box" key={open.id}>
               <h3 className="shipment-title">{open.status === 'approved' ? B.approvedTitle : B.pendingTitle}</h3>
               {/* Owner's flow (2026-11-30): no order, invoice or payment here. On approval the shop's contact
                   details and these settings go to Amano, and the shop orders from and pays Amano directly. */}
@@ -86,8 +90,8 @@ export default async function Billing({ searchParams }) {
                 </form>
               )}
             </div>
-          )}
-          {!open && ['approved', 'preparing', 'shipped', 'active'].includes(p.status) && !unpaidEquipment && (
+          ))}
+          {!pending && ['approved', 'preparing', 'shipped', 'active'].includes(p.status) && !unpaidEquipment && (
             <>
               {lastRejected && <p className="small warn">{B.lastRejected(lastRejected.note)}</p>}
               <p className="small">{B.requestText}</p>

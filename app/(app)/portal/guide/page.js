@@ -13,6 +13,19 @@ export async function generateMetadata() {
 }
 
 // ご利用ガイド (約款 第3条) and the repair / replacement report (約款 第16条).
+// Phone numbers, amounts and IDs never break across lines (project rule, 2026-11-27).
+const KEEP = /(0\d{1,3}-\d{2,4}-\d{3,4}|¥[\d,]+|[\d,]+(?:円|日元)|(?:事業地番号|site number|场地编号|店舗ID|store ID|店铺ID) ?\d+|P\d{3})/g;
+const noBreak = (text) =>
+  text.split(KEEP).map((part, i) =>
+    i % 2 ? (
+      <span key={i} style={{ whiteSpace: 'nowrap' }}>
+        {part}
+      </span>
+    ) : (
+      part
+    ),
+  );
+
 export default async function Guide({ searchParams }) {
   const { supabase, claims, partner: p, lang, T, O } = await requirePartner('/portal/guide');
   if (!p) return <p className="wrap section">{T.portal.noPartner}</p>;
@@ -39,7 +52,7 @@ export default async function Guide({ searchParams }) {
                 <h2 style={{ fontSize: 20 }}>{s.h}</h2>
                 <List>
                   {s.items.map((x) => (
-                    <li key={x}>{x}</li>
+                    <li key={x}>{noBreak(x)}</li>
                   ))}
                 </List>
               </div>
