@@ -86,10 +86,6 @@ export default function PartnersView({ lang = 'ja' }) {
         </ul>
       </div>
 
-      <div style={{ marginTop: 16 }}>
-        <ValidatorCard lang={lang} />
-      </div>
-
       <div className="card" style={{ marginTop: 16 }}>
         <h2 style={{ marginTop: 0, fontSize: 20 }}>{t.conditionsTitle}</h2>
         <ul>
@@ -117,6 +113,10 @@ export default function PartnersView({ lang = 'ja' }) {
       <div id="apply" style={{ marginTop: 40, scrollMarginTop: 80 }}>
         <h2>{t.applyTitle}</h2>
         <p>{t.applyIntro}</p>
+        {/* Machine card just above the form, where 「提携店舗に申し込む」 lands (owner, 2026-11-30) */}
+        <div style={{ marginBottom: 16 }}>
+          <ValidatorCard lang={lang} />
+        </div>
         <ApplyForm lang={lang} />
         <p className="small" style={{ marginTop: 16 }}>
           {c.partnerBand.contact}

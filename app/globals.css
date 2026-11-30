@@ -2059,3 +2059,4 @@ p.rates-sub-row.rates-pc {
   display: grid;
   place-items: center;
 }
+.apply-form .apply-step { font-weight: 700; margin: 20px 0 4px; }
