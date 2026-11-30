@@ -298,7 +298,6 @@ export default function HomeView({ lang = 'ja' }) {
         <SectionHead kicker="PARTNER STORES" title={c.partnersPage.title} id="partner-stores-h" />
         <div className="card prose">
           <p style={{ marginTop: 0 }}>{c.partnersPage.intro}</p>
-          <p className="muted">{c.partnersPage.pending}</p>
           {/* Placeholder logos until real shops are listed (owner, 2026-11-30) */}
           <div className="store-placeholders">
             {['store', 'restaurant', 'clinic'].map((k, i) => (
