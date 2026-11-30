@@ -4,7 +4,7 @@ import { getAppLang } from '@/lib/app-lang';
 import { onbText } from '@/lib/content/onboarding';
 import { programText } from '@/lib/content/program';
 import { requirePartner, portalLinks } from '@/lib/portal-guard';
-import { VOLUME_TIERS, discountType } from '@/lib/program-data';
+import { discountType } from '@/lib/program-data';
 import { href } from '@/lib/i18n';
 import { yen } from '@/lib/dates';
 
@@ -41,30 +41,13 @@ export default async function Terms() {
                   </li>
                 ))}
           </ul>
-          <h2 style={{ fontSize: 20 }}>{P.volumeTitle}</h2>
-          <div className="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  {P.thVolume.map((h) => (
-                    <th key={h} scope="col">
-                      {h}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {VOLUME_TIERS.map((v) => (
-                  <tr key={v.min}>
-                    <td className="num">{P.range(v.min, v.max)}</td>
-                    <td className="num">{v.rate}%</td>
-                    <td className="num">{P.pays(100 - v.rate)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <p className="small">{P.volumeNote}</p>
+          {/* Rule B (owner, 2026-11-30): replaces the volume-discount table. */}
+          <h2 style={{ fontSize: 20 }}>{P.billing.title}</h2>
+          <ul>
+            {P.portalBilling.map((x) => (
+              <li key={x}>{x}</li>
+            ))}
+          </ul>
         </div>
         <div className="card">
           <h2 style={{ marginTop: 0, fontSize: 20 }}>{R.paymentTitle}</h2>
