@@ -247,6 +247,23 @@ export default function HomeView({ lang = 'ja' }) {
         </div>
       </section>
 
+      {/* For drivers: which shops cover the parking fee. Card with no title, above MONTHLY; its title moved to the recruitment section below (owner, 2026-11-30). The list is filled once shops agree to be listed (permission_a). */}
+      <section id="partner-stores" className="wrap section" aria-label={c.partnersPage.title}>
+        <div className="card prose">
+          <p style={{ marginTop: 0 }}>{c.partnersPage.intro}</p>
+          {/* Placeholder logos until real shops are listed (owner, 2026-11-30) */}
+          <div className="store-placeholders">
+            {['store', 'restaurant', 'clinic'].map((k, i) => (
+              <div key={k} className="store-placeholder">
+                <span className="store-placeholder-icon" dangerouslySetInnerHTML={{ __html: storePlaceholderSvg(k) }} />
+                <strong>{c.partnersPage.placeholders[i]}</strong>
+                <span className="store-placeholder-soon">{c.partnersPage.comingSoon}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
       <section id="monthly" className="wrap section" aria-labelledby="monthly-h">
         <SectionHead kicker="MONTHLY" title={c.monthly.title} id="monthly-h" />
         {/* Everything inside one frame (owner, 2026-11-27) */}
@@ -292,25 +309,7 @@ export default function HomeView({ lang = 'ja' }) {
         </div>
       </section>
 
-      {/* PARTNER STORES and FACILITY placed above ACCESS (owner, 2026-11-30) */}
-      {/* For drivers: which shops cover the parking fee (owner, 2026-11-30); placed above FACILITY the same day. The list is filled once shops agree to be listed (permission_a). */}
-      <section id="partner-stores" className="wrap section" aria-labelledby="partner-stores-h">
-        <SectionHead kicker="PARTNER STORES" title={c.partnersPage.title} id="partner-stores-h" />
-        <div className="card prose">
-          <p style={{ marginTop: 0 }}>{c.partnersPage.intro}</p>
-          {/* Placeholder logos until real shops are listed (owner, 2026-11-30) */}
-          <div className="store-placeholders">
-            {['store', 'restaurant', 'clinic'].map((k, i) => (
-              <div key={k} className="store-placeholder">
-                <span className="store-placeholder-icon" dangerouslySetInnerHTML={{ __html: storePlaceholderSvg(k) }} />
-                <strong>{c.partnersPage.placeholders[i]}</strong>
-                <span className="store-placeholder-soon">{c.partnersPage.comingSoon}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
+      {/* FACILITY placed above ACCESS (owner, 2026-11-30) */}
       <section className="wrap section" aria-labelledby="facility-h">
         <SectionHead kicker="FACILITY" title={c.facility.title} id="facility-h" />
         <FacilityGrid
@@ -397,7 +396,9 @@ export default function HomeView({ lang = 'ja' }) {
         </div>
       </section>
 
-      <section id="partners" className="wrap section" aria-labelledby="partner-h">
+      <section id="partners" className="wrap section" aria-labelledby="partners-h">
+        {/* Title moved here from the drivers' partner-store card (owner, 2026-11-30) */}
+        <SectionHead kicker="PARTNER STORES" title={c.partnersPage.title} id="partners-h" />
         <div className="band">
           <h2 id="partner-h" style={{ marginTop: 0 }}>
             {c.partnerBand.title}
