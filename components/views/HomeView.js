@@ -158,25 +158,6 @@ export default function HomeView({ lang = 'ja' }) {
         <p className="small veh-other">{c.vehicles.ng.join(c.vehicles.sep)}</p>
       </section>
 
-      {/* For drivers: which shops cover the parking fee (owner, 2026-11-30); placed above FACILITY the same day. The list is filled once shops agree to be listed (permission_a). */}
-      <section id="partner-stores" className="wrap section" aria-labelledby="partner-stores-h">
-        <SectionHead kicker="PARTNER STORES" title={c.partnersPage.title} id="partner-stores-h" />
-        <div className="card prose">
-          <p style={{ marginTop: 0 }}>{c.partnersPage.intro}</p>
-          <p className="muted" style={{ marginBottom: 0 }}>
-            {c.partnersPage.pending}
-          </p>
-        </div>
-      </section>
-
-      <section className="wrap section" aria-labelledby="facility-h">
-        <SectionHead kicker="FACILITY" title={c.facility.title} id="facility-h" />
-        <FacilityGrid
-          items={c.facility.items.map((a) => ({ ...a, svg: facilityIconSvg(a.icon) }))}
-          labels={{ showAll: c.facility.showAll(c.facility.items.filter((a) => !PAY_ICONS.includes(a.icon)).length), showLess: c.facility.showLess }}
-        />
-      </section>
-
       <section id="rates" className="wrap section" aria-labelledby="rates-h">
         <SectionHead kicker="RATES" title={c.rates.title} id="rates-h" />
         <div className="rates-layout">
@@ -309,6 +290,26 @@ export default function HomeView({ lang = 'ja' }) {
             </a>
           </div>
         </div>
+      </section>
+
+      {/* PARTNER STORES and FACILITY placed above ACCESS (owner, 2026-11-30) */}
+      {/* For drivers: which shops cover the parking fee (owner, 2026-11-30); placed above FACILITY the same day. The list is filled once shops agree to be listed (permission_a). */}
+      <section id="partner-stores" className="wrap section" aria-labelledby="partner-stores-h">
+        <SectionHead kicker="PARTNER STORES" title={c.partnersPage.title} id="partner-stores-h" />
+        <div className="card prose">
+          <p style={{ marginTop: 0 }}>{c.partnersPage.intro}</p>
+          <p className="muted" style={{ marginBottom: 0 }}>
+            {c.partnersPage.pending}
+          </p>
+        </div>
+      </section>
+
+      <section className="wrap section" aria-labelledby="facility-h">
+        <SectionHead kicker="FACILITY" title={c.facility.title} id="facility-h" />
+        <FacilityGrid
+          items={c.facility.items.map((a) => ({ ...a, svg: facilityIconSvg(a.icon) }))}
+          labels={{ showAll: c.facility.showAll(c.facility.items.filter((a) => !PAY_ICONS.includes(a.icon)).length), showLess: c.facility.showLess }}
+        />
       </section>
 
       <section id="access" className="wrap section" aria-labelledby="access-h">
