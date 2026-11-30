@@ -1011,7 +1011,9 @@ html {
 }
 
 /* Hero photo. One column: 16:10 box. Two columns: exactly as tall as the text block beside it
-   (eyebrow to lead), cropped to fit (owner, 2026-11-17). */
+   (eyebrow to lead), cropped to fit (owner, 2026-11-17). The file is taller than any box (extra
+   sky on top) and anchored to the bottom, so the crop takes sky, not the building (owner,
+   2026-11-30: "crop it as needed"). */
 .hero-photo {
   position: relative;
   aspect-ratio: 16 / 10;
@@ -1022,6 +1024,7 @@ html {
   aspect-ratio: auto;
   border-radius: 0;
   object-fit: cover;
+  object-position: center bottom;
 }
 @media (min-width: 700px) {
   .hero-inner {
