@@ -146,8 +146,6 @@ export default async function AdminHome({ searchParams }) {
                         .join(' / ')}
                     </td>
                     <td className="right num">{charges[i].validation_count}</td>
-                    <td className="right num">{T.yen(yen(charges[i].gross_yen))}</td>
-                    <td className="right num">{Math.round(Number(charges[i].volume_rate) * 100)}%</td>
                     <td className="right num">
                       <strong>{T.yen(yen(charges[i].total_yen))}</strong>
                     </td>
@@ -160,8 +158,6 @@ export default async function AdminHome({ searchParams }) {
                   <td className="right num">
                     <strong>{totalCount}</strong>
                   </td>
-                  <td />
-                  <td />
                   <td className="right num">
                     <strong>{T.yen(yen(totalYen))}</strong>
                   </td>

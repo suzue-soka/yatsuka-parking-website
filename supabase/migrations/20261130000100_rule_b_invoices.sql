@@ -123,3 +123,25 @@ begin
   return v_count;
 end;
 $function$;
+
+-- Partners see the actual 割引額 of their own validations (owner, 2026-11-30, reversing the
+-- "never shown to partners" rule of 2026-11-15): under rule B it is what they are billed.
+drop function if exists public.my_validations(date, date);
+create function public.my_validations(p_from date, p_to date)
+returns table (id bigint, store_no int, discount_label text, unit_yen int, paid_at timestamptz, entered_at timestamptz, quantity int, discount_yen int)
+language sql stable security definer set search_path = '' as $$
+  select v.id, v.store_no, d.label, d.unit_yen, v.paid_at, v.entered_at, v.quantity, v.discount_yen
+  from public.validations v
+  join public.store_numbers sn
+    on sn.store_no = v.store_no
+   and (v.paid_at at time zone 'Asia/Tokyo')::date >= sn.valid_from
+   and (sn.valid_to is null or (v.paid_at at time zone 'Asia/Tokyo')::date < sn.valid_to)
+  join public.discount_types d on d.code = sn.discount_code
+  where not v.excluded
+    and sn.partner_id = (select private.my_partner_id())
+    and (v.paid_at at time zone 'Asia/Tokyo')::date >= p_from
+    and (v.paid_at at time zone 'Asia/Tokyo')::date < p_to
+  order by v.paid_at;
+$$;
+revoke all on function public.my_validations(date, date) from public, anon;
+grant execute on function public.my_validations(date, date) to authenticated;

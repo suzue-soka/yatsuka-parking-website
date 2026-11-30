@@ -155,7 +155,7 @@ export default async function AdminBilling({ searchParams }) {
                 <thead>
                   <tr>
                     {t.th.map((h, i) => (
-                      <th key={h} scope="col" className={i >= 3 && i <= 7 ? 'right' : undefined}>
+                      <th key={h} scope="col" className={i >= 3 && i <= 5 ? 'right' : undefined}>
                         {h}
                       </th>
                     ))}
@@ -172,8 +172,6 @@ export default async function AdminBilling({ searchParams }) {
                         <td className="num">{r.partners?.partner_code}</td>
                         <td>{r.partners?.name}</td>
                         <td className="right num">{r.validation_count}</td>
-                        <td className="right num">{T.yen(yen(r.gross_yen))}</td>
-                        <td className="right num">{Math.round(Number(r.volume_rate) * 100)}%</td>
                         <td className="right num">
                           <strong>{T.yen(yen(r.total_yen))}</strong>
                         </td>
