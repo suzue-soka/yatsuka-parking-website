@@ -5,3 +5,11 @@ export default function Notice({ sp, o, extra = {} }) {
   if (sp?.err) return <p className="alert" role="alert">{o.error + sp.err}</p>;
   return null;
 }
+
+// What happened to the automatic email for Amano (?amano=sent | unset | failed).
+export function AmanoNotice({ sp, A }) {
+  if (sp?.amano === 'sent') return <p className="ok">{A.amanoSent}</p>;
+  if (sp?.amano === 'unset') return <p className="alert" role="alert">{A.amanoUnset}</p>;
+  if (sp?.amano === 'failed') return <p className="alert" role="alert">{A.amanoFailed + (sp.amanoErr || '')}</p>;
+  return null;
+}

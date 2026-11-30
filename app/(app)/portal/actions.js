@@ -37,24 +37,13 @@ export async function requestChange(fd) {
   go('/portal/company', error ? { err: error.message } : { ok: 'sent' });
 }
 
-// Ask for extra machines (1–5, each with 1–2 discount values); the admin approves before ordering.
+// Ask for extra machines (1–5, each with 1–2 discount values). After the admin approves, the details go to
+// Amano and the shop orders from Amano directly (owner, 2026-11-30); the site issues no machine invoice.
 export async function requestMachines(fd) {
   const { supabase } = await requirePartner('/portal/billing');
   const { error } = await supabase.rpc('request_more_machines', { p_items: machineItems(fd) });
   revalidatePath('/portal');
   go('/portal/billing', error ? { err: error.message } : { ok: 'requested' });
-}
-
-// Order the machines of an approved request (application or extra request) → invoice.
-export async function orderRequest(fd) {
-  const { supabase } = await requirePartner('/portal/billing');
-  const { data, error } = await supabase.rpc('order_machine_request', {
-    p_id: Number(fd.get('request')) || 0,
-    p_no_refund: fd.get('no_refund') === 'on',
-  });
-  revalidatePath('/portal');
-  if (error) go('/portal/billing', { err: error.message });
-  redirect(`/portal/invoices/${data}`);
 }
 
 // Withdraw a request that has not been ordered yet.

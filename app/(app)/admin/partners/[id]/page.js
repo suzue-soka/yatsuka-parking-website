@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { requireAdmin } from '@/lib/admin-guard';
 import PortalHeader from '@/components/PortalHeader';
-import Notice from '@/components/Notice';
+import Notice, { AmanoNotice } from '@/components/Notice';
 import ConfirmButton from '@/components/ConfirmButton';
 import { getAppLang } from '@/lib/app-lang';
 import { appText } from '@/lib/content/app';
@@ -14,7 +14,7 @@ import { programText } from '@/lib/content/program';
 import { adminLinks } from '@/lib/admin-links';
 import { discountText } from '@/lib/price-label';
 import { jstDateTime, jstToday, yen } from '@/lib/dates';
-import { approveApplication, rejectApplication, resendInvite, confirmPayment, recordShipment, markAmanoOrdered, cancelMachineOrder, decideMachineRequest, resetPartnerMfa } from '../../actions';
+import { approveApplication, rejectApplication, resendInvite, confirmPayment, recordShipment, markAmanoOrdered, cancelMachineOrder, decideMachineRequest, resetPartnerMfa, sendAmanoOrder } from '../../actions';
 import { CARRIERS } from '@/lib/carriers';
 import PaySubmitButton from '@/components/PaySubmitButton';
 
@@ -76,6 +76,8 @@ export default async function AdminPartner({ params, searchParams }) {
         <Link href="/admin/partners">{A.back}</Link>
       </p>
       <Notice sp={sp} o={O} extra={{ invited: A.invited, warnPrefix: A.approvedNoInvite, shippedMailed: A.shippedMailed, shippedNoMail: A.shippedNoMail, storesSaved: A.storesSaved, amanoOrdered: A.amanoOrderedDone, orderCancelled: A.orderCancelledDone, reqDecided: A.reqDecided, reqNoMail: A.reqNoMail, mfaReset: A.mfaResetDone, mfaResetNoMail: A.mfaResetNoMail }} />
+
+      <AmanoNotice sp={sp} A={A} />
 
       <div className="detail-layout">
         <div className="card">
@@ -164,6 +166,20 @@ export default async function AdminPartner({ params, searchParams }) {
                 <SubmitButton className="btn btn-line" confirm={A.inviteConfirm}>
                   {A.invite}
                 </SubmitButton>
+              </form>
+            </div>
+          )}
+
+          {/* Owner's flow (2026-11-30): the approval emails Amano automatically; this sends it again. */}
+          {(requests || []).some((r) => r.status === 'approved') && (
+            <div className="card" style={{ marginBottom: 16 }}>
+              <h2 style={{ marginTop: 0, fontSize: 20 }}>{A.amanoTitle2}</h2>
+              <p className="small muted">{A.amanoResendHint}</p>
+              <form action={sendAmanoOrder} className="form" style={{ marginBottom: 0 }}>
+                <input type="hidden" name="id" value={p.id} />
+                <ConfirmButton className="btn btn-line" message={A.amanoResendConfirm}>
+                  {A.amanoResend}
+                </ConfirmButton>
               </form>
             </div>
           )}

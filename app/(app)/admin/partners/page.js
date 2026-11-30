@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { requireAdmin } from '@/lib/admin-guard';
 import PortalHeader from '@/components/PortalHeader';
-import Notice from '@/components/Notice';
+import Notice, { AmanoNotice } from '@/components/Notice';
 import { getAppLang } from '@/lib/app-lang';
 import { appText } from '@/lib/content/app';
 import { onbText } from '@/lib/content/onboarding';
@@ -75,6 +75,7 @@ export default async function AdminPartners({ searchParams }) {
     <section className="wrap section">
       <PortalHeader title={O.admin.partners} email={claims.email} links={adminLinks(lang)} />
       <Notice sp={sp} o={O} extra={{ invited: `${sp?.name ? `${sp.name}：` : ''}${O.admin.invited}`, rejected: O.admin.rejectedDone }} />
+      <AmanoNotice sp={sp} A={O.admin} />
       <div className="chips" style={{ marginBottom: 12 }}>
         <Link className={`chip${status ? '' : ' active'}`} href={chipHref(null)}>
           {O.admin.all}
