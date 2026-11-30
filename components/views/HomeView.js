@@ -5,7 +5,6 @@ import Image from 'next/image';
 import Link from 'next/link';
 import FeeCalculator from '@/components/FeeCalculator';
 import FacilityGrid from '@/components/FacilityGrid';
-import ValidatorCard from '@/components/ValidatorCard';
 import { SITE } from '@/lib/site';
 import { getContent } from '@/lib/content';
 import { href } from '@/lib/i18n';
@@ -399,7 +398,7 @@ export default function HomeView({ lang = 'ja' }) {
               </div>
             ))}
           </div>
-          <ValidatorCard lang={lang} />
+          {/* Validation machine card and price shown only on /partners, not here (owner, 2026-11-30) */}
           <p>
             <a className="btn btn-primary" href={`${href(lang, '/partners')}#apply`}>
               {programText(lang).applyCta}
