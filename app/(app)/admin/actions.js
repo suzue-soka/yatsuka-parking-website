@@ -6,10 +6,12 @@ import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { requireAdmin } from '@/lib/admin-guard';
 import { createAdminClient } from '@/lib/supabase/admin';
-import { sendMail } from '@/lib/mail';
-import { shippedMail, requestApprovedMail, mfaResetMail } from '@/lib/content/mail';
+import { sendMail, ownAddress } from '@/lib/mail';
+import { shippedMail, requestApprovedMail, mfaResetMail, amanoOrderMail } from '@/lib/content/mail';
+import { SITE } from '@/lib/site';
 import { appText } from '@/lib/content/app';
-import { discountText } from '@/lib/price-label';
+import { discountText, priceLabel } from '@/lib/price-label';
+import { discountType } from '@/lib/program-data';
 import { carrierFor } from '@/lib/carriers';
 
 const back = (id, params) => redirect(`/admin/partners/${id}?${new URLSearchParams(params)}`);
@@ -35,6 +37,63 @@ async function invite(partner) {
   if (pErr) throw new Error(pErr.message);
 }
 
+// Owner's flow (2026-11-30): when 鈴江 approves a shop (or its extra machines), the shop's contact details
+// and machine settings go to Amano by email, and Amano sends the order form to the shop. A copy goes to
+// 鈴江's own mailbox. Returns 'sent', 'unset' (no Amano address yet) or the error text; never throws.
+async function notifyAmano(supabase, partnerId, requestId = null) {
+  try {
+    const to = String(SITE.amanoOrderEmail || '').trim();
+    if (!to) return 'unset';
+    const { data: p } = await supabase
+      .from('partners')
+      .select('name, partner_code, representative, contact_name, address, phone, email, open_time, close_time')
+      .eq('id', partnerId)
+      .single();
+    let q = supabase.from('machine_requests').select('id, items').eq('partner_id', partnerId).eq('status', 'approved').order('id');
+    if (requestId) q = q.eq('id', requestId);
+    const { data: reqs } = await q;
+    const items = (reqs || []).flatMap((r) => r.items || []);
+    if (!p || !items.length) throw new Error('no approved machine request');
+    const T = appText('ja');
+    const yenText = (v) => T.yen(Number(v).toLocaleString('ja-JP'));
+    const machines = items.map((m) =>
+      Array.isArray(m?.values)
+        ? m.values.map((v, i) => `ボタン${i + 1} ${yenText(v)}`).join('、')
+        : (m?.discounts || []).map((c, i) => `ボタン${i + 1} ${codeText(T, c)}`).join('、'),
+    );
+    const mail = amanoOrderMail({
+      name: p.name,
+      code: p.partner_code,
+      representative: p.representative,
+      contact: p.contact_name,
+      address: p.address,
+      phone: p.phone,
+      email: p.email,
+      hours: p.open_time && p.close_time ? `${p.open_time}〜${p.close_time}` : null,
+      machines,
+    });
+    await sendMail({ to, cc: ownAddress() || undefined, ...mail });
+    return 'sent';
+  } catch (e) {
+    return e.message || 'error';
+  }
+}
+// Old-style discount code as price first, discount in brackets: 300円（1時間無料）.
+function codeText(T, c) {
+  const d = discountType(c);
+  if (!d) return c;
+  return priceLabel(T.yen(d.yen.toLocaleString('ja-JP')), d.hours ? T.discount(d.hours) : null);
+}
+// Query parameters that tell the next page what happened to the Amano email.
+const amanoParams = (r) => (r === 'sent' ? { amano: 'sent' } : r === 'unset' ? { amano: 'unset' } : { amano: 'failed', amanoErr: String(r).slice(0, 200) });
+
+// Send (again) the email for Amano from the partner's page.
+export async function sendAmanoOrder(fd) {
+  const { supabase } = await requireAdmin();
+  const id = s(fd, 'id', 40);
+  back(id, amanoParams(await notifyAmano(supabase, id)));
+}
+
 export async function approveApplication(fd) {
   const { supabase } = await requireAdmin();
   const id = s(fd, 'id', 40);
@@ -47,11 +106,12 @@ export async function approveApplication(fd) {
   } catch (e) {
     inviteError = e.message;
   }
+  const amano = amanoParams(await notifyAmano(supabase, id));
   revalidatePath('/admin');
   revalidatePath('/admin/partners');
   // Back to the list, where the row now shows 承認済み.
-  if (inviteError) back(id, { warn: inviteError });
-  redirect(`/admin/partners?${new URLSearchParams({ ok: 'invited', name: partner?.name || '' })}`);
+  if (inviteError) back(id, { warn: inviteError, ...amano });
+  redirect(`/admin/partners?${new URLSearchParams({ ok: 'invited', name: partner?.name || '', ...amano })}`);
 }
 
 export async function resendInvite(fd) {
@@ -146,8 +206,9 @@ export async function decideMachineRequest(fd) {
   } catch (e) {
     mailError = e.message;
   }
-  if (mailError) back(id, { warn: mailError, wk: 'reqNoMail' });
-  back(id, { ok: 'reqDecided' });
+  const amano = amanoParams(await notifyAmano(supabase, id, reqId));
+  if (mailError) back(id, { warn: mailError, wk: 'reqNoMail', ...amano });
+  back(id, { ok: 'reqDecided', ...amano });
 }
 
 // Reset a partner's two-step verification (after confirming their identity) and tell them by email.

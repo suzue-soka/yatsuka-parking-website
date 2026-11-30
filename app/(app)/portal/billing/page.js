@@ -1,6 +1,5 @@
 import Link from 'next/link';
-import { itemLabel, hasValues } from '@/lib/value-items';
-import { applyValuesText } from '@/lib/content/apply-values';
+import { itemLabel } from '@/lib/value-items';
 import SortableTable from '@/components/SortableTable';
 import PortalHeader from '@/components/PortalHeader';
 import Notice from '@/components/Notice';
@@ -10,7 +9,7 @@ import { onbText } from '@/lib/content/onboarding';
 import { requirePartner, portalLinks } from '@/lib/portal-guard';
 import { yen } from '@/lib/dates';
 import ShipmentTable from '@/components/ShipmentTable';
-import { requestMachines, orderRequest, withdrawRequest, cancelMyOrder } from '../actions';
+import { requestMachines, withdrawRequest, cancelMyOrder } from '../actions';
 import { discountText } from '@/lib/price-label';
 import ConfirmButton from '@/components/ConfirmButton';
 
@@ -24,8 +23,7 @@ export default async function Billing({ searchParams }) {
   if (!p) return <p className="wrap section">{T.portal.noPartner}</p>;
   const B = O.billing;
   const sp = await searchParams;
-  const [{ data: price }, { data: invoices }, { data: machines }] = await Promise.all([
-    supabase.from('price_list').select('unit_yen').eq('code', 'qr_validator').single(),
+  const [{ data: invoices }, { data: machines }] = await Promise.all([
     supabase.from('invoices').select('id, invoice_no, kind, status, total_yen, issued_on, due_on').order('created_at', { ascending: false }),
     supabase.from('machines').select('*').order('id'),
   ]);
@@ -39,10 +37,7 @@ export default async function Billing({ searchParams }) {
   // Paid machines (numbered), shipped or not yet, in machine-number order.
   const shippedList = (machines || []).filter((m) => m.machine_code && !m.cancelled_at).sort((a, b) => (a.machine_no ?? 0) - (b.machine_no ?? 0));
   const open = (requests || []).find((r) => ['pending', 'approved'].includes(r.status));
-  // Requests made with validation values in yen (rule B) have no purchase step on this page.
-  const byValues = hasValues(open?.items);
   const lastRejected = !open && requests?.[0]?.status === 'rejected' && requests[0].kind === 'additional' ? requests[0] : null;
-  const unit = price?.unit_yen ?? 46200;
   const unpaidEquipment = (invoices || []).some((i) => i.kind === 'equipment' && i.status === 'published');
   // Machine orders not completely shipped yet (unpaid ones can be cancelled; paid ones are final).
   const openOrders = (invoices || []).filter(
@@ -71,9 +66,9 @@ export default async function Billing({ searchParams }) {
           {open && (
             <div className="request-box">
               <h3 className="shipment-title">{open.status === 'approved' ? B.approvedTitle : B.pendingTitle}</h3>
-              {/* Requests with validation values in yen (rule B, 2026-11-29): 鈴江 sends the order form to Amano
-                  after approval, so there is no order button here. The purchase flow below is for older requests. */}
-              <p className="small">{byValues ? applyValuesText(lang).orderNote : open.status === 'approved' ? B.approvedText(T.yen(yen(unit))) : B.pendingText}</p>
+              {/* Owner's flow (2026-11-30): no order, invoice or payment here. On approval the shop's contact
+                  details and these settings go to Amano, and the shop orders from and pays Amano directly. */}
+              <p className="small">{open.status === 'approved' ? B.approvedText : B.pendingText}</p>
               <ul className="request-items">
                 {open.items.map((m, i) => (
                   <li key={i}>
@@ -81,43 +76,26 @@ export default async function Billing({ searchParams }) {
                   </li>
                 ))}
               </ul>
-              {!byValues && (
-                <p className="order-total">
-                  {B.estimate}：<strong>{T.yen(yen(unit * open.items.length))}</strong>
-                  <span className="small muted">（{T.yen(yen(unit))} × {open.items.length}）</span>
-                </p>
-              )}
-              {!byValues && open.status === 'approved' && !unpaidEquipment && (
-                <form action={orderRequest} className="form">
+              {/* An approved request has already gone to Amano, so only a request still under review can be withdrawn here. */}
+              {open.status === 'pending' && (
+                <form action={withdrawRequest} style={{ marginTop: 8 }}>
                   <input type="hidden" name="request" value={open.id} />
-                  <label className="check">
-                    <input type="checkbox" name="no_refund" required />
-                    <span>{B.noRefund}</span>
-                  </label>
-                  <ConfirmButton className="btn btn-primary" message={B.orderApprovedConfirm}>
-                    {B.orderApproved}
+                  <ConfirmButton className="btn btn-line" message={B.withdrawConfirm}>
+                    {B.withdraw}
                   </ConfirmButton>
                 </form>
               )}
-              <form action={withdrawRequest} style={{ marginTop: 8 }}>
-                <input type="hidden" name="request" value={open.id} />
-                <ConfirmButton className="btn btn-line" message={B.withdrawConfirm}>
-                  {B.withdraw}
-                </ConfirmButton>
-              </form>
             </div>
           )}
           {!open && ['approved', 'preparing', 'shipped', 'active'].includes(p.status) && !unpaidEquipment && (
             <>
               {lastRejected && <p className="small warn">{B.lastRejected(lastRejected.note)}</p>}
-              <p className="small">{B.requestText(T.yen(yen(unit)))}</p>
+              <p className="small">{B.requestText}</p>
               <MachineOrderForm
                 action={requestMachines}
-                unitYen={unit}
                 labels={{
                   ...B.orderForm,
                   choose: B.choose,
-                  total: B.estimate,
                   discount: T.discount('{h}'),
                   yenFormat: T.yen('{n}'),
                   confirm: B.requestConfirm,
