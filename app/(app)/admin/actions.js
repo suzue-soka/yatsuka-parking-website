@@ -13,6 +13,7 @@ import { appText } from '@/lib/content/app';
 import { discountText, priceLabel } from '@/lib/price-label';
 import { discountType } from '@/lib/program-data';
 import { carrierFor } from '@/lib/carriers';
+import { parseCount } from '@/lib/occupancy';
 
 const back = (id, params) => redirect(`/admin/partners/${id}?${new URLSearchParams(params)}`);
 const s = (fd, k, max = 300) => String(fd.get(k) ?? '').trim().slice(0, max);
@@ -327,4 +328,17 @@ export async function reviewChange(fd) {
   });
   revalidatePath('/admin/requests');
   redirect(`/admin/requests?${new URLSearchParams(error ? { err: error.message } : { ok: 'saved' })}`);
+}
+
+// Full-sign (満車) count management (owner, 2026-12-01): active monthly contracts and the cars inside.
+// An empty box is saved as "not entered". More than 128 contracts is saved too; the panel warns.
+export async function saveOccupancy(fd) {
+  const { supabase } = await requireAdmin();
+  const { error } = await supabase.rpc('set_parking_occupancy', {
+    p_contracts: parseCount(fd.get('contracts')),
+    p_hourly: parseCount(fd.get('hourly')),
+    p_monthly: parseCount(fd.get('monthly')),
+  });
+  revalidatePath('/admin');
+  redirect(`/admin?${new URLSearchParams(error ? { err: error.message } : { ok: 'occupancySaved' })}`);
 }
