@@ -77,3 +77,23 @@ test('US-style and Japanese dates', () => {
   assert.equal(toIsoJst('12/31/2026 23:59'), '2026-12-31T23:59:00+09:00');
   assert.equal(toIsoJst('13/1/2026 10:00'), null);
 });
+
+// ParkingWeb downloads of 2026 start every line with an empty column and pad numbers ("1 ").
+test('reads files with a leading empty column (ParkingWeb download, 2026)', () => {
+  const shifted = SAMPLE.split('\r\n').map((l) => ',' + l.replace(/,1,/g, ',1 ,')).join('\r\n');
+  const r = parseReport(shifted);
+  assert.deepEqual(r.problems, []);
+  assert.equal(r.rows.length, 4);
+  assert.deepEqual(r.total, { count: 4, amount: 2900 });
+  assert.equal(r.rows[0].storeNo, 3);
+});
+
+test('real empty download of 2026-12-02 (period with hours and minutes)', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { decodeReport } = await import('../lib/parkingweb.js');
+  const r = parseReport(decodeReport(readFileSync(new URL('./fixtures/parkingweb-2026-12-02-empty.csv', import.meta.url))));
+  assert.deepEqual(r.problems, []);
+  assert.deepEqual(r.period, { from: '2026-11-01T00:00:00+09:00', to: '2026-12-02T01:00:00+09:00' });
+  assert.deepEqual(r.total, { count: 0, amount: 0 });
+  assert.equal(r.rows.length, 0);
+});

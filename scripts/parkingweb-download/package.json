@@ -1,0 +1,12 @@
+{
+  "name": "parkingweb-download",
+  "private": true,
+  "type": "module",
+  "description": "Runs on the office PC: logs in to Parking Web, downloads the 掛売割引利用明細 CSV and sends it to the website.",
+  "scripts": {
+    "run": "node download.mjs"
+  },
+  "dependencies": {
+    "playwright": "1.49.1"
+  }
+}
