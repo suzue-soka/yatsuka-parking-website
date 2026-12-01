@@ -6,8 +6,9 @@ each month: the whole previous month up to now, until the site reports that mont
 file to `/api/parkingweb/ingest`. The site imports it exactly like an upload at `/admin/import`;
 a file identical to one already imported is skipped.
 
-Status: `parkingweb-site.mjs` (login and download screens) is not written yet. It needs the new
-Parking Web's login URL and a look at its screens.
+Status: `parkingweb-site.mjs` follows the screens seen on 2026-12-02 (login at
+https://parkingweb.jp/analyze/login.html, 帳票・明細 > 掛売割引利用明細, 割引毎の精算単位, CSV出力).
+Not yet run end to end; the CSV parser still reads the old format only.
 
 Setup (once): set `PARKINGWEB_INGEST_SECRET` in Vercel, then on the PC:
 

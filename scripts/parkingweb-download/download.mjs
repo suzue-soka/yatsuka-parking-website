@@ -9,7 +9,7 @@ import { chromium } from 'playwright';
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync, appendFileSync, existsSync, rmSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { login, downloadReport } from './parkingweb-site.mjs';
+import { login, downloadReport, logout } from './parkingweb-site.mjs';
 import { period, invoicesExist } from './periods.mjs';
 
 const HOME = join(process.env.LOCALAPPDATA || '.', 'yatsuka-parkingweb');
@@ -76,6 +76,7 @@ async function main() {
         writeFileSync(statePath, JSON.stringify(state));
         log(`invoices for ${p.fullMonth} exist: back to the last 3 days`);
       }
+      await logout(page);
     } finally {
       await browser.close();
     }

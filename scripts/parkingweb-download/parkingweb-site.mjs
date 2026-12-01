@@ -1,14 +1,62 @@
-// The Parking Web screens: login and the 掛売割引利用明細 download.
-// NOT WRITTEN YET: the login URL and the screens of the new Parking Web (from 2027-02-02) have not
-// been seen. These two functions are filled in after opening the real pages; until then the job
-// stops here with a clear error in download.log.
+// The Parking Web screens (https://parkingweb.jp/analyze/), as seen on 2026-12-02:
+// - login.html: ユーザーID (#CustomerID), 係員ID (#UserID_old), パスワード (#Password), button "ログイン".
+//   A hidden DispCaptcha field exists; if a CAPTCHA is shown the job stops (it cannot solve one).
+//   The page also tries an optional Amano PC-authentication program on 127.0.0.1:56049; without it
+//   the login still worked from the owner's PCs.
+// - 帳票・明細 > 掛売割引利用明細: 出力単位 駐車場 (#scopeParking), 出力形式 割引毎の精算単位 (#outputPaid),
+//   出力期間 from/to year, month, day, hour, minute selects (up to 3 months back, at most 3 months long),
+//   駐車場選択 list item "谷塚駅東口共同駐車場", then the "CSV出力" button.
+const PARKING = '谷塚駅東口共同駐車場';
 
-/** pw: { url, userId, staffId, password } (ユーザーID, 係員ID, password). */
+/** pw: { url, userId, staffId, password }. */
 export async function login(page, pw) {
-  throw new Error('Parking Web login not configured yet (parkingweb-site.mjs)');
+  await page.goto(pw.url || 'https://parkingweb.jp/analyze/login.html');
+  await page.locator('#CustomerID').waitFor();
+  if ((await page.locator('#DispCaptcha').inputValue().catch(() => 'false')) === 'true') {
+    throw new Error('Parking Web shows a CAPTCHA: log in once by hand, then the job can continue');
+  }
+  await page.fill('#CustomerID', pw.userId);
+  await page.fill('#UserID_old', pw.staffId);
+  await page.fill('#Password', pw.password);
+  await Promise.all([page.waitForURL(/\/analyze\/top\.html/, { timeout: 60_000 }), page.click('button[name=btnLogin]')]).catch(async () => {
+    const msg = (await page.locator('.errortxt02, .errortxt01').allInnerTexts().catch(() => [])).join(' ').trim();
+    throw new Error(`Parking Web login failed${msg ? `: ${msg}` : ''}`);
+  });
 }
 
-/** period: { from: 'YYYY-MM-DD', to: 'YYYY-MM-DD' } JST. Returns the CSV file as a Buffer, unchanged. */
+/** Split 'YYYY-MM-DDTHH:mm' into the select values Parking Web uses (no leading zeros). */
+const parts = (t) => {
+  const [, y, mo, d, h, mi] = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(t);
+  return { year: String(+y), month: String(+mo), day: String(+d), hour: String(+h), minute: String(+mi) };
+};
+
+/** period: { from, to } as 'YYYY-MM-DDTHH:mm' JST. Returns the CSV file as a Buffer, unchanged. */
 export async function downloadReport(page, period) {
-  throw new Error('Parking Web download not configured yet (parkingweb-site.mjs)');
+  await page.click('a:text-is("帳票・明細")');
+  await page.waitForURL(/\/analyze\/report\//);
+  await page.click('a:text-is("掛売割引利用明細")');
+  await page.waitForURL(/creditDiscountDetails/);
+
+  await page.check('#scopeParking');
+  await page.check('#outputPaid'); // 割引毎の精算単位
+  for (const [side, t] of [['from', period.from], ['to', period.to]]) {
+    const p = parts(t);
+    // In order: the month list depends on the year, the day list on the month.
+    for (const k of ['year', 'month', 'day', 'hour', 'minute']) await page.selectOption(`select[name=${side}-${k}]`, p[k]);
+  }
+  const term = await page.inputValue('input[name=selectTermDate]');
+  const want = (t) => { const p = parts(t); return `${p.year}/${p.month}/${p.day} ${p.hour}:${p.minute}`; };
+  if (term !== `${want(period.from)},${want(period.to)}`) throw new Error(`Parking Web period not set: ${term}`);
+
+  if (!(await page.inputValue('#selectParking')).includes(PARKING)) await page.click(`li:text-is("${PARKING}")`);
+  if (!(await page.inputValue('#selectParking')).includes(PARKING)) throw new Error('Parking Web: car park not selected');
+
+  const [download] = await Promise.all([page.waitForEvent('download', { timeout: 120_000 }), page.click('button[name=btnCsvOutput]')]);
+  const path = await download.path();
+  const { readFileSync } = await import('node:fs');
+  return readFileSync(path);
+}
+
+export async function logout(page) {
+  await page.click('a:text-is("ログアウト")').catch(() => {});
 }
