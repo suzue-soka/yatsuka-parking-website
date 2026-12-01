@@ -11,10 +11,12 @@ const str = (v) => (v == null ? '' : String(v));
 export default function OccupancyPanel({ lang, action, initial, countsNote }) {
   const t = occupancyText(lang);
   const [contracts, setContracts] = useState(str(initial.contracts));
+  const [times, setTimes] = useState(str(initial.timesCars));
+  const [own, setOwn] = useState(str(initial.ownCars));
   const [total, setTotal] = useState(str(initial.totalInside));
   const [reserved, setReserved] = useState(str(initial.reservedInside));
   const c = parseCount(contracts);
-  const r = occupancy({ contracts: c, totalInside: parseCount(total), reservedInside: parseCount(reserved) });
+  const r = occupancy({ contracts: c, timesCars: parseCount(times), ownCars: parseCount(own), totalInside: parseCount(total), reservedInside: parseCount(reserved) });
   if (r.inconsistent) Object.assign(r, { hourlyLeft: null, full: null });
   const num = { whiteSpace: 'nowrap' };
   const field = (id, label, value, set, hint) => (
@@ -51,15 +53,20 @@ export default function OccupancyPanel({ lang, action, initial, countsNote }) {
       </div>
 
       {c == null && <p className="small muted">{t.enterContracts}</p>}
-      {c != null && r.hourlyLeft == null && !r.inconsistent && <p className="small muted">{t.enterHourly}</p>}
+      {c != null && r.hourlyCapacity == null && <p className="small muted">{t.enterCars}</p>}
+      {r.hourlyCapacity != null && r.hourlyLeft == null && !r.inconsistent && <p className="small muted">{t.enterHourly}</p>}
       {r.overCap && <p className="alert" role="alert" style={{ marginBottom: 8 }}>{t.overCap(c - MONTHLY_CAP)}</p>}
       {r.hourlyLeft != null && r.hourlyLeft < 0 && <p className="alert" role="alert" style={{ marginBottom: 8 }}>{t.overBy(-r.hourlyLeft)}</p>}
       {r.inconsistent && <p className="alert" role="alert" style={{ marginBottom: 8 }}>{t.inconsistent}</p>}
-      {r.reservedOver && <p className="alert" role="alert" style={{ marginBottom: 8 }}>{t.reservedOver}</p>}
+      {r.reservedOver && <p className="alert" role="alert" style={{ marginBottom: 8 }}>{t.reservedOver(r.reserved)}</p>}
 
       <form action={action} className="form" style={{ marginBottom: 12 }}>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
-          {field('contracts', t.contracts, contracts, setContracts)}
+          {field('contracts', t.contracts, contracts, setContracts, t.contractsHint)}
+          {field('times', t.timesCars, times, setTimes)}
+          {field('own', t.ownCars, own, setOwn)}
+        </div>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
           {field('total', t.totalInside, total, setTotal)}
           {field('reserved', t.reservedInside, reserved, setReserved, t.reservedInsideHint)}
         </div>

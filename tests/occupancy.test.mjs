@@ -1,12 +1,13 @@
 // Full-sign count management (owner, 2026-12-01).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { occupancy, parseCount, TOTAL_SPACES, MONTHLY_CAP, ALWAYS_ENTER_TOTAL } from '../lib/occupancy.js';
+import { occupancy, parseCount, TOTAL_SPACES, MONTHLY_CAP, DEFAULT_TIMES_CARS, DEFAULT_OWN_CARS } from '../lib/occupancy.js';
 
 test('the fixed numbers', () => {
   assert.equal(TOTAL_SPACES, 300);
   assert.equal(MONTHLY_CAP, 128);
-  assert.equal(ALWAYS_ENTER_TOTAL, 3);
+  assert.equal(DEFAULT_TIMES_CARS, 2);
+  assert.equal(DEFAULT_OWN_CARS, 1);
 });
 
 test('hourly capacity = 300 − 3 − monthly contracts', () => {
@@ -50,6 +51,19 @@ test('nothing entered yet: no result, no full sign', () => {
   assert.deepEqual(pick(occupancy({ contracts: 128 })), { hourlyLeft: null, full: null });
   assert.deepEqual(pick(occupancy({ contracts: 128, totalInside: 200 })), { hourlyLeft: null, full: null });
   assert.equal(occupancy({ totalInside: 10, reservedInside: 5 }).hourlyCapacity, null);
+});
+
+test('Times Car Share cars and 鈴江 cars are separate numbers', () => {
+  const today = occupancy({ contracts: 128, timesCars: 2, ownCars: 1 });
+  assert.equal(today.reserved, 131);
+  assert.equal(today.hourlyCapacity, 169);
+  assert.equal(occupancy({ contracts: 128, timesCars: 4, ownCars: 1 }).hourlyCapacity, 167);
+  assert.equal(occupancy({ contracts: 128, timesCars: 0, ownCars: 0 }).hourlyCapacity, 172);
+  assert.equal(occupancy({ contracts: 128, timesCars: null, ownCars: 1 }).hourlyCapacity, null);
+  // the 128 limit is on the Park Direct contracts only
+  assert.equal(occupancy({ contracts: 128, timesCars: 5, ownCars: 1 }).overCap, false);
+  assert.equal(occupancy({ contracts: 100, timesCars: 4, ownCars: 1, reservedInside: 105 }).reservedOver, false);
+  assert.equal(occupancy({ contracts: 100, timesCars: 4, ownCars: 1, reservedInside: 106 }).reservedOver, true);
 });
 
 test('counts typed in the form', () => {
