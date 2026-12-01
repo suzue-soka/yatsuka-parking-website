@@ -11,10 +11,11 @@ const str = (v) => (v == null ? '' : String(v));
 export default function OccupancyPanel({ lang, action, initial, countsNote }) {
   const t = occupancyText(lang);
   const [contracts, setContracts] = useState(str(initial.contracts));
-  const [hourly, setHourly] = useState(str(initial.hourlyInside));
-  const [monthly, setMonthly] = useState(str(initial.monthlyInside));
+  const [total, setTotal] = useState(str(initial.totalInside));
+  const [reserved, setReserved] = useState(str(initial.reservedInside));
   const c = parseCount(contracts);
-  const r = occupancy({ contracts: c, hourlyInside: parseCount(hourly), monthlyInside: parseCount(monthly) });
+  const r = occupancy({ contracts: c, totalInside: parseCount(total), reservedInside: parseCount(reserved) });
+  if (r.inconsistent) Object.assign(r, { hourlyLeft: null, full: null });
   const num = { whiteSpace: 'nowrap' };
   const field = (id, label, value, set, hint) => (
     <div style={{ flex: '1 1 180px', display: 'flex', flexDirection: 'column', gap: 4 }}>
@@ -44,22 +45,23 @@ export default function OccupancyPanel({ lang, action, initial, countsNote }) {
           </span>
         </div>
         <div className="card stat">
-          <span className="small muted">{t.monthlyAway}</span>
-          <span className="value" style={num}>{r.monthlyAway == null ? t.none : t.cars(r.monthlyAway)}</span>
+          <span className="small muted">{t.hourlyInside}</span>
+          <span className="value" style={num}>{r.hourlyInside == null || r.inconsistent ? t.none : t.cars(r.hourlyInside)}</span>
         </div>
       </div>
 
       {c == null && <p className="small muted">{t.enterContracts}</p>}
-      {c != null && r.hourlyLeft == null && <p className="small muted">{t.enterHourly}</p>}
+      {c != null && r.hourlyLeft == null && !r.inconsistent && <p className="small muted">{t.enterHourly}</p>}
       {r.overCap && <p className="alert" role="alert" style={{ marginBottom: 8 }}>{t.overCap(c - MONTHLY_CAP)}</p>}
       {r.hourlyLeft != null && r.hourlyLeft < 0 && <p className="alert" role="alert" style={{ marginBottom: 8 }}>{t.overBy(-r.hourlyLeft)}</p>}
-      {r.monthlyOverContracts && <p className="alert" role="alert" style={{ marginBottom: 8 }}>{t.monthlyOver}</p>}
+      {r.inconsistent && <p className="alert" role="alert" style={{ marginBottom: 8 }}>{t.inconsistent}</p>}
+      {r.reservedOver && <p className="alert" role="alert" style={{ marginBottom: 8 }}>{t.reservedOver}</p>}
 
       <form action={action} className="form" style={{ marginBottom: 12 }}>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
           {field('contracts', t.contracts, contracts, setContracts)}
-          {field('hourly', t.hourlyInside, hourly, setHourly)}
-          {field('monthly', t.monthlyInside, monthly, setMonthly, t.monthlyInsideHint)}
+          {field('total', t.totalInside, total, setTotal)}
+          {field('reserved', t.reservedInside, reserved, setReserved, t.reservedInsideHint)}
         </div>
         <div>
           <button className="btn btn-primary" type="submit">{t.save}</button>
