@@ -13,10 +13,33 @@ test('daytime maximum 1,200円', () => {
   assert.equal(fee(['2026-11-20', 9, 0], ['2026-11-20', 21, 0]).total, 1200);
 });
 
-test('crossing 22:00 rounds each band separately', () => {
+test('crossing 22:00: units continue from entry; each unit at the rate of the period it starts in', () => {
   const r = fee(['2026-11-20', 21, 50], ['2026-11-20', 22, 25]);
-  assert.equal(r.day, 100);
+  assert.equal(r.day, 100); // 21:50-22:10
+  assert.equal(r.night, 100); // 22:10-
+  // 21:45-22:05 is one daytime unit (not 200円 as it would be if units restarted at 22:00).
+  assert.equal(fee(['2026-11-20', 21, 45], ['2026-11-20', 22, 5]).total, 100);
+});
+
+// Rule A (owner, 2026-12-01): matches the current pay machine.
+test('2:59 to 11:33 at today\'s rates is 1,400円, as the current machine charges', () => {
+  const r = fee(['2026-11-20', 2, 59], ['2026-11-20', 11, 33]);
+  assert.equal(r.night, 600); // 2:59-8:59, 6 units, max 600
+  assert.equal(r.day, 800); // 8:59-11:33, 154 min, 8 units
+  assert.equal(r.total, 1400);
+  assert.equal(r.rows[0].end, toMinutes('2026-11-20', 8, 59));
+  assert.equal(r.rows[1].start, toMinutes('2026-11-20', 8, 59));
+});
+
+test('rule A with the 15-minute daytime unit from 2027-02-02', () => {
+  // night 2:59-8:59 600円 (max) + day 8:59-11:33, 154 min = 11 units of 15 min, 1,100円
+  assert.equal(fee(['2027-03-02', 2, 59], ['2027-03-02', 11, 33]).total, 1700);
+  // 21:45-22:00 one daytime unit + 22:00-22:10 one night unit
+  assert.equal(fee(['2027-03-02', 21, 45], ['2027-03-02', 22, 10]).total, 200);
+  // a night unit begun at 7:30 runs to 8:30; day units from 8:30
+  const r = fee(['2027-03-02', 7, 30], ['2027-03-02', 9, 0]);
   assert.equal(r.night, 100);
+  assert.equal(r.day, 200);
 });
 
 test('evening to next morning', () => {
