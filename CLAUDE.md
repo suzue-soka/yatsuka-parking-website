@@ -9,6 +9,10 @@ Every time Claude tells the owner "I should not have…" (or admits a mistake in
 record the lesson in the same turn: here, and in the Project doc `claude/lessons.md`
 (the full table with what went wrong is there). Tell the owner it was recorded.
 
+- A question is not a choice. When the owner asks about options (pros and cons, what is the
+  difference), answer it and wait; do not build or open a PR for one of them. Claude posted a
+  decision card A/B for the Park Direct email sync, the owner asked for the pros and cons, and
+  Claude opened PR 26 with option A as if chosen; the PR went back to draft (2026-12-02).
 - State a requirement of a tool only after checking its options. Claude told the owner the
   Windows PC had to stay "encendido y con sesión abierta" for a scheduled download; Task Scheduler
   can run a task "whether the user is logged on or not", so only "on" was a real requirement
