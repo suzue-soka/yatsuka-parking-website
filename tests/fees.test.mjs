@@ -82,3 +82,12 @@ test('before 2027-02-02 only 5 minutes are free', () => {
   assert.equal(fee(['2026-12-02', 10, 0], ['2026-12-02', 10, 15]).total, 100);
   assert.equal(fee(['2027-02-01', 23, 55], ['2027-02-02', 0, 10]).total, 100);
 });
+
+// 昼間 15分100円 from 2027-02-02 (owner, 2026-12-01); caps and the night rate unchanged.
+test('from 2027-02-02 the daytime unit is 15 minutes', () => {
+  assert.equal(fee(['2027-02-02', 10, 0], ['2027-02-02', 11, 0]).total, 400);
+  assert.equal(fee(['2027-02-02', 10, 0], ['2027-02-02', 13, 0]).total, 1200);
+  assert.equal(fee(['2027-02-02', 9, 0], ['2027-02-02', 21, 0]).total, 1200);
+  assert.equal(fee(['2027-02-02', 23, 0], ['2027-02-03', 2, 30]).total, 400);
+  assert.equal(fee(['2027-02-01', 10, 0], ['2027-02-01', 11, 0]).total, 300);
+});
