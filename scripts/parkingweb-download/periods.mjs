@@ -1,13 +1,12 @@
-/** Months to download, as { from: 'YYYY-MM-01', to: 'YYYY-MM-DD' } in JST: previous month (complete) and current month up to today. */
-export function periods(now = new Date()) {
+// Period of each download (owner, 2026-12-02): the last 3 days, read as today and the two days
+// before it, from 00:00 JST of the first day to today. A window that starts in the previous month
+// crosses the month end, which is what lets the site draft that month's invoices.
+const DAYS = 3;
+
+/** { from: 'YYYY-MM-DD', to: 'YYYY-MM-DD' } in JST. */
+export function period(now = new Date()) {
   const today = now.toLocaleDateString('sv-SE', { timeZone: 'Asia/Tokyo' });
-  const [y, m] = today.split('-').map(Number);
-  const pad = (n) => String(n).padStart(2, '0');
-  const lastDay = (yy, mm) => new Date(Date.UTC(yy, mm, 0)).getUTCDate();
-  const py = m === 1 ? y - 1 : y;
-  const pm = m === 1 ? 12 : m - 1;
-  return [
-    { from: `${py}-${pad(pm)}-01`, to: `${py}-${pad(pm)}-${pad(lastDay(py, pm))}` },
-    { from: `${y}-${pad(m)}-01`, to: today },
-  ];
+  const d = new Date(`${today}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() - (DAYS - 1));
+  return { from: d.toISOString().slice(0, 10), to: today };
 }

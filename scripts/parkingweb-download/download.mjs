@@ -1,5 +1,5 @@
 // Office PC job (Windows Task Scheduler): log in to Parking Web with Suzue's own ID, download the
-// 掛売割引利用明細 CSV for the previous and the current month, keep a copy, and POST each file to
+// 掛売割引利用明細 CSV for the last 3 days (periods.mjs), keep a copy, and POST each file to
 // https://<site>/api/parkingweb/ingest, which imports it like an admin upload.
 //
 // Settings: %LOCALAPPDATA%\yatsuka-parkingweb\config.json (written by setup.ps1).
@@ -10,7 +10,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync, appendFileSync, existsSync, rmSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { login, downloadReport } from './parkingweb-site.mjs';
-import { periods } from './periods.mjs';
+import { period } from './periods.mjs';
 
 const HOME = join(process.env.LOCALAPPDATA || '.', 'yatsuka-parkingweb');
 const LOG = join(HOME, 'download.log');
@@ -60,7 +60,7 @@ async function main() {
       const page = await context.newPage();
       page.setDefaultTimeout(60_000);
       await login(page, pw);
-      for (const p of periods()) {
+      for (const p of [period()]) {
         const bytes = await downloadReport(page, p);
         const fileName = `${p.from.replace(/-/g, '')}_${p.to.replace(/-/g, '')}_掛売割引利用明細.csv`;
         writeFileSync(join(keepDir, `${new Date().toISOString().replace(/[:.]/g, '-')}_${fileName}`), bytes);
