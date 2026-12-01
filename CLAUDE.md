@@ -13,6 +13,10 @@ record the lesson in the same turn: here, and in the Project doc `claude/lessons
   difference), answer it and wait; do not build or open a PR for one of them. Claude posted a
   decision card A/B for the Park Direct email sync, the owner asked for the pros and cons, and
   Claude opened PR 26 with option A as if chosen; the PR went back to draft (2026-12-02).
+- Read the project memory notes on a subject before building on it. Claude built an automatic
+  Park Direct login for PR 26 without reading the Park Direct note, which records "no automated
+  Park Direct login without their permission" (2026-12-01); found only after the owner chose
+  option A (2026-12-02).
 - State a requirement of a tool only after checking its options. Claude told the owner the
   Windows PC had to stay "encendido y con sesión abierta" for a scheduled download; Task Scheduler
   can run a task "whether the user is logged on or not", so only "on" was a real requirement
