@@ -42,6 +42,8 @@ record the lesson in the same turn: here, and in the Project doc `claude/lessons
   ends in January 2027 (owner, 2026-11-28).
 - E-money brands accepted from 2027-02-02 (Amano's e-payment application, photo from the owner
   2026-11-28): 交通系 (transit operator PASMO（東武）), nanaco, 楽天Edy, WAON, iD, QUICPay, PiTaPa.
+  Update 2026-12-01: AMS (Sakai-san) corrected the application to exclude PiTaPa; the owner had it
+  removed from the site the same day. iD is still to be confirmed by Amano.
   Take a list from the row that states it, every item, nothing added or dropped. A first attempt
   at the owner's message removed nanaco and left out PiTaPa although the 電子マネーブランド row
   lists both; found in `git reflog` and corrected the same hour (2026-11-28).
