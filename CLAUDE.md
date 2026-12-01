@@ -9,6 +9,11 @@ Every time Claude tells the owner "I should not have…" (or admits a mistake in
 record the lesson in the same turn: here, and in the Project doc `claude/lessons.md`
 (the full table with what went wrong is there). Tell the owner it was recorded.
 
+- Ask what a number means before building on it. Claude shipped a button that put all 92 満車
+  (occupied) spaces of Park Direct's space status file into the full-sign panel as active monthly
+  contracts, and asked the owner only after the merge whether that reading was right. It was not:
+  Park Direct has 32 contracts; 鈴江's own monthly customers are in the Excel list used for the
+  termination letters. The button was removed the same day, unused (2026-12-01).
 - Name the source the owner named. When the owner states a fact, record and repeat it as what it
   is (what a contract says, what Amano said, what the owner decided); do not call it "your
   decision" unless the owner said they decided it. Claude wrote "your decision that Suzue manages

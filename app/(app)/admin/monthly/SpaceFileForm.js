@@ -1,17 +1,16 @@
 'use client';
 
-// Admin: read Park Direct's space status file, then put the occupied count into the full-sign panel.
+// Admin: read Park Direct's space status file and show what it holds. It changes nothing: an occupied
+// (満車) space is not always a contract (owner, 2026-12-01: 92 occupied spaces, 32 Park Direct contracts).
 import { useActionState } from 'react';
-import Link from 'next/link';
-import { readSpaceFile, applyContracts } from './actions';
+import { readSpaceFile } from './actions';
 import { useLang } from '@/components/LangProvider';
 import { parkDirectText } from '@/lib/content/parkdirect';
 
 const num = { whiteSpace: 'nowrap' };
 
-function Result({ first }) {
+function Result({ state }) {
   const t = parkDirectText(useLang());
-  const [state, action, pending] = useActionState(applyContracts, first);
   const s = state.summary;
   return (
     <div style={{ marginTop: 16 }} aria-live="polite">
@@ -79,23 +78,7 @@ function Result({ first }) {
         </div>
       )}
 
-      <p style={{ marginBottom: 8 }}>{state.current == null ? t.currentNone : t.current(state.current)}</p>
-      {state.error && <p className="alert" role="alert">{state.error}</p>}
-      {state.applied != null && <p className="ok">{t.applied(state.applied)}</p>}
-      {state.current === s.occupied ? (
-        state.applied == null && <p className="small muted">{t.same}</p>
-      ) : (
-        <form action={action}>
-          <input type="hidden" name="count" value={s.occupied} />
-          <input type="hidden" name="file_name" value={state.fileName} />
-          <button className="btn btn-primary" type="submit" disabled={pending}>
-            {pending ? t.busy : t.apply(s.occupied)}
-          </button>
-        </form>
-      )}
-      <p style={{ marginTop: 12 }}>
-        <Link href="/admin">{t.openPanel}</Link>
-      </p>
+      <p className="small" style={{ marginBottom: 0 }}>{t.notContracts}</p>
     </div>
   );
 }
@@ -119,7 +102,7 @@ export default function SpaceFileForm() {
           {state.error}
         </div>
       )}
-      {state?.ok && <Result key={`${state.fileName}-${state.summary.occupied}-${state.current}`} first={state} />}
+      {state?.ok && <Result state={state} />}
     </div>
   );
 }
