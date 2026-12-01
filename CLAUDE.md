@@ -9,6 +9,11 @@ Every time Claude tells the owner "I should not have…" (or admits a mistake in
 record the lesson in the same turn: here, and in the Project doc `claude/lessons.md`
 (the full table with what went wrong is there). Tell the owner it was recorded.
 
+- Name the source the owner named. When the owner states a fact, record and repeat it as what it
+  is (what a contract says, what Amano said, what the owner decided); do not call it "your
+  decision" unless the owner said they decided it. Claude wrote "your decision that Suzue manages
+  the authorized monthly plate list"; the owner: "this is not my decision, it is what the contract
+  said" (2026-12-01).
 - Open a page before naming it to the owner. Claude called `/portal/terms` "the 約款 page" from a
   file name in a search result; it is the portal's contract summary (ご契約内容), and the 約款 itself
   (`/partners/terms`) is a placeholder awaiting legal review (2026-11-30).
