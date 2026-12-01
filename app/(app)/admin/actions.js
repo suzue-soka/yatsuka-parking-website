@@ -14,6 +14,8 @@ import { discountText, priceLabel } from '@/lib/price-label';
 import { discountType } from '@/lib/program-data';
 import { carrierFor } from '@/lib/carriers';
 import { parseCount } from '@/lib/occupancy';
+import { occupancyText } from '@/lib/content/occupancy';
+import { getAppLang } from '@/lib/app-lang';
 
 const back = (id, params) => redirect(`/admin/partners/${id}?${new URLSearchParams(params)}`);
 const s = (fd, k, max = 300) => String(fd.get(k) ?? '').trim().slice(0, max);
@@ -331,14 +333,23 @@ export async function reviewChange(fd) {
 }
 
 // Full-sign (満車) count management (owner, 2026-12-01): active monthly contracts and the cars inside.
-// An empty box is saved as "not entered". More than 128 contracts is saved too; the panel warns.
+// The form has all cars inside and the monthly, Times and 鈴江 cars inside; the table keeps the hourly
+// cars (the difference) and those other cars. An empty box is saved as "not entered"; the hourly count
+// needs both boxes. More than 128 contracts is saved too; the panel warns.
 export async function saveOccupancy(fd) {
   const { supabase } = await requireAdmin();
+  const total = parseCount(fd.get('total'));
+  const reserved = parseCount(fd.get('reserved'));
+  const fail = (err) => redirect(`/admin?${new URLSearchParams({ err })}`);
+  const ot = occupancyText(await getAppLang());
+  if (total != null && reserved == null) fail(ot.needReserved);
+  if (total != null && reserved > total) fail(ot.inconsistent);
   const { error } = await supabase.rpc('set_parking_occupancy', {
     p_contracts: parseCount(fd.get('contracts')),
-    p_hourly: parseCount(fd.get('hourly')),
-    p_monthly: parseCount(fd.get('monthly')),
+    p_hourly: total == null ? null : total - reserved,
+    p_monthly: reserved,
   });
   revalidatePath('/admin');
-  redirect(`/admin?${new URLSearchParams(error ? { err: error.message } : { ok: 'occupancySaved' })}`);
+  if (error) fail(error.message);
+  redirect('/admin?ok=occupancySaved');
 }

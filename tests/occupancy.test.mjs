@@ -15,35 +15,41 @@ test('hourly capacity = 300 − 3 − monthly contracts', () => {
   assert.equal(occupancy({ contracts: 0 }).hourlyCapacity, 297);
 });
 
-test('hourly spaces left and the full sign', () => {
-  assert.deepEqual(pick(occupancy({ contracts: 128, hourlyInside: 100 })), { hourlyLeft: 69, full: false });
-  assert.deepEqual(pick(occupancy({ contracts: 128, hourlyInside: 168 })), { hourlyLeft: 1, full: false });
-  assert.deepEqual(pick(occupancy({ contracts: 128, hourlyInside: 169 })), { hourlyLeft: 0, full: true });
-  assert.deepEqual(pick(occupancy({ contracts: 128, hourlyInside: 171 })), { hourlyLeft: -2, full: true });
+test('hourly cars inside = all cars inside − monthly, Times and 鈴江 cars inside', () => {
+  const r = occupancy({ contracts: 128, totalInside: 200, reservedInside: 100 });
+  assert.equal(r.hourlyInside, 100);
+  assert.deepEqual(pick(r), { hourlyLeft: 69, full: false });
+  assert.equal(r.reservedAway, 31); // 128 + 3 − 100
 });
 
-test('monthly cars inside do not change the result', () => {
-  const a = occupancy({ contracts: 120, hourlyInside: 150, monthlyInside: 0 });
-  const b = occupancy({ contracts: 120, hourlyInside: 150, monthlyInside: 120 });
-  assert.equal(a.hourlyLeft, 27);
-  assert.equal(b.hourlyLeft, 27);
-  assert.equal(a.monthlyAway, 120);
-  assert.equal(b.monthlyAway, 0);
+test('the full sign', () => {
+  assert.deepEqual(pick(occupancy({ contracts: 128, totalInside: 268, reservedInside: 100 })), { hourlyLeft: 1, full: false });
+  assert.deepEqual(pick(occupancy({ contracts: 128, totalInside: 269, reservedInside: 100 })), { hourlyLeft: 0, full: true });
+  assert.deepEqual(pick(occupancy({ contracts: 128, totalInside: 271, reservedInside: 100 })), { hourlyLeft: -2, full: true });
+  // every reserved car inside and every hourly space taken: 300 cars
+  assert.deepEqual(pick(occupancy({ contracts: 128, totalInside: 300, reservedInside: 131 })), { hourlyLeft: 0, full: true });
 });
 
-test('warnings: above 128 contracts, more monthly cars inside than contracts', () => {
+test('the same total with more monthly cars inside leaves more hourly spaces', () => {
+  assert.equal(occupancy({ contracts: 120, totalInside: 200, reservedInside: 50 }).hourlyLeft, 27);
+  assert.equal(occupancy({ contracts: 120, totalInside: 200, reservedInside: 120 }).hourlyLeft, 97);
+});
+
+test('warnings', () => {
   assert.equal(occupancy({ contracts: 128 }).overCap, false);
-  const over = occupancy({ contracts: 129, hourlyInside: 0 });
+  const over = occupancy({ contracts: 129 });
   assert.equal(over.overCap, true);
   assert.equal(over.hourlyCapacity, 168); // still calculated
-  assert.equal(occupancy({ contracts: 100, monthlyInside: 101 }).monthlyOverContracts, true);
-  assert.equal(occupancy({ contracts: 100, monthlyInside: 100 }).monthlyOverContracts, false);
+  assert.equal(occupancy({ contracts: 100, reservedInside: 103 }).reservedOver, false);
+  assert.equal(occupancy({ contracts: 100, reservedInside: 104 }).reservedOver, true);
+  assert.equal(occupancy({ contracts: 100, totalInside: 50, reservedInside: 60 }).inconsistent, true);
 });
 
 test('nothing entered yet: no result, no full sign', () => {
   assert.deepEqual(pick(occupancy({})), { hourlyLeft: null, full: null });
   assert.deepEqual(pick(occupancy({ contracts: 128 })), { hourlyLeft: null, full: null });
-  assert.equal(occupancy({ hourlyInside: 10 }).hourlyCapacity, null);
+  assert.deepEqual(pick(occupancy({ contracts: 128, totalInside: 200 })), { hourlyLeft: null, full: null });
+  assert.equal(occupancy({ totalInside: 10, reservedInside: 5 }).hourlyCapacity, null);
 });
 
 test('counts typed in the form', () => {
