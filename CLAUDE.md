@@ -9,6 +9,10 @@ Every time Claude tells the owner "I should not have…" (or admits a mistake in
 record the lesson in the same turn: here, and in the Project doc `claude/lessons.md`
 (the full table with what went wrong is there). Tell the owner it was recorded.
 
+- Before adding an item to a list on the site, read how the page draws that list, and look at the
+  changed page at phone and desktop width before merging. Claude added the 2027-02-02 rate note as
+  the second rate note; the layout hides the second note by its position, so the note went live
+  hidden and had to be fixed in a second pull request (2026-12-01).
 - Open a page before naming it to the owner. Claude called `/portal/terms` "the 約款 page" from a
   file name in a search result; it is the portal's contract summary (ご契約内容), and the 約款 itself
   (`/partners/terms`) is a placeholder awaiting legal review (2026-11-30).
