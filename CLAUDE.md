@@ -9,6 +9,10 @@ Every time Claude tells the owner "I should not have…" (or admits a mistake in
 record the lesson in the same turn: here, and in the Project doc `claude/lessons.md`
 (the full table with what went wrong is there). Tell the owner it was recorded.
 
+- State a requirement of a tool only after checking its options. Claude told the owner the
+  Windows PC had to stay "encendido y con sesión abierta" for a scheduled download; Task Scheduler
+  can run a task "whether the user is logged on or not", so only "on" was a real requirement
+  (2026-12-02).
 - Ask what a number means before building on it. Claude shipped a button that put all 92 満車
   (occupied) spaces of Park Direct's space status file into the full-sign panel as active monthly
   contracts, and asked the owner only after the merge whether that reading was right. It was not:
