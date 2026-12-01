@@ -5,7 +5,8 @@
 //   the login still worked from the owner's PCs.
 // - 帳票・明細 > 掛売割引利用明細: 出力単位 駐車場 (#scopeParking), 出力形式 割引毎の精算単位 (#outputPaid),
 //   出力期間 from/to year, month, day, hour, minute selects (up to 3 months back, at most 3 months long),
-//   駐車場選択 list item "谷塚駅東口共同駐車場", then the "CSV出力" button.
+//   駐車場選択 list item "谷塚駅東口共同駐車場", then the "CSV出力" button, which opens a popup
+//   (report/csvOutput.html) that downloads the file.
 const PARKING = '谷塚駅東口共同駐車場';
 
 /** pw: { url, userId, staffId, password }. */
@@ -51,8 +52,18 @@ export async function downloadReport(page, period) {
   if (!(await page.inputValue('#selectParking')).includes(PARKING)) await page.click(`li:text-is("${PARKING}")`);
   if (!(await page.inputValue('#selectParking')).includes(PARKING)) throw new Error('Parking Web: car park not selected');
 
-  const [download] = await Promise.all([page.waitForEvent('download', { timeout: 120_000 }), page.click('button[name=btnCsvOutput]')]);
+  // "CSV出力" opens a popup (report/csvOutput.html) and the file is downloaded from that popup.
+  const context = page.context();
+  const downloaded = new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error('Parking Web: no CSV download within 120 s')), 120_000);
+    const watch = (p) => p.once('download', (d) => { clearTimeout(timer); resolve({ d, p }); });
+    watch(page);
+    context.on('page', watch);
+  });
+  await page.click('button[name=btnCsvOutput]');
+  const { d: download, p: from } = await downloaded;
   const path = await download.path();
+  if (from !== page) await from.close().catch(() => {});
   const { readFileSync } = await import('node:fs');
   return readFileSync(path);
 }
