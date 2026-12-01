@@ -1,8 +1,8 @@
 # Parking Web automatic download (office PC)
 
 Runs on the office PC (Suzue Co. Desktop) by Windows Task Scheduler at 01:00, 07:00, 13:00 and 19:00. Each run logs in to Parking Web
-with Suzue's own ID, downloads the 掛売割引利用明細 (credit-sale discount detail) CSV for the last 3 days
-(today and the two days before), keeps a copy in `%LOCALAPPDATA%\yatsuka-parkingweb\csv`, and sends each
+with Suzue's own ID, downloads the 掛売割引利用明細 (credit-sale discount detail) CSV for the last 72 hours (from the 1st of
+each month: the whole previous month up to now, until the site reports that month's invoices), keeps a copy in `%LOCALAPPDATA%\yatsuka-parkingweb\csv`, and sends each
 file to `/api/parkingweb/ingest`. The site imports it exactly like an upload at `/admin/import`;
 a file identical to one already imported is skipped.
 
