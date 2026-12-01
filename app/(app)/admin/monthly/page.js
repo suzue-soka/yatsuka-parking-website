@@ -2,6 +2,7 @@ import { requireAdmin } from '@/lib/admin-guard';
 import PortalHeader from '@/components/PortalHeader';
 import SubmitButton from '@/components/SubmitButton';
 import SpaceFileForm from './SpaceFileForm';
+import CustomerListForm from './CustomerListForm';
 import { setCarStatus, applyCount } from './actions';
 import { getAppLang } from '@/lib/app-lang';
 import { adminLinks } from '@/lib/admin-links';
@@ -130,6 +131,7 @@ export default async function MonthlyPage({ searchParams }) {
         )}
       </div>
 
+      <CustomerListForm />
       <SpaceFileForm />
       <div className="card" style={{ marginTop: 16 }}>
         <h2 style={{ marginTop: 0, fontSize: 18 }}>{t.platesTitle}</h2>
