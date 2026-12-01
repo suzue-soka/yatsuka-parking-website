@@ -1,0 +1,12 @@
+{
+  "name": "parkdirect-sync",
+  "private": true,
+  "type": "module",
+  "description": "Runs on the office PC: when a Park Direct contract or cancellation email is pending, downloads Park Direct's customer list and sends it to the website.",
+  "scripts": {
+    "run": "node sync.mjs"
+  },
+  "dependencies": {
+    "playwright": "1.49.1"
+  }
+}

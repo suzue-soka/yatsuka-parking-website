@@ -15,6 +15,7 @@ export async function generateMetadata() {
 export const dynamic = 'force-dynamic';
 
 const num = { whiteSpace: 'nowrap' };
+const jst = (iso) => new Date(iso).toLocaleString('sv-SE', { timeZone: 'Asia/Tokyo' }).slice(0, 16).replaceAll('-', '/');
 
 // Admin: monthly contract cars (owner, 2026-12-01). Park Direct's contracts and 鈴江's own monthly
 // customers in one list; active monthly contracts = active Park Direct cars + active 鈴江 cars.
@@ -32,6 +33,12 @@ export default async function MonthlyPage({ searchParams }) {
     .order('id');
   const { data: occ } = await supabase.from('parking_occupancy').select('monthly_contracts').eq('id', 1).maybeSingle();
   const panel = occ?.monthly_contracts ?? null;
+  const { data: notices } = await supabase
+    .from('parkdirect_notices')
+    .select('id, kind, space_no, date_text, received_at, synced_at')
+    .order('received_at', { ascending: false })
+    .limit(10);
+  const N = t.notices;
   const list = cars || [];
   const s = summarize(list);
 
@@ -128,6 +135,37 @@ export default async function MonthlyPage({ searchParams }) {
               </div>
             )}
           </>
+        )}
+      </div>
+
+      <div className="card" style={{ marginBottom: 16 }}>
+        <h2 style={{ marginTop: 0, fontSize: 18 }}>{N.title}</h2>
+        <p className="small muted">{N.intro}</p>
+        {!notices?.length ? (
+          <p className="small muted" style={{ marginBottom: 0 }}>{N.none}</p>
+        ) : (
+          <div className="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  {N.th.map((h) => (
+                    <th key={h}>{h}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {notices.map((n) => (
+                  <tr key={n.id}>
+                    <td style={num}>{jst(n.received_at)}</td>
+                    <td>{N.kind[n.kind]}</td>
+                    <td style={num}>{n.space_no || ''}</td>
+                    <td style={num}>{n.date_text || ''}</td>
+                    <td style={num}>{n.synced_at ? N.synced(jst(n.synced_at)) : <span className="warn">{N.pending}</span>}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </div>
 
