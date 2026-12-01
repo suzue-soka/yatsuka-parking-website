@@ -1,8 +1,8 @@
 // Period of each download (owner, 2026-12-02):
 // - Normally the last 3 days, counted back from the time of the download (72 hours).
 // - From the 1st of a month, the whole previous month up to now, until the site reports that the
-//   previous month's invoices exist (the file's 対象期間 then goes past the month end, which is the
-//   site's condition for drafting them). The PC remembers that in state.json (invoicedMonths).
+//   previous month's invoices exist. The site drafts them when the file's 対象期間 reaches 07:00
+//   on the 1st (lib/billing.js draftFrom), so normally the 01:00 and 07:00 runs of the 1st. The PC remembers that in state.json (invoicedMonths).
 // Times are JST, as 'YYYY-MM-DDTHH:mm'.
 const HOURS = 72;
 const JST_MS = 9 * 3600 * 1000;
