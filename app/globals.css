@@ -2576,6 +2576,8 @@ p {
 }
 .band-head .band-cta {
   text-align: center;
+  flex-wrap: wrap;
+  justify-content: center;
 }
 
 /* Partner simulator: suggested value from the average parking time, and the − / + value row (owner, 2026-12-02) */
@@ -2598,7 +2600,7 @@ p {
   text-align: center;
 }
 @media (min-width: 700px) {
-  /* Two buttons one above the other in the upper right, so the title keeps one line */
+  /* Button in the upper right on one line, so the title keeps one line */
   .band-head .band-ctas {
     flex-direction: column;
     align-items: stretch;

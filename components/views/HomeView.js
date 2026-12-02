@@ -337,7 +337,7 @@ export default function HomeView({ lang = 'ja' }) {
             <div className="band-ctas">
               {/* One button, straight to the monthly cost simulator on /partners (owner, 2026-12-02) */}
               <a className="btn btn-primary band-cta" href={`${href(lang, '/partners')}#simulator`}>
-                {c.partnerBand.cta}
+                {c.partnerBand.cta.split(/(?<=・| · )/).map((part, i) => <span key={part}>{i > 0 && <wbr />}<span className="nowrap">{part}</span></span>)}
               </a>
             </div>
           </div>
