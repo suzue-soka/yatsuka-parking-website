@@ -9,6 +9,10 @@ Every time Claude tells the owner "I should not have…" (or admits a mistake in
 record the lesson in the same turn: here, and in the Project doc `claude/lessons.md`
 (the full table with what went wrong is there). Tell the owner it was recorded.
 
+- When a text changes, change every copy of it. The 利用規約 lives in the Claude Doc, in the
+  sign PDF (`駐車場利用規約看板`) and may appear on the site; search all of them before reporting
+  done. Claude applied the lawyer's corrections to Art. 10 and Art. 19 in the Docs but not on the
+  利用規約 sign, which carries the full text; the coordinator caught it the same hour (2026-12-02).
 - Before asking the owner a question again, read the thread and project memory for the answer.
   Claude asked twice whether the 33,000円 validation-change fee includes tax and who bills it; the
   owner had already answered what the fee is (technician visit only) and the coordinator had
