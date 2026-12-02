@@ -1,7 +1,7 @@
 // AMS 対応報告書 emails and the HENNGE personal-data file (owner, 2026-12-02). Synthetic data only.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseSubject, parseReport, parsePersonal, kindOf, jstStamp, splitName, splitAddress, canInvoice } from '../lib/ams-report.js';
+import { parseSubject, parseReport, parsePersonal, kindOf, jstStamp, splitName, splitAddress, canInvoice, henngeUrl, parseHenngeCode, personalColumns } from '../lib/ams-report.js';
 
 test('subject: reception number, time, categories, flags', () => {
   const s = parseSubject('【至急・重要】対応報告書＿02776669＿202612021000＿事故・盗難＿谷塚駅東口共同駐車場');
@@ -131,4 +131,21 @@ test('unpaid exit: parking fee with tax included', () => {
   const l = parkingLine(100, '2026/11/21 11:55', '2026/11/21 13:20');
   assert.deepEqual(l.sub, ['入庫 2026/11/21 11:55', '出庫 2026/11/21 13:20']);
   assert.deepEqual(totals([l], 'inclusive'), { subtotal: 91, tax: 9, total: 100 });
+});
+
+test('HENNGE link and verification code', () => {
+  assert.equal(henngeUrl('本文\nhttps://download.transfer.hennge.com/AbCd123XyZ_-9q\n以上'), 'https://download.transfer.hennge.com/AbCd123XyZ_-9q');
+  assert.equal(henngeUrl('no link'), null);
+  const body = 'この認証コードは Chrome (Windows) により、2026/12/02 17:02 (Asia/Tokyo) に IP アドレス 192.0.2.1 からリクエストされました。\n【認証コード】123456';
+  assert.deepEqual(parseHenngeCode('【ファイルダウンロード】認証コードのお知らせ: 123456', body), { code: '123456', requestedAt: '2026-12-02T17:02' });
+  assert.deepEqual(parseHenngeCode('件名なし', body), { code: '123456', requestedAt: '2026-12-02T17:02' });
+  assert.equal(parseHenngeCode('お知らせ', 'なし'), null);
+});
+
+test('personal columns: accident keeps 0 claim out', () => {
+  const p = { name: 'テスト 太郎', kana: null, phone: '0000000000', postal: '000-0000', address: 'テスト県', receiptName: null, enteredAt: null, exitedAt: null, parkingFee: 0, claim: 0, plate: null };
+  const row = personalColumns(p, 'accident');
+  assert.equal(row.user_name, 'テスト 太郎');
+  assert.equal('claim_yen' in row, false);
+  assert.equal(personalColumns(p, 'unpaid').claim_yen, 0);
 });

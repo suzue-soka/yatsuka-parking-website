@@ -1,0 +1,12 @@
+{
+  "name": "ams-reports",
+  "private": true,
+  "type": "module",
+  "description": "Runs on the office PC: opens the HENNGE link of each AMS report and sends the customer data to the website.",
+  "scripts": {
+    "run": "node fetch.mjs"
+  },
+  "dependencies": {
+    "playwright": "1.65.1"
+  }
+}

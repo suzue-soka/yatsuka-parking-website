@@ -13,6 +13,10 @@ Every time Claude tells the owner "I should not have…" (or admits a mistake in
 record the lesson in the same turn: here, and in the Project doc `claude/lessons.md`
 (the full table with what went wrong is there). Tell the owner it was recorded.
 
+- A script that stores a secret must check the value before saving it. Claude's `guardar-clave.bat`
+  saved whatever was on the clipboard (a file path, 56 characters) as the AMS key and only then
+  tested it; the site refused it (401). Claude also told the owner to copy the key without asking
+  whether the owner still had the value (2026-12-02).
 - Before building how something is billed, ask how it is paid today. For flat-fee partners Claude
   built monthly invoices from the coordinator's requirement list and asked the owner only which month
   an invoice covers; the owner then said the flat fee needs no invoice: the partner transfers it every
