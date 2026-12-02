@@ -9,6 +9,7 @@ import { appText } from '@/lib/content/app';
 import { adminLinks } from '@/lib/admin-links';
 import { loadPartnerUsage } from '@/lib/partner-usage';
 import { loanerText } from '@/lib/content/loaners';
+import { flatText } from '@/lib/content/flat-fee';
 
 export async function generateMetadata() {
   return { title: appText(await getAppLang()).admin.tabs.usage, robots: { index: false, follow: false } };
@@ -22,6 +23,7 @@ export default async function PartnerUsage({ searchParams }) {
   const T = appText(lang);
   const t = T.admin;
   const L = loanerText(lang);
+  const FT = flatText(lang).admin;
   const sp = await searchParams;
   const ym = monthParam(sp?.m);
   const { partners, charges, totalCount, totalYen } = await loadPartnerUsage(supabase, ym);
@@ -61,7 +63,10 @@ export default async function PartnerUsage({ searchParams }) {
                 {partners.map((p, i) => (
                   <tr key={p.id}>
                     <td className="num">{p.partner_code}</td>
-                    <td>{p.name}</td>
+                    <td>
+                      {p.name}
+                      {p.flat && <div className="small muted" style={{ whiteSpace: 'nowrap' }}>{FT.usageCell(T.yen(yen(charges[i].total_yen)), T.yen(yen(charges[i].gross_yen)))}</div>}
+                    </td>
                     <td className="small">
                       {(p.store_numbers || [])
                         .map((s) => `${s.store_no}：${T.yen(yen(s.discount_types?.unit_yen))}${s.note ? `（${s.note}）` : ''}` /* price per validation (owner, 2026-11-16) */)

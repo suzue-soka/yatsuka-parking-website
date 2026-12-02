@@ -14,11 +14,13 @@ import { onbText } from '@/lib/content/onboarding';
 import { programText } from '@/lib/content/program';
 import { adminLinks } from '@/lib/admin-links';
 import { discountText } from '@/lib/price-label';
-import { jstDateTime, jstToday, yen } from '@/lib/dates';
+import { jstDateTime, jstToday, yen, monthParam, monthRange } from '@/lib/dates';
 import { approveApplication, rejectApplication, resendInvite, confirmPayment, recordShipment, markAmanoOrdered, cancelMachineOrder, decideMachineRequest, resetPartnerMfa, sendAmanoOrder } from '../../actions';
 import { CARRIERS } from '@/lib/carriers';
 import { loanerText } from '@/lib/content/loaners';
 import PaySubmitButton from '@/components/PaySubmitButton';
+import FlatContractCard from './FlatContractCard';
+import { flatText } from '@/lib/content/flat-fee';
 
 export const dynamic = 'force-dynamic';
 export async function generateMetadata() {
@@ -57,6 +59,13 @@ export default async function AdminPartner({ params, searchParams }) {
   // Suzue's loaner machines this store has had (owner, 2026-12-02). Empty until the loaner SQL is run.
   const { data: loans } = await supabase.from('machine_loans').select('id, store_no, lent_on, returned_on').eq('partner_id', id).order('lent_on', { ascending: false });
   const LT = loanerText(lang);
+  // Flat-fee contracts (owner, 2026-12-02). Empty until the flat-fee SQL is run.
+  const FT = flatText(lang).admin;
+  const { data: flatContracts } = await supabase.from('flat_fee_contracts').select('*').eq('partner_id', id).order('from_month');
+  const ym = monthParam(null);
+  const { data: usageRows } = (flatContracts || []).length
+    ? await supabase.rpc('monthly_charge', { p_partner: id, p_month: monthRange(ym).from })
+    : { data: null };
   const { data: requests } = await supabase.from('machine_requests').select('*').eq('partner_id', id).order('id', { ascending: false });
   const appRequest = (requests || []).find((r) => r.kind === 'application');
   const itemsText = (items) =>
@@ -81,7 +90,7 @@ export default async function AdminPartner({ params, searchParams }) {
       <p className="small">
         <Link href="/admin/partners">{A.back}</Link>
       </p>
-      <Notice sp={sp} o={O} extra={{ invited: A.invited, warnPrefix: A.approvedNoInvite, shippedMailed: A.shippedMailed, shippedNoMail: A.shippedNoMail, storesSaved: A.storesSaved, amanoOrdered: A.amanoOrderedDone, orderCancelled: A.orderCancelledDone, reqDecided: A.reqDecided, reqNoMail: A.reqNoMail, mfaReset: A.mfaResetDone, mfaResetNoMail: A.mfaResetNoMail }} />
+      <Notice sp={sp} o={O} extra={{ invited: A.invited, warnPrefix: A.approvedNoInvite, shippedMailed: A.shippedMailed, shippedNoMail: A.shippedNoMail, storesSaved: A.storesSaved, amanoOrdered: A.amanoOrderedDone, orderCancelled: A.orderCancelledDone, reqDecided: A.reqDecided, reqNoMail: A.reqNoMail, mfaReset: A.mfaResetDone, mfaResetNoMail: A.mfaResetNoMail, ...FT.saved }} />
 
       <AmanoNotice sp={sp} A={A} />
 
@@ -174,6 +183,19 @@ export default async function AdminPartner({ params, searchParams }) {
                 </SubmitButton>
               </form>
             </div>
+          )}
+
+          {p.status !== 'applied' && p.status !== 'rejected' && (
+            <FlatContractCard
+              p={p}
+              contracts={flatContracts || []}
+              accounts={(accounts || []).length}
+              usage={usageRows?.[0] || null}
+              monthLabel={T.month(ym)}
+              sp={sp}
+              F={FT}
+              T={T}
+            />
           )}
 
           {/* Owner's flow (2026-11-30): the approval emails Amano automatically; this sends it again. */}
