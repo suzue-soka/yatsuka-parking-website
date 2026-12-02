@@ -5,12 +5,12 @@
 // application form further down reads the same entries, so the shop types them once.
 // Validation values go in 1-hour steps = 400円 (owner, 2026-12-02; was 100円 steps).
 import { createContext, useContext, useState } from 'react';
-import { stayFee, parseTime, windowFee, minutesForValue, monthlyEstimate } from '@/lib/partner-rate';
-import { VALUE_STEP } from '@/lib/value-items';
+import { stayFee, parseTime, windowFee, coveredMinutes, monthlyEstimate } from '@/lib/partner-rate';
+import { VALUE_STEP, maxValue } from '@/lib/value-items';
 import { applyValuesText } from '@/lib/content/apply-values';
 import { getContent } from '@/lib/content';
 
-const EXAMPLES = [30, 60, 120, 180];
+const EXAMPLES = [30, 60, 120, 180, 240];
 const HOURS = Array.from({ length: 24 }, (_, h) => String(h).padStart(2, '0'));
 const MINUTES = Array.from({ length: 12 }, (_, k) => String(k * 5).padStart(2, '0'));
 const PRESETS = [50, 100, 200, 500];
@@ -26,16 +26,26 @@ function useYen(lang) {
 export function SimProvider({ children }) {
   const [time, setTime] = useState({ oh: '', om: '00', ch: '', cm: '00' });
   const [customers, setCustomers] = useState('');
-  const [units, setUnits] = useState(1);
+  const [picked, setPicked] = useState(VALUE_STEP);
+  // Average time a customer parks while at the shop (owner, 2026-12-02): hours and minutes, optional.
+  const [avg, setAvg] = useState({ h: '', m: '0' });
   const open = time.oh ? `${time.oh}:${time.om}` : '';
   const close = time.ch ? `${time.ch}:${time.cm}` : '';
   const total = windowFee(open, close);
-  const maxUnits = total >= VALUE_STEP ? Math.floor(total / VALUE_STEP) : 0;
-  const ready = maxUnits > 0;
-  const value = ready ? Math.min(units, maxUnits) * VALUE_STEP : 0;
-  const estimate = monthlyEstimate(Number(customers), value);
+  const ready = total >= VALUE_STEP;
+  // Up to at least 8,400円 (owner, 2026-12-02, hotel case); buttons go up to the fee of the opening hours,
+  // the − / + step goes beyond.
+  const max = ready ? maxValue(total) : 0;
+  const chipMax = ready ? Math.ceil(total / VALUE_STEP) * VALUE_STEP : 0;
+  const value = ready ? Math.min(picked, max) : 0;
+  const avgMin = avg.h === '' ? 0 : Number(avg.h) * 60 + Number(avg.m);
+  // Fee of the average stay from opening time, with the fee maximums; the shop pays at most this per customer.
+  const avgFee = ready && avgMin > 0 ? stayFee(parseTime(open), avgMin) : 0;
+  const suggested = avgFee > 0 ? Math.min(Math.ceil(avgFee / VALUE_STEP) * VALUE_STEP, max) : 0;
+  const perCustomer = avgFee > 0 ? Math.min(value, avgFee) : value;
+  const estimate = monthlyEstimate(Number(customers), perCustomer);
   return (
-    <Sim.Provider value={{ time, setTime, customers, setCustomers, units, setUnits, open, close, total, maxUnits, ready, value, estimate }}>
+    <Sim.Provider value={{ time, setTime, customers, setCustomers, picked, setPicked, avg, setAvg, avgMin, avgFee, suggested, perCustomer, open, close, total, max, chipMax, ready, value, estimate }}>
       {children}
     </Sim.Provider>
   );
@@ -43,11 +53,23 @@ export function SimProvider({ children }) {
 
 const useSim = () => useContext(Sim);
 
-/** "400円（1時間）" */
-function useValueLabel(lang) {
+/** Until when a value covers a stay that starts at opening time, with the fee maximums: "22:00まで", "翌22:00まで". */
+function useUntil(lang) {
   const t = applyValuesText(lang);
+  const s = useSim();
+  const start = parseTime(s.open);
+  return (v) => {
+    const end = start + coveredMinutes(start, v);
+    const hhmm = `${Math.floor((end % 1440) / 60)}:${String(end % 60).padStart(2, '0')}`;
+    return t.until(hhmm, Math.floor(end / 1440));
+  };
+}
+
+/** "1,200円（22:00まで）" */
+function useValueLabel(lang) {
   const yen = useYen(lang);
-  return (v) => `${yen(v)}（${t.dur(minutesForValue(v))}）`;
+  const until = useUntil(lang);
+  return (v) => `${yen(v)}（${until(v)}）`;
 }
 
 export function Simulator({ lang = 'ja' }) {
@@ -55,6 +77,13 @@ export function Simulator({ lang = 'ja' }) {
   const yen = useYen(lang);
   const s = useSim();
   const openMin = parseTime(s.open);
+  const until = useUntil(lang);
+  const closeMin = s.ready ? (parseTime(s.close) - openMin + 1440) % 1440 || 1440 : 0;
+  // 30 min to 4 h, until closing, and 24 h (owner, 2026-12-02)
+  const examples = [...EXAMPLES.map((m) => [m, t.dur(m)])];
+  if (s.ready && !EXAMPLES.includes(closeMin)) examples.push([closeMin, t.toClose(t.dur(closeMin))]);
+  if (s.ready && closeMin < 1440) examples.push([1440, t.dur(1440)]);
+  examples.sort((a, b) => a[0] - b[0]);
 
   const timeSelect = (prefix, legend) => (
     <fieldset className="sim-time">
@@ -125,25 +154,68 @@ export function Simulator({ lang = 'ja' }) {
         ))}
       </div>
 
+      <fieldset className="sim-time">
+        <legend>{t.avgStay}</legend>
+        <span>
+          <input
+            aria-label={`${t.avgStay} ${t.avgHours}`}
+            type="number"
+            inputMode="numeric"
+            min={0}
+            max={120}
+            value={s.avg.h}
+            placeholder="0"
+            style={{ width: 72 }}
+            onChange={(e) => s.setAvg({ ...s.avg, h: e.target.value === '' ? '' : String(Math.min(Math.max(Math.floor(Number(e.target.value)) || 0, 0), 120)) })}
+          />
+          <span>{t.avgHours}</span>
+          <select aria-label={`${t.avgStay} ${t.minute}`} value={s.avg.m} onChange={(e) => s.setAvg({ ...s.avg, h: s.avg.h || '0', m: e.target.value })}>
+            {['0', '15', '30', '45'].map((m) => (
+              <option key={m} value={m}>
+                {m}
+              </option>
+            ))}
+          </select>
+          <span>{t.minute}</span>
+        </span>
+      </fieldset>
+      {s.avgFee > 0 && <p className="small sim-note">{t.avgFee(t.dur(s.avgMin), yen(s.avgFee), yen(s.suggested))}</p>}
+
       <p className="sim-step">{t.step3}</p>
       {!s.ready ? (
         <p className="small muted sim-note">{t.needHours}</p>
       ) : (
-        <div className="sim-chips" role="radiogroup" aria-label={t.step3}>
-          {Array.from({ length: s.maxUnits }, (_, k) => k + 1).map((u) => (
-            <button
-              key={u}
-              type="button"
-              role="radio"
-              aria-checked={s.value === u * VALUE_STEP}
-              className={`sim-chip sim-value${s.value === u * VALUE_STEP ? ' on' : ''}`}
-              onClick={() => s.setUnits(u)}
-            >
-              <strong>{t.dur(minutesForValue(u * VALUE_STEP))}</strong>
-              <span>{yen(u * VALUE_STEP)}</span>
+        <>
+          {/* Each button: the value and until when it covers a stay from opening time, with the fee maximums (owner, 2026-12-02) */}
+          <div className="sim-chips" role="radiogroup" aria-label={t.step3}>
+            {Array.from({ length: s.chipMax / VALUE_STEP }, (_, k) => (k + 1) * VALUE_STEP).map((v) => (
+              <button
+                key={v}
+                type="button"
+                role="radio"
+                aria-checked={s.value === v}
+                className={`sim-chip sim-value${s.value === v ? ' on' : ''}${s.suggested === v ? ' sim-suggested' : ''}`}
+                onClick={() => s.setPicked(v)}
+              >
+                {s.suggested === v && <em className="sim-badge">{t.suggestedBadge}</em>}
+                <strong>{yen(v)}</strong>
+                <span>{until(v)}</span>
+              </button>
+            ))}
+          </div>
+          <div className="sim-count">
+            <button type="button" className="sim-pm" aria-label={`−${VALUE_STEP}`} onClick={() => s.setPicked(Math.max(s.value - VALUE_STEP, VALUE_STEP))} disabled={s.value <= VALUE_STEP}>
+              −
             </button>
-          ))}
-        </div>
+            <span className="sim-value-now">
+              <strong className="num" style={nowrap}>{yen(s.value)}</strong> <span className="small" style={nowrap}>{until(s.value)}</span>
+            </span>
+            <button type="button" className="sim-pm" aria-label={`+${VALUE_STEP}`} onClick={() => s.setPicked(Math.min(s.value + VALUE_STEP, s.max))} disabled={s.value >= s.max}>
+              +
+            </button>
+          </div>
+          <p className="small muted sim-note">{t.stepNote(yen(VALUE_STEP), yen(s.max))}</p>
+        </>
       )}
 
       <div className="sim-result" role="status" aria-live="polite">
@@ -152,9 +224,9 @@ export function Simulator({ lang = 'ja' }) {
           <p className="small sim-note">{s.ready ? t.needCustomers : t.needHours}</p>
         ) : (
           <>
-            <p className="sim-result-value num">{t.estMax(yen(s.estimate))}</p>
+            <p className="sim-result-value num">{s.avgFee > 0 ? t.estAvg(yen(s.estimate)) : t.estMax(yen(s.estimate))}</p>
             <p className="small sim-note" style={nowrap}>
-              {t.estCalc(n.toLocaleString('ja-JP'), yen(s.value), yen(s.estimate))}
+              {t.estCalc(n.toLocaleString('ja-JP'), yen(s.perCustomer), yen(s.estimate))}
             </p>
           </>
         )}
@@ -170,12 +242,12 @@ export function Simulator({ lang = 'ja' }) {
             </tr>
           </thead>
           <tbody>
-            {EXAMPLES.map((m) => {
+            {examples.map(([m, name]) => {
               const fee = stayFee(openMin, m);
               const shop = Math.min(fee, s.value);
               return (
                 <tr key={m}>
-                  {[t.dur(m), yen(fee), yen(shop), yen(fee - shop)].map((c, k) => (
+                  {[name, yen(fee), yen(shop), yen(fee - shop)].map((c, k) => (
                     <td key={k} className="num">
                       {c}
                     </td>
@@ -206,7 +278,7 @@ export function SimFormFields({ lang = 'ja' }) {
   const [values, setValues] = useState(() => Array.from({ length: 5 }, () => [null, null]));
   const [second, setSecond] = useState(() => Array.from({ length: 5 }, () => false));
   const [order, setOrder] = useState(null);
-  const clamp = (v) => Math.min(Math.max(v ?? s.value, VALUE_STEP), s.maxUnits * VALUE_STEP);
+  const clamp = (v) => Math.min(Math.max(v ?? s.value, VALUE_STEP), s.max);
   const value = (i, j) => (i === 0 && j === 0 ? s.value : clamp(values[i][j]));
   const setValue = (i, j, v) => {
     setValues(values.map((row, k) => (k === i ? (j === 0 ? [v, row[1]] : [row[0], v]) : row)));
@@ -218,7 +290,7 @@ export function SimFormFields({ lang = 'ja' }) {
     <div className="form">
       <label htmlFor={`v_${i}_${j}`}>{text}</label>
       <select id={`v_${i}_${j}`} name={`v_${i}_${j}`} value={value(i, j)} onChange={(e) => setValue(i, j, Number(e.target.value))}>
-        {Array.from({ length: s.maxUnits }, (_, k) => (k + 1) * VALUE_STEP).map((v) => (
+        {Array.from({ length: s.max / VALUE_STEP }, (_, k) => (k + 1) * VALUE_STEP).map((v) => (
           <option key={v} value={v}>
             {label(v)}
           </option>

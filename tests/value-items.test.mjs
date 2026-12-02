@@ -27,13 +27,14 @@ test('same value on both buttons is kept once', () => {
   assert.equal(r.open, '09:00');
 });
 
-test('rejects values above the fee, off-step values, missing hours and bad counts', () => {
+test('rejects values above the maximum, off-step values, missing hours and bad counts', () => {
   const base = { open_time: '10:00', close_time: '19:00', count: '1' };
   assert.equal(valueItems(fd({ ...base, v_0_0: '1300' })), null);
   assert.equal(valueItems(fd({ ...base, v_0_0: '450' })), null);
   assert.equal(valueItems(fd({ ...base, v_0_0: '300' })), null); // not a whole hour
   assert.equal(valueItems(fd({ ...base, v_0_0: '1000' })), null);
   assert.equal(valueItems(fd({ ...base, v_0_0: '0' })), null);
+  assert.equal(valueItems(fd({ ...base, v_0_0: '8800' })), null); // above 8,400円
   assert.equal(valueItems(fd({ ...base })), null);
   assert.equal(valueItems(fd({ open_time: '', close_time: '19:00', count: '1', v_0_0: '400' })), null);
   assert.equal(valueItems(fd({ ...base, count: '6', v_0_0: '400' })), null);
@@ -53,4 +54,18 @@ test('cost estimate: customers × validation value; value from a daytime duratio
   assert.equal(monthlyEstimate(0, 400), null);
   assert.equal(monthlyEstimate('', 400), null);
   assert.equal(monthlyEstimate(1.5, 400), null);
+});
+
+test('values above the opening-hours fee up to 8,400円 (hotel case, owner 2026-12-02)', async () => {
+  const { coveredMinutes } = await import('../lib/partner-rate.js');
+  const r = valueItems(fd({ open_time: '15:00', close_time: '11:00', count: '1', v_0_0: '3200', v_0_1: '8400' }));
+  assert.equal(r.total, 3000); // 1,200 + 600 + 1,200
+  assert.deepEqual(r.items, [{ values: [3200, 8400] }]);
+  const from15 = 15 * 60;
+  assert.equal(coveredMinutes(from15, 1200), 7 * 60); // until 22:00 (day maximum)
+  assert.equal(coveredMinutes(from15, 1600), 11 * 60); // night 100円/60分 → until 02:00
+  assert.equal(coveredMinutes(from15, 3000), 31 * 60); // the day maximum again: until 22:00 the next day
+  assert.equal(coveredMinutes(from15, 3200), 33 * 60); // + 2 night hours: until 00:00
+  assert.equal(stayFee(from15, 92 * 60), 8400); // four nights, until 11:00 on day 5
+  assert.equal(coveredMinutes(from15, 8400) >= 92 * 60, true);
 });

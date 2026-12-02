@@ -2571,3 +2571,23 @@ p {
   white-space: nowrap;
   margin-bottom: 12px;
 }
+
+/* Partner simulator: suggested value from the average parking time, and the − / + value row (owner, 2026-12-02) */
+.sim-chip.sim-suggested {
+  border-color: var(--orange);
+}
+.sim-badge {
+  display: block;
+  font-style: normal;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--orange-text);
+  line-height: 1.2;
+}
+.sim-chip.on .sim-badge {
+  color: inherit;
+}
+.sim-value-now {
+  min-width: 150px;
+  text-align: center;
+}
