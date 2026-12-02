@@ -14,7 +14,7 @@ export default function PrivacyView({ lang = 'ja' }) {
       <p>{c.privacy.cameraText}</p>
       <p>
         {before}
-        <a href={SITE.telHref}>{lang === 'ja' ? SITE.tel : SITE.telIntl}</a>
+        <a className="nowrap" href={SITE.telHref}>{lang === 'ja' ? SITE.tel : SITE.telIntl}</a>
         {c.footer.telHoursInline}
         {after}
       </p>

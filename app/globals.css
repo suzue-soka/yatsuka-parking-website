@@ -2240,3 +2240,8 @@ p.rates-sub-row.rates-pc {
     height: 2px;
   }
 }
+
+/* A phone number, ID or amount never breaks across lines (owner, 2026-11-27) */
+.nowrap {
+  white-space: nowrap;
+}
