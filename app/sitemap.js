@@ -12,8 +12,10 @@ export default function sitemap() {
     ...NEWS.map((n) => ({ path: `/news/${n.slug}`, lastModified: n.date, changeFrequency: 'yearly', priority: 0.4 })),
   ];
   const url = (lang, path) => `${base}${href(lang, path) === '/' ? '/' : href(lang, path)}`;
-  return pages.flatMap(({ path, ...rest }) => {
+  const translated = pages.flatMap(({ path, ...rest }) => {
     const languages = Object.fromEntries(LANGS.map((l) => [LANG_META[l].hreflang, url(l, path)]));
     return LANGS.map((lang) => ({ url: url(lang, path), ...rest, alternates: { languages } }));
   });
+  // 駐車場利用規約: Japanese only
+  return [...translated, { url: `${base}/terms`, changeFrequency: 'yearly', priority: 0.4 }];
 }
