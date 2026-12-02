@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { requireAdmin } from '@/lib/admin-guard';
 import PortalHeader from '@/components/PortalHeader';
+import PartnerTabs from '@/components/PartnerTabs';
 import Notice from '@/components/Notice';
 import ConfirmButton from '@/components/ConfirmButton';
 import SubmitButton from '@/components/SubmitButton';
@@ -104,6 +105,7 @@ export default async function AdminBilling({ searchParams }) {
   return (
     <section className="wrap section">
       <PortalHeader title={t.title} email={claims.email} links={adminLinks(lang)} />
+      <PartnerTabs lang={lang} />
       <Notice
         sp={sp}
         o={O}

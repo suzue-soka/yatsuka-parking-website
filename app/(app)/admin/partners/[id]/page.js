@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { requireAdmin } from '@/lib/admin-guard';
 import PortalHeader from '@/components/PortalHeader';
+import PartnerTabs from '@/components/PartnerTabs';
 import Notice, { AmanoNotice } from '@/components/Notice';
 import ConfirmButton from '@/components/ConfirmButton';
 import { getAppLang } from '@/lib/app-lang';
@@ -72,6 +73,7 @@ export default async function AdminPartner({ params, searchParams }) {
   return (
     <section className="wrap section">
       <PortalHeader title={`${p.name}${p.partner_code ? `（${p.partner_code}）` : ''}`} email={claims.email} links={adminLinks(lang)} />
+      <PartnerTabs lang={lang} />
       <p className="small">
         <Link href="/admin/partners">{A.back}</Link>
       </p>
