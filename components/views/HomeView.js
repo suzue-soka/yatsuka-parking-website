@@ -334,10 +334,16 @@ export default function HomeView({ lang = 'ja' }) {
               </h2>
               <p>{c.partnerBand.text}</p>
             </div>
-            {/* Leads to the top of /partners, where the flow is explained step by step (owner, 2026-12-02) */}
-            <a className="btn btn-primary band-cta" href={href(lang, '/partners')}>
-              {c.partnerBand.cta}
-            </a>
+            <div className="band-ctas">
+              {/* Leads to the top of /partners, where the flow is explained step by step (owner, 2026-12-02) */}
+              <a className="btn btn-primary band-cta" href={href(lang, '/partners')}>
+                {c.partnerBand.cta}
+              </a>
+              {/* Straight to the monthly cost simulator on /partners (owner, 2026-12-02) */}
+              <a className="btn btn-ghost band-cta" href={`${href(lang, '/partners')}#simulator`}>
+                {c.partnerBand.simCta}
+              </a>
+            </div>
           </div>
           {/* One icon per benefit, white tile on the navy band (owner, 2026-11-27) */}
           <div className="grid partner-features">

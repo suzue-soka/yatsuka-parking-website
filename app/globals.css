@@ -2566,10 +2566,16 @@ p {
 .band-head > div {
   flex: 1 1 420px;
 }
-.band-head .band-cta {
-  flex: none;
-  white-space: nowrap;
+.band-head .band-ctas {
+  flex: 0 1 auto;
+  max-width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
   margin-bottom: 12px;
+}
+.band-head .band-cta {
+  white-space: nowrap;
 }
 
 /* Partner simulator: suggested value from the average parking time, and the − / + value row (owner, 2026-12-02) */
@@ -2590,4 +2596,11 @@ p {
 .sim-value-now {
   min-width: 150px;
   text-align: center;
+}
+@media (min-width: 700px) {
+  /* Two buttons one above the other in the upper right, so the title keeps one line */
+  .band-head .band-ctas {
+    flex-direction: column;
+    align-items: stretch;
+  }
 }
