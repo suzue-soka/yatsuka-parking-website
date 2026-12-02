@@ -1,5 +1,6 @@
 // Google Apps Script for suzue.soka@gmail.com — owner, 2026-12-02.
-// Every minute it sends new emails to the website:
+// Every 5 minutes it sends new emails to the website (the HENNGE code is valid only 10 minutes, so the
+// office PC needs it quickly; with no new email the script sends nothing):
 //   - AMS 対応報告書 (no-reply@amano-ams.jp)                 -> /api/ams/ingest        (AMS_INGEST_SECRET)
 //   - HENNGE verification codes (notice@transfer.hennge.com) -> /api/ams/hennge-code   (AMS_INGEST_SECRET)
 //   - Park Direct notices (no-reply@park-direct.jp)          -> /api/parkdirect/notify (PARKDIRECT_SYNC_SECRET)
@@ -67,6 +68,6 @@ function forwardAll() {
 
 function setup() {
   for (const t of ScriptApp.getProjectTriggers()) ScriptApp.deleteTrigger(t);
-  ScriptApp.newTrigger('forwardAll').timeBased().everyMinutes(1).create();
+  ScriptApp.newTrigger('forwardAll').timeBased().everyMinutes(5).create();
   forwardAll();
 }

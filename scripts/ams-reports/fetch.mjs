@@ -1,4 +1,4 @@
-// Office PC job (Windows Task Scheduler, every 5 minutes) — owner, 2026-12-02.
+// Office PC job (Windows Task Scheduler, 07:00 and 19:00) — owner, 2026-12-02.
 // Asks the website which AMS reports still need their HENNGE file, opens each link, presses
 // 認証コードを送信, waits for the code (the Gmail script passes the code email to the website), enters it,
 // downloads the text file (Shift_JIS) and sends its text to /api/ams/personal. The file is not kept.
@@ -41,15 +41,15 @@ function api(cfg, secret) {
   };
 }
 
-/** Waits up to 5 minutes for the code the Gmail script passed to the website. */
+/** Waits up to 10 minutes (the code's validity) for the code the Gmail script passed to the website. */
 async function waitForCode(call, since) {
-  for (let i = 0; i < 30; i++) {
-    await sleep(10_000);
+  for (let i = 0; i < 40; i++) {
+    await sleep(15_000);
     const r = await call(`/api/ams/hennge-code?since=${encodeURIComponent(since)}`);
     if (r.status === 200 && r.json?.code) return r.json.code;
     if (r.status !== 204) throw new Error(`hennge-code HTTP ${r.status} ${r.text.slice(0, 200)}`);
   }
-  throw new Error('no verification code within 5 minutes');
+  throw new Error('no verification code within 10 minutes');
 }
 
 async function fetchOne(page, call, c) {
@@ -77,7 +77,7 @@ async function fetchOne(page, call, c) {
 
 async function main() {
   mkdirSync(HOME, { recursive: true });
-  if (existsSync(LOCK) && Date.now() - statSync(LOCK).mtimeMs < 30 * 60 * 1000) return;
+  if (existsSync(LOCK) && Date.now() - statSync(LOCK).mtimeMs < 3 * 3600 * 1000) return;
   writeFileSync(LOCK, String(process.pid));
   try {
     const cfg = JSON.parse(readFileSync(join(HOME, 'config.json'), 'utf8').replace(/^﻿/, ''));
