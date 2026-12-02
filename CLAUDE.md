@@ -9,6 +9,10 @@ Every time Claude tells the owner "I should not have…" (or admits a mistake in
 record the lesson in the same turn: here, and in the Project doc `claude/lessons.md`
 (the full table with what went wrong is there). Tell the owner it was recorded.
 
+- A script that stores a secret must check the value before saving it. Claude's `guardar-clave.bat`
+  saved whatever was on the clipboard (a file path, 56 characters) as the AMS key and only then
+  tested it; the site refused it (401). Claude also told the owner to copy the key without asking
+  whether the owner still had the value (2026-12-02).
 - When a text changes, change every copy of it. The 利用規約 lives in the Claude Doc, in the
   sign PDF (`駐車場利用規約看板`) and may appear on the site; search all of them before reporting
   done. Claude applied the lawyer's corrections to Art. 10 and Art. 19 in the Docs but not on the
