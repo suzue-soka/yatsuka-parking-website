@@ -6,7 +6,10 @@ import { programText } from '@/lib/content/program';
 import { requirePartner, portalLinks } from '@/lib/portal-guard';
 import { discountType } from '@/lib/program-data';
 import { href } from '@/lib/i18n';
-import { yen } from '@/lib/dates';
+import { yen, jstToday } from '@/lib/dates';
+import FlatContractView from '@/components/FlatContractView';
+import { flatText } from '@/lib/content/flat-fee';
+import { currentOrNext } from '@/lib/flat-fee';
 
 export const dynamic = 'force-dynamic';
 export async function generateMetadata() {
@@ -21,10 +24,15 @@ export default async function Terms() {
   const { data: stores } = await supabase.from('store_numbers').select('store_no, discount_code, valid_from, valid_to').order('store_no');
   const dt = discountType;
   const current = (stores || []).filter((s) => !s.valid_to);
+  // Flat-fee partners (owner, 2026-12-02): their contract and billing instead of rule B.
+  const { data: flatContracts } = await supabase.from('flat_fee_contracts').select('*').order('from_month');
+  const flat = currentOrNext(flatContracts, jstToday());
+  const FP = flatText(lang).portal;
 
   return (
     <section className="wrap section">
       <PortalHeader title={R.title} email={claims.email} links={portalLinks(O)} />
+      {flat && <FlatContractView c={flat} F={FP} T={T} billing />}
       <div className="grid" style={{ alignItems: 'start' }}>
         <div className="card">
           <h2 style={{ marginTop: 0, fontSize: 20 }}>{current.length ? R.yourDiscounts : R.requested}</h2>
@@ -41,13 +49,17 @@ export default async function Terms() {
                   </li>
                 ))}
           </ul>
-          {/* Rule B (owner, 2026-11-30): replaces the volume-discount table. */}
-          <h2 style={{ fontSize: 20 }}>{P.billing.title}</h2>
-          <ul>
-            {P.portalBilling.map((x) => (
-              <li key={x}>{x}</li>
-            ))}
-          </ul>
+          {/* Rule B (owner, 2026-11-30): replaces the volume-discount table. Not for flat-fee partners. */}
+          {!flat && (
+            <>
+              <h2 style={{ fontSize: 20 }}>{P.billing.title}</h2>
+              <ul>
+                {P.portalBilling.map((x) => (
+                  <li key={x}>{x}</li>
+                ))}
+              </ul>
+            </>
+          )}
         </div>
         <div className="card">
           <h2 style={{ marginTop: 0, fontSize: 20 }}>{R.paymentTitle}</h2>
