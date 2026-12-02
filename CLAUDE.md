@@ -1,5 +1,9 @@
 # Project rules
 
+- Flat-fee partners (owner, 2026-12-02): no invoice for the flat fee (the partner transfers it every
+  month; admin confirms each transfer). Any new version of `create_monthly_drafts` or `my_validations`
+  must keep the flat-fee checks (`private.flat_fee_yen` / `private.flat_fee_for`); PR 34's loaner SQL
+  replaced both functions and dropped them until `20261202000600_flat_fee_receipts.sql` restored them.
 - Price and discount together: price first, discount in brackets — 300円（1時間無料）, never
   1時間無料（300円）. Use `priceLabel()` from `lib/price-label.js` (owner, 2026-11-16).
 
@@ -13,6 +17,10 @@ record the lesson in the same turn: here, and in the Project doc `claude/lessons
   saved whatever was on the clipboard (a file path, 56 characters) as the AMS key and only then
   tested it; the site refused it (401). Claude also told the owner to copy the key without asking
   whether the owner still had the value (2026-12-02).
+- Before building how something is billed, ask how it is paid today. For flat-fee partners Claude
+  built monthly invoices from the coordinator's requirement list and asked the owner only which month
+  an invoice covers; the owner then said the flat fee needs no invoice: the partner transfers it every
+  month and Suzue confirms the receipt. Removed the next hour (2026-12-02).
 - When a text changes, change every copy of it. The 利用規約 lives in the Claude Doc, in the
   sign PDF (`駐車場利用規約看板`) and may appear on the site; search all of them before reporting
   done. Claude applied the lawyer's corrections to Art. 10 and Art. 19 in the Docs but not on the

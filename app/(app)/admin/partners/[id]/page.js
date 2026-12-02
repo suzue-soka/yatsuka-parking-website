@@ -14,7 +14,8 @@ import { onbText } from '@/lib/content/onboarding';
 import { programText } from '@/lib/content/program';
 import { adminLinks } from '@/lib/admin-links';
 import { discountText } from '@/lib/price-label';
-import { jstDateTime, jstToday, yen, monthParam, monthRange } from '@/lib/dates';
+import { jstDateTime, jstToday, yen, monthParam, shiftMonth } from '@/lib/dates';
+import { contractFor } from '@/lib/flat-fee';
 import { approveApplication, rejectApplication, resendInvite, confirmPayment, recordShipment, markAmanoOrdered, cancelMachineOrder, decideMachineRequest, resetPartnerMfa, sendAmanoOrder } from '../../actions';
 import { CARRIERS } from '@/lib/carriers';
 import { loanerText } from '@/lib/content/loaners';
@@ -62,10 +63,17 @@ export default async function AdminPartner({ params, searchParams }) {
   // Flat-fee contracts (owner, 2026-12-02). Empty until the flat-fee SQL is run.
   const FT = flatText(lang).admin;
   const { data: flatContracts } = await supabase.from('flat_fee_contracts').select('*').eq('partner_id', id).order('from_month');
-  const ym = monthParam(null);
-  const { data: usageRows } = (flatContracts || []).length
-    ? await supabase.rpc('monthly_charge', { p_partner: id, p_month: monthRange(ym).from })
-    : { data: null };
+  // Last 12 months covered by a contract: real cost of the usage (actual discounts) vs the transfer received
+  // (owner, 2026-12-02: no invoice for the flat fee; the admin confirms each month's transfer).
+  const { data: receipts } = await supabase.from('flat_fee_receipts').select('*').eq('partner_id', id);
+  const thisMonth = monthParam(null);
+  const flatMonths = Array.from({ length: 12 }, (_, k) => `${shiftMonth(thisMonth, -k)}-01`).filter((m) => contractFor(flatContracts, m));
+  const flatRows = await Promise.all(
+    flatMonths.map(async (m) => {
+      const { data } = await supabase.rpc('monthly_charge', { p_partner: id, p_month: m });
+      return { month: m, contract: contractFor(flatContracts, m), usage: data?.[0] || null, receipt: (receipts || []).find((r) => r.period_month === m) || null };
+    }),
+  );
   const { data: requests } = await supabase.from('machine_requests').select('*').eq('partner_id', id).order('id', { ascending: false });
   const appRequest = (requests || []).find((r) => r.kind === 'application');
   const itemsText = (items) =>
@@ -190,8 +198,7 @@ export default async function AdminPartner({ params, searchParams }) {
               p={p}
               contracts={flatContracts || []}
               accounts={(accounts || []).length}
-              usage={usageRows?.[0] || null}
-              monthLabel={T.month(ym)}
+              rows={flatRows}
               sp={sp}
               F={FT}
               T={T}
