@@ -234,9 +234,8 @@ export function Simulator({ lang = 'ja' }) {
       </div>
 
       <p className="sim-step">{t.step3}</p>
-      {!s.ready ? (
-        <p className="small muted sim-note">{t.needHours}</p>
-      ) : (
+      {/* No instruction here: step 1 already asks for the hours (owner, 2026-12-02) */}
+      {!s.ready ? null : (
         <>
           {/* Each button: the value and until when it covers a stay from opening time, with the fee maximums (owner, 2026-12-02) */}
           <div className="sim-chips" role="radiogroup" aria-label={t.step3}>
@@ -290,7 +289,7 @@ export function Simulator({ lang = 'ja' }) {
       <div className="sim-result" role="status" aria-live="polite">
         <p className="sim-result-label">{t.estTitle}</p>
         {s.estimate === null ? (
-          <p className="small sim-note">{s.ready ? t.needCustomers : t.needHours}</p>
+          <p className="sim-result-value num">—</p>
         ) : (
           <>
             <p className="sim-result-value num">{s.avgFee > 0 || s.isFull ? t.estAvg(yen(s.estimate)) : t.estMax(yen(s.estimate))}</p>
