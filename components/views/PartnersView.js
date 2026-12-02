@@ -45,7 +45,7 @@ export default function PartnersView({ lang = 'ja' }) {
         <h3 id="how" className="flow-title">
           {t.howTitle}
         </h3>
-        <ol className="flow">
+        <ol className="flow" style={{ '--steps': t.how.length }}>
           {t.how.map((s, i) => (
             <li key={s.t} className={`flow-step flow-${s.w}`}>
               <span className="flow-num" aria-hidden="true">
