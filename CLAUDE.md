@@ -13,6 +13,14 @@ Every time Claude tells the owner "I should not have…" (or admits a mistake in
 record the lesson in the same turn: here, and in the Project doc `claude/lessons.md`
 (the full table with what went wrong is there). Tell the owner it was recorded.
 
+- A question is not a choice. When the owner asks about options (pros and cons, what is the
+  difference), answer it and wait; do not build or open a PR for one of them. Claude posted a
+  decision card A/B for the Park Direct email sync, the owner asked for the pros and cons, and
+  Claude opened PR 26 with option A as if chosen; the PR went back to draft (2026-12-02).
+- Read the project memory notes on a subject before building on it. Claude built an automatic
+  Park Direct login for PR 26 without reading the Park Direct note, which records "no automated
+  Park Direct login without their permission" (2026-12-01); found only after the owner chose
+  option A (2026-12-02).
 - A script that stores a secret must check the value before saving it. Claude's `guardar-clave.bat`
   saved whatever was on the clipboard (a file path, 56 characters) as the AMS key and only then
   tested it; the site refused it (401). Claude also told the owner to copy the key without asking
