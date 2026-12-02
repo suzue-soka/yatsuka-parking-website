@@ -28,13 +28,16 @@ export default function ValidatorCard({ lang = 'ja' }) {
         {v.paper && (
           <p className="small" style={{ margin: '8px 0 14px' }}>
             {v.paper.text}
-            {v.paper.prices.map((x, i) => (
-              <span key={x}>
-                {i > 0 && v.paper.sep}
-                <span className="nowrap">{x}</span>
-              </span>
-            ))}
-            {v.paper.tax}
+            {/* Prices link to the SP-7 page of the Amano shop (owner, 2026-12-02) */}
+            <a href={SITE.paperRollUrl} target="_blank" rel="noopener noreferrer">
+              {v.paper.prices.map((x, i) => (
+                <span key={x}>
+                  {i > 0 && v.paper.sep}
+                  <span className="nowrap">{x}</span>
+                </span>
+              ))}
+              {v.paper.tax}
+            </a>
           </p>
         )}
         <h3 className="validator-cond-title">{t.conditionsTitle}</h3>
