@@ -2514,6 +2514,19 @@ p.rates-sub-row.rates-pc {
 .sim-table td {
   white-space: nowrap;
 }
+.sim-table td:first-child {
+  white-space: normal;
+  text-align: left;
+}
+.sim-table th:first-child {
+  text-align: left;
+}
+@media (max-width: 360px) {
+  .sim-table th,
+  .sim-table td {
+    padding: 3px 2px;
+  }
+}
 .sim-table th {
   white-space: normal;
   font-size: 12px;
