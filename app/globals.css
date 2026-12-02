@@ -2553,3 +2553,21 @@ body {
 p {
   margin: 0.5em 0;
 }
+
+/* Home partner card: title and text on the left, button in the upper right corner (owner, 2026-12-02).
+   On narrow screens the button wraps under the text. */
+.band-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 4px 24px;
+}
+.band-head > div {
+  flex: 1 1 420px;
+}
+.band-head .band-cta {
+  flex: none;
+  white-space: nowrap;
+  margin-bottom: 12px;
+}
