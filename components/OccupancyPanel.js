@@ -74,6 +74,7 @@ export default function OccupancyPanel({ lang, action, initial, countsNote }) {
           <button className="btn btn-primary" type="submit">{t.save}</button>
         </div>
       </form>
+      <p className="small muted" style={{ margin: '0 0 4px' }}>{t.contractsManual}</p>
       <p className="small muted" style={{ margin: '0 0 8px' }}>{countsNote}</p>
 
       <ul className="small" style={{ marginBottom: 0 }}>
