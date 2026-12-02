@@ -14,9 +14,9 @@ test('fee from opening to closing at the planned rate', () => {
   assert.equal(minutesForValue(400), 60);
 });
 
-test('accepts one or two values per machine, in 100-yen steps up to the fee', () => {
-  const r = valueItems(fd({ open_time: '10:00', close_time: '19:00', count: '2', v_0_0: '400', v_0_1: '1200', v_1_0: '300' }));
-  assert.deepEqual(r, { open: '10:00', close: '19:00', total: 1200, items: [{ values: [400, 1200] }, { values: [300] }] });
+test('accepts one or two values per machine, in 1-hour (400-yen) steps up to the fee', () => {
+  const r = valueItems(fd({ open_time: '10:00', close_time: '19:00', count: '2', v_0_0: '400', v_0_1: '1200', v_1_0: '800' }));
+  assert.deepEqual(r, { open: '10:00', close: '19:00', total: 1200, items: [{ values: [400, 1200] }, { values: [800] }] });
   assert.equal(hasValues(r.items), true);
   assert.equal(itemLabel(r.items[0], (v) => `${v}円`, (c) => c), '400円・1200円');
 });
@@ -31,6 +31,8 @@ test('rejects values above the fee, off-step values, missing hours and bad count
   const base = { open_time: '10:00', close_time: '19:00', count: '1' };
   assert.equal(valueItems(fd({ ...base, v_0_0: '1300' })), null);
   assert.equal(valueItems(fd({ ...base, v_0_0: '450' })), null);
+  assert.equal(valueItems(fd({ ...base, v_0_0: '300' })), null); // not a whole hour
+  assert.equal(valueItems(fd({ ...base, v_0_0: '1000' })), null);
   assert.equal(valueItems(fd({ ...base, v_0_0: '0' })), null);
   assert.equal(valueItems(fd({ ...base })), null);
   assert.equal(valueItems(fd({ open_time: '', close_time: '19:00', count: '1', v_0_0: '400' })), null);

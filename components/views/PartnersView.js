@@ -1,5 +1,6 @@
 import ValidatorCard from '@/components/ValidatorCard';
 import ApplyForm from '@/components/ApplyForm';
+import { SimProvider, Simulator } from '@/components/PartnerSim';
 import { SITE } from '@/lib/site';
 import { getContent } from '@/lib/content';
 import { programText } from '@/lib/content/program';
@@ -67,13 +68,19 @@ export default function PartnersView({ lang = 'ja' }) {
 
       {/* Rule B (owner, 2026-11-29): the shop pays what its QR ticket actually took off the fee.
           The fixed price list, the volume-discount table and the 300円 × 80件 example are gone. */}
-      <div className="card" style={{ marginTop: 32 }}>
-        <h2 style={{ marginTop: 0, fontSize: 20 }}>{t.billing.title}</h2>
-        <ul style={{ marginBottom: 0 }}>
-          {t.billing.items.map((x) => (
-            <li key={x}>{x}</li>
-          ))}
-        </ul>
+      {/* Simulator in the billing card, text left and simulator right; the form below reads the
+          same entries (owner, 2026-12-02) */}
+      <SimProvider>
+      <div className="card sim-card" style={{ marginTop: 32 }}>
+        <div>
+          <h2 style={{ marginTop: 0, fontSize: 20 }}>{t.billing.title}</h2>
+          <ul style={{ marginBottom: 0 }}>
+            {t.billing.items.map((x) => (
+              <li key={x}>{x}</li>
+            ))}
+          </ul>
+        </div>
+        <Simulator lang={lang} />
       </div>
 
       <div className="card" style={{ marginTop: 16 }}>
@@ -113,6 +120,7 @@ export default function PartnersView({ lang = 'ja' }) {
           {c.owner.name} <a className="nowrap" href={SITE.telHref}>{tel}</a> {c.footer.telHours}
         </p>
       </div>
+      </SimProvider>
     </section>
   );
 }

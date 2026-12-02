@@ -2240,3 +2240,190 @@ p.rates-sub-row.rates-pc {
 .nowrap {
   white-space: nowrap;
 }
+
+/* Billing card with the monthly cost simulator (owner, 2026-12-02): text left, simulator right */
+.sim-card {
+  display: grid;
+  gap: 20px;
+}
+.sim-card > * {
+  min-width: 0;
+}
+@media (min-width: 900px) {
+  .sim-card {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    align-items: start;
+  }
+}
+.sim {
+  background: linear-gradient(180deg, #fff8f2 0%, #ffffff 100%);
+  border: 1.5px solid var(--orange);
+  border-radius: 14px;
+  padding: 16px 18px 14px;
+  scroll-margin-top: 80px;
+}
+.sim-title {
+  margin: 0 0 4px;
+  font-weight: 800;
+  font-size: 17px;
+  color: var(--orange-text);
+}
+.sim-step {
+  margin: 14px 0 6px;
+  font-weight: 700;
+  font-size: 15px;
+}
+.sim-note {
+  margin: 4px 0 0;
+  line-height: 1.5;
+}
+.sim-times {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 20px;
+}
+.sim-time {
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+.sim-time legend {
+  padding: 0;
+  font-size: 13px;
+  color: var(--grey);
+}
+.sim-time > span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.sim select,
+.sim input[type='number'] {
+  font: inherit;
+  padding: 8px 10px;
+  border: 1px solid var(--line-2);
+  border-radius: 10px;
+  background: var(--white);
+  color: var(--navy);
+}
+.sim-count {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.sim-count input {
+  width: 96px;
+  text-align: center;
+  font-family: var(--font-num);
+  font-weight: 700;
+  font-size: 18px;
+}
+.sim-pm {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 1.5px solid var(--navy);
+  background: var(--white);
+  color: var(--navy);
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+}
+.sim-pm:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.sim-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+.sim-chip {
+  font: inherit;
+  font-family: var(--font-num);
+  font-size: 14px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1.5px solid var(--line-2);
+  background: var(--white);
+  color: var(--navy);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.sim-chip.on {
+  border-color: var(--navy);
+  background: var(--navy);
+  color: var(--white);
+}
+.sim-value {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  border-radius: 12px;
+  padding: 6px 14px;
+  min-width: 78px;
+  line-height: 1.3;
+}
+.sim-value span {
+  font-size: 13px;
+}
+.sim-result {
+  margin-top: 16px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--navy);
+  color: var(--white);
+}
+.sim-result .sim-note,
+.sim-result-label {
+  color: #dce3ee;
+  margin: 0;
+}
+.sim-result-label {
+  font-size: 13px;
+  font-weight: 700;
+}
+.sim-result-value {
+  margin: 2px 0;
+  font-size: 26px;
+  font-weight: 800;
+  line-height: 1.3;
+}
+.sim-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 12px;
+}
+.sim-table caption {
+  text-align: left;
+  font-weight: 700;
+  padding-bottom: 4px;
+}
+.sim-table th,
+.sim-table td {
+  text-align: right;
+  padding: 3px 4px;
+  border-bottom: 1px solid var(--line);
+}
+.sim-table td {
+  white-space: nowrap;
+}
+.sim-table th {
+  white-space: normal;
+  font-size: 12px;
+  line-height: 1.3;
+  vertical-align: bottom;
+}
+@media (max-width: 480px) {
+  .sim {
+    padding: 14px 12px 12px;
+  }
+}
+.sim-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  align-items: baseline;
+  margin: 0;
+}
