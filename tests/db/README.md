@@ -6,5 +6,6 @@ the Supabase `auth` and `storage` schemas (roles anon/authenticated/service_role
 Each file runs in a transaction and rolls back.
 
     psql -d <scratch db> -f tests/db/rule-b-invoices.sql
+    psql -d <scratch db> -f tests/db/loaner-machines.sql
 
-Expected last line: `NOTICE:  rule B invoices: all checks passed`.
+Expected: each file ends with a `NOTICE:  … all checks passed` line.
