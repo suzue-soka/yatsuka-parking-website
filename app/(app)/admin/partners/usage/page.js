@@ -8,6 +8,7 @@ import { getAppLang } from '@/lib/app-lang';
 import { appText } from '@/lib/content/app';
 import { adminLinks } from '@/lib/admin-links';
 import { loadPartnerUsage } from '@/lib/partner-usage';
+import { loanerText } from '@/lib/content/loaners';
 
 export async function generateMetadata() {
   return { title: appText(await getAppLang()).admin.tabs.usage, robots: { index: false, follow: false } };
@@ -20,6 +21,7 @@ export default async function PartnerUsage({ searchParams }) {
   const lang = await getAppLang();
   const T = appText(lang);
   const t = T.admin;
+  const L = loanerText(lang);
   const sp = await searchParams;
   const ym = monthParam(sp?.m);
   const { partners, charges, totalCount, totalYen } = await loadPartnerUsage(supabase, ym);
@@ -64,6 +66,9 @@ export default async function PartnerUsage({ searchParams }) {
                       {(p.store_numbers || [])
                         .map((s) => `${s.store_no}：${T.yen(yen(s.discount_types?.unit_yen))}${s.note ? `（${s.note}）` : ''}` /* price per validation (owner, 2026-11-16) */)
                         .join(' / ')}
+                      {(p.loans || []).map((l) => (
+                        <div key={`${l.store_no}-${l.lent_on}`}>{L.shopLoan(l.store_no, l.lent_on, l.returned_on)}</div>
+                      ))}
                     </td>
                     <td className="right num">{charges[i].validation_count}</td>
                     <td className="right num">

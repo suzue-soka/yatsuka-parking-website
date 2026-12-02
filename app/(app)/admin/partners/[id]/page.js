@@ -17,6 +17,7 @@ import { discountText } from '@/lib/price-label';
 import { jstDateTime, jstToday, yen } from '@/lib/dates';
 import { approveApplication, rejectApplication, resendInvite, confirmPayment, recordShipment, markAmanoOrdered, cancelMachineOrder, decideMachineRequest, resetPartnerMfa, sendAmanoOrder } from '../../actions';
 import { CARRIERS } from '@/lib/carriers';
+import { loanerText } from '@/lib/content/loaners';
 import PaySubmitButton from '@/components/PaySubmitButton';
 
 export const dynamic = 'force-dynamic';
@@ -53,6 +54,9 @@ export default async function AdminPartner({ params, searchParams }) {
     supabase.from('invoices').select('id, invoice_no, kind, status, total_yen, issued_on, due_on, payments(amount_yen, paid_on, method)').eq('partner_id', id).order('created_at', { ascending: false }),
     supabase.rpc('first_use_date', { p_partner: id }),
   ]);
+  // Suzue's loaner machines this store has had (owner, 2026-12-02). Empty until the loaner SQL is run.
+  const { data: loans } = await supabase.from('machine_loans').select('id, store_no, lent_on, returned_on').eq('partner_id', id).order('lent_on', { ascending: false });
+  const LT = loanerText(lang);
   const { data: requests } = await supabase.from('machine_requests').select('*').eq('partner_id', id).order('id', { ascending: false });
   const appRequest = (requests || []).find((r) => r.kind === 'application');
   const itemsText = (items) =>
@@ -364,6 +368,19 @@ export default async function AdminPartner({ params, searchParams }) {
                 {stores.map((s) => (
                   <li key={`${s.store_no}-${s.valid_from}`}>
                     {A.btn(s.store_no)}：{label(s.discount_code)}（{s.valid_from}〜{s.valid_to || ''}）{s.note ? ` ${s.note}` : ''}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {(loans || []).length > 0 && (
+            <div className="card" style={{ marginBottom: 16 }}>
+              <h2 style={{ marginTop: 0, fontSize: 20 }}>{LT.shopLoans}</h2>
+              <ul className="small" style={{ paddingLeft: 20, margin: 0 }}>
+                {loans.map((l) => (
+                  <li key={l.id}>
+                    <Link href="/admin/partners/loaners">{LT.shopLoan(l.store_no, l.lent_on, l.returned_on)}</Link>
                   </li>
                 ))}
               </ul>
