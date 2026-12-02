@@ -10,7 +10,7 @@ export default function PartnerTermsView({ lang = 'ja' }) {
       <h1 style={{ fontSize: 28 }}>{t.termsTitle}</h1>
       <p>{t.termsBody}</p>
       <p>
-        TEL <a href={SITE.telHref}>{lang === 'ja' ? SITE.tel : SITE.telIntl}</a> {getContent(lang).footer.telHours}
+        TEL <a className="nowrap" href={SITE.telHref}>{lang === 'ja' ? SITE.tel : SITE.telIntl}</a> {getContent(lang).footer.telHours}
       </p>
     </section>
   );
