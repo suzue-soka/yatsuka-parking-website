@@ -9,6 +9,12 @@ Every time Claude tells the owner "I should not have…" (or admits a mistake in
 record the lesson in the same turn: here, and in the Project doc `claude/lessons.md`
 (the full table with what went wrong is there). Tell the owner it was recorded.
 
+- When the owner's wording for the site contradicts something the site already does, say so before
+  building it. The owner asked for the note "monthly contracts (Park Direct) are typed by hand until
+  Park Direct's data can be imported"; Claude added it (PR 28, merged) although the Park Direct
+  customer list import and the "put these N into the full-sign panel" button already existed, and
+  mentioned the button only as an aside. The owner then chose to have the count follow the list
+  automatically (2026-12-02).
 - State a requirement of a tool only after checking its options. Claude told the owner the
   Windows PC had to stay "encendido y con sesión abierta" for a scheduled download; Task Scheduler
   can run a task "whether the user is logged on or not", so only "on" was a real requirement

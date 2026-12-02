@@ -88,6 +88,7 @@ export async function loadCustomerList(prevState, formData) {
     missing: plan.missing.length,
   };
   await db.from('audit_log').insert({ actor: by, action: 'load_parkdirect_customers', entity: 'monthly_cars', entity_id: 'parkdirect', detail: result });
+  revalidatePath('/admin'); // the full-sign panel's monthly contracts follow the list (database trigger)
   revalidatePath('/admin/monthly');
 
   return {
@@ -108,6 +109,7 @@ export async function setCarStatus(fd) {
   if (!Number.isInteger(id) || !STATUSES.includes(status)) to({ err: 'status' });
   const { error } = await supabase.rpc('set_monthly_car_status', { p_id: id, p_status: status });
   if (error) to({ err: error.message.slice(0, 200) });
+  revalidatePath('/admin'); // the full-sign panel's monthly contracts follow the list (database trigger)
   revalidatePath('/admin/monthly');
   to(status === 'cancelled' && fd.get('source') === 'suzue' ? { ok: 'release' } : { ok: 'status' });
 }
