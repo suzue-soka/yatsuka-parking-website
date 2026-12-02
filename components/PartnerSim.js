@@ -41,11 +41,16 @@ export function SimProvider({ children }) {
   const avgMin = avg.h === '' ? 0 : Number(avg.h) * 60 + Number(avg.m);
   // Fee of the average stay from opening time, with the fee maximums; the shop pays at most this per customer.
   const avgFee = ready && avgMin > 0 ? stayFee(parseTime(open), avgMin) : 0;
-  const suggested = avgFee > 0 ? Math.min(Math.ceil(avgFee / VALUE_STEP) * VALUE_STEP, max) : 0;
+  // Suggested value covers the average stay, but never more than the fee from opening to closing,
+  // rounded down to the 400円 step (owner, 2026-12-02)
+  const fullCover = Math.ceil(avgFee / VALUE_STEP) * VALUE_STEP;
+  const totalCap = Math.floor(total / VALUE_STEP) * VALUE_STEP;
+  const suggested = avgFee > 0 ? Math.min(fullCover, totalCap) : 0;
+  const suggestCapped = avgFee > 0 && suggested < fullCover;
   const perCustomer = avgFee > 0 ? Math.min(value, avgFee) : value;
   const estimate = monthlyEstimate(Number(customers), perCustomer);
   return (
-    <Sim.Provider value={{ time, setTime, customers, setCustomers, picked, setPicked, avg, setAvg, avgMin, avgFee, suggested, perCustomer, open, close, total, max, chipMax, ready, value, estimate }}>
+    <Sim.Provider value={{ time, setTime, customers, setCustomers, picked, setPicked, avg, setAvg, avgMin, avgFee, suggested, suggestCapped, perCustomer, open, close, total, max, chipMax, ready, value, estimate }}>
       {children}
     </Sim.Provider>
   );
@@ -179,7 +184,13 @@ export function Simulator({ lang = 'ja' }) {
           <span>{t.minute}</span>
         </span>
       </fieldset>
-      {s.avgFee > 0 && <p className="small sim-note">{t.avgFee(t.dur(s.avgMin), yen(s.avgFee), yen(s.suggested))}</p>}
+      {s.avgFee > 0 && (
+        <p className="small sim-note">
+          {s.suggestCapped
+            ? t.avgFeeCapped(t.dur(s.avgMin), yen(s.avgFee), yen(s.total), yen(s.suggested))
+            : t.avgFee(t.dur(s.avgMin), yen(s.avgFee), yen(s.suggested))}
+        </p>
+      )}
 
       <p className="sim-step">{t.step3}</p>
       {!s.ready ? (
