@@ -34,6 +34,7 @@ export default function ValidatorCard({ lang = 'ja' }) {
                 <span className="nowrap">{x}</span>
               </span>
             ))}
+            {v.paper.tax}
           </p>
         )}
         <h3 className="validator-cond-title">{t.conditionsTitle}</h3>
