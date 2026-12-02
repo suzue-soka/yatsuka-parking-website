@@ -3,11 +3,12 @@ import ConfirmButton from '@/components/ConfirmButton';
 import SubmitButton from '@/components/SubmitButton';
 import { yen } from '@/lib/dates';
 import { flatFee, flatTotal, toMonthInput } from '@/lib/flat-fee';
-import { saveFlatContract, deleteFlatContract, inviteFlatPartner } from './flat-actions';
+import { saveFlatContract, deleteFlatContract, inviteFlatPartner, confirmFlatReceipt, deleteFlatReceipt } from './flat-actions';
+import { jstToday } from '@/lib/dates';
 
 // Admin: a partner's flat-fee contracts (owner, 2026-12-02), its real use for negotiation, and the
 // portal invitation for stores that never applied online.
-export default function FlatContractCard({ p, contracts, accounts, usage, monthLabel, sp, F, T }) {
+export default function FlatContractCard({ p, contracts, accounts, rows = [], sp, F, T }) {
   const edit = contracts.find((c) => String(c.id) === sp?.flatEdit) || null;
   const Y = (n) => T.yen(yen(n));
   const bySpaces = edit ? edit.spaces != null : false;
@@ -70,16 +71,70 @@ export default function FlatContractCard({ p, contracts, accounts, usage, monthL
         </div>
       )}
 
-      {usage && (
-        <p className="small" style={{ marginTop: 12 }}>
-          <strong>{F.usageTitle(monthLabel)}</strong>：
-          {F.usage(usage.validation_count, Y(usage.gross_yen)).map((x, i) => (
-            <span key={i} style={{ whiteSpace: 'nowrap' }}>
-              {i > 0 ? '・' : ''}
-              {x}
-            </span>
-          ))}
-        </p>
+      {rows.length > 0 && (
+        <>
+          <h3 style={{ margin: '16px 0 4px', fontSize: 17 }}>{F.monthsTitle}</h3>
+          <p className="small muted" style={{ marginTop: 0 }}>{F.monthsIntro}</p>
+          <div className="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  {F.mth.map((h, i) => (
+                    <th key={i} scope="col" className={i >= 1 && i <= 4 ? 'right' : undefined}>
+                      {h}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((r) => {
+                  const cost = r.usage?.gross_yen ?? 0;
+                  const got = r.receipt?.amount_yen ?? null;
+                  const nw = { whiteSpace: 'nowrap' };
+                  return (
+                    <tr key={r.month}>
+                      <td className="num" style={nw}>
+                        {T.month(r.month.slice(0, 7))}
+                      </td>
+                      <td className="right num" style={nw}>
+                        {Y(cost)}
+                        <div className="small muted">{F.count(r.usage?.validation_count ?? 0)}</div>
+                      </td>
+                      <td className="right num" style={nw}>
+                        {Y(flatTotal(r.contract))}
+                      </td>
+                      <td className="right num" style={nw}>
+                        {got == null ? F.notConfirmed : Y(got)}
+                        {r.receipt && <div className="small muted">{r.receipt.received_on}</div>}
+                      </td>
+                      <td className={`right num ${got != null && got - cost < 0 ? 'warn' : ''}`} style={nw}>
+                        {got == null ? '—' : Y(got - cost)}
+                      </td>
+                      <td>
+                        <form action={confirmFlatReceipt} className="form" style={{ margin: 0, minWidth: 220 }}>
+                          <input type="hidden" name="id" value={p.id} />
+                          <input type="hidden" name="month" value={r.month} />
+                          <input name="received_on" type="date" aria-label={F.receivedOn} required max={jstToday()} defaultValue={r.receipt?.received_on || jstToday()} />
+                          <input name="amount" type="number" aria-label={F.amount} min={1} step={1} required defaultValue={got ?? flatTotal(r.contract)} />
+                          <SubmitButton className="btn btn-line">{r.receipt ? F.correct : F.confirm}</SubmitButton>
+                        </form>
+                        {r.receipt && (
+                          <form action={deleteFlatReceipt} style={{ marginTop: 4 }}>
+                            <input type="hidden" name="id" value={p.id} />
+                            <input type="hidden" name="receipt" value={r.receipt.id} />
+                            <ConfirmButton className="chip" message={F.undoConfirm}>
+                              {F.undo}
+                            </ConfirmButton>
+                          </form>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </>
       )}
 
       <form action={saveFlatContract} className="form" style={{ marginTop: 16 }} key={edit?.id ?? 'new'}>
