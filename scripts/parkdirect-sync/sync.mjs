@@ -50,17 +50,17 @@ async function main() {
     mkdirSync(keepDir, { recursive: true });
     const browser = await chromium.launch({ headless: true });
     let bytes;
+    let fileName;
     try {
       const context = await browser.newContext({ acceptDownloads: true, locale: 'ja-JP', timezoneId: 'Asia/Tokyo' });
       const page = await context.newPage();
       page.setDefaultTimeout(60_000);
       await login(page, pd);
-      bytes = await exportCustomerList(page);
+      ({ bytes, fileName } = await exportCustomerList(page));
     } finally {
       await browser.close();
     }
-    const fileName = `${new Date().toISOString().replace(/[:.]/g, '-')}_顧客リスト.csv`;
-    writeFileSync(join(keepDir, fileName), bytes);
+    writeFileSync(join(keepDir, `${new Date().toISOString().replace(/[:.]/g, '-')}_${fileName}`), bytes);
     const up = await fetch(`${site}/api/parkdirect/ingest`, {
       method: 'POST',
       headers: { ...auth, 'Content-Type': 'text/csv', 'X-File-Name': encodeURIComponent(fileName), 'X-Notice-Ids': pending.map((p) => p.id).join(',') },

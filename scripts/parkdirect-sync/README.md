@@ -15,8 +15,13 @@ cancellation (owner, 2026-12-02). The emails hold no plate number, so the PC dow
    `/api/parkdirect/ingest`, which applies it like the upload on `/admin/monthly` and marks the
    notices synced. If anything fails the notices stay pending and the next run tries again.
 
-Status: the Park Direct login screen is known (`park-direct-site.mjs`); the 顧客リスト出力 steps are
-recorded with the owner at the first setup. Not yet run end to end.
+Each export covers the last 12 months (the longest Park Direct allows) with 契約, 解約申請 and 解約完了
+ticked. Contracts with no event in those 12 months are not in the file and are left unchanged.
+New contracts of 切替顧客 (customers switching from 鈴江, start 2027-02-01) are not in this export;
+they are in 切替者リスト出力, which has no plates.
+
+Status: the screens were recorded on 2026-12-02 (`park-direct-site.mjs`) and the same export was
+checked by hand; the job itself has not yet run end to end on the office PC.
 
 Setup (once): run the migration `20261202000800_parkdirect_notices.sql`, set `PARKDIRECT_SYNC_SECRET`
 in Vercel, add the same value as the script property PARKDIRECT_SYNC_SECRET of the combined Apps Script, then
