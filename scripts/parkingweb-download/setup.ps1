@@ -1,4 +1,4 @@
-# One-time setup on the office PC (run in PowerShell as the Windows user that will run the task).
+﻿# One-time setup on the office PC (run in PowerShell as the Windows user that will run the task).
 #   powershell -ExecutionPolicy Bypass -File setup.ps1
 # Asks for the Parking Web login and the ingest secret, stores the secrets encrypted with Windows
 # DPAPI for this Windows user, installs the browser, and registers the scheduled task
@@ -30,8 +30,8 @@ $config = [ordered]@{
 $config | ConvertTo-Json -Depth 4 | Set-Content -Encoding UTF8 (Join-Path $home2 'config.json')
 
 Push-Location $here
-npm install --no-audit --no-fund
-npx playwright install chromium
+npm.cmd install --no-audit --no-fund
+npx.cmd playwright install chromium
 Pop-Location
 
 $node = (Get-Command node).Source

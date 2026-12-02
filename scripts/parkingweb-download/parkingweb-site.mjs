@@ -31,6 +31,21 @@ const parts = (t) => {
   return { year: String(+y), month: String(+mo), day: String(+d), hour: String(+h), minute: String(+mi) };
 };
 
+/**
+ * Select a radio button. On the office PC (2026-12-02) #outputPaid existed but was not visible
+ * (the page draws its own button over it), so a normal click timed out: then set it by script.
+ */
+async function pick(page, sel) {
+  const el = page.locator(sel);
+  if (await el.isChecked()) return;
+  try {
+    await el.check({ timeout: 5_000 });
+  } catch {
+    await el.evaluate((r) => { r.checked = true; r.dispatchEvent(new Event('click', { bubbles: true })); r.dispatchEvent(new Event('change', { bubbles: true })); });
+  }
+  if (!(await el.isChecked())) throw new Error(`Parking Web: could not select ${sel}`);
+}
+
 /** period: { from, to } as 'YYYY-MM-DDTHH:mm' JST. Returns the CSV file as a Buffer, unchanged. */
 export async function downloadReport(page, period) {
   await page.click('a:text-is("帳票・明細")');
@@ -38,8 +53,8 @@ export async function downloadReport(page, period) {
   await page.click('a:text-is("掛売割引利用明細")');
   await page.waitForURL(/creditDiscountDetails/);
 
-  await page.check('#scopeParking');
-  await page.check('#outputPaid'); // 割引毎の精算単位
+  await pick(page, '#scopeParking');
+  await pick(page, '#outputPaid'); // 割引毎の精算単位
   for (const [side, t] of [['from', period.from], ['to', period.to]]) {
     const p = parts(t);
     // In order: the month list depends on the year, the day list on the month.
