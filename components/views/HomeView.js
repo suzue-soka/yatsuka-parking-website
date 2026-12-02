@@ -219,7 +219,7 @@ export default function HomeView({ lang = 'ja' }) {
                   <div className="pay-brands">
                     {/* Cash has no start date: one sentence, "1,000円札と硬貨のみご利用いただけます。" (owner, 2026-11-27) */}
                     {(a.icon === 'cash' ? [c.rates.payCash] : a.brands ?? [a.d]).map((b, i, all) => (
-                      <span key={b}>
+                      <span key={b} className={a.icon === 'cash' ? 'pay-sentence' : undefined}>
                         {b}
                         {i < all.length - 1 ? (lang === 'en' ? ', ' : lang === 'zh' ? '、' : '・') : ''}
                       </span>
@@ -334,10 +334,12 @@ export default function HomeView({ lang = 'ja' }) {
               </h2>
               <p>{c.partnerBand.text}</p>
             </div>
-            {/* Leads to the top of /partners, where the flow is explained step by step (owner, 2026-12-02) */}
-            <a className="btn btn-primary band-cta" href={href(lang, '/partners')}>
-              {c.partnerBand.cta}
-            </a>
+            <div className="band-ctas">
+              {/* One button, straight to the monthly cost simulator on /partners (owner, 2026-12-02) */}
+              <a className="btn btn-primary band-cta" href={`${href(lang, '/partners')}#simulator`}>
+                {c.partnerBand.cta.split(/(?<=・| · )/).map((part, i) => <span key={part}>{i > 0 && <wbr />}<span className="nowrap">{part}</span></span>)}
+              </a>
+            </div>
           </div>
           {/* One icon per benefit, white tile on the navy band (owner, 2026-11-27) */}
           <div className="grid partner-features">

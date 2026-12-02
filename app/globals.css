@@ -1696,6 +1696,24 @@ th.sortable[aria-sort='descending']::after { content: ' ▼'; }
 .veh-other {
   margin: 12px 0 0;
 }
+/* Narrow phones (under 360px): smaller value text so each tile fits its column */
+@media (max-width: 359px) {
+  .veh-strip {
+    gap: 8px;
+  }
+  .veh-tile {
+    gap: 6px;
+  }
+  .veh-tile .facility-icon {
+    flex-basis: 36px;
+    border-radius: 9px;
+    width: 36px;
+    height: 36px;
+  }
+  .veh-value {
+    font-size: 14px;
+  }
+}
 /* FACILITY in two tiers on every screen size (owner, 2026-11-27) */
 .facility-grid:not(.show-all) .facility-extra {
   display: none;
@@ -1775,6 +1793,11 @@ th.sortable[aria-sort='descending']::after { content: ' ▼'; }
 .pay-brands span {
   display: inline-block;
   white-space: pre;
+}
+/* The cash line is a sentence, so it wraps like text (fits 320px phones) */
+.pay-brands span.pay-sentence {
+  display: inline;
+  white-space: normal;
 }
 @media (min-width: 900px) {
   /* The card grows to the bottom of the simulator frame (owner, 2026-11-27). While the
@@ -2566,8 +2589,46 @@ p {
 .band-head > div {
   flex: 1 1 420px;
 }
-.band-head .band-cta {
-  flex: none;
-  white-space: nowrap;
+.band-head .band-ctas {
+  flex: 0 1 auto;
+  max-width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
   margin-bottom: 12px;
+}
+.band-head .band-cta {
+  text-align: center;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+/* Partner simulator: suggested value from the average parking time, and the − / + value row (owner, 2026-12-02) */
+.sim-chip.sim-suggested {
+  border-color: var(--orange);
+}
+.sim-badge {
+  display: block;
+  font-style: normal;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--orange-text);
+  line-height: 1.2;
+}
+.sim-chip.on .sim-badge {
+  color: inherit;
+}
+.sim-value-now {
+  min-width: 150px;
+  text-align: center;
+}
+@media (min-width: 700px) {
+  /* Button in the upper right on one line, so the title keeps one line */
+  .band-head .band-ctas {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .band-head .band-cta {
+    white-space: nowrap;
+  }
 }
