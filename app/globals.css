@@ -2509,3 +2509,47 @@ p.rates-sub-row.rates-pc {
   align-items: baseline;
   margin: 0;
 }
+
+/* ---------- Compact spacing (owner, 2026-12-02: "reduce the vertical spacing and gaps to make it
+   compact, without it looking cluttered"). Kept last so it overrides the values above. ---------- */
+body {
+  line-height: 1.6;
+}
+.hero-inner {
+  gap: 20px;
+  padding-top: 24px;
+  padding-bottom: 28px;
+}
+.section {
+  padding-top: 28px;
+  padding-bottom: 8px;
+}
+.section-head {
+  margin-bottom: 12px;
+}
+.section[aria-labelledby] {
+  padding-top: 20px;
+  padding-bottom: 4px;
+}
+.section[aria-labelledby] .section-head {
+  margin-bottom: 8px;
+}
+.card {
+  padding: 16px;
+}
+.grid.compact .card {
+  padding: 12px;
+}
+.grid {
+  gap: 10px;
+}
+.footer {
+  margin-top: 32px;
+  padding: 24px 0 20px;
+}
+.footer-grid {
+  gap: 16px;
+}
+p {
+  margin: 0.5em 0;
+}
