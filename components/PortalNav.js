@@ -11,7 +11,9 @@ export default function PortalNav({ links }) {
   if (/^\/portal\/machines(\/|$)/.test(path)) path = '/portal/billing';
   else if (/^\/portal\/invoices(\/|$)/.test(path)) path = '/portal';
   const match = (h) => path === h || path.startsWith(`${h}/`);
-  const current = links.filter((l) => match(l.href)).sort((a, b) => b.href.length - a.href.length)[0]?.href;
+  // A link may also own other paths (`also`), e.g. the partner store button on the invoice screen.
+  const score = (l) => Math.max(...[l.href, ...(l.also || [])].map((h) => (match(h) ? h.length : -1)));
+  const current = links.filter((l) => score(l) >= 0).sort((a, b) => score(b) - score(a))[0]?.href;
   return (
     <nav style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
       {links.map((l) => (

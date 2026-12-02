@@ -164,7 +164,7 @@ export async function markAllAmanoOrdered(fd) {
   const ids = fd.getAll('ids').map((v) => Number(v)).filter((n) => Number.isInteger(n) && n > 0);
   const { error } = await supabase.rpc('mark_machines_amano_ordered', { p_machine_ids: ids, p_date: s(fd, 'date', 10) || null });
   revalidatePath('/admin');
-  redirect(`/admin?${new URLSearchParams(error ? { err: error.message } : { ok: 'amanoOrdered' })}`);
+  redirect(`/admin/partners?${new URLSearchParams(error ? { err: error.message } : { ok: 'amanoOrdered' })}`);
 }
 
 export async function markAmanoOrdered(fd) {
@@ -341,7 +341,7 @@ export async function saveOccupancy(fd) {
   const { supabase } = await requireAdmin();
   const total = parseCount(fd.get('total'));
   const reserved = parseCount(fd.get('reserved'));
-  const fail = (err) => redirect(`/admin?${new URLSearchParams({ err })}`);
+  const fail = (err) => redirect(`/admin/hourly?${new URLSearchParams({ err })}`);
   const ot = occupancyText(await getAppLang());
   const times = parseCount(fd.get('times'));
   const own = parseCount(fd.get('own'));
@@ -356,6 +356,7 @@ export async function saveOccupancy(fd) {
     p_monthly: reserved,
   });
   revalidatePath('/admin');
+  revalidatePath('/admin/hourly');
   if (error) fail(error.message);
-  redirect('/admin?ok=occupancySaved');
+  redirect('/admin/hourly?ok=occupancySaved');
 }
