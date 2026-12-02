@@ -83,18 +83,6 @@ export default function PartnersView({ lang = 'ja' }) {
         <Simulator lang={lang} />
       </div>
 
-      <div className="card" style={{ marginTop: 16 }}>
-        <h2 style={{ marginTop: 0, fontSize: 20 }}>{t.conditionsTitle}</h2>
-        <ul>
-          {t.conditions.map((x) => (
-            <li key={x}>{x}</li>
-          ))}
-        </ul>
-        <p className="small" style={{ marginBottom: 0 }}>
-          <a href={href(lang, '/partners/terms')}>{t.termsLink}</a>
-        </p>
-      </div>
-
       {/* Moved here from the home page (owner, 2026-11-27): the two items that concern partners */}
       <div className="card" style={{ marginTop: 16 }}>
         <h2 style={{ marginTop: 0, fontSize: 20 }}>{c.security.title}</h2>
@@ -110,7 +98,8 @@ export default function PartnersView({ lang = 'ja' }) {
       <div id="apply" style={{ marginTop: 40, scrollMarginTop: 80 }}>
         <h2>{t.applyTitle}</h2>
         <p>{t.applyIntro}</p>
-        {/* Machine card just above the form, where 「提携店舗に申し込む」 lands (owner, 2026-11-30) */}
+        {/* Machine card just above the form, where 「提携店舗に申し込む」 lands (owner, 2026-11-30);
+            it also holds the main conditions (owner, 2026-12-02) */}
         <div style={{ marginBottom: 16 }}>
           <ValidatorCard lang={lang} />
         </div>
