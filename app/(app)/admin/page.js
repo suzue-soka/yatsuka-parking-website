@@ -9,7 +9,10 @@ import { appText } from '@/lib/content/app';
 import { onbText } from '@/lib/content/onboarding';
 import { adminLinks } from '@/lib/admin-links';
 import { billingText } from '@/lib/content/billing';
-import { markAllAmanoOrdered } from './actions';
+import { markAllAmanoOrdered, saveOccupancy } from './actions';
+import OccupancyPanel from '@/components/OccupancyPanel';
+import { loadOccupancy } from '@/lib/occupancy';
+import { occupancyText } from '@/lib/content/occupancy';
 import ConfirmButton from '@/components/ConfirmButton';
 import Notice from '@/components/Notice';
 import { jstToday } from '@/lib/dates';
@@ -63,6 +66,9 @@ export default async function AdminHome({ searchParams }) {
       return data?.[0] || { validation_count: 0, gross_yen: 0, volume_rate: 0, total_yen: 0 };
     }),
   );
+  const occ = await loadOccupancy(supabase);
+  const ot = occupancyText(lang);
+  const countsNote = !occ.countsAt ? ot.manual : occ.source === 'amano' ? ot.amanoAt(jstDateTime(occ.countsAt)) : `${ot.manualAt(jstDateTime(occ.countsAt))} ${ot.manual}`;
   const totalCount = charges.reduce((s, c) => s + c.validation_count, 0);
   const totalYen = charges.reduce((s, c) => s + c.total_yen, 0);
 
@@ -80,7 +86,8 @@ export default async function AdminHome({ searchParams }) {
         ))}
       </div>
 
-      <Notice sp={sp} o={onbText(lang)} extra={{ amanoOrdered: o.amanoOrderedDone }} />
+      <Notice sp={sp} o={onbText(lang)} extra={{ amanoOrdered: o.amanoOrderedDone, occupancySaved: ot.saved }} />
+      <OccupancyPanel lang={lang} action={saveOccupancy} initial={occ} countsNote={countsNote} />
       {(amanoWaiting || []).length > 0 && (
         <div className="card" style={{ marginBottom: 16, borderColor: 'var(--orange)' }}>
           <h2 style={{ marginTop: 0, fontSize: 20 }}>{o.amanoBatchTitle(amanoWaiting.length)}</h2>

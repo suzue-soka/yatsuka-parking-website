@@ -13,6 +13,26 @@ record the lesson in the same turn: here, and in the Project doc `claude/lessons
   changed page at phone and desktop width before merging. Claude added the 2027-02-02 rate note as
   the second rate note; the layout hides the second note by its position, so the note went live
   hidden and had to be fixed in a second pull request (2026-12-01).
+- When the owner's wording for the site contradicts something the site already does, say so before
+  building it. The owner asked for the note "monthly contracts (Park Direct) are typed by hand until
+  Park Direct's data can be imported"; Claude added it (PR 28, merged) although the Park Direct
+  customer list import and the "put these N into the full-sign panel" button already existed, and
+  mentioned the button only as an aside. The owner then chose to have the count follow the list
+  automatically (2026-12-02).
+- State a requirement of a tool only after checking its options. Claude told the owner the
+  Windows PC had to stay "encendido y con sesión abierta" for a scheduled download; Task Scheduler
+  can run a task "whether the user is logged on or not", so only "on" was a real requirement
+  (2026-12-02).
+- Ask what a number means before building on it. Claude shipped a button that put all 92 満車
+  (occupied) spaces of Park Direct's space status file into the full-sign panel as active monthly
+  contracts, and asked the owner only after the merge whether that reading was right. It was not:
+  Park Direct has 32 contracts; 鈴江's own monthly customers are in the Excel list used for the
+  termination letters. The button was removed the same day, unused (2026-12-01).
+- Name the source the owner named. When the owner states a fact, record and repeat it as what it
+  is (what a contract says, what Amano said, what the owner decided); do not call it "your
+  decision" unless the owner said they decided it. Claude wrote "your decision that Suzue manages
+  the authorized monthly plate list"; the owner: "this is not my decision, it is what the contract
+  said" (2026-12-01).
 - Open a page before naming it to the owner. Claude called `/portal/terms` "the 約款 page" from a
   file name in a search result; it is the portal's contract summary (ご契約内容), and the 約款 itself
   (`/partners/terms`) is a placeholder awaiting legal review (2026-11-30).
@@ -36,6 +56,8 @@ record the lesson in the same turn: here, and in the Project doc `claude/lessons
   ends in January 2027 (owner, 2026-11-28).
 - E-money brands accepted from 2027-02-02 (Amano's e-payment application, photo from the owner
   2026-11-28): 交通系 (transit operator PASMO（東武）), nanaco, 楽天Edy, WAON, iD, QUICPay, PiTaPa.
+  Update 2026-12-01: AMS (Sakai-san) corrected the application to exclude PiTaPa; the owner had it
+  removed from the site the same day. iD is still to be confirmed by Amano.
   Take a list from the row that states it, every item, nothing added or dropped. A first attempt
   at the owner's message removed nanaco and left out PiTaPa although the 電子マネーブランド row
   lists both; found in `git reflog` and corrected the same hour (2026-11-28).

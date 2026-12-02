@@ -1,0 +1,142 @@
+import { requireAdmin } from '@/lib/admin-guard';
+import PortalHeader from '@/components/PortalHeader';
+import SubmitButton from '@/components/SubmitButton';
+import SpaceFileForm from './SpaceFileForm';
+import CustomerListForm from './CustomerListForm';
+import { setCarStatus, applyCount } from './actions';
+import { getAppLang } from '@/lib/app-lang';
+import { adminLinks } from '@/lib/admin-links';
+import { parkDirectText } from '@/lib/content/parkdirect';
+import { summarize, plateText } from '@/lib/monthly-cars';
+
+export async function generateMetadata() {
+  return { title: parkDirectText(await getAppLang()).title, robots: { index: false, follow: false } };
+}
+export const dynamic = 'force-dynamic';
+
+const num = { whiteSpace: 'nowrap' };
+
+// Admin: monthly contract cars (owner, 2026-12-01). Park Direct's contracts and 鈴江's own monthly
+// customers in one list; active monthly contracts = active Park Direct cars + active 鈴江 cars.
+export default async function MonthlyPage({ searchParams }) {
+  const { supabase, claims } = await requireAdmin();
+  const lang = await getAppLang();
+  const t = parkDirectText(lang);
+  const L = t.list;
+  const sp = await searchParams;
+
+  const { data: cars, error } = await supabase
+    .from('monthly_cars')
+    .select('id, source, status, customer_name, space_no, vehicle, plate_office, plate_class, plate_kana, plate_number, start_date')
+    .order('source')
+    .order('id');
+  const { data: occ } = await supabase.from('parking_occupancy').select('monthly_contracts').eq('id', 1).maybeSingle();
+  const panel = occ?.monthly_contracts ?? null;
+  const list = cars || [];
+  const s = summarize(list);
+
+  const statusButton = (c, status, label) => (
+    <form action={setCarStatus} style={{ display: 'inline-block', margin: '0 6px 6px 0' }}>
+      <input type="hidden" name="id" value={c.id} />
+      <input type="hidden" name="source" value={c.source} />
+      <input type="hidden" name="status" value={status} />
+      <SubmitButton className="btn btn-line">{label}</SubmitButton>
+    </form>
+  );
+
+  return (
+    <section className="wrap section">
+      <PortalHeader title={t.title} email={claims.email} links={adminLinks(lang)} />
+
+      {sp?.ok === 'release' && <p className="alert" role="alert">{L.release}</p>}
+      {sp?.ok === 'status' && <p className="ok">{L.statusSaved}</p>}
+      {sp?.ok === 'applied' && <p className="ok">{L.applied(Number(sp.n) || 0)}</p>}
+      {sp?.err && <p className="alert" role="alert">{L.error(sp.err)}</p>}
+
+      <div className="card" style={{ marginBottom: 16 }}>
+        <h2 style={{ marginTop: 0, fontSize: 20 }}>{L.title}</h2>
+        <p className="small muted" style={{ marginTop: 0 }}>{L.formula}</p>
+        {error ? (
+          <p className="alert" role="alert">{L.notReady}</p>
+        ) : (
+          <>
+            <div className="grid compact" style={{ marginBottom: 12 }}>
+              {[
+                [L.parkdirect, s.activeParkDirect],
+                [L.suzue, s.activeSuzue],
+                [L.activeTotal, s.active],
+              ].map(([label, n]) => (
+                <div key={label} className="card stat">
+                  <span className="small muted">{label}</span>
+                  <span className="value" style={num}>{L.cars(n)}</span>
+                </div>
+              ))}
+            </div>
+            <p className="small" style={{ marginTop: 0 }}>{L.otherCounts(s.moved, s.cancelled)}</p>
+            {s.duplicateIds.size > 0 && <p className="alert" role="alert">{L.duplicate}</p>}
+            {s.noPlate.length > 0 && <p className="small warn">{L.noPlate(s.noPlate.length)}</p>}
+
+            <p style={{ marginBottom: 8 }}>{panel == null ? L.panelNone : L.panelNow(panel)}</p>
+            {list.length === 0 ? (
+              <p className="small muted" style={{ marginBottom: 0 }}>{L.empty}</p>
+            ) : panel === s.active ? (
+              <p className="small muted">{L.panelSame}</p>
+            ) : (
+              <form action={applyCount}>
+                <SubmitButton>{L.apply(s.active)}</SubmitButton>
+              </form>
+            )}
+
+            {list.length > 0 && (
+              <div className="table-wrap" style={{ marginTop: 16 }}>
+                <table>
+                  <thead>
+                    <tr>
+                      {L.th.map((h) => (
+                        <th key={h}>{h}</th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {list.map((c) => (
+                      <tr key={c.id} style={c.status === 'active' ? undefined : { opacity: 0.6 }}>
+                        <td style={num}>{L[c.source]}</td>
+                        <td>{c.customer_name}</td>
+                        <td style={num}>{c.space_no || ''}</td>
+                        <td>{c.vehicle || ''}</td>
+                        <td style={num}>
+                          {plateText(c)}
+                          {c.status === 'active' && !plateText(c) && <span className="warn">{L.noPlateMark}</span>}
+                          {s.duplicateIds.has(c.id) && <strong className="warn">　{L.duplicateMark}</strong>}
+                        </td>
+                        <td style={num}>{c.start_date ? c.start_date.replaceAll('-', '/') : ''}</td>
+                        <td style={num}>{L.status[c.status]}</td>
+                        <td>
+                          {c.status === 'active' ? (
+                            <>
+                              {c.source === 'suzue' && statusButton(c, 'moved', L.toMoved)}
+                              {statusButton(c, 'cancelled', L.toCancelled)}
+                            </>
+                          ) : (
+                            statusButton(c, 'active', L.toActive)
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </>
+        )}
+      </div>
+
+      <CustomerListForm />
+      <SpaceFileForm />
+      <div className="card" style={{ marginTop: 16 }}>
+        <h2 style={{ marginTop: 0, fontSize: 18 }}>{t.platesTitle}</h2>
+        <p className="small" style={{ marginBottom: 0 }}>{t.plates}</p>
+      </div>
+    </section>
+  );
+}

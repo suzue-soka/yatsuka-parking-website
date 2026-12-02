@@ -319,6 +319,41 @@ export default function HomeView({ lang = 'ja' }) {
         />
       </section>
 
+      <section id="partners" className="wrap section" aria-labelledby="partners-h">
+        {/* Placed directly above ACCESS (owner, 2026-12-02). Title moved here from the drivers' partner-store card (owner, 2026-11-30) */}
+        <SectionHead kicker="PARTNER STORES" title={c.partnersPage.title} id="partners-h" />
+        <div className="band">
+          <h2 id="partner-h" style={{ marginTop: 0 }}>
+            {c.partnerBand.title}
+          </h2>
+          <p>{c.partnerBand.text}</p>
+          {/* One icon per benefit, white tile on the navy band (owner, 2026-11-27) */}
+          <div className="grid partner-features">
+            {c.partnerBand.features.map((f, i) => (
+              <div key={f.t} className="partner-feature">
+                <span className="partner-icon" dangerouslySetInnerHTML={{ __html: partnerIconSvg(PARTNER_ICON_KEYS[i]) }} />
+                <div>
+                  <strong>{f.t}</strong>
+                  <p className="small" style={{ margin: 0 }}>
+                    {f.d}
+                  </p>
+                </div>
+              </div>
+            ))}
+          </div>
+          {/* Validation machine card and price shown only on /partners, not here (owner, 2026-11-30) */}
+          <p>
+            <a className="btn btn-primary" href={`${href(lang, '/partners')}#apply`}>
+              {programText(lang).applyCta}
+            </a>
+          </p>
+          <p style={{ marginBottom: 0 }}>
+            {c.partnerBand.contact}
+            {c.owner.name} <a href={SITE.telHref}>{tel}</a> {c.footer.telHours}
+          </p>
+        </div>
+      </section>
+
       <section id="access" className="wrap section" aria-labelledby="access-h">
         <SectionHead kicker="ACCESS" title={c.access.title} id="access-h" />
         <div className="grid" style={{ alignItems: 'start' }}>
@@ -394,41 +429,6 @@ export default function HomeView({ lang = 'ja' }) {
             ))}
           </ul>
           {c.help.langNote && <p className="small sup-note">{c.help.langNote}</p>}
-        </div>
-      </section>
-
-      <section id="partners" className="wrap section" aria-labelledby="partners-h">
-        {/* Title moved here from the drivers' partner-store card (owner, 2026-11-30) */}
-        <SectionHead kicker="PARTNER STORES" title={c.partnersPage.title} id="partners-h" />
-        <div className="band">
-          <h2 id="partner-h" style={{ marginTop: 0 }}>
-            {c.partnerBand.title}
-          </h2>
-          <p>{c.partnerBand.text}</p>
-          {/* One icon per benefit, white tile on the navy band (owner, 2026-11-27) */}
-          <div className="grid partner-features">
-            {c.partnerBand.features.map((f, i) => (
-              <div key={f.t} className="partner-feature">
-                <span className="partner-icon" dangerouslySetInnerHTML={{ __html: partnerIconSvg(PARTNER_ICON_KEYS[i]) }} />
-                <div>
-                  <strong>{f.t}</strong>
-                  <p className="small" style={{ margin: 0 }}>
-                    {f.d}
-                  </p>
-                </div>
-              </div>
-            ))}
-          </div>
-          {/* Validation machine card and price shown only on /partners, not here (owner, 2026-11-30) */}
-          <p>
-            <a className="btn btn-primary" href={`${href(lang, '/partners')}#apply`}>
-              {programText(lang).applyCta}
-            </a>
-          </p>
-          <p style={{ marginBottom: 0 }}>
-            {c.partnerBand.contact}
-            {c.owner.name} <a href={SITE.telHref}>{tel}</a> {c.footer.telHours}
-          </p>
         </div>
       </section>
 

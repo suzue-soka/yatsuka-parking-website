@@ -1,0 +1,50 @@
+'use client';
+
+// Admin: load Park Direct's 顧客リスト出力 (customer list export) into the monthly cars list
+// (owner, 2026-12-01). Cars not in the file are listed, never changed.
+import { useActionState } from 'react';
+import { loadCustomerList } from './actions';
+import { useLang } from '@/components/LangProvider';
+import { parkDirectText } from '@/lib/content/parkdirect';
+
+const num = { whiteSpace: 'nowrap' };
+
+export default function CustomerListForm() {
+  const t = parkDirectText(useLang()).customers;
+  const [state, action, pending] = useActionState(loadCustomerList, null);
+  return (
+    <div className="card" style={{ marginBottom: 16 }}>
+      <h2 style={{ marginTop: 0, fontSize: 18 }}>{t.title}</h2>
+      <p className="small muted">{t.intro}</p>
+      <form action={action} className="form">
+        <label htmlFor="customer-file">{t.file}</label>
+        <input id="customer-file" name="file" type="file" accept=".csv,text/csv" required />
+        <button className="btn btn-primary" type="submit" disabled={pending}>
+          {pending ? t.busy : t.submit}
+        </button>
+      </form>
+      {state?.error && (
+        <div className="alert" role="alert" style={{ marginTop: 12 }}>
+          {state.error}
+        </div>
+      )}
+      {state?.ok && (
+        <div style={{ marginTop: 12 }} aria-live="polite">
+          <p className="ok" style={{ marginBottom: 8 }}>{t.done(state)}</p>
+          {state.missingList.length > 0 && (
+            <div className="alert" role="alert">
+              {t.missing(state.missingList.length)}
+              <ul className="small" style={{ margin: '4px 0 0' }}>
+                {state.missingList.map((m, i) => (
+                  <li key={i}>
+                    <span style={num}>{m.space}</span>　{m.name}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
