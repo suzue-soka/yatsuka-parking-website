@@ -120,6 +120,13 @@ export default function HomeView({ lang = 'ja' }) {
         <div className="wrap hero-inner">
           <div>
             <p className="eyebrow">{c.hero.eyebrow}</p>
+            {/* English and Chinese pages: the lot's Japanese name (as on the signs) sits under the location
+                line, so the headline, 月極 / 時間貸し and the lead line stay together (owner, 2026-12-02). */}
+            {lang !== 'ja' && (
+              <p className="eyebrow" lang="ja" style={{ marginTop: 4 }}>
+                {SITE.nameJa}
+              </p>
+            )}
             <h1>
               {c.hero.h1.map((line, i) => (
                 <span key={line} className={i >= 2 ? 'h1-line h1-sub' : 'h1-line'}>
@@ -127,11 +134,6 @@ export default function HomeView({ lang = 'ja' }) {
                 </span>
               ))}
             </h1>
-            {lang !== 'ja' && (
-              <p className="eyebrow" lang="ja" style={{ marginTop: 8 }}>
-                {SITE.nameJa}
-              </p>
-            )}
             <p className="lead">{c.hero.lead}</p>
           </div>
           <div className="hero-photo">
