@@ -11,7 +11,7 @@ $new = ((Get-Clipboard -Raw) -as [string])
 if ($null -eq $new) { $new = '' }
 $new = $new.Trim()
 Write-Host "Clave en el portapapeles:   $(& $show $new)"
-if ($new.Length -lt 16) { Write-Host 'El portapapeles no contiene la clave. Copia el valor de PARKINGWEB_INGEST_SECRET en Vercel y vuelve a ejecutar.'; exit 1 }
+if ($new -notmatch '^[0-9a-f]{64}$') { Write-Host 'NO GUARDADA: el portapapeles no contiene una clave de crear-secreto.bat (64 caracteres 0-9 a-f). Copia la clave y vuelve a ejecutar, escribiendo el comando a mano.'; exit 1 }
 $cfg.ingestSecretEncrypted = (ConvertFrom-SecureString (ConvertTo-SecureString $new -AsPlainText -Force))
 $cfg | ConvertTo-Json -Depth 4 | Set-Content -Encoding UTF8 $file
 Set-Clipboard -Value ' '

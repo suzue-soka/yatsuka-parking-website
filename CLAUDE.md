@@ -23,6 +23,14 @@ record the lesson in the same turn: here, and in the Project doc `claude/lessons
   customer list import and the "put these N into the full-sign panel" button already existed, and
   mentioned the button only as an aside. The owner then chose to have the count follow the list
   automatically (2026-12-02).
+- When guiding the owner on a PC, give every step as the exact thing to type, including the `cd`
+  into the folder. Claude wrote "open another PowerShell window in the same folder" without the
+  command; the new window opened in C:\Users\suzue and the script was not found. Owner: "Me parece
+  que no me estas guiando correctamente" (2026-12-02).
+- A script that saves a pasted secret must check its exact format and refuse anything else.
+  Claude's guardar-secreto checked only "16 characters or more", so it saved the text
+  ".\guardar-secreto.bat" (the owner had copied the command from the chat, replacing the key in
+  the clipboard). The earlier stored key was the Parking Web login URL. Both gave HTTP 401 (2026-12-02).
 - State a requirement of a tool only after checking its options. Claude told the owner the
   Windows PC had to stay "encendido y con sesión abierta" for a scheduled download; Task Scheduler
   can run a task "whether the user is logged on or not", so only "on" was a real requirement
