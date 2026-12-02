@@ -50,7 +50,7 @@ async function main() {
   try {
     const cfg = JSON.parse(readFileSync(join(HOME, 'config.json'), 'utf8').replace(/^\uFEFF/, '')); // Windows PowerShell writes UTF-8 with a BOM
     const pw = { ...cfg.parkingWeb, password: unprotect(cfg.parkingWeb.passwordEncrypted) };
-    const ingestSecret = unprotect(cfg.ingestSecretEncrypted);
+    const ingestSecret = unprotect(cfg.ingestSecretEncrypted).trim();
     const keepDir = join(HOME, 'csv');
     mkdirSync(keepDir, { recursive: true });
 
