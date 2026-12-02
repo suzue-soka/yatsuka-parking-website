@@ -40,35 +40,31 @@ export default function PartnersView({ lang = 'ja' }) {
           {t.kicker}
         </p>
         <h2 style={{ marginTop: 0 }}>{p.bizTitle}</h2>
-        <p>{p.bizText}</p>
-        <div className="grid">
-          {c.partnerBand.features.map((f) => (
-            <div key={f.t}>
-              <strong>{f.t}</strong>
-              <p className="small" style={{ margin: 0 }}>
-                {f.d}
-              </p>
-            </div>
+        {/* The benefits stay on the home card; here the card holds the flow, step by step (owner, 2026-12-02) */}
+        <p>{t.flowIntro}</p>
+        <h3 id="how" className="flow-title">
+          {t.howTitle}
+        </h3>
+        <ol className="flow">
+          {t.how.map((s, i) => (
+            <li key={s.t} className={`flow-step flow-${s.w}`}>
+              <span className="flow-num" aria-hidden="true">
+                {i + 1}
+              </span>
+              <div>
+                <span className="flow-who">{t.who[s.w]}</span>
+                <strong className="flow-t">{s.t}</strong>
+                <p className="flow-d">{s.d}</p>
+              </div>
+            </li>
           ))}
-        </div>
+        </ol>
         <p style={{ marginBottom: 0 }}>
           <a className="btn btn-primary" href="#apply">
             {t.applyCta}
           </a>
         </p>
       </div>
-
-      <h2 id="how" style={{ marginTop: 40 }}>
-        {t.howTitle}
-      </h2>
-      <ol className="steps">
-        {t.how.map((s) => (
-          <li key={s.t}>
-            <strong style={{ display: 'block' }}>{s.t}</strong>
-            <span className="small">{s.d}</span>
-          </li>
-        ))}
-      </ol>
 
       {/* Rule B (owner, 2026-11-29): the shop pays what its QR ticket actually took off the fee.
           The fixed price list, the volume-discount table and the 300円 × 80件 example are gone. */}

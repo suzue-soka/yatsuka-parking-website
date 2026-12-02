@@ -2137,3 +2137,106 @@ p.rates-sub-row.rates-pc {
 .terms th {
   white-space: nowrap;
 }
+
+/* Partner flow inside the navy card on /partners (owner, 2026-12-02): numbered stepper,
+   vertical on phones, one row of 7 on wide screens. Colour of the label = who does the step. */
+.flow-title {
+  margin: 20px 0 12px;
+  font-size: 18px;
+  color: var(--white);
+}
+.flow {
+  list-style: none;
+  margin: 0 0 20px;
+  padding: 0;
+  display: grid;
+  gap: 0;
+}
+.flow-step {
+  position: relative;
+  display: grid;
+  grid-template-columns: 36px 1fr;
+  gap: 12px;
+  padding-bottom: 14px;
+}
+.flow-step:last-child {
+  padding-bottom: 0;
+}
+/* Line joining the numbers */
+.flow-step:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  left: 17px;
+  top: 36px;
+  bottom: 0;
+  width: 2px;
+  background: rgba(255, 255, 255, 0.3);
+}
+.flow-num {
+  position: relative;
+  z-index: 1;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--orange);
+  color: var(--white);
+  font-family: var(--font-num);
+  font-weight: 700;
+  font-size: 17px;
+  display: grid;
+  place-items: center;
+}
+.flow-who {
+  display: inline-block;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  padding: 4px 8px;
+  border-radius: 999px;
+  margin-bottom: 4px;
+  white-space: nowrap;
+}
+.flow-shop .flow-who {
+  background: var(--orange);
+  color: var(--white);
+}
+.flow-suzue .flow-who {
+  background: var(--white);
+  color: var(--navy);
+}
+.flow-amano .flow-who {
+  background: #9cc3ee;
+  color: var(--navy);
+}
+.flow-t {
+  display: block;
+  color: var(--white);
+  font-size: 16px;
+  line-height: 1.4;
+}
+.band .flow-d {
+  margin: 2px 0 0;
+  font-size: 13px;
+  line-height: 1.55;
+}
+@media (min-width: 960px) {
+  .flow {
+    grid-template-columns: repeat(7, 1fr);
+    gap: 12px;
+  }
+  .flow-step {
+    grid-template-columns: 1fr;
+    gap: 10px;
+    align-content: start;
+    padding-bottom: 0;
+  }
+  /* Horizontal line from this number to the next */
+  .flow-step:not(:last-child)::after {
+    left: 36px;
+    right: -12px;
+    top: 17px;
+    bottom: auto;
+    width: auto;
+    height: 2px;
+  }
+}
