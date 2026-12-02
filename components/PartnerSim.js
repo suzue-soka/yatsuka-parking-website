@@ -3,10 +3,10 @@
 // Partner application, validation value and monthly estimate (owner, 2026-12-02):
 // the simulator sits in the billing card next to the text (text left, simulator right) and the
 // application form further down reads the same entries, so the shop types them once.
-// Validation values go in 1-hour steps = 400円 (owner, 2026-12-02; was 100円 steps).
+// Validation values follow the parking fee hour by hour from opening (owner, 2026-12-02).
 import { createContext, useContext, useState } from 'react';
 import { stayFee, parseTime, windowFee, coveredMinutes, monthlyEstimate } from '@/lib/partner-rate';
-import { VALUE_STEP, maxValue } from '@/lib/value-items';
+import { valueSteps } from '@/lib/value-items';
 import { applyValuesText } from '@/lib/content/apply-values';
 import { getContent } from '@/lib/content';
 
@@ -26,31 +26,32 @@ function useYen(lang) {
 export function SimProvider({ children }) {
   const [time, setTime] = useState({ oh: '', om: '00', ch: '', cm: '00' });
   const [customers, setCustomers] = useState('');
-  const [picked, setPicked] = useState(VALUE_STEP);
+  const [picked, setPicked] = useState(0);
   // Average time a customer parks while at the shop (owner, 2026-12-02): hours and minutes, optional.
   const [avg, setAvg] = useState({ h: '', m: '0' });
   const open = time.oh ? `${time.oh}:${time.om}` : '';
   const close = time.ch ? `${time.ch}:${time.cm}` : '';
   const total = windowFee(open, close);
-  const ready = total >= VALUE_STEP;
-  // Up to at least 8,400円 (owner, 2026-12-02, hotel case); buttons go up to the fee of the opening hours,
-  // the − / + step goes beyond.
-  const max = ready ? maxValue(total) : 0;
-  const chipMax = ready ? Math.ceil(total / VALUE_STEP) * VALUE_STEP : 0;
-  const value = ready ? Math.min(picked, max) : 0;
+  // Values follow the real fee hour by hour from opening (owner, 2026-12-02): buttons up to the fee of the
+  // opening hours, the − / + goes on up to at least 8,400円.
+  const steps = valueSteps(open, close);
+  const ready = steps.length > 0;
+  const max = ready ? steps[steps.length - 1] : 0;
+  const chips = steps.filter((v) => v <= total);
+  // The picked value, or the nearest choice below it when the hours change
+  const value = ready ? [...steps].reverse().find((v) => v <= picked) ?? steps[0] : 0;
   const avgMin = avg.h === '' ? 0 : Number(avg.h) * 60 + Number(avg.m);
   // Fee of the average stay from opening time, with the fee maximums; the shop pays at most this per customer.
   const avgFee = ready && avgMin > 0 ? stayFee(parseTime(open), avgMin) : 0;
-  // Suggested value covers the average stay, but never more than the fee from opening to closing,
-  // rounded down to the 400円 step (owner, 2026-12-02)
-  const fullCover = Math.ceil(avgFee / VALUE_STEP) * VALUE_STEP;
-  const totalCap = Math.floor(total / VALUE_STEP) * VALUE_STEP;
-  const suggested = avgFee > 0 ? Math.min(fullCover, totalCap) : 0;
+  // Suggested value: the first choice that covers the average stay, never more than the fee from opening
+  // to closing (owner, 2026-12-02)
+  const fullCover = avgFee > 0 ? steps.find((v) => v >= avgFee) ?? max : 0;
+  const suggested = avgFee > 0 ? Math.min(fullCover, total) : 0;
   const suggestCapped = avgFee > 0 && suggested < fullCover;
   const perCustomer = avgFee > 0 ? Math.min(value, avgFee) : value;
   const estimate = monthlyEstimate(Number(customers), perCustomer);
   return (
-    <Sim.Provider value={{ time, setTime, customers, setCustomers, picked, setPicked, avg, setAvg, avgMin, avgFee, suggested, suggestCapped, perCustomer, open, close, total, max, chipMax, ready, value, estimate }}>
+    <Sim.Provider value={{ time, setTime, customers, setCustomers, picked, setPicked, avg, setAvg, avgMin, avgFee, suggested, suggestCapped, perCustomer, open, close, total, steps, chips, max, ready, value, estimate }}>
       {children}
     </Sim.Provider>
   );
@@ -199,7 +200,7 @@ export function Simulator({ lang = 'ja' }) {
         <>
           {/* Each button: the value and until when it covers a stay from opening time, with the fee maximums (owner, 2026-12-02) */}
           <div className="sim-chips" role="radiogroup" aria-label={t.step3}>
-            {Array.from({ length: s.chipMax / VALUE_STEP }, (_, k) => (k + 1) * VALUE_STEP).map((v) => (
+            {s.chips.map((v) => (
               <button
                 key={v}
                 type="button"
@@ -215,17 +216,17 @@ export function Simulator({ lang = 'ja' }) {
             ))}
           </div>
           <div className="sim-count">
-            <button type="button" className="sim-pm" aria-label={`−${VALUE_STEP}`} onClick={() => s.setPicked(Math.max(s.value - VALUE_STEP, VALUE_STEP))} disabled={s.value <= VALUE_STEP}>
+            <button type="button" className="sim-pm" aria-label="−" onClick={() => s.setPicked(s.steps[Math.max(s.steps.indexOf(s.value) - 1, 0)])} disabled={s.value <= s.steps[0]}>
               −
             </button>
             <span className="sim-value-now">
               <strong className="num" style={nowrap}>{yen(s.value)}</strong> <span className="small" style={nowrap}>{until(s.value)}</span>
             </span>
-            <button type="button" className="sim-pm" aria-label={`+${VALUE_STEP}`} onClick={() => s.setPicked(Math.min(s.value + VALUE_STEP, s.max))} disabled={s.value >= s.max}>
+            <button type="button" className="sim-pm" aria-label="+" onClick={() => s.setPicked(s.steps[Math.min(s.steps.indexOf(s.value) + 1, s.steps.length - 1)])} disabled={s.value >= s.max}>
               +
             </button>
           </div>
-          <p className="small muted sim-note">{t.stepNote(yen(VALUE_STEP), yen(s.max))}</p>
+          <p className="small muted sim-note">{t.stepNote(yen(s.max))}</p>
         </>
       )}
 
@@ -289,7 +290,7 @@ export function SimFormFields({ lang = 'ja' }) {
   const [values, setValues] = useState(() => Array.from({ length: 5 }, () => [null, null]));
   const [second, setSecond] = useState(() => Array.from({ length: 5 }, () => false));
   const [order, setOrder] = useState(null);
-  const clamp = (v) => Math.min(Math.max(v ?? s.value, VALUE_STEP), s.max);
+  const clamp = (v) => (v != null && s.steps.includes(v) ? v : s.value);
   const value = (i, j) => (i === 0 && j === 0 ? s.value : clamp(values[i][j]));
   const setValue = (i, j, v) => {
     setValues(values.map((row, k) => (k === i ? (j === 0 ? [v, row[1]] : [row[0], v]) : row)));
@@ -301,7 +302,7 @@ export function SimFormFields({ lang = 'ja' }) {
     <div className="form">
       <label htmlFor={`v_${i}_${j}`}>{text}</label>
       <select id={`v_${i}_${j}`} name={`v_${i}_${j}`} value={value(i, j)} onChange={(e) => setValue(i, j, Number(e.target.value))}>
-        {Array.from({ length: s.max / VALUE_STEP }, (_, k) => (k + 1) * VALUE_STEP).map((v) => (
+        {s.steps.map((v) => (
           <option key={v} value={v}>
             {label(v)}
           </option>
