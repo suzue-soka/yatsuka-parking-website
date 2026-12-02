@@ -347,7 +347,7 @@ export default async function AdminBilling({ searchParams }) {
                     </td>
                     {/* How a payment difference was settled, in its own column so the status stays on one line (owner, 2026-11-16).
                         Column order (owner, 2026-11-16): 請求書番号 | ご請求額 | 状態 | 差額の処理 | 提携店舗 | 対象月 | 発行日 | お支払期限 */}
-                    {/* Compact: (¥75,400) / INV-2026-000009 — brackets = shortfall; the full sentence and the note show on hover */}
+                    {/* Compact: (¥75,400) / NK202612-000009 — brackets = shortfall; the full sentence and the note show on hover */}
                     <td
                       className="small muted num"
                       style={{ whiteSpace: 'nowrap' }}
@@ -359,7 +359,7 @@ export default async function AdminBilling({ searchParams }) {
                     >
                       {i.settlement &&
                         (() => {
-                          // Two lines, no "/" (owner, 2026-11-16): "(¥75,400)" then "INV-2026-000009", so the column is half as wide
+                          // Two lines, no "/" (owner, 2026-11-16): "(¥75,400)" then "NK202612-000009", so the column is half as wide
                           const [a, b] = t.settledShort[i.settlement](T.yen(yen(i.settled_yen || 0)), noById[i.settled_ref] || t.draftWord).split(' / ');
                           return (
                             <>
