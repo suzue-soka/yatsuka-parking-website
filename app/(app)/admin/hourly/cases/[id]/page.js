@@ -76,7 +76,11 @@ export default async function AmsCase({ params, searchParams }) {
 
         <h3 style={{ fontSize: 16 }}>{A.person}</h3>
         {!c.personal_fetched_at ? (
-          <p className="small muted">{A.personNone}</p>
+          <>
+            <p className="small muted">{A.personNone}</p>
+            {c.hennge_status === 'pending' && <p className="small">{A.henngePending}</p>}
+            {c.hennge_status === 'failed' && <p className="small warn">{A.henngeFailed(c.hennge_attempts, c.hennge_error || '')}</p>}
+          </>
         ) : (
           <div className="table-wrap">
             <table>

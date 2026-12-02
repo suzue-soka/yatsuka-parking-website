@@ -3,19 +3,11 @@
 // POST JSON { subject, gmailId, body, personalText? } with "Authorization: Bearer <AMS_INGEST_SECRET>".
 // AMS_INGEST_SECRET is a Vercel environment variable set by the owner; the same value is stored on the
 // office PC. Without it the endpoint refuses every request. Other kinds of report are ignored.
-import { timingSafeEqual } from 'node:crypto';
 import { createAdminClient } from '@/lib/supabase/admin';
-import { parseSubject, parseReport, parsePersonal, kindOf, jstStamp } from '@/lib/ams-report';
+import { parseSubject, parseReport, parsePersonal, personalColumns, kindOf, jstStamp, henngeUrl } from '@/lib/ams-report';
+import { amsAuthorized } from '@/lib/ams-auth';
 
 export const dynamic = 'force-dynamic';
-
-function authorized(request) {
-  const secret = (process.env.AMS_INGEST_SECRET || '').trim();
-  if (!secret) return false;
-  const given = Buffer.from(request.headers.get('authorization') || '');
-  const expected = Buffer.from(`Bearer ${secret}`);
-  return given.length === expected.length && timingSafeEqual(given, expected);
-}
 
 const jst = (v) => {
   const s = jstStamp(v);
@@ -23,7 +15,7 @@ const jst = (v) => {
 };
 
 export async function POST(request) {
-  if (!authorized(request)) return new Response('Unauthorized', { status: 401 });
+  if (!amsAuthorized(request)) return new Response('Unauthorized', { status: 401 });
   let input;
   try {
     input = await request.json();
@@ -52,29 +44,20 @@ export async function POST(request) {
     gmail_id: input.gmailId ? String(input.gmailId).slice(0, 100) : null,
     updated_at: new Date().toISOString(),
   };
+  const link = henngeUrl(input.body);
+  if (link) row.hennge_url = link;
   const sb = createAdminClient();
-  const { data: before } = await sb.from('ams_cases').select('id, plate, claim_yen').eq('reception_no', row.reception_no).maybeSingle();
+  const { data: before } = await sb.from('ams_cases').select('id, plate, claim_yen, hennge_status').eq('reception_no', row.reception_no).maybeSingle();
   if (!before) {
     row.plate = r.plateFromComment || null;
     row.claim_yen = kind === 'unpaid' ? r.feeFromComment ?? null : null;
   }
+  // The office PC opens the link and fetches the personal data (owner, 2026-12-02).
+  if (link && !input.personalText && (!before || !before.hennge_status)) row.hennge_status = 'pending';
   if (input.personalText) {
     const [p] = parsePersonal(String(input.personalText).slice(0, 100000));
     if (p) {
-      Object.assign(row, {
-        personal_fetched_at: new Date().toISOString(),
-        user_name: p.name,
-        user_kana: p.kana,
-        phone: p.phone,
-        postal_code: p.postal,
-        address: p.address,
-        receipt_name: p.receiptName,
-        entered_at: p.enteredAt,
-        exited_at: p.exitedAt,
-        parking_fee_yen: p.parkingFee,
-      });
-      if (p.claim != null && (kind === 'unpaid' || p.claim > 0)) row.claim_yen = p.claim;
-      if (p.plate) row.plate = p.plate;
+      Object.assign(row, personalColumns(p, kind), { hennge_status: 'done' });
     }
   }
   const { data, error } = await sb.from('ams_cases').upsert(row, { onConflict: 'reception_no' }).select('id, user_name, address, phone').single();
