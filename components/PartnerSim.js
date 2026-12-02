@@ -48,8 +48,11 @@ export function SimProvider({ children }) {
   // Suggested value: the first choice that covers the average stay, never more than the fee from opening
   // to closing (owner, 2026-12-02)
   const fullCover = avgFee > 0 ? steps.find((v) => v >= avgFee) ?? max : 0;
-  const suggested = avgFee > 0 ? Math.min(fullCover, total) : 0;
-  const suggestCapped = avgFee > 0 && suggested < fullCover;
+  // When the average stay costs more than the largest value (about 4 nights), 全額無料 is suggested
+  // instead (owner, 2026-12-02)
+  const suggestFull = avgFee > max;
+  const suggested = suggestFull ? FULL : avgFee > 0 ? Math.min(fullCover, total) : 0;
+  const suggestCapped = avgFee > 0 && !suggestFull && suggested < fullCover;
   const perCustomer = isFull ? (avgFee > 0 ? avgFee : total) : avgFee > 0 ? Math.min(value, avgFee) : value;
   const estimate = monthlyEstimate(Number(customers), perCustomer);
   return (
@@ -191,7 +194,9 @@ export function Simulator({ lang = 'ja' }) {
       </fieldset>
       {s.avgFee > 0 && (
         <p className="small sim-note">
-          {s.suggestCapped
+          {s.suggested === FULL
+            ? t.avgFeeFull(t.dur(s.avgMin), yen(s.avgFee), yen(s.max))
+            : s.suggestCapped
             ? t.avgFeeCapped(t.dur(s.avgMin), yen(s.avgFee), yen(s.total), yen(s.suggested))
             : t.avgFee(t.dur(s.avgMin), yen(s.avgFee), yen(s.suggested))}
         </p>
@@ -222,9 +227,10 @@ export function Simulator({ lang = 'ja' }) {
               type="button"
               role="radio"
               aria-checked={s.isFull}
-              className={`sim-chip sim-value${s.isFull ? ' on' : ''}`}
+              className={`sim-chip sim-value${s.isFull ? ' on' : ''}${s.suggested === FULL ? ' sim-suggested' : ''}`}
               onClick={() => s.setPicked(FULL)}
             >
+              {s.suggested === FULL && <em className="sim-badge">{t.suggestedBadge}</em>}
               <strong>{t.full}</strong>
               <span>{t.fullSub}</span>
             </button>
@@ -241,7 +247,7 @@ export function Simulator({ lang = 'ja' }) {
             </button>
           </div>
           <p className="small muted sim-note">{t.stepNote(yen(s.max))}</p>
-          {s.isFull && <p className="small sim-note facility-note">{t.fullNote}</p>}
+          {(s.isFull || s.suggested === FULL) && <p className="small sim-note facility-note">{t.fullNote}</p>}
         </>
       )}
 
