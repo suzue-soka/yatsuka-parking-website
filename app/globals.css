@@ -2095,3 +2095,45 @@ p.rates-sub-row.rates-pc {
 .store-placeholder-icon svg { width: 22px; height: 22px; }
 .store-placeholder strong { color: var(--navy); font-size: 13px; line-height: 1.3; }
 .store-placeholder-soon { color: var(--orange-text); font-size: 11px; font-weight: 700; white-space: nowrap; }
+
+/* 駐車場利用規約 page */
+.terms ol {
+  padding-left: 1.6em;
+  margin: 0 0 1em;
+}
+.terms li {
+  margin: 0 0 0.4em;
+}
+.terms ol.terms-sub {
+  list-style: none;
+  counter-reset: sub;
+  padding-left: 1.2em;
+  margin: 0.4em 0 0;
+}
+.terms ol.terms-sub > li {
+  counter-increment: sub;
+  position: relative;
+  padding-left: 2.4em;
+}
+.terms ol.terms-sub > li::before {
+  content: '（' counter(sub) '）';
+  position: absolute;
+  left: 0;
+}
+.terms h3 {
+  font-size: 16px;
+  margin: 1.4em 0 0.5em;
+}
+.terms-art {
+  scroll-margin-top: 80px;
+}
+.terms-notice {
+  border: 2px solid var(--navy);
+  border-radius: 8px;
+  padding: 12px 16px;
+  font-weight: 700;
+}
+.terms td,
+.terms th {
+  white-space: nowrap;
+}
