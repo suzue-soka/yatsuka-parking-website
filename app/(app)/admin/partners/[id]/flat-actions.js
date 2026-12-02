@@ -86,3 +86,33 @@ export async function inviteFlatPartner(fd) {
   revalidatePath(`/admin/partners/${id}`);
   back(id, { ok: 'flatInvited' });
 }
+
+// The month's transfer from the partner was received (owner, 2026-12-02: the flat fee is paid by transfer,
+// without an invoice). Confirming again corrects the day or amount.
+export async function confirmFlatReceipt(fd) {
+  const { supabase } = await requireAdmin();
+  const id = text(fd, 'id', 40);
+  if (!UUID.test(id)) redirect('/admin/partners');
+  const month = text(fd, 'month', 10);
+  const day = text(fd, 'received_on', 10);
+  const amount = posInt(fd.get('amount'));
+  if (!/^\d{4}-\d{2}-01$/.test(month) || !/^\d{4}-\d{2}-\d{2}$/.test(day) || !amount) back(id, { flatErr: 'input' });
+  const { error } = await supabase.rpc('confirm_flat_fee_receipt', {
+    p_partner: id,
+    p_month: month,
+    p_received_on: day,
+    p_amount_yen: amount,
+    p_note: text(fd, 'note', 500),
+  });
+  if (error) fail(id, error);
+  done(id, 'flatReceived');
+}
+
+export async function deleteFlatReceipt(fd) {
+  const { supabase } = await requireAdmin();
+  const id = text(fd, 'id', 40);
+  if (!UUID.test(id)) redirect('/admin/partners');
+  const { error } = await supabase.rpc('delete_flat_fee_receipt', { p_id: posInt(fd.get('receipt')) });
+  if (error) fail(id, error);
+  done(id, 'flatReceiptRemoved');
+}

@@ -57,25 +57,23 @@ begin
   select * into c from public.monthly_charge('00000000-0000-0000-0000-0000000000f2', '2026-04-01');
   assert c.total_yen = 55000 and c.validation_count = 1, format('D April %s', row_to_json(c));
 
+  -- No invoice for the flat fee (owner, 2026-12-02: paid by transfer); no per-use billing either.
   n := public.create_monthly_drafts('2026-03-01', '2026-04-01', '2026-04-24', 9101);
-  assert n = 4, format('March drafts %s (M, D, Y, R)', n);
-  select * into i from public.invoices where partner_id = '00000000-0000-0000-0000-0000000000f1' and period_month = '2026-03-01';
-  assert i.total_yen = 198000 and i.tax_yen = 18000 and i.validation_count = 0, format('M invoice %s', row_to_json(i));
-  assert (select count(*) from public.invoice_lines where invoice_id = i.id) = 1, 'M has only the flat line';
-  select * into l from public.invoice_lines where invoice_id = i.id;
-  assert l.description = '駐車場定額利用料（2026年3月分）' and l.amount_yen = 198000, format('M line %s', row_to_json(l));
+  assert n = 2, format('March drafts %s (D by rule B before its contract, R)', n);
+  assert not exists (select 1 from public.invoices where partner_id in ('00000000-0000-0000-0000-0000000000f1',
+                     '00000000-0000-0000-0000-0000000000f3')), 'no invoice for M or Y';
   select * into i from public.invoices where partner_id = '00000000-0000-0000-0000-0000000000f2' and period_month = '2026-03-01';
   assert i.total_yen = 300, format('D March invoice is rule B %s', i.total_yen);
-  select * into i from public.invoices where partner_id = '00000000-0000-0000-0000-0000000000f3' and period_month = '2026-03-01';
-  assert i.total_yen = 33000, format('Y invoice %s', i.total_yen);
   select * into i from public.invoices where partner_id = '00000000-0000-0000-0000-0000000000f4' and period_month = '2026-03-01';
   assert i.total_yen = 300, format('R invoice %s', i.total_yen);
-
   n := public.create_monthly_drafts('2026-04-01', '2026-05-01', '2026-05-25', 9101);
-  assert n = 2, format('April drafts %s (M and D; Y ended in March, R had no use)', n);
-  select * into l from public.invoice_lines il join public.invoices iv on iv.id = il.invoice_id
-   where iv.partner_id = '00000000-0000-0000-0000-0000000000f2' and iv.period_month = '2026-04-01';
-  assert l.description = '駐車場定額利用料（2026年4月分・10台×月額5,000円（税抜））' and l.amount_yen = 55000, format('D line %s', l.description);
+  assert n = 0, format('April drafts %s (D is flat now)', n);
+
+  -- Monthly transfers confirmed by admin; confirming again corrects the row.
+  perform public.confirm_flat_fee_receipt('00000000-0000-0000-0000-0000000000f1', '2026-03-15', '2026-03-31', 198000, null);
+  perform public.confirm_flat_fee_receipt('00000000-0000-0000-0000-0000000000f1', '2026-03-01', '2026-03-30', 198000, '訂正');
+  assert (select count(*) from public.flat_fee_receipts) = 1, 'one row per month';
+  assert (select received_on from public.flat_fee_receipts) = '2026-03-30', 'corrected';
   raise notice 'flat-fee partners (admin): all checks passed';
 end $$;
 

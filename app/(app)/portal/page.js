@@ -37,6 +37,7 @@ export default async function Portal({ searchParams }) {
   const B = O.billing;
   // Flat-fee partners (owner, 2026-12-02): contract card; usage only when the contract shows it.
   const { data: flatContracts } = await supabase.from('flat_fee_contracts').select('*').order('from_month');
+  const { data: flatReceipts } = await supabase.from('flat_fee_receipts').select('id, period_month, received_on, amount_yen').order('period_month', { ascending: false });
   const FP = flatText(lang).portal;
   const shownContract = currentOrNext(flatContracts, jstToday());
   const monthContract = contractFor(flatContracts, from);
@@ -60,16 +61,7 @@ export default async function Portal({ searchParams }) {
       <PortalHeader title={`${partner?.name ?? ''}（${partner?.partner_code ?? ''}）`} email={claims.email} links={portalLinks(O)} />
       <OnboardingCard status={me.status} O={O} />
 
-      {shownContract && <FlatContractView c={shownContract} F={FP} T={T} />}
-
-      {!showUsage && (
-        <div className="grid">
-          <div className="card stat">
-            <span className="small muted">{FP.estimate}</span>
-            <span className="value">{T.yen(yen(charge.total_yen))}</span>
-          </div>
-        </div>
-      )}
+      {shownContract && <FlatContractView c={shownContract} F={FP} T={T} billing receipts={(flatReceipts || []).slice(0, 12)} />}
 
       {showUsage && (
       <>
