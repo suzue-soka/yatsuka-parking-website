@@ -29,6 +29,8 @@ export function SimProvider({ children }) {
   const [picked, setPicked] = useState(0);
   // Average time a customer parks while at the shop (owner, 2026-12-02): hours and minutes, optional.
   const [avg, setAvg] = useState({ h: '', m: '0' });
+  // Longest stay the shop wants to cover, for button 2 (owner, 2026-12-02), optional
+  const [long, setLong] = useState({ h: '', m: '0' });
   const open = time.oh ? `${time.oh}:${time.om}` : '';
   const close = time.ch ? `${time.ch}:${time.cm}` : '';
   const total = windowFee(open, close);
@@ -53,10 +55,14 @@ export function SimProvider({ children }) {
   const suggestFull = avgFee > max;
   const suggested = suggestFull ? FULL : avgFee > 0 ? Math.min(fullCover, total) : 0;
   const suggestCapped = avgFee > 0 && !suggestFull && suggested < fullCover;
+  const longMin = long.h === '' ? 0 : Number(long.h) * 60 + Number(long.m);
+  const longFee = ready && longMin > 0 ? stayFee(parseTime(open), longMin) : 0;
+  // Button 2: the fee for that stay on the fee curve; 全額無料 above the largest value
+  const suggested2 = longFee > 0 ? (longFee > max ? FULL : steps.find((v) => v >= longFee) ?? max) : null;
   const perCustomer = isFull ? (avgFee > 0 ? avgFee : total) : avgFee > 0 ? Math.min(value, avgFee) : value;
   const estimate = monthlyEstimate(Number(customers), perCustomer);
   return (
-    <Sim.Provider value={{ time, setTime, customers, setCustomers, picked, setPicked, avg, setAvg, avgMin, avgFee, suggested, suggestCapped, perCustomer, open, close, total, steps, chips, max, ready, value, isFull, estimate }}>
+    <Sim.Provider value={{ time, setTime, customers, setCustomers, picked, setPicked, avg, setAvg, avgMin, long, setLong, longMin, longFee, suggested2, avgFee, suggested, suggestCapped, perCustomer, open, close, total, steps, chips, max, ready, value, isFull, estimate }}>
       {children}
     </Sim.Provider>
   );
@@ -122,6 +128,35 @@ export function Simulator({ lang = 'ja' }) {
     </fieldset>
   );
 
+  // Hours and minutes of a stay (average, or longest for button 2), optional
+  const stayInput = (legend, v, set, maxH) => (
+    <fieldset className="sim-time">
+      <legend>{legend}</legend>
+      <span>
+        <input
+          aria-label={`${legend} ${t.avgHours}`}
+          type="number"
+          inputMode="numeric"
+          min={0}
+          max={maxH}
+          value={v.h}
+          placeholder="0"
+          style={{ width: 72 }}
+          onChange={(e) => set({ ...v, h: e.target.value === '' ? '' : String(Math.min(Math.max(Math.floor(Number(e.target.value)) || 0, 0), maxH)) })}
+        />
+        <span>{t.avgHours}</span>
+        <select aria-label={`${legend} ${t.minute}`} value={v.m} onChange={(e) => set({ ...v, h: v.h || '0', m: e.target.value })}>
+          {['0', '15', '30', '45'].map((m) => (
+            <option key={m} value={m}>
+              {m}
+            </option>
+          ))}
+        </select>
+        <span>{t.minute}</span>
+      </span>
+    </fieldset>
+  );
+
   const n = Number(s.customers) || 0;
   const setN = (v) => s.setCustomers(v > 0 ? String(Math.min(v, 99999)) : '');
 
@@ -167,31 +202,7 @@ export function Simulator({ lang = 'ja' }) {
         ))}
       </div>
 
-      <fieldset className="sim-time">
-        <legend>{t.avgStay}</legend>
-        <span>
-          <input
-            aria-label={`${t.avgStay} ${t.avgHours}`}
-            type="number"
-            inputMode="numeric"
-            min={0}
-            max={120}
-            value={s.avg.h}
-            placeholder="0"
-            style={{ width: 72 }}
-            onChange={(e) => s.setAvg({ ...s.avg, h: e.target.value === '' ? '' : String(Math.min(Math.max(Math.floor(Number(e.target.value)) || 0, 0), 120)) })}
-          />
-          <span>{t.avgHours}</span>
-          <select aria-label={`${t.avgStay} ${t.minute}`} value={s.avg.m} onChange={(e) => s.setAvg({ ...s.avg, h: s.avg.h || '0', m: e.target.value })}>
-            {['0', '15', '30', '45'].map((m) => (
-              <option key={m} value={m}>
-                {m}
-              </option>
-            ))}
-          </select>
-          <span>{t.minute}</span>
-        </span>
-      </fieldset>
+      {stayInput(t.avgStay, s.avg, s.setAvg, 120)}
       {s.avgFee > 0 && (
         <p className="small sim-note">
           {s.suggested === FULL
@@ -201,6 +212,18 @@ export function Simulator({ lang = 'ja' }) {
             : t.avgFee(t.dur(s.avgMin), yen(s.avgFee), yen(s.suggested))}
         </p>
       )}
+
+      {/* Button 2 (owner, 2026-12-02): longest stay the shop wants to cover, optional */}
+      {stayInput(t.longStay, s.long, s.setLong, 336)}
+      <p className="small muted sim-note">{t.button2Help}</p>
+      {s.longFee > 0 && (
+        <p className="small sim-note">
+          {s.suggested2 === FULL
+            ? t.long2Full(t.dur(s.longMin), yen(s.longFee), yen(s.max))
+            : t.long2(t.dur(s.longMin), yen(s.longFee), yen(s.suggested2))}
+        </p>
+      )}
+      {s.suggested2 === FULL && <p className="small sim-note facility-note">{t.fullNote}</p>}
 
       <p className="sim-step">{t.step3}</p>
       {!s.ready ? (
@@ -313,7 +336,8 @@ export function SimFormFields({ lang = 'ja' }) {
   const [second, setSecond] = useState(() => Array.from({ length: 5 }, () => false));
   const [order, setOrder] = useState(null);
   const clamp = (v) => (v === FULL || (v != null && s.steps.includes(v)) ? v : s.value);
-  const value = (i, j) => (i === 0 && j === 0 ? s.value : clamp(values[i][j]));
+  // Button 2 starts at the simulator's suggestion for the longest stay, when there is one
+  const value = (i, j) => (i === 0 && j === 0 ? s.value : j === 1 && values[i][1] == null && s.suggested2 != null ? s.suggested2 : clamp(values[i][j]));
   const setValue = (i, j, v) => {
     setValues(values.map((row, k) => (k === i ? (j === 0 ? [v, row[1]] : [row[0], v]) : row)));
     setOrder(null);
@@ -392,6 +416,7 @@ export function SimFormFields({ lang = 'ja' }) {
                   onChange={(e) => { setSecond(second.map((x, k) => (k === i ? e.target.checked : x))); setOrder(null); }}
                 />
                 <span>{t.useSecond}</span>
+                {s.suggested2 != null && <span className="small muted">{t.suggested2Hint(label(s.suggested2))}</span>}
               </label>
               {second[i] && pick(i, 1, t.value2)}
             </fieldset>
