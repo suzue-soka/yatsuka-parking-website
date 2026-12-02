@@ -5,7 +5,7 @@ import { submitApplication } from '@/lib/actions/apply';
 import { programText } from '@/lib/content/program';
 import { CATEGORIES, DOC_KINDS } from '@/lib/program-data';
 import { href } from '@/lib/i18n';
-import ValueFields from '@/components/ValueFields';
+import { SimFormFields } from '@/components/PartnerSim';
 import { getContent } from '@/lib/content';
 
 function Field({ id, label, req, t, children }) {
@@ -22,7 +22,6 @@ function Field({ id, label, req, t, children }) {
 export default function ApplyForm({ lang = 'ja' }) {
   const t = programText(lang);
   const c = getContent(lang);
-  const yen = (n) => c.yen(n.toLocaleString('ja-JP'));
   const [state, action, pending] = useActionState(submitApplication.bind(null, lang), null);
   const [started, setStarted] = useState(0);
   useEffect(() => setStarted(Date.now()), []);
@@ -90,7 +89,7 @@ export default function ApplyForm({ lang = 'ja' }) {
       </Field>
 
       <h2>{t.sections.service}</h2>
-      <ValueFields lang={lang} yen={yen} />
+      <SimFormFields lang={lang} />
 
       <h2>{t.sections.document}</h2>
       <fieldset>
