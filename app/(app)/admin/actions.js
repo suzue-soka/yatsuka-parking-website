@@ -62,7 +62,7 @@ async function notifyAmano(supabase, partnerId, requestId = null) {
     const items = req?.items || [];
     if (!p || !items.length) throw new Error('no approved machine request');
     const T = appText('ja');
-    const yenText = (v) => T.yen(Number(v).toLocaleString('ja-JP'));
+    const yenText = (v) => (v === 'full' ? '全額無料' : T.yen(Number(v).toLocaleString('ja-JP')));
     const machines = items.map((m) =>
       Array.isArray(m?.values)
         ? m.values.map((v, i) => `ボタン${i + 1} ${yenText(v)}`).join('、')
