@@ -26,6 +26,8 @@ Helpers (double-click or run from PowerShell in this folder; each runs PowerShel
   and the ingest secret).
 - `probar-descarga.bat`: runs one download now and shows the result.
 - `registrar-tarea.bat`: registers (or re-registers) only the scheduled task.
+- `guardar-secreto.bat`: saves the ingest secret from the clipboard (copied when it is created or changed
+  in Vercel), shows only its length and first and last 4 characters, then clears the clipboard.
 
 Windows PowerShell blocks `npx.ps1`/`npm.ps1` under the default execution policy, so the scripts call
 `npm.cmd`/`npx.cmd`. Windows PowerShell 5.1 writes `config.json` with a UTF-8 BOM; `download.mjs` strips it.
