@@ -223,6 +223,7 @@ export function Simulator({ lang = 'ja' }) {
             : t.long2(t.dur(s.longMin), yen(s.longFee), yen(s.suggested2))}
         </p>
       )}
+      {s.suggested2 === FULL && <p className="small sim-note facility-note">{t.fullNote}</p>}
 
       <p className="sim-step">{t.step3}</p>
       {!s.ready ? (
