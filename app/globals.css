@@ -1696,6 +1696,24 @@ th.sortable[aria-sort='descending']::after { content: ' ▼'; }
 .veh-other {
   margin: 12px 0 0;
 }
+/* Narrow phones (under 360px): smaller value text so each tile fits its column */
+@media (max-width: 359px) {
+  .veh-strip {
+    gap: 8px;
+  }
+  .veh-tile {
+    gap: 6px;
+  }
+  .veh-tile .facility-icon {
+    flex-basis: 36px;
+    border-radius: 9px;
+    width: 36px;
+    height: 36px;
+  }
+  .veh-value {
+    font-size: 14px;
+  }
+}
 /* FACILITY in two tiers on every screen size (owner, 2026-11-27) */
 .facility-grid:not(.show-all) .facility-extra {
   display: none;
@@ -1775,6 +1793,11 @@ th.sortable[aria-sort='descending']::after { content: ' ▼'; }
 .pay-brands span {
   display: inline-block;
   white-space: pre;
+}
+/* The cash line is a sentence, so it wraps like text (fits 320px phones) */
+.pay-brands span.pay-sentence {
+  display: inline;
+  white-space: normal;
 }
 @media (min-width: 900px) {
   /* The card grows to the bottom of the simulator frame (owner, 2026-11-27). While the
