@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { itemLabel } from '@/lib/value-items';
+import { applyValuesText } from '@/lib/content/apply-values';
 import SortableTable from '@/components/SortableTable';
 import PortalHeader from '@/components/PortalHeader';
 import Notice from '@/components/Notice';
@@ -76,7 +77,7 @@ export default async function Billing({ searchParams }) {
               <ul className="request-items">
                 {open.items.map((m, i) => (
                   <li key={i}>
-                    {B.orderForm.machine.replace('{n}', i + 1)}：{itemLabel(m, (v) => T.yen(yen(v)), (c) => discountText(T, c))}
+                    {B.orderForm.machine.replace('{n}', i + 1)}：{itemLabel(m, (v) => T.yen(yen(v)), (c) => discountText(T, c), applyValuesText(lang).full)}
                   </li>
                 ))}
               </ul>

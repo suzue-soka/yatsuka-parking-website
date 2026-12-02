@@ -81,3 +81,10 @@ test('value steps follow the fee curve from opening (owner, 2026-12-02)', async 
   assert.notEqual(valueItems(fd({ open_time: '15:00', close_time: '11:00', count: '1', v_0_0: '3000' })), null);
   assert.equal(valueItems(fd({ open_time: '15:00', close_time: '11:00', count: '1', v_0_0: '2800' })), null);
 });
+
+test('全額無料 is accepted as a button value and labelled (owner, 2026-12-02)', () => {
+  const r = valueItems(fd({ open_time: '15:00', close_time: '11:00', count: '1', v_0_0: '3000', v_0_1: 'full' }));
+  assert.deepEqual(r.items, [{ values: [3000, 'full'] }]);
+  assert.equal(itemLabel(r.items[0], (v) => `${v}円`, (c) => c), '3000円・全額無料');
+  assert.equal(valueItems(fd({ open_time: '15:00', close_time: '11:00', count: '1', v_0_0: 'FULL' })), null);
+});
