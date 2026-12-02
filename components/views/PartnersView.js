@@ -39,12 +39,11 @@ export default function PartnersView({ lang = 'ja' }) {
         <p className="kicker" style={{ color: 'inherit', opacity: 0.8 }}>
           {t.kicker}
         </p>
-        <h2 style={{ marginTop: 0 }}>{p.bizTitle}</h2>
         {/* The benefits stay on the home card; here the card holds the flow, step by step (owner, 2026-12-02) */}
-        <p>{t.flowIntro}</p>
-        <h3 id="how" className="flow-title">
+        <h2 id="how" style={{ marginTop: 0 }}>
           {t.howTitle}
-        </h3>
+        </h2>
+        <p>{t.flowIntro}</p>
         <ol className="flow" style={{ '--steps': t.how.length }}>
           {t.how.map((s, i) => (
             <li key={s.t} className={`flow-step flow-${s.w}`}>
