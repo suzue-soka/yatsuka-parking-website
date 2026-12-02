@@ -25,6 +25,17 @@ export default function ValidatorCard({ lang = 'ja' }) {
             <li key={p}>{p}</li>
           ))}
         </ul>
+        {v.paper && (
+          <p className="small" style={{ margin: '8px 0 14px' }}>
+            {v.paper.text}
+            {v.paper.prices.map((x, i) => (
+              <span key={x}>
+                {i > 0 && v.paper.sep}
+                <span className="nowrap">{x}</span>
+              </span>
+            ))}
+          </p>
+        )}
         <h3 className="validator-cond-title">{t.conditionsTitle}</h3>
         <ul className="validator-cond">
           {t.conditions.map((x) => (
