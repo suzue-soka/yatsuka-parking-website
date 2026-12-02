@@ -172,6 +172,8 @@ export function Simulator({ lang = 'ja' }) {
       <p className="small muted sim-note">{t.overnight}</p>
 
       <p className="sim-step">{t.step2}</p>
+      {/* Wide frame: customers and presets on one line, the two stays side by side, the value stepper next to the result (owner, 2026-12-02) */}
+      <div className="sim-inline">
       <div className="sim-count">
         <button type="button" className="sim-pm" aria-label="−10" onClick={() => setN(n - 10)} disabled={n <= 0}>
           −
@@ -201,7 +203,10 @@ export function Simulator({ lang = 'ja' }) {
           </button>
         ))}
       </div>
+      </div>
 
+      <div className="sim-row">
+      <div>
       {stayInput(t.avgStay, s.avg, s.setAvg, 120)}
       {s.avgFee > 0 && (
         <p className="small sim-note">
@@ -213,6 +218,8 @@ export function Simulator({ lang = 'ja' }) {
         </p>
       )}
 
+      </div>
+      <div>
       {/* Button 2 (owner, 2026-12-02): longest stay the shop wants to cover, optional */}
       {stayInput(t.longStay, s.long, s.setLong, 336)}
       <p className="small muted sim-note">{t.button2Help}</p>
@@ -224,6 +231,8 @@ export function Simulator({ lang = 'ja' }) {
         </p>
       )}
       {s.suggested2 === FULL && <p className="small sim-note facility-note">{t.fullNote}</p>}
+      </div>
+      </div>
 
       <p className="sim-step">{t.step3}</p>
       {!s.ready ? (
@@ -258,6 +267,11 @@ export function Simulator({ lang = 'ja' }) {
               <span>{t.fullSub}</span>
             </button>
           </div>
+        </>
+      )}
+      <div className="sim-row sim-row-result">
+      {s.ready && (
+        <div>
           <div className="sim-count">
             <button type="button" className="sim-pm" aria-label="−" onClick={() => s.setPicked(s.isFull ? s.max : s.steps[Math.max(s.steps.indexOf(s.value) - 1, 0)])} disabled={!s.isFull && s.value <= s.steps[0]}>
               −
@@ -271,7 +285,7 @@ export function Simulator({ lang = 'ja' }) {
           </div>
           <p className="small muted sim-note">{t.stepNote(yen(s.max))}</p>
           {(s.isFull || s.suggested === FULL) && <p className="small sim-note facility-note">{t.fullNote}</p>}
-        </>
+        </div>
       )}
 
       <div className="sim-result" role="status" aria-live="polite">
@@ -287,6 +301,7 @@ export function Simulator({ lang = 'ja' }) {
             {s.isFull && !(s.avgFee > 0) && <p className="small sim-note">{t.estFull}</p>}
           </>
         )}
+      </div>
       </div>
       {s.ready && (
         <table className="small sim-table">
