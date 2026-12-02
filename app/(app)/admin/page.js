@@ -12,6 +12,8 @@ import { loadOccupancy, occupancy } from '@/lib/occupancy';
 import { summarize } from '@/lib/monthly-cars';
 import { loadPartnerUsage } from '@/lib/partner-usage';
 import Notice from '@/components/Notice';
+import { amsText } from '@/lib/content/ams';
+import { canInvoice } from '@/lib/ams-report';
 
 export async function generateMetadata() {
   return { title: appText(await getAppLang()).admin.metaTitle, robots: { index: false, follow: false } };
@@ -31,7 +33,7 @@ export default async function AdminHome({ searchParams }) {
   const sp = await searchParams;
   const ym = monthParam(null);
 
-  const [usage, occ, { data: cars }, { data: lastRun }, { count: openInquiries }, { count: pendingChanges }, { data: amanoWaiting }, { data: unpaidMachineInvoices }, { data: unshipped }, { data: pendingRequests }, { count: draftCount }, { count: openReports }] = await Promise.all([
+  const [usage, occ, { data: cars }, { data: lastRun }, { count: openInquiries }, { count: pendingChanges }, { data: amanoWaiting }, { data: unpaidMachineInvoices }, { data: unshipped }, { data: pendingRequests }, { count: draftCount }, { count: openReports }, { data: amsOpen }] = await Promise.all([
     loadPartnerUsage(supabase, ym),
     loadOccupancy(supabase),
     supabase.from('monthly_cars').select('id, source, status, plate_office, plate_class, plate_kana, plate_number'),
@@ -45,6 +47,8 @@ export default async function AdminHome({ searchParams }) {
     supabase.from('machine_requests').select('partner_id').eq('kind', 'additional').eq('status', 'pending'),
     supabase.from('invoices').select('id', { count: 'exact', head: true }).eq('kind', 'monthly').eq('status', 'draft'),
     supabase.from('machine_reports').select('id', { count: 'exact', head: true }).eq('status', 'open'),
+    // AMS reports still to handle (unpaid exits, accidents) — owner, 2026-12-02.
+    supabase.from('ams_cases').select('id, reception_no, kind, status, user_name, address, phone').eq('status', 'new').order('occurred_at', { ascending: false }),
   ]);
   const toShip = new Set((unshipped || []).map((m) => m.partner_id)).size;
   const awaitingPayment = new Set((unpaidMachineInvoices || []).map((i) => i.partner_id)).size;
@@ -61,6 +65,15 @@ export default async function AdminHome({ searchParams }) {
   ];
   // Shown only while there is one (older machine flow).
   if ((amanoWaiting || []).length) partnerTodo.push({ label: t.amanoWaiting, n: amanoWaiting.length, href: '/admin/partners' });
+
+  const A = amsText(lang);
+  const ams = amsOpen || [];
+  const hourlyTodo = [
+    { label: A.newUnpaid, n: ams.filter((c) => c.kind === 'unpaid' && c.status === 'new').length, href: '/admin/hourly' },
+    { label: A.newAccident, n: ams.filter((c) => c.kind === 'accident' && c.status === 'new').length, href: '/admin/hourly' },
+  ];
+  // Not enough to address an invoice: show the phone number to call, when AMS gave one.
+  const toCall = ams.filter((c) => c.status === 'new' && !canInvoice(c));
 
   const o2 = occupancy(occ);
   const monthly = summarize(cars);
@@ -89,6 +102,22 @@ export default async function AdminHome({ searchParams }) {
       <div className="grid compact" style={{ marginBottom: 24 }}>{totals.map((x) => card(x, x.warn))}</div>
 
       <h2 style={{ fontSize: 20 }}>{t.noticesTitle}</h2>
+      <h3 style={{ fontSize: 16, margin: '8px 0' }}>{A.group}</h3>
+      <div className="grid compact" style={{ marginBottom: toCall.length ? 8 : 16 }}>{hourlyTodo.map((x) => card(x, x.n > 0))}</div>
+      {toCall.length > 0 && (
+        <div className="card" style={{ marginBottom: 16 }}>
+          <h4 style={{ marginTop: 0, fontSize: 15 }}>{A.needCall}</h4>
+          <ul style={{ margin: 0, paddingLeft: 18 }}>
+            {toCall.map((c) => (
+              <li key={c.id}>
+                <Link href={`/admin/hourly/cases/${c.id}`} style={nowrap}>{A.caseTitle(c.reception_no)}</Link>　{A.kind[c.kind]}　
+                {c.phone ? <a href={`tel:${c.phone}`} style={nowrap}>{c.phone}</a> : <span className="muted">{A.noContact}</span>}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
       <h3 style={{ fontSize: 16, margin: '8px 0' }}>{t.groupPartners}</h3>
       <div className="grid compact" style={{ marginBottom: 16 }}>{partnerTodo.map((x) => card(x, x.n > 0))}</div>
 
