@@ -2,6 +2,7 @@ import SubmitButton from '@/components/SubmitButton';
 import Link from 'next/link';
 import { requireAdmin } from '@/lib/admin-guard';
 import PortalHeader from '@/components/PortalHeader';
+import PartnerTabs from '@/components/PartnerTabs';
 import Notice from '@/components/Notice';
 import { getAppLang } from '@/lib/app-lang';
 import { appText } from '@/lib/content/app';
@@ -44,6 +45,7 @@ export default async function AdminRequests({ searchParams }) {
   return (
     <section className="wrap section">
       <PortalHeader title={A.requests} email={claims.email} links={adminLinks(lang)} />
+      <PartnerTabs lang={lang} />
       <Notice sp={sp} o={O} />
 
       <h2 style={{ fontSize: 20 }}>{A.inquiries}</h2>

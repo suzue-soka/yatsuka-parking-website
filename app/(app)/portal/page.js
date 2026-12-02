@@ -6,6 +6,9 @@ import { getAppLang } from '@/lib/app-lang';
 import { appText } from '@/lib/content/app';
 import { requirePartner, portalLinks } from '@/lib/portal-guard';
 import OnboardingCard from '@/components/OnboardingCard';
+import FlatContractView from '@/components/FlatContractView';
+import { flatText } from '@/lib/content/flat-fee';
+import { contractFor, currentOrNext } from '@/lib/flat-fee';
 
 export async function generateMetadata() {
   return { title: appText(await getAppLang()).portal.metaTitle, robots: { index: false, follow: false } };
@@ -32,6 +35,13 @@ export default async function Portal({ searchParams }) {
     supabase.from('payments').select('id, paid_on, method, amount_yen, invoices(invoice_no)').order('paid_on', { ascending: false }),
   ]);
   const B = O.billing;
+  // Flat-fee partners (owner, 2026-12-02): contract card; usage only when the contract shows it.
+  const { data: flatContracts } = await supabase.from('flat_fee_contracts').select('*').order('from_month');
+  const { data: flatReceipts } = await supabase.from('flat_fee_receipts').select('id, period_month, received_on, amount_yen').order('period_month', { ascending: false });
+  const FP = flatText(lang).portal;
+  const shownContract = currentOrNext(flatContracts, jstToday());
+  const monthContract = contractFor(flatContracts, from);
+  const showUsage = !monthContract || monthContract.show_usage;
 
   const charge = chargeRows?.[0] || { validation_count: 0, gross_yen: 0, volume_rate: 0, total_yen: 0 };
   const today = jstToday();
@@ -51,6 +61,10 @@ export default async function Portal({ searchParams }) {
       <PortalHeader title={`${partner?.name ?? ''}（${partner?.partner_code ?? ''}）`} email={claims.email} links={portalLinks(O)} />
       <OnboardingCard status={me.status} O={O} />
 
+      {shownContract && <FlatContractView c={shownContract} F={FP} T={T} billing receipts={(flatReceipts || []).slice(0, 12)} />}
+
+      {showUsage && (
+      <>
       <div className="grid">
         <div className="card stat">
           <span className="small muted">{t.today}</span>
@@ -113,6 +127,8 @@ export default async function Portal({ searchParams }) {
           </SortableTable>
         </div>
       </div>
+      </>
+      )}
 
       <div className="card table-wrap" style={{ marginTop: 16 }}>
         <h2 style={{ marginTop: 0, fontSize: 20 }}>{B.invoicesTitle}</h2>

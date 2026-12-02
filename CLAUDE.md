@@ -1,5 +1,9 @@
 # Project rules
 
+- Flat-fee partners (owner, 2026-12-02): no invoice for the flat fee (the partner transfers it every
+  month; admin confirms each transfer). Any new version of `create_monthly_drafts` or `my_validations`
+  must keep the flat-fee checks (`private.flat_fee_yen` / `private.flat_fee_for`); PR 34's loaner SQL
+  replaced both functions and dropped them until `20261202000600_flat_fee_receipts.sql` restored them.
 - Price and discount together: price first, discount in brackets — 300円（1時間無料）, never
   1時間無料（300円）. Use `priceLabel()` from `lib/price-label.js` (owner, 2026-11-16).
 
@@ -17,6 +21,32 @@ record the lesson in the same turn: here, and in the Project doc `claude/lessons
   Park Direct login for PR 26 without reading the Park Direct note, which records "no automated
   Park Direct login without their permission" (2026-12-01); found only after the owner chose
   option A (2026-12-02).
+- A script that stores a secret must check the value before saving it. Claude's `guardar-clave.bat`
+  saved whatever was on the clipboard (a file path, 56 characters) as the AMS key and only then
+  tested it; the site refused it (401). Claude also told the owner to copy the key without asking
+  whether the owner still had the value (2026-12-02).
+- Before building how something is billed, ask how it is paid today. For flat-fee partners Claude
+  built monthly invoices from the coordinator's requirement list and asked the owner only which month
+  an invoice covers; the owner then said the flat fee needs no invoice: the partner transfers it every
+  month and Suzue confirms the receipt. Removed the next hour (2026-12-02).
+- When a text changes, change every copy of it. The 利用規約 lives in the Claude Doc, in the
+  sign PDF (`駐車場利用規約看板`) and may appear on the site; search all of them before reporting
+  done. Claude applied the lawyer's corrections to Art. 10 and Art. 19 in the Docs but not on the
+  利用規約 sign, which carries the full text; the coordinator caught it the same hour (2026-12-02).
+- Before asking the owner a question again, read the thread and project memory for the answer.
+  Claude asked twice whether the 33,000円 validation-change fee includes tax and who bills it; the
+  owner had already answered what the fee is (technician visit only) and the coordinator had
+  passed it on. Owner: "Ya he respondido esta pregunta varias veces" (2026-12-02).
+- Before adding an item to a list on the site, read how the page draws that list, and look at the
+  changed page at phone and desktop width before merging. Claude added the 2027-02-02 rate note as
+  the second rate note; the layout hides the second note by its position, so the note went live
+  hidden and had to be fixed in a second pull request (2026-12-01).
+- When the owner's wording for the site contradicts something the site already does, say so before
+  building it. The owner asked for the note "monthly contracts (Park Direct) are typed by hand until
+  Park Direct's data can be imported"; Claude added it (PR 28, merged) although the Park Direct
+  customer list import and the "put these N into the full-sign panel" button already existed, and
+  mentioned the button only as an aside. The owner then chose to have the count follow the list
+  automatically (2026-12-02).
 - State a requirement of a tool only after checking its options. Claude told the owner the
   Windows PC had to stay "encendido y con sesión abierta" for a scheduled download; Task Scheduler
   can run a task "whether the user is logged on or not", so only "on" was a real requirement

@@ -1,5 +1,5 @@
 // Receives one Park Direct email from the Google Apps Script in suzue.soka@gmail.com
-// (scripts/parkdirect-gmail/Code.gs). Emails about a new contract or a cancellation are stored as
+// (scripts/gmail-forward/Code.gs). Emails about a new contract or a cancellation are stored as
 // pending notices; all others are answered { stored: false } and not kept.
 // POST JSON { id, subject, body, date }, "Authorization: Bearer <PARKDIRECT_SYNC_SECRET>".
 import { createAdminClient } from '@/lib/supabase/admin';

@@ -58,6 +58,7 @@ export async function loadCustomerList(prevState, formData) {
   if (r.error === 'empty') return { error: E.empty };
   if (r.error === 'rows') return { error: E.rows(r.problems.slice(0, 20).map((p) => p.replace(/^(row|duplicate):/, '')).join('、')) };
   if (r.error) return { error: E.save(r.message) };
+  revalidatePath('/admin'); // the full-sign panel's monthly contracts follow the list (database trigger)
   revalidatePath('/admin/monthly');
 
   return { ok: true, ...r.result, missingList: r.missingList };
@@ -74,6 +75,7 @@ export async function setCarStatus(fd) {
   if (!Number.isInteger(id) || !STATUSES.includes(status)) to({ err: 'status' });
   const { error } = await supabase.rpc('set_monthly_car_status', { p_id: id, p_status: status });
   if (error) to({ err: error.message.slice(0, 200) });
+  revalidatePath('/admin'); // the full-sign panel's monthly contracts follow the list (database trigger)
   revalidatePath('/admin/monthly');
   to(status === 'cancelled' && fd.get('source') === 'suzue' ? { ok: 'release' } : { ok: 'status' });
 }

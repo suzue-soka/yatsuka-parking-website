@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { requireAdmin } from '@/lib/admin-guard';
 import PortalHeader from '@/components/PortalHeader';
+import PartnerTabs from '@/components/PartnerTabs';
 import Notice, { AmanoNotice } from '@/components/Notice';
 import ConfirmButton from '@/components/ConfirmButton';
 import { getAppLang } from '@/lib/app-lang';
@@ -13,10 +14,14 @@ import { onbText } from '@/lib/content/onboarding';
 import { programText } from '@/lib/content/program';
 import { adminLinks } from '@/lib/admin-links';
 import { discountText } from '@/lib/price-label';
-import { jstDateTime, jstToday, yen } from '@/lib/dates';
+import { jstDateTime, jstToday, yen, monthParam, shiftMonth } from '@/lib/dates';
+import { contractFor } from '@/lib/flat-fee';
 import { approveApplication, rejectApplication, resendInvite, confirmPayment, recordShipment, markAmanoOrdered, cancelMachineOrder, decideMachineRequest, resetPartnerMfa, sendAmanoOrder } from '../../actions';
 import { CARRIERS } from '@/lib/carriers';
+import { loanerText } from '@/lib/content/loaners';
 import PaySubmitButton from '@/components/PaySubmitButton';
+import FlatContractCard from './FlatContractCard';
+import { flatText } from '@/lib/content/flat-fee';
 
 export const dynamic = 'force-dynamic';
 export async function generateMetadata() {
@@ -52,6 +57,23 @@ export default async function AdminPartner({ params, searchParams }) {
     supabase.from('invoices').select('id, invoice_no, kind, status, total_yen, issued_on, due_on, payments(amount_yen, paid_on, method)').eq('partner_id', id).order('created_at', { ascending: false }),
     supabase.rpc('first_use_date', { p_partner: id }),
   ]);
+  // Suzue's loaner machines this store has had (owner, 2026-12-02). Empty until the loaner SQL is run.
+  const { data: loans } = await supabase.from('machine_loans').select('id, store_no, lent_on, returned_on').eq('partner_id', id).order('lent_on', { ascending: false });
+  const LT = loanerText(lang);
+  // Flat-fee contracts (owner, 2026-12-02). Empty until the flat-fee SQL is run.
+  const FT = flatText(lang).admin;
+  const { data: flatContracts } = await supabase.from('flat_fee_contracts').select('*').eq('partner_id', id).order('from_month');
+  // Last 12 months covered by a contract: real cost of the usage (actual discounts) vs the transfer received
+  // (owner, 2026-12-02: no invoice for the flat fee; the admin confirms each month's transfer).
+  const { data: receipts } = await supabase.from('flat_fee_receipts').select('*').eq('partner_id', id);
+  const thisMonth = monthParam(null);
+  const flatMonths = Array.from({ length: 12 }, (_, k) => `${shiftMonth(thisMonth, -k)}-01`).filter((m) => contractFor(flatContracts, m));
+  const flatRows = await Promise.all(
+    flatMonths.map(async (m) => {
+      const { data } = await supabase.rpc('monthly_charge', { p_partner: id, p_month: m });
+      return { month: m, contract: contractFor(flatContracts, m), usage: data?.[0] || null, receipt: (receipts || []).find((r) => r.period_month === m) || null };
+    }),
+  );
   const { data: requests } = await supabase.from('machine_requests').select('*').eq('partner_id', id).order('id', { ascending: false });
   const appRequest = (requests || []).find((r) => r.kind === 'application');
   const itemsText = (items) =>
@@ -72,10 +94,11 @@ export default async function AdminPartner({ params, searchParams }) {
   return (
     <section className="wrap section">
       <PortalHeader title={`${p.name}${p.partner_code ? `（${p.partner_code}）` : ''}`} email={claims.email} links={adminLinks(lang)} />
+      <PartnerTabs lang={lang} />
       <p className="small">
         <Link href="/admin/partners">{A.back}</Link>
       </p>
-      <Notice sp={sp} o={O} extra={{ invited: A.invited, warnPrefix: A.approvedNoInvite, shippedMailed: A.shippedMailed, shippedNoMail: A.shippedNoMail, storesSaved: A.storesSaved, amanoOrdered: A.amanoOrderedDone, orderCancelled: A.orderCancelledDone, reqDecided: A.reqDecided, reqNoMail: A.reqNoMail, mfaReset: A.mfaResetDone, mfaResetNoMail: A.mfaResetNoMail }} />
+      <Notice sp={sp} o={O} extra={{ invited: A.invited, warnPrefix: A.approvedNoInvite, shippedMailed: A.shippedMailed, shippedNoMail: A.shippedNoMail, storesSaved: A.storesSaved, amanoOrdered: A.amanoOrderedDone, orderCancelled: A.orderCancelledDone, reqDecided: A.reqDecided, reqNoMail: A.reqNoMail, mfaReset: A.mfaResetDone, mfaResetNoMail: A.mfaResetNoMail, ...FT.saved }} />
 
       <AmanoNotice sp={sp} A={A} />
 
@@ -168,6 +191,18 @@ export default async function AdminPartner({ params, searchParams }) {
                 </SubmitButton>
               </form>
             </div>
+          )}
+
+          {p.status !== 'applied' && p.status !== 'rejected' && (
+            <FlatContractCard
+              p={p}
+              contracts={flatContracts || []}
+              accounts={(accounts || []).length}
+              rows={flatRows}
+              sp={sp}
+              F={FT}
+              T={T}
+            />
           )}
 
           {/* Owner's flow (2026-11-30): the approval emails Amano automatically; this sends it again. */}
@@ -362,6 +397,19 @@ export default async function AdminPartner({ params, searchParams }) {
                 {stores.map((s) => (
                   <li key={`${s.store_no}-${s.valid_from}`}>
                     {A.btn(s.store_no)}：{label(s.discount_code)}（{s.valid_from}〜{s.valid_to || ''}）{s.note ? ` ${s.note}` : ''}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {(loans || []).length > 0 && (
+            <div className="card" style={{ marginBottom: 16 }}>
+              <h2 style={{ marginTop: 0, fontSize: 20 }}>{LT.shopLoans}</h2>
+              <ul className="small" style={{ paddingLeft: 20, margin: 0 }}>
+                {loans.map((l) => (
+                  <li key={l.id}>
+                    <Link href="/admin/partners/loaners">{LT.shopLoan(l.store_no, l.lent_on, l.returned_on)}</Link>
                   </li>
                 ))}
               </ul>

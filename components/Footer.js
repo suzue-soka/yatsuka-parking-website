@@ -51,6 +51,10 @@ export default function Footer({ lang = 'ja' }) {
             <a href={lang === 'ja' ? '/login' : `/login?lang=${lang}`}>{L.login}</a>
           </li>
           <li>
+            {/* Japanese only: the Japanese text is the official one */}
+            <Link href="/terms">{L.terms}</Link>
+          </li>
+          <li>
             <Link href={href(lang, '/privacy')}>{L.privacy}</Link>
           </li>
         </ul>
