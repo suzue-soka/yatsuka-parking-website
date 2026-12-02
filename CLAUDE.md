@@ -13,6 +13,11 @@ Every time Claude tells the owner "I should not have…" (or admits a mistake in
 record the lesson in the same turn: here, and in the Project doc `claude/lessons.md`
 (the full table with what went wrong is there). Tell the owner it was recorded.
 
+- Each fact appears once on a page. Before adding any text to the site, read the whole page (all
+  three languages) and check that it does not already say it; remove the older copy or do not add
+  the new one. The owner had asked several times; Claude still added a simulator note repeating the
+  ご請求のしくみ bullet ("billed only what each QR ticket actually took off the fee"). PR 73 removed
+  it and the other repeats on /partners (2026-12-02).
 - Before quoting site text to the owner, check that the page shows it. Claude asked the owner to
   remove 「承認後、この内容がアマノ株式会社へ送信されます」 from the application form; that string
   (`machinesHint`) is not used anywhere. The note the form shows is `orderNote` in

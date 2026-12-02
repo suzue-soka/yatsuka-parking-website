@@ -230,7 +230,6 @@ export function Simulator({ lang = 'ja' }) {
             : t.long2(t.dur(s.longMin), yen(s.longFee), yen(s.suggested2))}
         </p>
       )}
-      {s.suggested2 === FULL && <p className="small sim-note facility-note">{t.fullNote}</p>}
       </div>
       </div>
 
@@ -284,7 +283,7 @@ export function Simulator({ lang = 'ja' }) {
             </button>
           </div>
           <p className="small muted sim-note">{t.stepNote(yen(s.max))}</p>
-          {(s.isFull || s.suggested === FULL) && <p className="small sim-note facility-note">{t.fullNote}</p>}
+          {(s.isFull || s.suggested === FULL || s.suggested2 === FULL) && <p className="small sim-note facility-note">{t.fullNote}</p>}
         </div>
       )}
 
@@ -330,7 +329,6 @@ export function Simulator({ lang = 'ja' }) {
           </tbody>
         </table>
       )}
-      <p className="small muted sim-note">{t.estNote}</p>
       <p className="small muted sim-note">{t.rate}</p>
     </div>
   );
@@ -436,8 +434,7 @@ export function SimFormFields({ lang = 'ja' }) {
               {second[i] && pick(i, 1, t.value2)}
             </fieldset>
           ))}
-          <p className="small muted">{t.fixed}</p>
-          {Array.from({ length: count }, (_, i) => [value(i, 0), second[i] ? value(i, 1) : null]).flat().includes(FULL) && (
+          {Array.from({ length: count }, (_, i) => [value(i, 0), second[i] ? value(i, 1) : null]).flat().includes(FULL) && !(s.isFull || s.suggested === FULL || s.suggested2 === FULL) && (
             <p className="small facility-note">{t.fullNote}</p>
           )}
           <button className="btn" type="button" onClick={showOrder}>
