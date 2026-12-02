@@ -326,10 +326,19 @@ export default function HomeView({ lang = 'ja' }) {
         {/* Placed directly above ACCESS (owner, 2026-12-02). Title moved here from the drivers' partner-store card (owner, 2026-11-30) */}
         <SectionHead kicker="PARTNER STORES" title={c.partnersPage.title} id="partners-h" />
         <div className="band">
-          <h2 id="partner-h" style={{ marginTop: 0 }}>
-            {c.partnerBand.title}
-          </h2>
-          <p>{c.partnerBand.text}</p>
+          {/* Button in the upper right corner of the card (owner, 2026-12-02); on phones it wraps under the text */}
+          <div className="band-head">
+            <div>
+              <h2 id="partner-h" style={{ marginTop: 0 }}>
+                {c.partnerBand.title}
+              </h2>
+              <p>{c.partnerBand.text}</p>
+            </div>
+            {/* Leads to the top of /partners, where the flow is explained step by step (owner, 2026-12-02) */}
+            <a className="btn btn-primary band-cta" href={href(lang, '/partners')}>
+              {c.partnerBand.cta}
+            </a>
+          </div>
           {/* One icon per benefit, white tile on the navy band (owner, 2026-11-27) */}
           <div className="grid partner-features">
             {c.partnerBand.features.map((f, i) => (
@@ -345,12 +354,6 @@ export default function HomeView({ lang = 'ja' }) {
             ))}
           </div>
           {/* Validation machine card and price shown only on /partners, not here (owner, 2026-11-30) */}
-          <p>
-            {/* Leads to the top of /partners, where the flow is explained step by step (owner, 2026-12-02) */}
-            <a className="btn btn-primary" href={href(lang, '/partners')}>
-              {c.partnerBand.cta}
-            </a>
-          </p>
           <p style={{ marginBottom: 0 }}>
             {c.partnerBand.contact}
             {c.owner.name} <a className="nowrap" href={SITE.telHref}>{tel}</a> {c.footer.telHours}
