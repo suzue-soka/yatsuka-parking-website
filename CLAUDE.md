@@ -13,6 +13,10 @@ Every time Claude tells the owner "I should not have…" (or admits a mistake in
 record the lesson in the same turn: here, and in the Project doc `claude/lessons.md`
 (the full table with what went wrong is there). Tell the owner it was recorded.
 
+- Before quoting site text to the owner, check that the page shows it. Claude asked the owner to
+  remove 「承認後、この内容がアマノ株式会社へ送信されます」 from the application form; that string
+  (`machinesHint`) is not used anywhere. The note the form shows is `orderNote` in
+  `lib/content/apply-values.js`, which says the same thing (2026-12-02).
 - A question is not a choice. When the owner asks about options (pros and cons, what is the
   difference), answer it and wait; do not build or open a PR for one of them. Claude posted a
   decision card A/B for the Park Direct email sync, the owner asked for the pros and cons, and
