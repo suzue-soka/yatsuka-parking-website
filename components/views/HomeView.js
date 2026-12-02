@@ -345,8 +345,9 @@ export default function HomeView({ lang = 'ja' }) {
           </div>
           {/* Validation machine card and price shown only on /partners, not here (owner, 2026-11-30) */}
           <p>
-            <a className="btn btn-primary" href={`${href(lang, '/partners')}#apply`}>
-              {programText(lang).applyCta}
+            {/* Leads to the top of /partners, where the flow is explained step by step (owner, 2026-12-02) */}
+            <a className="btn btn-primary" href={href(lang, '/partners')}>
+              {c.partnerBand.cta}
             </a>
           </p>
           <p style={{ marginBottom: 0 }}>
