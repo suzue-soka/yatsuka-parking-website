@@ -30,6 +30,10 @@ record the lesson in the same turn: here, and in the Project doc `claude/lessons
   Park Direct login for PR 26 without reading the Park Direct note, which records "no automated
   Park Direct login without their permission" (2026-12-01); found only after the owner chose
   option A (2026-12-02).
+- A fix found on the office PC applies to every script for that PC. The Get-Credential password
+  dialog did not appear there on 2026-12-02 (Parking Web setup, fixed with a console prompt); Claude's
+  Park Direct `setup.ps1` still used Get-Credential and hung at the same step on 2026-12-03. Before
+  giving the owner a PC script, check the other PC scripts' notes for fixes (2026-12-03).
 - A script that stores a secret must check the value before saving it. Claude's `guardar-clave.bat`
   saved whatever was on the clipboard (a file path, 56 characters) as the AMS key and only then
   tested it; the site refused it (401). Claude also told the owner to copy the key without asking

@@ -34,7 +34,11 @@ $node = (Get-Command node).Source
 $action = New-ScheduledTaskAction -Execute $node -Argument "`"$here\sync.mjs`"" -WorkingDirectory $here
 $trigger = New-ScheduledTaskTrigger -Once -At (Get-Date).Date -RepetitionInterval (New-TimeSpan -Minutes 15)
 $settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -ExecutionTimeLimit (New-TimeSpan -Minutes 10) -MultipleInstances IgnoreNew
-$cred = Get-Credential -UserName "$env:USERDOMAIN\$env:USERNAME" -Message 'Windows password of this account (needed to run the task while nobody is logged on)'
+# Asked in this window: the Get-Credential dialog does not appear on the office PC (2026-12-02, 2026-12-03).
+$user = "$env:USERDOMAIN\$env:USERNAME"
+$sec = Read-Host "Windows password of $user (not the PIN; needed to run the task while nobody is logged on)" -AsSecureString
+$plain = [Runtime.InteropServices.Marshal]::PtrToStringBSTR([Runtime.InteropServices.Marshal]::SecureStringToBSTR($sec))
 Register-ScheduledTask -TaskName 'Yatsuka Park Direct sync' -Action $action -Trigger $trigger -Settings $settings `
-  -User $cred.UserName -Password $cred.GetNetworkCredential().Password -RunLevel Limited -Force | Out-Null
+  -User $user -Password $plain -RunLevel Limited -Force | Out-Null
+$plain = $null
 Write-Host "Done. Log: $home2\sync.log"
