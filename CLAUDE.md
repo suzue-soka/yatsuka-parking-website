@@ -30,6 +30,11 @@ record the lesson in the same turn: here, and in the Project doc `claude/lessons
   Park Direct login for PR 26 without reading the Park Direct note, which records "no automated
   Park Direct login without their permission" (2026-12-01); found only after the owner chose
   option A (2026-12-02).
+- Before calling a window or a job "stuck", check what it has done (database rows, log, code
+  requests). Claude told the owner the first `probar.bat` window "parece colgada" and to close it;
+  it was working in silence (it prints only after each report), had already read report 02776669,
+  and closing it stopped the second report and left `running.lock`, so the next run exited without
+  a word. A script the owner watches must print what it is doing and why it stops (2026-12-02).
 - A script that stores a secret must check the value before saving it. Claude's `guardar-clave.bat`
   saved whatever was on the clipboard (a file path, 56 characters) as the AMS key and only then
   tested it; the site refused it (401). Claude also told the owner to copy the key without asking

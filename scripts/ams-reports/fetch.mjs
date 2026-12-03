@@ -77,7 +77,10 @@ async function fetchOne(page, call, c) {
 
 async function main() {
   mkdirSync(HOME, { recursive: true });
-  if (existsSync(LOCK) && Date.now() - statSync(LOCK).mtimeMs < 3 * 3600 * 1000) return;
+  if (existsSync(LOCK) && Date.now() - statSync(LOCK).mtimeMs < 3 * 3600 * 1000) {
+    log(`another run is still working (or was closed): ${LOCK} is less than 3 hours old. Nothing done.`);
+    return;
+  }
   writeFileSync(LOCK, String(process.pid));
   try {
     const cfg = JSON.parse(readFileSync(join(HOME, 'config.json'), 'utf8').replace(/^﻿/, ''));
@@ -85,6 +88,7 @@ async function main() {
     const p = await call('/api/ams/pending');
     if (p.status !== 200) return log(`pending: HTTP ${p.status} ${p.text.slice(0, 200)}`);
     const cases = p.json?.cases || [];
+    log(`${cases.length} report(s) to read`);
     if (!cases.length) return;
     const browser = await chromium.launch({ headless: true });
     try {
@@ -93,6 +97,7 @@ async function main() {
         const page = await context.newPage();
         page.setDefaultTimeout(60_000);
         let body;
+        log(`${c.receptionNo}: opening the HENNGE link and waiting for the code (up to 10 minutes)...`);
         try {
           body = { receptionNo: c.receptionNo, personalText: await fetchOne(page, call, c) };
         } catch (e) {
