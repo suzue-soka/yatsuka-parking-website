@@ -9,8 +9,12 @@ $node = (Get-Command node).Source
 $action = New-ScheduledTaskAction -Execute $node -Argument "`"$here\fetch.mjs`"" -WorkingDirectory $here
 $trigger = @('07:00', '19:00') | ForEach-Object { New-ScheduledTaskTrigger -Daily -At $_ }
 $settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -ExecutionTimeLimit (New-TimeSpan -Hours 3) -MultipleInstances IgnoreNew
-$cred = Get-Credential -UserName "$env:USERDOMAIN\$env:USERNAME" -Message 'Contrasena de Windows de esta cuenta (para ejecutar la tarea sin sesion abierta)'
+# Asked in the console: the Get-Credential pop-up did not appear on this PC (Park Direct setup, 2026-12-03).
+$user = "$env:USERDOMAIN\$env:USERNAME"
+$secure = Read-Host "Contrasena de Windows de $user (para ejecutar la tarea sin sesion abierta)" -AsSecureString
+$plain = [Runtime.InteropServices.Marshal]::PtrToStringBSTR([Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure))
 Register-ScheduledTask -TaskName 'Yatsuka AMS reports' -Action $action -Trigger $trigger -Settings $settings `
-  -User $cred.UserName -Password $cred.GetNetworkCredential().Password -RunLevel Limited -Force | Out-Null
+  -User $user -Password $plain -RunLevel Limited -Force | Out-Null
+$plain = $null
 Write-Host "Listo. Registro: $env:LOCALAPPDATA\yatsuka-ams\fetch.log"
 Read-Host 'Pulsa Enter para cerrar'
