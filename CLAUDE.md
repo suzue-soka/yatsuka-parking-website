@@ -13,6 +13,10 @@ Every time Claude tells the owner "I should not have…" (or admits a mistake in
 record the lesson in the same turn: here, and in the Project doc `claude/lessons.md`
 (the full table with what went wrong is there). Tell the owner it was recorded.
 
+- Say what a reviewer reviewed only from the review itself. Claude told the owner "since 関先生
+  reviewed it" about the partner 約款; the lawyer's 連絡書 of 2026-12-02 answers the listed questions
+  on the 利用規約 and camera rules and mentions the 約款 only in item 5 (Art. 41 court). Whether he read
+  the rest is not verified (2026-12-03).
 - Before telling the owner why a limit exists or who asked for it, read the code, the PR and the
   owner's own message, and give only those facts. Claude told the owner the /partners form "stops at
   8,400円 because of the hotel idea" and "you never asked for it" before checking. Checked after:
