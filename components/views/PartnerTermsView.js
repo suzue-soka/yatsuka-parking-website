@@ -1,17 +1,10 @@
-import { SITE } from '@/lib/site';
+import TermsView from '@/components/views/TermsView';
+import { PARTNER_TERMS } from '@/lib/content/partner-terms';
 import { programText } from '@/lib/content/program';
-import { getContent } from '@/lib/content';
 
-// Placeholder until the lawyer-reviewed 約款 is published.
+// 提携店舗利用契約約款, Japanese only: the Japanese text is the official one (Art. 3-4). The English and
+// Chinese pages show the same Japanese text under one line saying so.
 export default function PartnerTermsView({ lang = 'ja' }) {
-  const t = programText(lang);
-  return (
-    <section className="wrap section prose">
-      <h1 style={{ fontSize: 28 }}>{t.termsTitle}</h1>
-      <p>{t.termsBody}</p>
-      <p>
-        TEL <a className="nowrap" href={SITE.telHref}>{lang === 'ja' ? SITE.tel : SITE.telIntl}</a> {getContent(lang).footer.telHours}
-      </p>
-    </section>
-  );
+  const langNote = lang === 'ja' ? null : programText(lang).termsJaOnly;
+  return <TermsView terms={PARTNER_TERMS} notice={null} langNote={langNote} />;
 }
