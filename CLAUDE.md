@@ -13,6 +13,13 @@ Every time Claude tells the owner "I should not have…" (or admits a mistake in
 record the lesson in the same turn: here, and in the Project doc `claude/lessons.md`
 (the full table with what went wrong is there). Tell the owner it was recorded.
 
+- Report a recommendation as applied only after matching every sentence of the source to the
+  result. Claude reported 関先生's letter item 4 as "applied" on the entrance signs; item 4 asks that
+  the 定型約款 itself be posted where users at the entrance can see it, plus the statement, and the
+  same display where drivers pass when they leave on foot after parking. The signs carry only the
+  statement and the website address. The same report also trusted a thread's "old text removed,
+  not just covered": the 利用規約 sign PDF still holds the old Art. 10-5, Art. 19 and 案 label as
+  hidden text (2026-12-03).
 - Say what a reviewer reviewed only from the review itself. Claude told the owner "since 関先生
   reviewed it" about the partner 約款; the lawyer's 連絡書 of 2026-12-02 answers the listed questions
   on the 利用規約 and camera rules and mentions the 約款 only in item 5 (Art. 41 court). Whether he read
