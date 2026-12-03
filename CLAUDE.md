@@ -13,6 +13,12 @@ Every time Claude tells the owner "I should not have…" (or admits a mistake in
 record the lesson in the same turn: here, and in the Project doc `claude/lessons.md`
 (the full table with what went wrong is there). Tell the owner it was recorded.
 
+- Before telling the owner why a limit exists or who asked for it, read the code, the PR and the
+  owner's own message, and give only those facts. Claude told the owner the /partners form "stops at
+  8,400円 because of the hotel idea" and "you never asked for it" before checking. Checked after:
+  `lib/value-items.js` VALUE_MAX = 8400 (PR 62); the owner's message asked only for the fee caps
+  (4 h costs the same as 3 h); 8,400円 came from the coordinator's relay and Claude's proposal
+  "up to 8,400円 or more", which the code made a maximum (2026-12-03).
 - Each fact appears once on a page. Before adding any text to the site, read the whole page (all
   three languages) and check that it does not already say it; remove the older copy or do not add
   the new one. The owner had asked several times; Claude still added a simulator note repeating the
