@@ -56,7 +56,12 @@ async function main() {
       const context = await browser.newContext({ acceptDownloads: true, locale: 'ja-JP', timezoneId: 'Asia/Tokyo' });
       const page = await context.newPage();
       page.setDefaultTimeout(60_000);
-      await login(page, pd);
+      try {
+        await login(page, pd);
+      } catch (e) {
+        await page.screenshot({ path: join(HOME, 'login-error.png'), fullPage: true }).catch(() => {});
+        throw e;
+      }
       ({ bytes, fileName } = await exportCustomerList(page));
     } finally {
       await browser.close();
