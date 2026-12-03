@@ -30,6 +30,10 @@ record the lesson in the same turn: here, and in the Project doc `claude/lessons
   Park Direct login for PR 26 without reading the Park Direct note, which records "no automated
   Park Direct login without their permission" (2026-12-01); found only after the owner chose
   option A (2026-12-02).
+- Never save a screenshot of a page that holds a secret without clearing the field first, and do
+  not tell the owner a field is masked unless it was checked. Claude's Park Direct login test saved
+  login-test.png and said the password showed as dots; it showed in plain text, and the owner
+  refused to send it (2026-12-03).
 - Report a result only after seeing it. Claude told the owner the Park Direct sync was installed
   while the screenshot ended at `node sync.mjs` with no output yet; the next screenshot showed an
   error (config.json written with a BOM). Owner: "Slowdown and guide me step by step" (2026-12-03).
