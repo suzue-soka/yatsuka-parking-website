@@ -19,7 +19,7 @@ const nowrap = { whiteSpace: 'nowrap' };
 const slash = (d) => (d ? d.replaceAll('-', '/') : '');
 const inline = { display: 'inline-block', margin: '0 6px 6px 0' };
 
-// Admin: Suzue's loaner validation machines (owner, 2026-12-02). A register entered by hand, and which
+// Admin: Suzue's loaner QR discount ticket machines (owner, 2026-12-02). A register entered by hand, and which
 // store had which loaner from when to when, so that invoices charge the loaner's validations to that store.
 export default async function LoanersPage({ searchParams }) {
   const { supabase, claims } = await requireAdmin();
