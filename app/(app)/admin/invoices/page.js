@@ -7,7 +7,7 @@ import { amsText, invLabels } from '@/lib/content/ams';
 import { adminLinks } from '@/lib/admin-links';
 import { jstToday, yen } from '@/lib/dates';
 import { balanceDueDate } from '@/lib/holidays';
-import { issueGeneralInvoice, cancelGeneralInvoice } from './actions';
+import { issueGeneralInvoice, cancelGeneralInvoice, markGeneralInvoicePaid } from './actions';
 
 export const dynamic = 'force-dynamic';
 export async function generateMetadata() {
@@ -28,7 +28,7 @@ export default async function GeneralInvoices({ searchParams }) {
     .like('invoice_no', 'GN%')
     .order('created_at', { ascending: false })
     .limit(200);
-  const okMsg = sp?.ok === 'issued' ? A.issuedOk(sp.no || '') : sp?.ok === 'cancelled' ? A.invStatus.cancelled : null;
+  const okMsg = sp?.ok === 'issued' ? A.issuedOk(sp.no || '') : sp?.ok === 'cancelled' ? A.invStatus.cancelled : sp?.ok === 'paid' ? A.invStatus.paid : null;
   const errMsg = sp?.err ? A.errors[sp.err] || A.errors.save(sp.err) : null;
 
   return (
@@ -42,6 +42,12 @@ export default async function GeneralInvoices({ searchParams }) {
         <form action={issueGeneralInvoice} className="form" style={{ marginBottom: 0 }}>
           <label htmlFor="name">{A.recipient}</label>
           <input id="name" name="name" required />
+          <label htmlFor="honorific">{A.honorific}</label>
+          <select id="honorific" name="honorific" defaultValue="様">
+            {Object.entries(A.honorifics).map(([v, l]) => (
+              <option key={v} value={v}>{l}</option>
+            ))}
+          </select>
           <label htmlFor="postal">{A.postal}</label>
           <input id="postal" name="postal" inputMode="numeric" />
           <label htmlFor="address">{A.address}</label>
@@ -68,6 +74,12 @@ export default async function GeneralInvoices({ searchParams }) {
                     <td>{A.invStatus[i.status]}</td>
                     <td style={nowrap}>
                       <a className="btn btn-line" href={`/admin/hourly/invoices/${i.id}/pdf?view=1`} target="_blank" rel="noopener">{A.pdf}</a>
+                      {i.status === 'issued' && (
+                        <form action={markGeneralInvoicePaid} style={{ display: 'inline-block', marginLeft: 6 }}>
+                          <input type="hidden" name="invoice" value={i.id} />
+                          <ConfirmButton className="btn btn-line" message={A.markPaidConfirm}>{A.markPaid}</ConfirmButton>
+                        </form>
+                      )}
                       {i.status === 'issued' && (
                         <form action={cancelGeneralInvoice} style={{ display: 'inline-block', marginLeft: 6 }}>
                           <input type="hidden" name="invoice" value={i.id} />

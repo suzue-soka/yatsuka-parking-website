@@ -55,6 +55,7 @@ export async function issueDriverInvoice(fd) {
     p_lines: lines,
     p_bank: bankLabel(String(fd.get('bank') || '')),
     p_code: 'DR',
+    p_honorific: fd.get('honorific') === '御中' ? '御中' : '様',
   });
   if (error) back(id, { err: error.message.slice(0, 200) });
   const { data: inv } = await supabase.from('driver_invoices').select('invoice_no').eq('id', invId).maybeSingle();
