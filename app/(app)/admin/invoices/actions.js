@@ -33,6 +33,7 @@ export async function issueGeneralInvoice(fd) {
     p_lines: lines,
     p_bank: bankLabel(String(fd.get('bank') || '')),
     p_code: 'GN',
+    p_honorific: fd.get('honorific') === '御中' ? '御中' : '様',
   });
   if (error) back({ err: error.message.slice(0, 200) });
   const { data: inv } = await supabase.from('driver_invoices').select('invoice_no').eq('id', invId).maybeSingle();
@@ -45,4 +46,11 @@ export async function cancelGeneralInvoice(fd) {
   const { error } = await supabase.rpc('cancel_driver_invoice', { p_id: String(fd.get('invoice') || '') });
   revalidatePath('/admin/invoices');
   back(error ? { err: error.message.slice(0, 200) } : { ok: 'cancelled' });
+}
+
+export async function markGeneralInvoicePaid(fd) {
+  const { supabase } = await requireAdmin();
+  const { error } = await supabase.rpc('mark_driver_invoice_paid', { p_id: String(fd.get('invoice') || '') });
+  revalidatePath('/admin/invoices');
+  back(error ? { err: error.message.slice(0, 200) } : { ok: 'paid' });
 }

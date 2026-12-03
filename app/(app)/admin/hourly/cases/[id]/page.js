@@ -129,6 +129,12 @@ export default async function AmsCase({ params, searchParams }) {
           <input type="hidden" name="id" value={c.id} />
           <label htmlFor="name">{A.recipient}</label>
           <input id="name" name="name" defaultValue={c.user_name || ''} required />
+          <label htmlFor="honorific">{A.honorific}</label>
+          <select id="honorific" name="honorific" defaultValue="様">
+            {Object.entries(A.honorifics).map(([v, l]) => (
+              <option key={v} value={v}>{l}</option>
+            ))}
+          </select>
           <label htmlFor="postal">{A.postal}</label>
           <input id="postal" name="postal" defaultValue={c.postal_code || ''} inputMode="numeric" />
           <label htmlFor="address">{A.address}</label>
