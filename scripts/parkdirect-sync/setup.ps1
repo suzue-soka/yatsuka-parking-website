@@ -23,11 +23,12 @@ $config = [ordered]@{
   }
   syncSecretEncrypted = (ConvertFrom-SecureString $sync)
 }
-$config | ConvertTo-Json -Depth 4 | Set-Content -Encoding UTF8 (Join-Path $home2 'config.json')
+# Written without a BOM (Set-Content -Encoding UTF8 adds one in Windows PowerShell 5.1).
+[IO.File]::WriteAllText((Join-Path $home2 'config.json'), ($config | ConvertTo-Json -Depth 4))
 
 Push-Location $here
 npm install --no-audit --no-fund
-npx playwright install chromium
+npx.cmd playwright install chromium   # npx.ps1 is blocked by the execution policy on the office PC
 Pop-Location
 
 $node = (Get-Command node).Source

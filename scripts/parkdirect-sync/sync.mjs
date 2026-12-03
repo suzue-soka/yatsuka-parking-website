@@ -34,7 +34,8 @@ async function main() {
   if (existsSync(LOCK) && Date.now() - statSync(LOCK).mtimeMs < 30 * 60 * 1000) return;
   writeFileSync(LOCK, String(process.pid));
   try {
-    const cfg = JSON.parse(readFileSync(join(HOME, 'config.json'), 'utf8'));
+    // Windows PowerShell 5.1 writes UTF-8 with a BOM, which JSON.parse refuses (office PC, 2026-12-03).
+    const cfg = JSON.parse(readFileSync(join(HOME, 'config.json'), 'utf8').replace(/^\uFEFF/, ''));
     const site = cfg.siteUrl.replace(/\/$/, '');
     const secret = unprotect(cfg.syncSecretEncrypted);
     const auth = { Authorization: `Bearer ${secret}` };
