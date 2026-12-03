@@ -59,6 +59,7 @@ async function main() {
       try {
         await login(page, pd);
       } catch (e) {
+        await page.fill('#password', '').catch(() => {}); // the field shows the password as text (owner, 2026-12-03)
         await page.screenshot({ path: join(HOME, 'login-error.png'), fullPage: true }).catch(() => {});
         throw e;
       }
