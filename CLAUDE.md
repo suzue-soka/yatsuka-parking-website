@@ -13,6 +13,7 @@ Every time Claude tells the owner "I should not have…" (or admits a mistake in
 record the lesson in the same turn: here, and in the Project doc `claude/lessons.md`
 (the full table with what went wrong is there). Tell the owner it was recorded.
 
+- Never present the coordinator's suggestion as something the owner must approve or as part of his ask. The owner asked only "if you can find a good quality illustration of the GT-7700LQR we can update the exit sign"; the coordinator's brief added an optional email to Kirita-san (Amano), and Claude drafted it and opened its reply with "I need your OK to send one email to Kirita-san". Owner: "I didn't ask to email it to Kirita-san" and "Also stop redrawing". Do what the owner asked; mention a side idea in one line at most (2026-12-03).
 - Do not restate the owner's words with a reading of your own, and never present the coordinator's
   words as the owner's. The owner wrote 「ホテルはチェックアウト時に生産すればよい。個別に相談。」; Claude read 生産
   as 精算 without asking and told the owner "as you said, they settle at checkout", and called "no hotel
