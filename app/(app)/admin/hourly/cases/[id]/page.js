@@ -5,12 +5,13 @@ import PortalHeader from '@/components/PortalHeader';
 import SubmitButton from '@/components/SubmitButton';
 import ConfirmButton from '@/components/ConfirmButton';
 import { getAppLang } from '@/lib/app-lang';
-import { amsText } from '@/lib/content/ams';
+import { amsText, invLabels } from '@/lib/content/ams';
 import { adminLinks } from '@/lib/admin-links';
 import { jstDateTime, jstToday, yen } from '@/lib/dates';
 import { balanceDueDate } from '@/lib/holidays';
 import { canInvoice } from '@/lib/ams-report';
-import { PARTS } from '@/lib/driver-invoice';
+import { PARTS, parkingLine } from '@/lib/driver-invoice';
+import InvoiceLines from '@/components/InvoiceLines';
 import { setCaseStatus, issueDriverInvoice, cancelDriverInvoice } from '../../actions';
 
 export const dynamic = 'force-dynamic';
@@ -133,35 +134,10 @@ export default async function AmsCase({ params, searchParams }) {
           <label htmlFor="address">{A.address}</label>
           <input id="address" name="address" defaultValue={c.address || ''} />
           {c.kind === 'unpaid' ? (
-            <>
-              <label htmlFor="amount">{A.parkingAmount}</label>
-              <input id="amount" name="amount" inputMode="numeric" defaultValue={c.claim_yen ?? ''} required />
-              <p className="small muted">{A.taxNoteIn}</p>
-            </>
+            <InvoiceLines mode="parking" A={invLabels(lang)} due={due} amount={c.claim_yen ?? ''} sub={parkingLine(0, c.entered_at, c.exited_at).sub} />
           ) : (
-            <fieldset style={{ border: 0, padding: 0 }}>
-              <legend>{A.parts}</legend>
-              {PARTS.map((p) => (
-                <div key={p.key} style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', margin: '6px 0' }}>
-                  <input
-                    id={`part_${p.key}`}
-                    name={`part_${p.key}`}
-                    type="number"
-                    min="0"
-                    max="20"
-                    step="1"
-                    defaultValue="0"
-                    style={{ width: '5em' }}
-                  />
-                  <label htmlFor={`part_${p.key}`} style={{ margin: 0 }}>
-                    {p.description}　<span className="small muted" style={nowrap}>{A.priceEx(yen(p.unit_yen))}</span>
-                  </label>
-                </div>
-              ))}
-              <p className="small muted">{A.taxNoteEx}</p>
-            </fieldset>
+            <InvoiceLines mode="parts" A={invLabels(lang)} due={due} parts={PARTS} />
           )}
-          <p className="small">{A.dueRule(due)}</p>
           <ConfirmButton className="btn btn-primary" message={A.issueConfirm}>{A.issue}</ConfirmButton>
         </form>
       </div>
