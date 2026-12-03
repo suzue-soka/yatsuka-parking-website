@@ -6,7 +6,7 @@
 // Validation values follow the parking fee hour by hour from opening (owner, 2026-12-02).
 import { createContext, useContext, useState } from 'react';
 import { stayFee, parseTime, windowFee, coveredMinutes, monthlyEstimate } from '@/lib/partner-rate';
-import { valueSteps, FULL } from '@/lib/value-items';
+import { valueSteps, FULL, FULL_SUGGEST_ABOVE } from '@/lib/value-items';
 import { applyValuesText } from '@/lib/content/apply-values';
 import { getContent } from '@/lib/content';
 
@@ -50,19 +50,21 @@ export function SimProvider({ children }) {
   // Suggested value: the first choice that covers the average stay, never more than the fee from opening
   // to closing (owner, 2026-12-02)
   const fullCover = avgFee > 0 ? steps.find((v) => v >= avgFee) ?? max : 0;
-  // When the average stay costs more than the largest value in the list (a stay of over 14 days),
-  // 全額無料 is suggested instead (owner, 2026-12-02; no 8,400円 cap since 2026-12-03)
-  const suggestFull = avgFee > max;
+  // When the average stay costs more than 8,400円, 全額無料 is suggested instead (owner, 2026-12-02)
+  const suggestFull = avgFee > FULL_SUGGEST_ABOVE;
   const suggested = suggestFull ? FULL : avgFee > 0 ? Math.min(fullCover, total) : 0;
   const suggestCapped = avgFee > 0 && !suggestFull && suggested < fullCover;
   const longMin = long.h === '' ? 0 : Number(long.h) * 60 + Number(long.m);
   const longFee = ready && longMin > 0 ? stayFee(parseTime(open), longMin) : 0;
-  // Button 2: the fee for that stay on the fee curve; 全額無料 above the largest value
-  const suggested2 = longFee > 0 ? (longFee > max ? FULL : steps.find((v) => v >= longFee) ?? max) : null;
+  // Button 2: the fee for that stay on the fee curve; 全額無料 above 8,400円 (owner, 2026-12-02)
+  const suggested2 = longFee > 0 ? (longFee > FULL_SUGGEST_ABOVE ? FULL : steps.find((v) => v >= longFee) ?? max) : null;
+  // A value above the suggestion (owner, 2026-12-03): the fee after the customer leaves the shop is the
+  // shop's too, up to the value
+  const overSuggested = typeof suggested === 'number' && suggested > 0 && (value === FULL || value > suggested);
   const perCustomer = isFull ? (avgFee > 0 ? avgFee : total) : avgFee > 0 ? Math.min(value, avgFee) : value;
   const estimate = monthlyEstimate(Number(customers), perCustomer);
   return (
-    <Sim.Provider value={{ time, setTime, customers, setCustomers, picked, setPicked, avg, setAvg, avgMin, long, setLong, longMin, longFee, suggested2, avgFee, suggested, suggestCapped, perCustomer, open, close, total, steps, chips, max, ready, value, isFull, estimate }}>
+    <Sim.Provider value={{ time, setTime, customers, setCustomers, picked, setPicked, avg, setAvg, avgMin, long, setLong, longMin, longFee, suggested2, avgFee, suggested, suggestCapped, perCustomer, open, close, total, steps, chips, max, ready, value, isFull, overSuggested, estimate }}>
       {children}
     </Sim.Provider>
   );
@@ -282,6 +284,7 @@ export function Simulator({ lang = 'ja' }) {
             </button>
           </div>
           <p className="small muted sim-note">{t.stepNote()}</p>
+          {s.overSuggested && !s.isFull && <p className="small sim-note facility-note">{t.overSuggested}</p>}
           {(s.isFull || s.suggested === FULL || s.suggested2 === FULL) && <p className="small sim-note facility-note">{t.fullNote}</p>}
         </div>
       )}
