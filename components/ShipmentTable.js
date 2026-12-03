@@ -3,7 +3,7 @@ import { appText } from '@/lib/content/app';
 import { discountType } from '@/lib/program-data';
 import { priceLabel } from '@/lib/price-label';
 
-/** 認証機情報 (partner 認証機 page): one row per paid machine. Shipping details (date, carrier,
+/** QR割引発券機情報 (partner QR割引発券機 page): one row per paid machine. Shipping details (date, carrier,
  *  tracking number) are not shown here — the partner gets them by email when the machine is shipped. */
 export default function ShipmentTable({ machines, storeNotes = {}, lang = 'ja' }) {
   const O = onbText(lang);

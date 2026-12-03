@@ -13,6 +13,11 @@ Every time Claude tells the owner "I should not have…" (or admits a mistake in
 record the lesson in the same turn: here, and in the Project doc `claude/lessons.md`
 (the full table with what went wrong is there). Tell the owner it was recorded.
 
+- Do not restate the owner's words with a reading of your own, and never present the coordinator's
+  words as the owner's. The owner wrote 「ホテルはチェックアウト時に生産すればよい。個別に相談。」; Claude read 生産
+  as 精算 without asking and told the owner "as you said, they settle at checkout", and called "no hotel
+  exception in the texts" (the coordinator's instruction) part of the owner's answer. Owner: "Are you
+  guessing something here?" When a word may be a typo or can be read two ways, quote it and ask (2026-12-03).
 - Each fact appears once on a page. Before adding any text to the site, read the whole page (all
   three languages) and check that it does not already say it; remove the older copy or do not add
   the new one. The owner had asked several times; Claude still added a simulator note repeating the
@@ -41,6 +46,11 @@ record the lesson in the same turn: here, and in the Project doc `claude/lessons
   dialog did not appear there on 2026-12-02 (Parking Web setup, fixed with a console prompt); Claude's
   Park Direct `setup.ps1` still used Get-Credential and hung at the same step on 2026-12-03. Before
   giving the owner a PC script, check the other PC scripts' notes for fixes (2026-12-03).
+- Before calling a window or a job "stuck", check what it has done (database rows, log, code
+  requests). Claude told the owner the first `probar.bat` window "parece colgada" and to close it;
+  it was working in silence (it prints only after each report), had already read report 02776669,
+  and closing it stopped the second report and left `running.lock`, so the next run exited without
+  a word. A script the owner watches must print what it is doing and why it stops (2026-12-02).
 - A script that stores a secret must check the value before saving it. Claude's `guardar-clave.bat`
   saved whatever was on the clipboard (a file path, 56 characters) as the AMS key and only then
   tested it; the site refused it (401). Claude also told the owner to copy the key without asking
