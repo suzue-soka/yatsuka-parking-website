@@ -52,18 +52,6 @@ async function waitForCode(call, since) {
   throw new Error('no verification code within 10 minutes');
 }
 
-/**
- * The file's layout with no personal data, for the PC log only (owner's OK, 2026-12-02): the label before
- * the first colon is kept when it is short, every other letter becomes ○ and every digit 9.
- */
-function maskedLayout(text) {
-  const mask = (v) => v.replace(/[0-9０-９]/g, '9').replace(/[^\s9:：\-－〒()（）\/・,、.。]/g, '○');
-  return String(text).replace(/\r/g, '').split('\n').map((line) => {
-    const m = line.match(/^([^:：]{1,15})([:：])(.*)$/);
-    return m ? m[1] + m[2] + mask(m[3]) : mask(line);
-  }).join('\n');
-}
-
 async function fetchOne(page, call, c) {
   await page.goto(c.url, { waitUntil: 'networkidle' });
   const send = page.getByRole('button', { name: '認証コードを送信' });
@@ -118,7 +106,6 @@ async function main() {
         } finally {
           await context.close();
         }
-        if (body.personalText) log(`${c.receptionNo}: file layout (letters ○, digits 9):\n${maskedLayout(body.personalText)}`);
         const r = await call('/api/ams/personal', { method: 'POST', body: JSON.stringify(body) });
         log(`${c.receptionNo}: ${body.error ? `error ${body.error}` : 'file read'} -> HTTP ${r.status} ${r.text.slice(0, 200)}`);
       }

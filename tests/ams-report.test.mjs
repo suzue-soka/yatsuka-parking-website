@@ -91,6 +91,39 @@ test('HENNGE personal data: name and reading, phone, postal code and address, am
   assert.equal(p.plate, null);
 });
 
+test('address over several lines (layout of a real HENNGE file, 2026-12-03)', () => {
+  const text = [
+    '（対応内容）',
+    'コメント：テスト',
+    '入庫11： 13 時刻',
+    '',
+    '（利用者情報）',
+    '利用者名1:谷塚　太郎　（ヤツカ　タロウ）　様',
+    '電話番号1:09000000000',
+    '住所1:340-0000',
+    '埼玉県草加市瀬崎9999-9',
+    'テストハイツ9号101',
+    '領収証宛名1:',
+    '駐車料金1:0',
+    '車両番号1:草加500 あ1234',
+    '備考1:',
+    '',
+  ].join('\r\n');
+  const [p, ...rest] = parsePersonal(text);
+  assert.equal(rest.length, 0);
+  assert.equal(p.postal, '340-0000');
+  assert.equal(p.address, '埼玉県草加市瀬崎9999-9 テストハイツ9号101');
+  assert.equal(p.receiptName, null);
+  assert.equal(p.plate, '草加500 あ1234');
+  assert.equal(canInvoice({ user_name: p.name, address: p.address }), true);
+});
+
+test('empty address stays empty when the next line has a label', () => {
+  const [p] = parsePersonal('利用者名1:谷塚 太郎\n電話番号1:09000000000\n住所1:\n領収証宛名1:\n入庫日時1:2026/11/21 11:55');
+  assert.equal(p.address, null);
+  assert.equal(p.postal, null);
+});
+
 test('incomplete data: phone only', () => {
   const [p] = parsePersonal('利用者名1:\n電話番号1:080-0000-0000\n住所1:\n駐車料金1:\n請求金額1:');
   assert.equal(p.name, null);
