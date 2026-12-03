@@ -1255,7 +1255,7 @@ html {
   font-weight: 600;
 }
 
-/* Machine shipping details (認証機 page) */
+/* Machine shipping details (QR割引発券機 page) */
 .shipment + .shipment {
   margin-top: 20px;
   padding-top: 16px;
