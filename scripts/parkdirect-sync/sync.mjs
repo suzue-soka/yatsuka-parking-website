@@ -34,7 +34,8 @@ async function main() {
   if (existsSync(LOCK) && Date.now() - statSync(LOCK).mtimeMs < 30 * 60 * 1000) return;
   writeFileSync(LOCK, String(process.pid));
   try {
-    const cfg = JSON.parse(readFileSync(join(HOME, 'config.json'), 'utf8'));
+    // Windows PowerShell 5.1 writes UTF-8 with a BOM, which JSON.parse refuses (office PC, 2026-12-03).
+    const cfg = JSON.parse(readFileSync(join(HOME, 'config.json'), 'utf8').replace(/^\uFEFF/, ''));
     const site = cfg.siteUrl.replace(/\/$/, '');
     const secret = unprotect(cfg.syncSecretEncrypted);
     const auth = { Authorization: `Bearer ${secret}` };
@@ -45,7 +46,7 @@ async function main() {
     if (!pending.length) return; // nothing to do: Park Direct is not contacted
     log(`pending: ${pending.map((p) => `#${p.id} ${p.kind} 区画${p.space_no ?? '?'}`).join(', ')}`);
 
-    const pd = { loginId: cfg.parkDirect.loginId, password: unprotect(cfg.parkDirect.passwordEncrypted) };
+    const pd = { loginId: cfg.parkDirect.loginId, loginUrl: cfg.parkDirect.loginUrl, password: unprotect(cfg.parkDirect.passwordEncrypted) };
     const keepDir = join(HOME, 'csv');
     mkdirSync(keepDir, { recursive: true });
     const browser = await chromium.launch({ headless: true });
@@ -55,7 +56,13 @@ async function main() {
       const context = await browser.newContext({ acceptDownloads: true, locale: 'ja-JP', timezoneId: 'Asia/Tokyo' });
       const page = await context.newPage();
       page.setDefaultTimeout(60_000);
-      await login(page, pd);
+      try {
+        await login(page, pd);
+      } catch (e) {
+        await page.fill('#password', '').catch(() => {}); // the field shows the password as text (owner, 2026-12-03)
+        await page.screenshot({ path: join(HOME, 'login-error.png'), fullPage: true }).catch(() => {});
+        throw e;
+      }
       ({ bytes, fileName } = await exportCustomerList(page));
     } finally {
       await browser.close();

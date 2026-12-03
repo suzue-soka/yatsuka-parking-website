@@ -10,9 +10,15 @@
 //   2 解約申請者, 2 解約者 rows, the same 34 contracts as the owner's file of 2026-12-01.
 const BASE = 'https://mgt.park-direct.jp';
 
-/** pd: { loginId, password }. */
+/**
+ * pd: { loginId, password, loginUrl }. loginUrl is the company's own login page,
+ * https://mgt.park-direct.jp/<hashCode>/login: the plain /login sends client_id null and Park Direct
+ * answers 「ログインURL、IDまたはパスワードが正しくありません」 (seen 2026-12-03). Kept in config.json, not
+ * in this public repository.
+ */
 export async function login(page, pd) {
-  await page.goto(`${BASE}/login`);
+  if (!pd.loginUrl) throw new Error('Park Direct login URL missing in config.json (parkDirect.loginUrl)');
+  await page.goto(pd.loginUrl);
   await page.locator('#username').waitFor();
   await page.fill('#username', pd.loginId);
   await page.fill('#password', pd.password);
@@ -45,8 +51,11 @@ export async function exportCustomerList(page, now = new Date()) {
   await dates.nth(0).fill(from);
   await dates.nth(1).fill(to);
   for (const name of ['契約', '解約申請', '解約完了']) {
-    const box = dialog.locator('label').filter({ hasText: new RegExp(`^\\s*${name}\\s*$`) }).locator('input[type=checkbox]');
-    if (!(await box.isChecked())) await box.check();
+    // The checkbox input itself is hidden (styled box), so click its label (office PC run, 2026-12-03).
+    const label = dialog.locator('label').filter({ hasText: new RegExp(`^\\s*${name}\\s*$`) });
+    const box = label.locator('input[type=checkbox]');
+    if (!(await box.isChecked())) await label.click();
+    if (!(await box.isChecked())) throw new Error(`Park Direct: checkbox ${name} not ticked`);
   }
   const got = [await dates.nth(0).inputValue(), await dates.nth(1).inputValue()];
   if (got[0] !== from || got[1] !== to) throw new Error(`Park Direct: period not set (${got.join('-')})`);
