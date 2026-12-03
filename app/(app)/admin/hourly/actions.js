@@ -6,6 +6,7 @@ import { requireAdmin } from '@/lib/admin-guard';
 import { jstToday } from '@/lib/dates';
 import { balanceDueDate } from '@/lib/holidays';
 import { partLines, parkingLine } from '@/lib/driver-invoice';
+import { bankLabel } from '@/lib/bank-accounts';
 
 const back = (id, params) => redirect(`/admin/hourly/cases/${id}?${new URLSearchParams(params)}`);
 const STATUSES = ['new', 'contacted', 'invoiced', 'paid', 'closed'];
@@ -52,6 +53,8 @@ export async function issueDriverInvoice(fd) {
     p_due: balanceDueDate(issued),
     p_tax_mode: taxMode,
     p_lines: lines,
+    p_bank: bankLabel(String(fd.get('bank') || '')),
+    p_code: 'DR',
   });
   if (error) back(id, { err: error.message.slice(0, 200) });
   const { data: inv } = await supabase.from('driver_invoices').select('invoice_no').eq('id', invId).maybeSingle();
