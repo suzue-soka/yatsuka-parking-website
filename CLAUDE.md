@@ -13,6 +13,11 @@ Every time Claude tells the owner "I should not have…" (or admits a mistake in
 record the lesson in the same turn: here, and in the Project doc `claude/lessons.md`
 (the full table with what went wrong is there). Tell the owner it was recorded.
 
+- Do not restate the owner's words with a reading of your own, and never present the coordinator's
+  words as the owner's. The owner wrote 「ホテルはチェックアウト時に生産すればよい。個別に相談。」; Claude read 生産
+  as 精算 without asking and told the owner "as you said, they settle at checkout", and called "no hotel
+  exception in the texts" (the coordinator's instruction) part of the owner's answer. Owner: "Are you
+  guessing something here?" When a word may be a typo or can be read two ways, quote it and ask (2026-12-03).
 - Each fact appears once on a page. Before adding any text to the site, read the whole page (all
   three languages) and check that it does not already say it; remove the older copy or do not add
   the new one. The owner had asked several times; Claude still added a simulator note repeating the
