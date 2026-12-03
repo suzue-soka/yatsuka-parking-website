@@ -35,7 +35,7 @@ export function SimProvider({ children }) {
   const close = time.ch ? `${time.ch}:${time.cm}` : '';
   const total = windowFee(open, close);
   // Values follow the real fee hour by hour from opening (owner, 2026-12-02): buttons up to the fee of the
-  // opening hours, the − / + goes on up to at least 8,400円.
+  // opening hours, the − / + goes on along the fee curve (no fixed maximum, owner 2026-12-03).
   const steps = valueSteps(open, close);
   const ready = steps.length > 0;
   const max = ready ? steps[steps.length - 1] : 0;
@@ -50,8 +50,8 @@ export function SimProvider({ children }) {
   // Suggested value: the first choice that covers the average stay, never more than the fee from opening
   // to closing (owner, 2026-12-02)
   const fullCover = avgFee > 0 ? steps.find((v) => v >= avgFee) ?? max : 0;
-  // When the average stay costs more than the largest value (about 4 nights), 全額無料 is suggested
-  // instead (owner, 2026-12-02)
+  // When the average stay costs more than the largest value in the list (a stay of over 14 days),
+  // 全額無料 is suggested instead (owner, 2026-12-02; no 8,400円 cap since 2026-12-03)
   const suggestFull = avgFee > max;
   const suggested = suggestFull ? FULL : avgFee > 0 ? Math.min(fullCover, total) : 0;
   const suggestCapped = avgFee > 0 && !suggestFull && suggested < fullCover;
@@ -281,7 +281,7 @@ export function Simulator({ lang = 'ja' }) {
               +
             </button>
           </div>
-          <p className="small muted sim-note">{t.stepNote(yen(s.max))}</p>
+          <p className="small muted sim-note">{t.stepNote()}</p>
           {(s.isFull || s.suggested === FULL || s.suggested2 === FULL) && <p className="small sim-note facility-note">{t.fullNote}</p>}
         </div>
       )}
