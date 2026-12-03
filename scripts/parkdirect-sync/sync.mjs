@@ -46,7 +46,7 @@ async function main() {
     if (!pending.length) return; // nothing to do: Park Direct is not contacted
     log(`pending: ${pending.map((p) => `#${p.id} ${p.kind} 区画${p.space_no ?? '?'}`).join(', ')}`);
 
-    const pd = { loginId: cfg.parkDirect.loginId, password: unprotect(cfg.parkDirect.passwordEncrypted) };
+    const pd = { loginId: cfg.parkDirect.loginId, loginUrl: cfg.parkDirect.loginUrl, password: unprotect(cfg.parkDirect.passwordEncrypted) };
     const keepDir = join(HOME, 'csv');
     mkdirSync(keepDir, { recursive: true });
     const browser = await chromium.launch({ headless: true });

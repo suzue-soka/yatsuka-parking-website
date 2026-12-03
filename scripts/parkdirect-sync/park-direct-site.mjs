@@ -10,9 +10,15 @@
 //   2 解約申請者, 2 解約者 rows, the same 34 contracts as the owner's file of 2026-12-01.
 const BASE = 'https://mgt.park-direct.jp';
 
-/** pd: { loginId, password }. */
+/**
+ * pd: { loginId, password, loginUrl }. loginUrl is the company's own login page,
+ * https://mgt.park-direct.jp/<hashCode>/login: the plain /login sends client_id null and Park Direct
+ * answers 「ログインURL、IDまたはパスワードが正しくありません」 (seen 2026-12-03). Kept in config.json, not
+ * in this public repository.
+ */
 export async function login(page, pd) {
-  await page.goto(`${BASE}/login`);
+  if (!pd.loginUrl) throw new Error('Park Direct login URL missing in config.json (parkDirect.loginUrl)');
+  await page.goto(pd.loginUrl);
   await page.locator('#username').waitFor();
   await page.fill('#username', pd.loginId);
   await page.fill('#password', pd.password);

@@ -11,6 +11,8 @@ $here = Split-Path -Parent $MyInvocation.MyCommand.Path
 $home2 = Join-Path $env:LOCALAPPDATA 'yatsuka-parkdirect'
 New-Item -ItemType Directory -Force -Path $home2 | Out-Null
 
+$loginUrl = Read-Host 'Park Direct login page address (https://mgt.park-direct.jp/<code>/login, shown after logging out)'
+if ($loginUrl -notmatch '^https://mgt\.park-direct\.jp/[A-Za-z0-9_-]+/login$') { throw 'That is not a Park Direct company login address.' }
 $loginId = Read-Host 'Park Direct ID'
 $pw = Read-Host 'Park Direct password' -AsSecureString
 $sync = Read-Host 'PARKDIRECT_SYNC_SECRET (same value as in Vercel)' -AsSecureString
@@ -19,6 +21,7 @@ $config = [ordered]@{
   siteUrl = $SiteUrl
   parkDirect = [ordered]@{
     loginId = $loginId
+    loginUrl = $loginUrl
     passwordEncrypted = (ConvertFrom-SecureString $pw)
   }
   syncSecretEncrypted = (ConvertFrom-SecureString $sync)

@@ -15,12 +15,13 @@ const ps = `$s = ConvertTo-SecureString '${cfg.parkDirect.passwordEncrypted.repl
 const password = execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', ps], { encoding: 'utf8' }).replace(/\r?\n$/, '');
 
 console.log(`Park Direct ID saved on this PC: ${cfg.parkDirect.loginId}`);
+console.log(`Login URL saved: ${cfg.parkDirect.loginUrl || '(none)'}`);
 console.log(`Password saved: ${password.length} characters`);
 const browser = await chromium.launch({ headless: false });
 const page = await browser.newPage({ locale: 'ja-JP' });
 page.setDefaultTimeout(60_000);
 try {
-  await login(page, { loginId: cfg.parkDirect.loginId, password });
+  await login(page, { loginId: cfg.parkDirect.loginId, loginUrl: cfg.parkDirect.loginUrl, password });
   console.log('LOGIN OK');
   await page.waitForTimeout(5000);
 } catch (e) {
