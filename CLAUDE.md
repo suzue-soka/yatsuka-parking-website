@@ -13,6 +13,13 @@ Every time Claude tells the owner "I should not have…" (or admits a mistake in
 record the lesson in the same turn: here, and in the Project doc `claude/lessons.md`
 (the full table with what went wrong is there). Tell the owner it was recorded.
 
+- After setting up a scheduled task, check that its first run actually happened and updated what it
+  should. The termination-letter tracker was scheduled for 8:47, 12:47 and 17:47 JST but no run reached
+  its thread after 2026-12-01; the status page stayed at the first check until the owner wrote
+  "statuses are outdated" on 2026-12-03, by which time all 39 letters had been delivered.
+- Name the real source of a claim. Claude told the owner "the page says people outside your organization
+  have been invited"; it was a note from the Artifact publish tool, and Claude cannot see who was invited
+  (2026-12-03).
 - Do not restate the owner's words with a reading of your own, and never present the coordinator's
   words as the owner's. The owner wrote 「ホテルはチェックアウト時に生産すればよい。個別に相談。」; Claude read 生産
   as 精算 without asking and told the owner "as you said, they settle at checkout", and called "no hotel
