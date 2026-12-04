@@ -178,3 +178,15 @@ record the lesson in the same turn: here, and in the Project doc `claude/lessons
 - 0120-951-365 with site number 04672: the only public number (website and signs).
 - 0120-935-624: business line, admin dashboard only, never on a public or partner page.
 - 0120-956-824: not used anywhere.
+
+# Logo (owner, 2026-12-04)
+
+- The only logo is the level lockup (`public/images/logo-lockup-level*`): mark and name side by
+  side, the name as tall as the mark.
+- The mark alone (`logo-mark*`, canopy, letter P and car) is the compact version, only when a
+  compact version is needed (browser and home-screen icons).
+- Background: dark → the white version (`*-white.svg`); light → the navy version; medium tone
+  such as the orange #F27420 → the outline version (`*-outline.svg`).
+- Discarded and deleted: the classic lockup (`logo-lockup.*`, the mark much bigger than the name),
+  the lettering alone (`wordmark*`) and the old mark PNGs (`logo-navy.png`, `logo-white.png`).
+  Do not bring them back.
