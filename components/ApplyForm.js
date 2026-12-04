@@ -5,7 +5,8 @@ import { submitApplication } from '@/lib/actions/apply';
 import { programText } from '@/lib/content/program';
 import { CATEGORIES, DOC_KINDS } from '@/lib/program-data';
 import { href } from '@/lib/i18n';
-import { SimFormFields } from '@/components/PartnerSim';
+import { SavedFields, useSim } from '@/components/PartnerSim';
+import { applyValuesText } from '@/lib/content/apply-values';
 import { getContent } from '@/lib/content';
 
 // One row: label on the left, field on the right (stacked on phones)
@@ -21,9 +22,9 @@ function Field({ id, label, req, t, children }) {
 }
 
 // A numbered group of related fields (owner, 2026-12-03: groups with a reason, at most 5-6 items)
-function Group({ title, children }) {
+export function Group({ title, id, children }) {
   return (
-    <section className="apply-group">
+    <section className="apply-group" id={id}>
       <h2>{title}</h2>
       {children}
     </section>
@@ -33,6 +34,10 @@ function Group({ title, children }) {
 export default function ApplyForm({ lang = 'ja' }) {
   const t = programText(lang);
   const c = getContent(lang);
+  const v = applyValuesText(lang);
+  const sim = useSim();
+  // Step 1 ご利用内容 sits above, with the simulator; the form sends what was saved there (owner, 2026-12-04)
+  const unsaved = !sim.saved || sim.dirty;
   const [state, action, pending] = useActionState(submitApplication.bind(null, lang), null);
   const [started, setStarted] = useState(0);
   useEffect(() => setStarted(Date.now()), []);
@@ -51,7 +56,8 @@ export default function ApplyForm({ lang = 'ja' }) {
 
   return (
     <form
-      className="form card apply-form"
+      id="apply-form"
+      className="form apply-form"
       onSubmit={(e) => {
         // Submitted by hand (not the form action prop) so the entries stay if there is an error.
         e.preventDefault();
@@ -60,6 +66,7 @@ export default function ApplyForm({ lang = 'ja' }) {
       }}
     >
       <input type="hidden" name="started" value={started} />
+      <SavedFields />
       <div aria-hidden="true" style={{ position: 'absolute', left: '-9999px' }}>
         <input name="company_url" tabIndex={-1} autoComplete="off" />
       </div>
@@ -101,10 +108,6 @@ export default function ApplyForm({ lang = 'ja' }) {
         <Field id="email" label={t.f.email} req t={t}>
           <input id="email" name="email" type="email" required maxLength={200} autoComplete="email" />
         </Field>
-      </Group>
-
-      <Group title={t.sections.service}>
-        <SimFormFields lang={lang} />
       </Group>
 
       <Group title={t.sections.document}>
@@ -177,7 +180,12 @@ export default function ApplyForm({ lang = 'ja' }) {
           {state.code ? ` (${state.code})` : ''}
         </p>
       )}
-      <button className="btn btn-primary" type="submit" disabled={pending || !started}>
+      {unsaved && (
+        <p className="alert" style={{ margin: 0 }}>
+          {v.needSave} <a href="#step-service">{v.toSim}</a>
+        </p>
+      )}
+      <button className="btn btn-primary" type="submit" disabled={pending || !started || unsaved}>
         {pending ? t.sending : t.submit}
       </button>
     </form>

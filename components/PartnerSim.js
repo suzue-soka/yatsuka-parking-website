@@ -63,14 +63,31 @@ export function SimProvider({ children }) {
   const overSuggested = typeof suggested === 'number' && suggested > 0 && (value === FULL || value > suggested);
   const perCustomer = isFull ? (avgFee > 0 ? avgFee : total) : avgFee > 0 ? Math.min(value, avgFee) : value;
   const estimate = monthlyEstimate(Number(customers), perCustomer);
+
+  // Machines and buttons (step 4), kept here so the saved settings can include them
+  const [count, setCount] = useState(1);
+  const [values, setValues] = useState(() => Array.from({ length: 5 }, () => [null, null]));
+  const [second, setSecond] = useState(() => Array.from({ length: 5 }, () => false));
+  const clamp = (v) => (v === FULL || (v != null && steps.includes(v)) ? v : value);
+  // Button 1 of machine 1 is the simulator's value; button 2 starts at the suggestion for the longest stay
+  const machineValue = (i, j) => (i === 0 && j === 0 ? value : j === 1 && values[i][1] == null && suggested2 != null ? suggested2 : clamp(values[i][j]));
+  const filled = ready && estimate !== null;
+  const current = filled
+    ? { open, close, customers, count, machines: Array.from({ length: count }, (_, i) => [machineValue(i, 0), second[i] ? machineValue(i, 1) : null]) }
+    : null;
+  // ご利用内容 is saved with a button and can be changed and saved again at any time (owner, 2026-12-04);
+  // the application sends the saved settings.
+  const [saved, setSaved] = useState(null);
+  const save = () => current && setSaved(current);
+  const dirty = !saved || JSON.stringify(saved) !== JSON.stringify(current);
   return (
-    <Sim.Provider value={{ time, setTime, customers, setCustomers, picked, setPicked, avg, setAvg, avgMin, long, setLong, longMin, longFee, suggested2, avgFee, suggested, suggestCapped, perCustomer, open, close, total, steps, chips, max, ready, value, isFull, overSuggested, estimate }}>
+    <Sim.Provider value={{ time, setTime, customers, setCustomers, picked, setPicked, avg, setAvg, avgMin, long, setLong, longMin, longFee, suggested2, avgFee, suggested, suggestCapped, perCustomer, open, close, total, steps, chips, max, ready, value, isFull, overSuggested, estimate, count, setCount, values, setValues, second, setSecond, machineValue, filled, current, saved, save, dirty }}>
       {children}
     </Sim.Provider>
   );
 }
 
-const useSim = () => useContext(Sim);
+export const useSim = () => useContext(Sim);
 
 /** Until when a value covers a stay that starts at opening time, with the fee maximums: "22:00まで", "翌22:00まで". */
 function useUntil(lang) {
@@ -337,32 +354,25 @@ export function Simulator({ lang = 'ja' }) {
 }
 
 /**
- * Inside the application form: the simulator's entries as form fields (open_time, close_time,
- * monthly_customers, v_0_0), then machines and buttons. Field names as before: count,
- * v_<machine>_0, v_<machine>_1 (yen).
+ * Step 1 ご利用内容, under the simulator (owner, 2026-12-04): machines and buttons, then the save
+ * button. These fields have no names; the application form sends the saved settings (SavedFields).
  */
-export function SimFormFields({ lang = 'ja' }) {
+export function MachineFields({ lang = 'ja' }) {
   const t = applyValuesText(lang);
   const yen = useYen(lang);
   const label = useValueLabel(lang);
   const s = useSim();
-  const [count, setCount] = useState(1);
-  const [values, setValues] = useState(() => Array.from({ length: 5 }, () => [null, null]));
-  const [second, setSecond] = useState(() => Array.from({ length: 5 }, () => false));
+  const { count, second, machineValue: value } = s;
   const [order, setOrder] = useState(null);
-  const clamp = (v) => (v === FULL || (v != null && s.steps.includes(v)) ? v : s.value);
-  // Button 2 starts at the simulator's suggestion for the longest stay, when there is one
-  const value = (i, j) => (i === 0 && j === 0 ? s.value : j === 1 && values[i][1] == null && s.suggested2 != null ? s.suggested2 : clamp(values[i][j]));
   const setValue = (i, j, v) => {
-    setValues(values.map((row, k) => (k === i ? (j === 0 ? [v, row[1]] : [row[0], v]) : row)));
+    s.setValues(s.values.map((row, k) => (k === i ? (j === 0 ? [v, row[1]] : [row[0], v]) : row)));
     setOrder(null);
   };
-  const filled = s.ready && s.estimate !== null;
 
   const pick = (i, j, text) => (
     <div className="form">
       <label htmlFor={`v_${i}_${j}`}>{text}</label>
-      <select id={`v_${i}_${j}`} name={`v_${i}_${j}`} value={value(i, j)} onChange={(e) => setValue(i, j, e.target.value === FULL ? FULL : Number(e.target.value))}>
+      <select id={`v_${i}_${j}`} value={value(i, j)} onChange={(e) => setValue(i, j, e.target.value === FULL ? FULL : Number(e.target.value))}>
         {s.steps.map((v) => (
           <option key={v} value={v}>
             {label(v)}
@@ -373,42 +383,26 @@ export function SimFormFields({ lang = 'ja' }) {
     </div>
   );
 
-  const showOrder = (e) => {
-    const fd = new FormData(e.currentTarget.form);
-    const get = (k) => String(fd.get(k) || '').trim();
+  // The order preview uses the shop details typed in the form below, when there are any
+  const showOrder = () => {
+    const form = document.getElementById('apply-form');
+    const fd = form ? new FormData(form) : null;
+    const get = (k) => (fd ? String(fd.get(k) || '').trim() : '');
     setOrder({ shop: get('company'), address: get('address'), contact: get('contact'), phone: get('phone'), email: get('email') });
   };
 
   return (
-    <>
-      <input type="hidden" name="open_time" value={s.open} />
-      <input type="hidden" name="close_time" value={s.close} />
-      <input type="hidden" name="monthly_customers" value={s.customers} />
-      {!filled ? (
+    <div className="sim-machines form">
+      <p className="sim-step">{t.step4}</p>
+      {!s.filled ? (
         <p className="alert" style={{ margin: 0 }}>
-          {t.needSim} <a href="#simulator">{t.toSim}</a>
+          {t.needSim}
         </p>
       ) : (
         <>
-          <p className="sim-summary">
-            <span>
-              {t.hours}：<strong style={nowrap}>{`${s.open} – ${s.close}`}</strong>
-            </span>
-            <span>
-              {t.customers}：<strong style={nowrap}>{`${Number(s.customers).toLocaleString('ja-JP')} ${t.perMonth}`}</strong>
-            </span>
-            <span>
-              {t.valueIs}：<strong style={nowrap}>{label(s.value)}</strong>
-            </span>
-            <a className="small" href="#simulator">
-              {t.change}
-            </a>
-          </p>
-          <input type="hidden" name="v_0_0" value={s.value} />
-
           <div className="apply-row">
             <label htmlFor="count">{t.count}</label>
-            <select id="count" name="count" value={count} onChange={(e) => { setCount(Number(e.target.value)); setOrder(null); }}>
+            <select id="count" value={count} onChange={(e) => { s.setCount(Number(e.target.value)); setOrder(null); }}>
               {[1, 2, 3, 4, 5].map((k) => (
                 <option key={k} value={k}>
                   {k}
@@ -430,7 +424,7 @@ export function SimFormFields({ lang = 'ja' }) {
                 <input
                   type="checkbox"
                   checked={second[i]}
-                  onChange={(e) => { setSecond(second.map((x, k) => (k === i ? e.target.checked : x))); setOrder(null); }}
+                  onChange={(e) => { s.setSecond(second.map((x, k) => (k === i ? e.target.checked : x))); setOrder(null); }}
                 />
                 <span>{t.useSecond}</span>
                 {s.suggested2 != null && <span className="small muted">{t.suggested2Hint(label(s.suggested2))}</span>}
@@ -486,6 +480,36 @@ export function SimFormFields({ lang = 'ja' }) {
           )}
         </>
       )}
+      <div className="sim-save">
+        <button className="btn btn-primary" type="button" onClick={s.save} disabled={!s.filled || !s.dirty}>
+          {t.save}
+        </button>
+        {s.filled && (
+          <span className={s.dirty ? 'small warn' : 'small ok'} role="status">
+            {s.dirty ? (s.saved ? t.unsaved : '') : `✓ ${t.saved}`}
+          </span>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** Inside the application form: the saved ご利用内容 as hidden fields (names as before). */
+export function SavedFields() {
+  const { saved } = useSim();
+  if (!saved) return null;
+  return (
+    <>
+      <input type="hidden" name="open_time" value={saved.open} />
+      <input type="hidden" name="close_time" value={saved.close} />
+      <input type="hidden" name="monthly_customers" value={saved.customers} />
+      <input type="hidden" name="count" value={saved.count} />
+      {saved.machines.map(([a, b], i) => (
+        <span key={i}>
+          <input type="hidden" name={`v_${i}_0`} value={a} />
+          {b != null && <input type="hidden" name={`v_${i}_1`} value={b} />}
+        </span>
+      ))}
     </>
   );
 }
