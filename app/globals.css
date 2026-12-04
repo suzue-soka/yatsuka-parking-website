@@ -2232,6 +2232,39 @@ p.rates-sub-row.rates-pc {
   }
 }
 
+/* MONTHLY title row: Park Direct contact on the right, in one line, sizes unchanged (owner, 2026-12-04).
+   Logo, number and hours sit on one bottom line (owner, 2026-12-04): baseline alignment puts the
+   logo's bottom edge on the text baseline. */
+.section-head-aside {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  align-items: last baseline; /* contact on the title's baseline; older browsers keep flex-end */
+  justify-content: space-between;
+  gap: 6px 20px;
+}
+.pd-contact {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: 2px 10px;
+}
+.pd-contact-tel {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  white-space: nowrap;
+}
+.pd-contact .pd-logo {
+  vertical-align: baseline;
+  margin-right: 0;
+}
+.pd-hours {
+  white-space: nowrap;
+}
+
 /* Partner benefits: icon on a white tile, text beside it (owner, 2026-11-27) */
 .partner-feature {
   display: flex;

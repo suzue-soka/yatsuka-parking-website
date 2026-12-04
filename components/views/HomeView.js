@@ -17,11 +17,23 @@ import { programText } from '@/lib/content/program';
 const PARTNER_ICON_KEYS = ['visit', 'usage', 'invoice', 'machine'];
 const PAY_ICONS = ['card', 'emoney', 'cash'];
 
-function SectionHead({ kicker, title, id }) {
+// aside: shown on the title's row, aligned right (MONTHLY: Park Direct contact, owner 2026-12-04)
+function SectionHead({ kicker, title, id, aside }) {
+  if (!aside) {
+    return (
+      <div className="section-head">
+        <p className="kicker">{kicker}</p>
+        <h2 id={id}>{title}</h2>
+      </div>
+    );
+  }
   return (
-    <div className="section-head">
-      <p className="kicker">{kicker}</p>
-      <h2 id={id}>{title}</h2>
+    <div className="section-head section-head-aside">
+      <div>
+        <p className="kicker">{kicker}</p>
+        <h2 id={id}>{title}</h2>
+      </div>
+      {aside}
     </div>
   );
 }
@@ -253,7 +265,25 @@ export default function HomeView({ lang = 'ja' }) {
       </section>
 
       <section id="monthly" className="wrap section" aria-labelledby="monthly-h">
-        <SectionHead kicker="MONTHLY" title={c.monthly.title} id="monthly-h" />
+        <SectionHead
+          kicker="MONTHLY"
+          title={c.monthly.title}
+          id="monthly-h"
+          aside={
+            /* Park Direct contact in one line on the title's row, aligned right; moved out of the card (owner, 2026-12-04) */
+            <p className="pd-contact">
+              <span className="pd-contact-tel">
+                {/* Park Direct's logo, supplied by Park Direct with permission to use it on this site (owner, 2026-11-27) */}
+                <img className="pd-logo" src="/images/park-direct-logo.png" alt="Park Direct" width={612} height={112} />
+                {/* No label: logo + number; the number is in the logo's blue and never breaks (owner, 2026-11-27) */}
+                <a className="pd-tel" href={SITE.parkDirectTelHref} aria-label={`Park Direct ${c.monthly.telLabel} ${SITE.parkDirectTel}`}>
+                  <strong className="num">{SITE.parkDirectTel}</strong>
+                </a>
+              </span>
+              <span className="pd-hours small muted">{c.monthly.telHours}</span>
+            </p>
+          }
+        />
         {/* Everything inside one frame (owner, 2026-11-27) */}
         <div className="card monthly-card">
           <div>
@@ -273,15 +303,6 @@ export default function HomeView({ lang = 'ja' }) {
                 <li key={t}>{t}</li>
               ))}
             </ul>
-            <p className="small" style={{ margin: '14px 0 0' }}>
-              {/* Park Direct's logo, supplied by Park Direct with permission to use it on this site (owner, 2026-11-27) */}
-              <img className="pd-logo" src="/images/park-direct-logo.png" alt="Park Direct" width={612} height={112} />{' '}
-              {/* No label: logo + number on one line; the number is in the logo's blue and never breaks (owner, 2026-11-27) */}
-              <a className="pd-tel" href={SITE.parkDirectTelHref} aria-label={`Park Direct ${c.monthly.telLabel} ${SITE.parkDirectTel}`}>
-                <strong className="num">{SITE.parkDirectTel}</strong>
-              </a>
-              <span className="muted" style={{ display: 'block' }}>{c.monthly.telHours}</span>
-            </p>
           </div>
           <div className="monthly-apply">
             <strong>{c.monthly.stepsTitle}</strong>
