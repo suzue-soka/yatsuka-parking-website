@@ -144,10 +144,7 @@ a {
   }
 }
 /* Level lockup (name as tall as the mark) on every screen size (owner, 2026-11-27; was PC only).
-   The classic lockup (.logo-sp) is no longer shown. */
-.logo-sp {
-  display: none;
-}
+   It is the only logo; the classic lockup and the lettering alone were discarded (owner, 2026-12-04). */
 .logo-pc {
   display: block;
   max-width: 100%;
