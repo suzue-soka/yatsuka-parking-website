@@ -2035,104 +2035,74 @@ p.rates-sub-row.rates-pc {
 .facility-item > div {
   margin-top: -3px;
 }
-/* SUPPORT band, laid out like the footer of the entrance sign (owner, 2026-11-27) */
-.sup-band {
-  padding: 20px 28px 22px;
-}
-.sup-band .sup-lead {
-  margin: 0 0 14px;
-  text-align: center;
-  font-weight: 700;
-  font-size: 17px;
-  color: var(--white);
-}
-.sup-row {
+/* SUPPORT: one slim navy band (owner, 2026-12-04). Phone number and site number side by side,
+   the intercom line at the right; on phones the three wrap onto lines of their own. */
+.sup-slim {
+  padding: 10px 24px;
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: 16px 32px;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 28px;
 }
-.sup-mark {
-  flex: none;
-  display: flex;
-  background: var(--white);
-  border-radius: 12px;
-  padding: 10px 14px;
-}
-.sup-mark img {
-  display: block;
-  height: 84px;
-  width: auto;
-}
-/* Both text blocks start at the same height, so the labels share one line and the phone
-   number and the site number share the next (owner, 2026-11-27) */
-.sup-main,
-.sup-site {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  align-self: flex-start;
-}
-.sup-labels {
+.sup-slim-nums {
   display: flex;
   flex-wrap: wrap;
-  gap: 0 28px;
+  align-items: baseline;
+  gap: 0 32px;
+}
+.sup-slim-pair {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 10px;
+  white-space: nowrap;
+}
+.sup-slim-label {
   font-size: 15px;
   color: #dce3ee;
 }
 .sup-tel,
 .sup-siteno {
   font-family: var(--font-num);
-  font-size: 40px;
+  font-size: 28px;
   font-weight: 800;
-  line-height: 1.15;
+  line-height: 1.3;
   color: var(--white);
   text-decoration: none;
   white-space: nowrap;
 }
 .sup-tel svg {
-  width: 34px;
-  height: 34px;
-  margin-right: 8px;
-  vertical-align: -4px;
+  width: 22px;
+  height: 22px;
+  margin-right: 6px;
+  vertical-align: -2px;
   fill: currentColor;
 }
-.sup-operator {
+.sup-slim .sup-slim-note {
+  margin: 0;
   font-size: 15px;
-  color: #dce3ee;
-}
-.sup-how {
-  margin: 14px 0 0;
-  padding: 0;
-  list-style: none;
-  color: #dce3ee;
-}
-.sup-how li + li {
-  margin-top: 2px;
-}
-.sup-how strong {
   color: var(--white);
 }
-.sup-band .sup-note {
-  margin: 12px 0 0;
-}
-.sup-band .sup-note + .sup-note {
-  margin-top: 4px;
+/* AMS mark on the SUPPORT title's row. Its lettering ("Customers Support Center") ends at row 223
+   of 228, so the image drops by 5/228 of its height to put the letters on the title's baseline. */
+.ams-logo {
+  display: block;
+  height: 44px;
+  width: auto;
+  position: relative;
+  top: 0.96px; /* 44px x 5/228 */
 }
 @media (max-width: 559px) {
-  .sup-band {
-    padding: 18px 16px;
+  .sup-slim {
+    padding: 10px 16px;
   }
   .sup-tel,
   .sup-siteno {
-    font-size: 32px;
+    font-size: 24px;
   }
-  .sup-tel svg {
-    width: 26px;
-    height: 26px;
-  }
-  .sup-mark img {
-    height: 64px;
+  .ams-logo {
+    height: 36px;
+    top: 0.79px; /* 36px x 5/228 */
   }
 }
 .section[aria-labelledby] {

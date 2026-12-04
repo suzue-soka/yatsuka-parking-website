@@ -264,6 +264,36 @@ export default function HomeView({ lang = 'ja' }) {
         </div>
       </section>
 
+      {/* SUPPORT: one slim band under the partners logo box, above MONTHLY (owner, 2026-12-04; was a tall
+          card above FAQ). AMS mark on the title's row, aligned right, like Park Direct's in MONTHLY.
+          The phone number and the site number stay together: both are needed to reach AMS. */}
+      <section id="support" className="wrap section" aria-labelledby="sup-h">
+        <SectionHead
+          kicker="SUPPORT"
+          title={c.help.title}
+          id="sup-h"
+          aside={<img className="ams-logo" src="/images/ams-support-center.png" alt={c.support.name} width={640} height={228} />}
+        />
+        <div className="band sup-slim">
+          <div className="sup-slim-nums">
+            <span className="sup-slim-pair">
+              <a href={c.support.telHref} className="sup-tel">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z" />
+                </svg>
+                {c.support.tel}
+              </a>
+              <span className="sup-slim-label">{c.help.hoursShort}</span>
+            </span>
+            <span className="sup-slim-pair">
+              <span className="sup-slim-label">{c.help.siteNoLabel}</span>
+              <strong className="sup-siteno">{SITE.amsSiteNo}</strong>
+            </span>
+          </div>
+          <p className="sup-slim-note">{c.help.intercom}</p>
+        </div>
+      </section>
+
       <section id="monthly" className="wrap section" aria-labelledby="monthly-h">
         <SectionHead
           kicker="MONTHLY"
@@ -398,53 +428,6 @@ export default function HomeView({ lang = 'ja' }) {
       </section>
 
       {news.length > 0 && newsSection('news-h-pc', 'rates-pc')}
-
-      {/* SUPPORT: same layout as the footer of our entrance sign (owner, 2026-11-27):
-          lead line, AMS support-centre mark, name + hours, phone, site number, operator. */}
-      <section id="support" className="wrap section" aria-labelledby="sup-h">
-        <SectionHead kicker="SUPPORT" title={c.help.title} id="sup-h" />
-        <div className="band sup-band">
-          <p className="sup-lead">{c.help.signLead}</p>
-          <div className="sup-row">
-            <span className="sup-mark">
-              <img src="/images/ams-support-center.png" alt={c.support.name} width={640} height={228} />
-            </span>
-            <div className="sup-main">
-              <div className="sup-labels">
-                <span>{c.support.name}</span>
-                <span>{c.help.hoursShort}</span>
-              </div>
-              <a href={c.support.telHref} className="sup-tel">
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z" />
-                </svg>
-                {c.support.tel}
-              </a>
-              <div className="sup-operator">
-                {c.help.managedBy}
-                {c.support.operator}
-              </div>
-            </div>
-            <div className="sup-site">
-              <div className="sup-labels">
-                <span>{c.help.siteNoLabel}</span>
-              </div>
-              <div className="sup-siteno">{SITE.amsSiteNo}</div>
-            </div>
-          </div>
-          {/* The lead line says when to make contact; these lines say how (owner, 2026-11-27) */}
-          <ul className="small sup-how">
-            {c.help.how.map((h) => (
-              <li key={h.by}>
-                <strong>{h.by}</strong>
-                {lang === 'en' ? ': ' : '：'}
-                {h.do}
-              </li>
-            ))}
-          </ul>
-          {c.help.langNote && <p className="small sup-note">{c.help.langNote}</p>}
-        </div>
-      </section>
 
       <section className="wrap section faq" aria-labelledby="faq-h">
         <SectionHead kicker="FAQ" title={c.faq.title} id="faq-h" />
