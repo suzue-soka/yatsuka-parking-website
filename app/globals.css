@@ -2257,9 +2257,19 @@ p.rates-sub-row.rates-pc {
   gap: 4px;
   white-space: nowrap;
 }
+/* The "Park Direct" lettering sits on the text baseline, not the pin tip (owner, 2026-12-04):
+   in the 612x112 logo the lettering ends at row 88, 23/112 of the height above the image bottom,
+   so the image drops by that share and the pin hangs below the line like a descender. */
 .pd-contact .pd-logo {
   vertical-align: baseline;
   margin-right: 0;
+  position: relative;
+  top: 5.75px; /* 28px x 23/112 */
+}
+@media (max-width: 559px) {
+  .pd-contact .pd-logo {
+    top: 4.5px; /* 22px x 23/112 */
+  }
 }
 .pd-hours {
   white-space: nowrap;

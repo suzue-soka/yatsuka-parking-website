@@ -13,6 +13,11 @@ Every time Claude tells the owner "I should not have…" (or admits a mistake in
 record the lesson in the same turn: here, and in the Project doc `claude/lessons.md`
 (the full table with what went wrong is there). Tell the owner it was recorded.
 
+- "Aligned" means what the owner sees, not what the boxes do. Asked to align the Park Direct logo, number
+  and hours to the bottom, Claude put the logo image's bottom (the pin tip) on the text baseline and
+  reported "everything aligned to the bottom"; the "Park Direct" lettering sat 6px above the number. Owner:
+  "looks better aligned but they are not." Measure the visible letters (glyph bottoms) before calling
+  text and a logo aligned (PR 92, fixed in PR 93, 2026-12-04).
 - Before proposing to move something on the site, read why it is where it is (code comments, owner's
   notes) and keep its audience. The home store box (提携店舗のご利用で、店舗が駐車料金を負担します…) was marked
   "For drivers" and placed under Rates by the owner; Claude recommended moving it under the shops'
