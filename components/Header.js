@@ -12,7 +12,7 @@ export default function Header({ lang = 'ja', app = false }) {
   const links = [
     { href: anchor('rates'), label: c.nav.rates },
     { href: anchor('calc'), label: c.nav.calc, cls: 'nav-calc' }, // hidden on PC, where the calculator sits beside the rates
-    // 提携店舗 lands on the 提携店舗のご案内 heading, with the drivers' card under it (owner, 2026-12-04); shops apply through the separate link below
+    // 提携店舗 lands on the 提携店舗のご案内 heading (owner, 2026-12-04); the hourly customers' store box stays under RATES
     { href: anchor('partners'), label: c.nav.partners },
     // Same order as the sections on the page: MONTHLY above ACCESS (owner, 2026-11-27)
     { href: anchor('monthly'), label: c.nav.monthly },

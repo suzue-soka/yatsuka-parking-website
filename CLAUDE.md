@@ -13,6 +13,11 @@ Every time Claude tells the owner "I should not have…" (or admits a mistake in
 record the lesson in the same turn: here, and in the Project doc `claude/lessons.md`
 (the full table with what went wrong is there). Tell the owner it was recorded.
 
+- Before proposing to move something on the site, read why it is where it is (code comments, owner's
+  notes) and keep its audience. The home store box (提携店舗のご利用で、店舗が駐車料金を負担します…) was marked
+  "For drivers" and placed under Rates by the owner; Claude recommended moving it under the shops'
+  提携店舗のご案内 heading to fix the menu link, and PR 87 went live. Owner: the box is information for the
+  hourly customers, not for the partners, which is why it was under Rates. Undone the same day (2026-12-04).
 - Do not restate the owner's words with a reading of your own, and never present the coordinator's
   words as the owner's. The owner wrote 「ホテルはチェックアウト時に生産すればよい。個別に相談。」; Claude read 生産
   as 精算 without asking and told the owner "as you said, they settle at checkout", and called "no hotel
