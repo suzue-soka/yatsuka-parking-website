@@ -2266,9 +2266,15 @@ p.rates-sub-row.rates-pc {
   position: relative;
   top: 5.75px; /* 28px x 23/112 */
 }
+/* Phones: the logo is 20px high (text sizes unchanged) so the hours fit on the number's line at
+   375px in all three languages (owner, 2026-12-04); narrower screens still wrap the hours. */
 @media (max-width: 559px) {
+  .pd-contact {
+    column-gap: 8px;
+  }
   .pd-contact .pd-logo {
-    top: 4.5px; /* 22px x 23/112 */
+    height: 20px;
+    top: 4.1px; /* 20px x 23/112 */
   }
 }
 .pd-hours {
