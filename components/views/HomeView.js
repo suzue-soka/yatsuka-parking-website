@@ -341,8 +341,14 @@ export default function HomeView({ lang = 'ja' }) {
                 <li key={s}>{s}</li>
               ))}
             </ol>
-            <a className="btn btn-primary" href={SITE.parkDirectUrl} target="_blank" rel="noopener noreferrer">
+            <a className="btn btn-primary btn-ext" href={SITE.parkDirectUrl} target="_blank" rel="noopener noreferrer">
               {c.monthly.cta}
+              {/* External link symbol: the button opens Park Direct's site (owner, 2026-12-04) */}
+              <svg className="ext-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M10 5H6a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-4" />
+                <path d="M14 4h6v6" />
+                <path d="M20 4l-9 9" />
+              </svg>
             </a>
           </div>
         </div>

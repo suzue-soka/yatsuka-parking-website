@@ -294,6 +294,24 @@ a {
   background: var(--orange);
   color: var(--navy);
 }
+/* External link symbol after a button's label (owner, 2026-12-04) */
+.btn .ext-icon {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-left: 8px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+/* Phones: narrower side padding so the English label and the symbol stay on one line at 375px */
+@media (max-width: 559px) {
+  .btn-ext {
+    padding: 0 14px;
+  }
+}
 .btn-ghost {
   background: transparent;
   color: var(--white);
