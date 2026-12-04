@@ -317,8 +317,6 @@ export default function HomeView({ lang = 'ja' }) {
         {/* Everything inside one frame (owner, 2026-11-27) */}
         <div className="card monthly-card">
           <div>
-            {/* First line of the card, the owner's wording (2026-12-04): monthly cars enter even while the full sign is on */}
-            <p className="monthly-promise">{c.monthly.promise}</p>
             <div>
               {c.monthly.fee}{' '}
               <strong className="num" style={{ fontSize: 28 }}>
