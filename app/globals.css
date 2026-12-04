@@ -2150,6 +2150,12 @@ p.rates-sub-row.rates-pc {
   display: grid;
   gap: 16px;
 }
+.monthly-promise {
+  margin: 0 0 8px;
+  font-weight: 700;
+  font-size: 17px;
+  color: var(--navy);
+}
 .monthly-apply {
   border-top: 1px solid var(--line);
   padding-top: 16px;
