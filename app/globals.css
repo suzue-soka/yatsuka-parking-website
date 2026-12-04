@@ -900,16 +900,74 @@ tbody tr {
   flex: none;
   accent-color: var(--navy);
 }
-.apply-form h2 {
-  font-size: 18px;
-  margin: 18px 0 0;
-  padding-top: 14px;
-  border-top: 1px solid var(--line);
+/* Application form: numbered groups of related fields on a tinted panel, one label + field per row
+   (owner, 2026-12-03) */
+.apply-form {
+  counter-reset: apply-group;
+  gap: 14px;
 }
-.apply-form h2:first-of-type {
-  border-top: 0;
-  padding-top: 0;
-  margin-top: 0;
+.apply-group {
+  counter-increment: apply-group;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 14px 16px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.apply-group > h2 {
+  font-size: 18px;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.apply-group > h2::before {
+  content: counter(apply-group);
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--navy);
+  color: var(--white);
+  font-family: var(--font-num);
+  font-size: 15px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.apply-group > h2 .small {
+  font-weight: 400;
+}
+.apply-group > p {
+  margin: 0;
+}
+.apply-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.form .apply-row > label,
+.apply-label {
+  font-weight: 700;
+  font-size: 14px;
+  margin: 0;
+  text-align: left;
+}
+@media (min-width: 760px) {
+  .apply-row {
+    display: grid;
+    grid-template-columns: 220px minmax(0, 1fr);
+    column-gap: 16px;
+    align-items: center;
+  }
+  .apply-row[role='radiogroup'] {
+    align-items: start;
+  }
+  .apply-row[role='radiogroup'] .apply-label {
+    padding-top: 6px;
+  }
 }
 .steps {
   counter-reset: step;

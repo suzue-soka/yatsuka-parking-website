@@ -406,14 +406,16 @@ export function SimFormFields({ lang = 'ja' }) {
           </p>
           <input type="hidden" name="v_0_0" value={s.value} />
 
-          <label htmlFor="count">{t.count}</label>
-          <select id="count" name="count" value={count} onChange={(e) => { setCount(Number(e.target.value)); setOrder(null); }}>
-            {[1, 2, 3, 4, 5].map((k) => (
-              <option key={k} value={k}>
-                {k}
-              </option>
-            ))}
-          </select>
+          <div className="apply-row">
+            <label htmlFor="count">{t.count}</label>
+            <select id="count" name="count" value={count} onChange={(e) => { setCount(Number(e.target.value)); setOrder(null); }}>
+              {[1, 2, 3, 4, 5].map((k) => (
+                <option key={k} value={k}>
+                  {k}
+                </option>
+              ))}
+            </select>
+          </div>
           {Array.from({ length: count }, (_, i) => (
             <fieldset key={i} className="order-machine">
               <legend>{t.machine.replace('{n}', i + 1)}</legend>

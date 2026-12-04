@@ -8,14 +8,25 @@ import { href } from '@/lib/i18n';
 import { SimFormFields } from '@/components/PartnerSim';
 import { getContent } from '@/lib/content';
 
+// One row: label on the left, field on the right (stacked on phones)
 function Field({ id, label, req, t, children }) {
   return (
-    <>
+    <div className="apply-row">
       <label htmlFor={id}>
         {label} <span className="small muted">（{req ? t.required : t.optional}）</span>
       </label>
       {children}
-    </>
+    </div>
+  );
+}
+
+// A numbered group of related fields (owner, 2026-12-03: groups with a reason, at most 5-6 items)
+function Group({ title, children }) {
+  return (
+    <section className="apply-group">
+      <h2>{title}</h2>
+      {children}
+    </section>
   );
 }
 
@@ -53,98 +64,112 @@ export default function ApplyForm({ lang = 'ja' }) {
         <input name="company_url" tabIndex={-1} autoComplete="off" />
       </div>
 
-      <h2>{t.sections.business}</h2>
-      <Field id="company" label={t.f.company} req t={t}>
-        <input id="company" name="company" required maxLength={200} autoComplete="organization" />
-      </Field>
-      <Field id="category" label={t.f.category} req t={t}>
-        <select id="category" name="category" required defaultValue="">
-          <option value="" disabled>
-            {t.choose}
-          </option>
-          {CATEGORIES.map((c) => (
-            <option key={c} value={c}>
-              {t.categories[c]}
+      <Group title={t.sections.business}>
+        <Field id="company" label={t.f.company} req t={t}>
+          <input id="company" name="company" required maxLength={200} autoComplete="organization" />
+        </Field>
+        <Field id="category" label={t.f.category} req t={t}>
+          <select id="category" name="category" required defaultValue="">
+            <option value="" disabled>
+              {t.choose}
             </option>
-          ))}
-        </select>
-      </Field>
-      <Field id="representative" label={t.f.representative} req t={t}>
-        <input id="representative" name="representative" required maxLength={200} />
-      </Field>
-      <Field id="contact" label={t.f.contact} req t={t}>
-        <input id="contact" name="contact" required maxLength={200} autoComplete="name" />
-      </Field>
-      <Field id="address" label={t.f.address} req t={t}>
-        <input id="address" name="address" required maxLength={300} autoComplete="street-address" />
-      </Field>
-      <Field id="phone" label={t.f.phone} req t={t}>
-        <input id="phone" name="phone" type="tel" required maxLength={30} autoComplete="tel" />
-      </Field>
-      <Field id="email" label={t.f.email} req t={t}>
-        <input id="email" name="email" type="email" required maxLength={200} autoComplete="email" />
-      </Field>
-      <Field id="website" label={t.f.website} t={t}>
-        <input id="website" name="website" type="url" inputMode="url" maxLength={300} placeholder="https://" />
-      </Field>
+            {CATEGORIES.map((c) => (
+              <option key={c} value={c}>
+                {t.categories[c]}
+              </option>
+            ))}
+          </select>
+        </Field>
+        <Field id="representative" label={t.f.representative} req t={t}>
+          <input id="representative" name="representative" required maxLength={200} />
+        </Field>
+        <Field id="address" label={t.f.address} req t={t}>
+          <input id="address" name="address" required maxLength={300} autoComplete="street-address" />
+        </Field>
+        <Field id="website" label={t.f.website} t={t}>
+          <input id="website" name="website" type="url" inputMode="url" maxLength={300} placeholder="https://" />
+        </Field>
+      </Group>
 
-      <h2>{t.sections.service}</h2>
-      <SimFormFields lang={lang} />
+      <Group title={t.sections.contact}>
+        <Field id="contact" label={t.f.contact} req t={t}>
+          <input id="contact" name="contact" required maxLength={200} autoComplete="name" />
+        </Field>
+        <Field id="phone" label={t.f.phone} req t={t}>
+          <input id="phone" name="phone" type="tel" required maxLength={30} autoComplete="tel" />
+        </Field>
+        <Field id="email" label={t.f.email} req t={t}>
+          <input id="email" name="email" type="email" required maxLength={200} autoComplete="email" />
+        </Field>
+      </Group>
 
-      <h2>{t.sections.document}</h2>
-      <fieldset>
-        <legend>
-          {t.f.docKind} <span className="small muted">（{t.required}）</span>
-        </legend>
-        {DOC_KINDS.map((k) => (
-          <label key={k} className="check">
-            <input type="radio" name="doc_kind" value={k} required />
-            {t.docKinds[k]}
-          </label>
-        ))}
-      </fieldset>
-      <Field id="document" label={t.f.docFile} req t={t}>
-        <input id="document" name="document" type="file" accept="application/pdf,image/jpeg,image/png" required />
-      </Field>
+      <Group title={t.sections.service}>
+        <SimFormFields lang={lang} />
+      </Group>
 
-      <h2>
-        {t.sections.consent} <span className="small muted">（{t.required}）</span>
-      </h2>
-      <label className="check">
-        <input type="checkbox" name="terms" required />
-        <span>
-          {terms[0]}
-          <a href={href(lang, '/partners/terms')} target="_blank" rel="noopener">
-            {terms[1]}
-          </a>
-          {terms[2]}
-        </span>
-      </label>
-      <label className="check">
-        <input type="checkbox" name="privacy" required />
-        <span>
-          {privacy[0]}
-          <a href={href(lang, '/privacy')} target="_blank" rel="noopener">
-            {privacy[1]}
-          </a>
-          {privacy[2]}
-        </span>
-      </label>
-      <label className="check">
-        <input type="checkbox" name="antisocial" required />
-        <span>{t.antisocial}</span>
-      </label>
+      <Group title={t.sections.document}>
+        <div className="apply-row" role="radiogroup" aria-labelledby="doc_kind_label">
+          <span id="doc_kind_label" className="apply-label">
+            {t.f.docKind} <span className="small muted">（{t.required}）</span>
+          </span>
+          <div>
+            {DOC_KINDS.map((k) => (
+              <label key={k} className="check">
+                <input type="radio" name="doc_kind" value={k} required />
+                <span>{t.docKinds[k]}</span>
+              </label>
+            ))}
+          </div>
+        </div>
+        <Field id="document" label={t.f.docFile} req t={t}>
+          <input id="document" name="document" type="file" accept="application/pdf,image/jpeg,image/png" required />
+        </Field>
+      </Group>
 
-      <h2>{t.sections.listing}</h2>
-      <label className="check">
-        <input type="checkbox" name="permission_a" />
-        <span>{t.permissionA}</span>
-      </label>
-      <label className="check">
-        <input type="checkbox" name="permission_b" />
-        <span>{t.permissionB}</span>
-      </label>
-      <p className="small muted">{t.listingNote}</p>
+      <Group
+        title={
+          <>
+            {t.sections.consent} <span className="small muted">（{t.required}）</span>
+          </>
+        }
+      >
+        <label className="check">
+          <input type="checkbox" name="terms" required />
+          <span>
+            {terms[0]}
+            <a href={href(lang, '/partners/terms')} target="_blank" rel="noopener">
+              {terms[1]}
+            </a>
+            {terms[2]}
+          </span>
+        </label>
+        <label className="check">
+          <input type="checkbox" name="privacy" required />
+          <span>
+            {privacy[0]}
+            <a href={href(lang, '/privacy')} target="_blank" rel="noopener">
+              {privacy[1]}
+            </a>
+            {privacy[2]}
+          </span>
+        </label>
+        <label className="check">
+          <input type="checkbox" name="antisocial" required />
+          <span>{t.antisocial}</span>
+        </label>
+      </Group>
+
+      <Group title={t.sections.listing}>
+        <label className="check">
+          <input type="checkbox" name="permission_a" />
+          <span>{t.permissionA}</span>
+        </label>
+        <label className="check">
+          <input type="checkbox" name="permission_b" />
+          <span>{t.permissionB}</span>
+        </label>
+        <p className="small muted">{t.listingNote}</p>
+      </Group>
 
       {state?.error && (
         <p className="alert" role="alert">
