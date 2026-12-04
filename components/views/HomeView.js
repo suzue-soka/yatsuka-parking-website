@@ -1,8 +1,9 @@
 import { facilityIconSvg } from '@/lib/facility-icons';
-import { partnerIconSvg, storePlaceholderSvg } from '@/lib/partner-icons';
+import { partnerIconSvg } from '@/lib/partner-icons';
 import { vehicleLimitIconSvg } from '@/lib/vehicle-limit-icons';
 import Image from 'next/image';
 import Link from 'next/link';
+import PartnerLogoBox from '@/components/PartnerLogoBox';
 import FeeCalculator from '@/components/FeeCalculator';
 import FacilityGrid from '@/components/FacilityGrid';
 import { SITE } from '@/lib/site';
@@ -247,16 +248,7 @@ export default function HomeView({ lang = 'ja' }) {
         {/* Full width so it lines up with the cards above (owner, 2026-11-30) */}
         <div className="card prose" style={{ maxWidth: 'none' }}>
           <p style={{ marginTop: 0 }}>{c.partnersPage.intro}</p>
-          {/* Placeholder logos until real shops are listed (owner, 2026-11-30) */}
-          <div className="store-placeholders">
-            {['store', 'restaurant', 'clinic'].map((k, i) => (
-              <div key={k} className="store-placeholder">
-                <span className="store-placeholder-icon" dangerouslySetInnerHTML={{ __html: storePlaceholderSvg(k) }} />
-                <strong>{c.partnersPage.placeholders[i]}</strong>
-                <span className="store-placeholder-soon">{c.partnersPage.comingSoon}</span>
-              </div>
-            ))}
-          </div>
+          <PartnerLogoBox c={c} />
         </div>
       </section>
 

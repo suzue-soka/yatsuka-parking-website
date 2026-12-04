@@ -6,7 +6,8 @@ import { onbText } from '@/lib/content/onboarding';
 import { programText } from '@/lib/content/program';
 import { requirePartner, portalLinks } from '@/lib/portal-guard';
 import { jstDateTime } from '@/lib/dates';
-import { saveContact, requestChange } from '../actions';
+import { saveContact, requestChange, uploadLogo } from '../actions';
+import { logoUrl } from '@/components/PartnerLogoBox';
 
 export const dynamic = 'force-dynamic';
 export async function generateMetadata() {
@@ -26,8 +27,10 @@ export default async function Company({ searchParams }) {
   return (
     <section className="wrap section">
       <PortalHeader title={C.title} email={claims.email} links={portalLinks(O)} />
-      <Notice sp={sp} o={O} extra={{ sent: O.sent }} />
+      <Notice sp={sp} o={O} extra={{ sent: O.sent, logoSent: C.logoSent }} />
+      {sp?.logoErr && C.logoErr[sp.logoErr] && <p className="alert" role="alert">{C.logoErr[sp.logoErr]}</p>}
       <div className="grid" style={{ alignItems: 'start' }}>
+        <div>
         <div className="card">
           <h2 style={{ marginTop: 0, fontSize: 20 }}>{C.contactTitle}</h2>
           <p className="small muted">
@@ -61,6 +64,32 @@ export default async function Company({ searchParams }) {
               {C.save}
             </SubmitButton>
           </form>
+        </div>
+
+          {/* Logo for the home page logo box; Suzue approves it before it shows (owner, 2026-12-04) */}
+          <div id="logo" className="card" style={{ marginTop: 16 }}>
+            <h2 style={{ marginTop: 0, fontSize: 20 }}>{C.logoTitle}</h2>
+            <p className="small muted">{C.logoNote}</p>
+            <div className="logo-previews">
+              {p.logo_path && (
+                <figure className="store-logo">
+                  <img src={logoUrl(p.logo_path)} alt="" />
+                  <figcaption className="small muted">{C.logoLive}</figcaption>
+                </figure>
+              )}
+              {p.logo_pending_path && (
+                <figure className="store-logo">
+                  <img src={logoUrl(p.logo_pending_path)} alt="" />
+                  <figcaption className="small muted">{C.logoPending}</figcaption>
+                </figure>
+              )}
+            </div>
+            <form action={uploadLogo} className="form">
+              <label htmlFor="logo-file">{C.logoFile}</label>
+              <input id="logo-file" name="logo" type="file" accept="image/png,image/jpeg,image/webp" required />
+              <SubmitButton className="btn btn-line">{C.logoUpload}</SubmitButton>
+            </form>
+          </div>
         </div>
 
         <div>

@@ -22,6 +22,8 @@ import { loanerText } from '@/lib/content/loaners';
 import PaySubmitButton from '@/components/PaySubmitButton';
 import FlatContractCard from './FlatContractCard';
 import { flatText } from '@/lib/content/flat-fee';
+import { logoUrl } from '@/components/PartnerLogoBox';
+import { approveLogo, rejectLogo } from './logo-actions';
 
 export const dynamic = 'force-dynamic';
 export async function generateMetadata() {
@@ -150,6 +152,41 @@ export default async function AdminPartner({ params, searchParams }) {
               </Row>
               <Row label={A.listing}>
                 {A.listWeb} {p.permission_a ? '✓' : '—'}　{A.listSign} {p.permission_b ? '✓' : '—'}
+              </Row>
+              {/* Logo sent by the store in the portal; shows in the home page logo box once approved (owner, 2026-12-04) */}
+              <Row label={A.logo}>
+                <div id="logo" className="logo-previews">
+                  {p.logo_path && (
+                    <figure className="store-logo">
+                      <img src={logoUrl(p.logo_path)} alt="" />
+                      <figcaption className="small muted">{A.logoLive}</figcaption>
+                    </figure>
+                  )}
+                  {p.logo_pending_path && (
+                    <figure className="store-logo">
+                      <img src={logoUrl(p.logo_pending_path)} alt="" />
+                      <figcaption className="small muted">
+                        {A.logoPending}
+                        {p.logo_uploaded_at ? ` · ${jstDateTime(p.logo_uploaded_at)}` : ''}
+                      </figcaption>
+                    </figure>
+                  )}
+                </div>
+                {p.logo_pending_path && (
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                    <form action={approveLogo}>
+                      <input type="hidden" name="id" value={p.id} />
+                      <SubmitButton className="btn btn-primary">{A.logoApprove}</SubmitButton>
+                    </form>
+                    <form action={rejectLogo}>
+                      <input type="hidden" name="id" value={p.id} />
+                      <SubmitButton className="btn btn-line" confirm={A.logoRejectConfirm}>
+                        {A.logoReject}
+                      </SubmitButton>
+                    </form>
+                  </div>
+                )}
+                {!p.logo_path && !p.logo_pending_path && <span className="small muted">{A.logoNone}</span>}
               </Row>
               <Row label={A.applied}>{jstDateTime(p.created_at)}</Row>
               <Row label={A.lang}>{p.applied_lang}</Row>

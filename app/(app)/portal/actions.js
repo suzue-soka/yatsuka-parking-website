@@ -6,6 +6,8 @@ import { machineItems } from '@/lib/machine-items';
 import { requirePartner } from '@/lib/portal-guard';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { discountType } from '@/lib/program-data';
+import { randomUUID } from 'node:crypto';
+import { LOGO_BUCKET, LOGO_MAX_BYTES, sniffLogo, revalidateHome } from '@/lib/partner-logos';
 
 const s = (fd, k, max = 300) => String(fd.get(k) ?? '').trim().slice(0, max);
 const go = (path, params) => redirect(`${path}?${new URLSearchParams(params)}`);
@@ -25,6 +27,8 @@ export async function saveContact(fd) {
     },
   });
   revalidatePath('/portal/company');
+  // Ticking or unticking website listing shows or hides the store in the home page logo box at once.
+  revalidateHome();
   go('/portal/company', error ? { err: error.message } : { ok: 'saved' });
 }
 
@@ -89,4 +93,34 @@ export async function sendInquiry(fd) {
   const { error } = await supabase.from('inquiries').insert({ partner_id: partner.id, subject, body });
   revalidatePath('/portal/inquiries');
   go('/portal/inquiries', error ? { err: error.message } : { ok: 'sent' });
+}
+
+// Logo for the home page logo box (owner, 2026-12-04). It waits for Suzue's approval; the logo already
+// approved stays on the home page until then.
+export async function uploadLogo(fd) {
+  const { partner } = await requirePartner('/portal/company');
+  if (!partner) go('/portal/company', { err: '—' });
+  const file = fd.get('logo');
+  if (!file || typeof file === 'string' || !file.size) go('/portal/company', { logoErr: 'empty' });
+  if (file.size > LOGO_MAX_BYTES) go('/portal/company', { logoErr: 'size' });
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const kind = sniffLogo(bytes);
+  if (!kind) go('/portal/company', { logoErr: 'type' });
+  const admin = createAdminClient();
+  const path = `pending/${partner.id}/${randomUUID()}.${kind.ext}`;
+  const { error: upErr } = await admin.storage.from(LOGO_BUCKET).upload(path, bytes, { contentType: kind.type, upsert: false });
+  if (upErr) go('/portal/company', { err: upErr.message.slice(0, 200) });
+  const { error } = await admin
+    .from('partners')
+    .update({ logo_pending_path: path, logo_uploaded_at: new Date().toISOString() })
+    .eq('id', partner.id);
+  if (error) {
+    await admin.storage.from(LOGO_BUCKET).remove([path]);
+    go('/portal/company', { err: error.message.slice(0, 200) });
+  }
+  // An earlier logo that was still waiting is replaced.
+  if (partner.logo_pending_path) await admin.storage.from(LOGO_BUCKET).remove([partner.logo_pending_path]);
+  revalidatePath('/portal/company');
+  revalidatePath(`/admin/partners/${partner.id}`);
+  go('/portal/company', { ok: 'logoSent' });
 }
