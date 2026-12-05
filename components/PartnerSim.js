@@ -17,6 +17,11 @@ const MINUTES = Array.from({ length: 12 }, (_, k) => String(k * 5).padStart(2, '
 const MAX_TYPES = 10;
 const nowrap = { whiteSpace: 'nowrap' };
 const newType = () => ({ h: '', m: '0', n: '', pick: null });
+// Shortest visit a customer type can have (owner, 2026-12-06): the first quarter hour past the free time,
+// 30 minutes with 20 minutes free. Shorter visits cost nothing, so they are not offered.
+const QUARTERS = ['0', '15', '30', '45'];
+const MIN_VISIT = QUARTERS.map(Number).find((m) => m > FREE_MINUTES) ?? 60;
+const minutesFor = (h) => (h === '' ? ['0', ...QUARTERS.filter((m) => Number(m) >= MIN_VISIT)] : Number(h) === 0 ? QUARTERS.filter((m) => Number(m) >= MIN_VISIT) : QUARTERS);
 
 const Sim = createContext(null);
 
@@ -241,11 +246,15 @@ export function Simulator({ lang = 'ja' }) {
                   max={336}
                   value={ty.h}
                   placeholder="0"
-                  onChange={(e) => setType(k, { pick: null, h: e.target.value === '' ? '' : String(Math.min(Math.max(Math.floor(Number(e.target.value)) || 0, 0), 336)) })}
+                  onChange={(e) => {
+                    const h = e.target.value === '' ? '' : String(Math.min(Math.max(Math.floor(Number(e.target.value)) || 0, 0), 336));
+                    // 0 hours starts at the shortest visit; the minutes kept otherwise
+                    setType(k, { pick: null, h, m: minutesFor(h).includes(ty.m) ? ty.m : minutesFor(h)[0] });
+                  }}
                 />
                 <span>{t.avgHours}</span>
                 <select aria-label={`${name} ${t.visit} ${t.minute}`} value={ty.m} onChange={(e) => setType(k, { pick: null, h: ty.h || '0', m: e.target.value })}>
-                  {['0', '15', '30', '45'].map((m) => (
+                  {minutesFor(ty.h).map((m) => (
                     <option key={m} value={m}>
                       {m}
                     </option>
