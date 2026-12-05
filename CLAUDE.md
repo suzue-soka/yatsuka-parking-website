@@ -6,6 +6,9 @@
   replaced both functions and dropped them until `20261202000600_flat_fee_receipts.sql` restored them.
 - Price and discount together: price first, discount in brackets — 300円（1時間無料）, never
   1時間無料（300円）. Use `priceLabel()` from `lib/price-label.js` (owner, 2026-11-16).
+- Japanese documents (letters, FAX cover sheets, contracts, notices, generated PDFs): when 記 is
+  written, it is horizontally centered on its own line (owner, 2026-12-05). Plain-text email cannot
+  centre; say so when delivering one.
 
 # Lessons (owner's rule, 2026-11-21)
 
