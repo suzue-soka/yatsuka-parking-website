@@ -6,9 +6,14 @@
   replaced both functions and dropped them until `20261202000600_flat_fee_receipts.sql` restored them.
 - Price and discount together: price first, discount in brackets — 300円（1時間無料）, never
   1時間無料（300円）. Use `priceLabel()` from `lib/price-label.js` (owner, 2026-11-16).
-- Japanese documents (letters, FAX cover sheets, contracts, notices, generated PDFs): when 記 is
-  written, it is horizontally centered on its own line (owner, 2026-12-05). Plain-text email cannot
-  centre; say so when delivering one.
+- Japanese documents (letters, FAX cover sheets, contracts, notices, generated PDFs) follow the
+  standard Japanese business-letter format without being asked (owner, 2026-12-05). Check the
+  layout of every Japanese document before delivering it:
+  - 拝啓 at the left margin, at the start of the body.
+  - 敬具 right-aligned, after the body. Pairs: 拝啓/敬具, 謹啓/謹白, 拝復/敬具.
+  - 記 horizontally centered on its own line.
+  - 以上 right-aligned after the items, always when 記 is used.
+  Plain text (email drafts, .txt) cannot be aligned; say so when delivering one.
 
 # Lessons (owner's rule, 2026-11-21)
 
@@ -16,6 +21,12 @@ Every time Claude tells the owner "I should not have…" (or admits a mistake in
 record the lesson in the same turn: here, and in the Project doc `claude/lessons.md`
 (the full table with what went wrong is there). Tell the owner it was recorded.
 
+- A format rule the owner gives for one word covers the whole format it belongs to. Told that 記 must
+  be centered in Japanese documents, Claude centered 記 on the FAX cover sheet to the lawyer and left
+  敬具 and 以上 at the left margin on the next page, reporting the file as fixed. Owner: "since we are
+  working in a Japanese environment and you know the rules, applying it for all Japanese documents
+  are obvious. But you are not applying it." Apply the full standard format (see Project rules) to
+  every Japanese document and check the whole document, not only the word named (2026-12-05).
 - The owner's decisions are never listed as open or unanswered because Amano has not acknowledged
   them. Check whose decision it is before making assumptions; if you don't know, ask (owner's wording,
   2026-12-05). Reviewing Amano's answer sheet of 2026-12-04, Claude listed "20 minutes free at all
