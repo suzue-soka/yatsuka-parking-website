@@ -76,7 +76,7 @@ export default async function Billing({ searchParams }) {
               <p className="small">{open.status === 'approved' ? (open.kind === 'change' ? B.change.approvedText : B.approvedText) : open.kind === 'change' ? B.change.pendingText : B.pendingText}</p>
               {open.kind === 'change' && (
                 <p className="small" style={{ margin: '0 0 4px' }}>
-                  {B.change.hours}：<span style={{ whiteSpace: 'nowrap' }}>{open.open_time}〜{open.close_time}</span>　{B.change.start}：<span style={{ whiteSpace: 'nowrap' }}>{open.start_on}</span>
+                  {B.change.targetLabel}：{open.target || B.change.scopeAll}　{B.change.hours}：<span style={{ whiteSpace: 'nowrap' }}>{open.open_time}〜{open.close_time}</span>　{B.change.start}：<span style={{ whiteSpace: 'nowrap' }}>{open.start_on}</span>
                 </p>
               )}
               <ul className="request-items">

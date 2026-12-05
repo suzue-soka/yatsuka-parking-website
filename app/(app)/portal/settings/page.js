@@ -33,7 +33,7 @@ export default async function Settings({ searchParams }) {
               lang={lang}
               initial={{ open: p.open_time, close: p.close_time }}
               action={requestSettingsChange}
-              labels={{ startOn: C.startOn, price: C.price, needSave: C.needSave, submit: C.submit }}
+              labels={{ startOn: C.startOn, price: C.price, needSave: C.needSave, submit: C.submit, scope: C.scope, scopeAll: C.scopeAll, scopeOne: C.scopeOne, target: C.target, oneOnly: C.oneOnly }}
               minDate={changeStartMin()}
             />
           </>

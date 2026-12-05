@@ -7,3 +7,5 @@ alter table public.machine_requests add constraint machine_requests_kind_check c
 alter table public.machine_requests add column if not exists open_time text;
 alter table public.machine_requests add column if not exists close_time text;
 alter table public.machine_requests add column if not exists start_on date;
+-- The machine a change is for, as the shop names it; null = all the shop's machines
+alter table public.machine_requests add column if not exists target text;

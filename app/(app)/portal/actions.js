@@ -80,10 +80,15 @@ export async function requestSettingsChange(fd) {
   if (!picked) fail('save the settings in the simulator first');
   const start = s(fd, 'start_on', 10);
   if (!validChangeStart(start)) fail('choose a start date at least one month ahead');
+  // One machine only (owner, 2026-12-06): the shop names it; otherwise the request covers every machine
+  const one = s(fd, 'scope', 10) === 'one';
+  const target = one ? s(fd, 'target', 200) : null;
+  if (one && !target) fail('name the machine to change');
+  if (one && picked.items.length !== 1) fail('a request for one machine holds one machine');
   const { data: pending } = await supabase.from('machine_requests').select('id').eq('status', 'pending').limit(1);
   if (pending?.length) fail('there is already a machine request under review');
   const admin = createAdminClient();
-  const row = { partner_id: partner.id, kind: 'change', items: picked.items, open_time: picked.open, close_time: picked.close, start_on: start };
+  const row = { partner_id: partner.id, kind: 'change', items: picked.items, open_time: picked.open, close_time: picked.close, start_on: start, target };
   const { data, error } = await admin.from('machine_requests').insert(row).select('id').single();
   if (!error) await admin.from('audit_log').insert({ actor: claims.sub, action: 'request_settings_change', entity: 'machine_request', entity_id: String(data.id), detail: row });
   revalidatePath('/portal');

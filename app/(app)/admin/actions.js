@@ -55,7 +55,7 @@ async function notifyAmano(supabase, partnerId, requestId = null) {
       .select('name, partner_code, representative, contact_name, address, phone, email, open_time, close_time')
       .eq('id', partnerId)
       .single();
-    let q = supabase.from('machine_requests').select('id, kind, items, open_time, close_time, start_on').eq('partner_id', partnerId).eq('status', 'approved').order('id', { ascending: false }).limit(1);
+    let q = supabase.from('machine_requests').select('id, kind, items, open_time, close_time, start_on, target').eq('partner_id', partnerId).eq('status', 'approved').order('id', { ascending: false }).limit(1);
     if (requestId) q = q.eq('id', requestId);
     const { data: reqs } = await q;
     const req = (reqs || [])[0];
@@ -80,6 +80,7 @@ async function notifyAmano(supabase, partnerId, requestId = null) {
       hours: req.kind === 'change' && req.open_time && req.close_time ? `${req.open_time}〜${req.close_time}` : p.open_time && p.close_time ? `${p.open_time}〜${p.close_time}` : null,
       change: req.kind === 'change',
       start: req.kind === 'change' ? req.start_on : null,
+      target: req.kind === 'change' ? req.target || 'すべてのQR割引発券機' : null,
       machines,
       // Extra machines use the same store ID as the shop's first machine (owner, 2026-11-30).
       additional: req.kind === 'additional',

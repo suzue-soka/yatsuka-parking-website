@@ -284,7 +284,7 @@ export default async function AdminPartner({ params, searchParams }) {
                   </div>
                   {r.kind === 'change' && (
                     <p className="small" style={{ margin: '2px 0 0' }}>
-                      {A.reqHours}：{r.open_time}〜{r.close_time}　{A.reqStart}：{r.start_on}
+                      {A.reqTarget}：{r.target || A.reqTargetAll}　{A.reqHours}：{r.open_time}〜{r.close_time}　{A.reqStart}：{r.start_on}
                     </p>
                   )}
                   {r.note && <p className="small muted" style={{ margin: '2px 0 0' }}>{r.note}</p>}
