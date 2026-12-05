@@ -273,7 +273,7 @@ export default async function AdminPartner({ params, searchParams }) {
             <div className="card" style={{ marginBottom: 16 }}>
               <h2 style={{ marginTop: 0, fontSize: 20 }}>{A.reqTitle}</h2>
               {requests.map((r) => (
-                <div key={r.id} className={`request-row${r.status === 'pending' && r.kind === 'additional' ? ' request-box' : ''}`}>
+                <div key={r.id} className={`request-row${r.status === 'pending' && r.kind !== 'application' ? ' request-box' : ''}`}>
                   <p style={{ margin: 0 }}>
                     <strong>{A.reqKinds[r.kind]}</strong> · {jstDateTime(r.created_at)} · <span className="status-pill">{A.reqStatus[r.status]}</span>
                   </p>
@@ -282,9 +282,14 @@ export default async function AdminPartner({ params, searchParams }) {
                       <div key={t}>{t}</div>
                     ))}
                   </div>
+                  {r.kind === 'change' && (
+                    <p className="small" style={{ margin: '2px 0 0' }}>
+                      {A.reqTarget}：{r.target || A.reqTargetAll}　{A.reqHours}：{r.open_time}〜{r.close_time}　{A.reqStart}：{r.start_on}
+                    </p>
+                  )}
                   {r.note && <p className="small muted" style={{ margin: '2px 0 0' }}>{r.note}</p>}
                   {r.status === 'pending' && r.kind === 'application' && <p className="small muted" style={{ margin: '2px 0 0' }}>{A.reqPendingWithApp}</p>}
-                  {r.status === 'pending' && r.kind === 'additional' && (
+                  {r.status === 'pending' && r.kind !== 'application' && (
                     <form action={decideMachineRequest} className="form" style={{ marginTop: 8, marginBottom: 0 }}>
                       <input type="hidden" name="id" value={p.id} />
                       <input type="hidden" name="request" value={r.id} />

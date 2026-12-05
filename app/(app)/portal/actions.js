@@ -3,6 +3,8 @@
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { machineItems } from '@/lib/machine-items';
+import { valueItems } from '@/lib/value-items';
+import { validChangeStart } from '@/lib/change-request';
 import { requirePartner } from '@/lib/portal-guard';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { discountType } from '@/lib/program-data';
@@ -65,6 +67,32 @@ export async function requestMachines(fd) {
   if (!error) await admin.from('audit_log').insert({ actor: claims.sub, action: 'request_machines', entity: 'machine_request', entity_id: String(row.id), detail: { items } });
   revalidatePath('/portal');
   go('/portal/billing', error ? { err: error.message } : { ok: 'requested' });
+}
+
+// Settings change with the simulator (owner, 2026-12-06): the whole set of machines and buttons, with the
+// opening hours and the wished start date. Same checks as a request for extra machines: one request under
+// review at a time. On approval the new settings go to Amano (admin: decideMachineRequest).
+export async function requestSettingsChange(fd) {
+  const { supabase, claims, partner } = await requirePartner('/portal/settings');
+  const fail = (err) => go('/portal/settings', { err });
+  if (!partner || !['approved', 'preparing', 'shipped', 'active'].includes(partner.status)) fail('settings cannot be changed now');
+  const picked = valueItems(fd);
+  if (!picked) fail('save the settings in the simulator first');
+  const start = s(fd, 'start_on', 10);
+  if (!validChangeStart(start)) fail('choose a start date from today on');
+  // One machine only (owner, 2026-12-06): the shop names it; otherwise the request covers every machine
+  const one = s(fd, 'scope', 10) === 'one';
+  const target = one ? s(fd, 'target', 200) : null;
+  if (one && !target) fail('name the machine to change');
+  if (one && picked.items.length !== 1) fail('a request for one machine holds one machine');
+  const { data: pending } = await supabase.from('machine_requests').select('id').eq('status', 'pending').limit(1);
+  if (pending?.length) fail('there is already a machine request under review');
+  const admin = createAdminClient();
+  const row = { partner_id: partner.id, kind: 'change', items: picked.items, open_time: picked.open, close_time: picked.close, start_on: start, target };
+  const { data, error } = await admin.from('machine_requests').insert(row).select('id').single();
+  if (!error) await admin.from('audit_log').insert({ actor: claims.sub, action: 'request_settings_change', entity: 'machine_request', entity_id: String(data.id), detail: row });
+  revalidatePath('/portal');
+  go(error ? '/portal/settings' : '/portal/billing', error ? { err: error.message } : { ok: 'changeRequested' });
 }
 
 // Withdraw a request that has not been ordered yet.
