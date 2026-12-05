@@ -3002,3 +3002,48 @@ p {
   .co-tel { font-size: 30px; }
   .co-tel svg { width: 24px; height: 24px; }
 }
+
+/* ==== Partners application form: hierarchy and data entry (owner's preview and answers, 2026-12-05) ==== */
+/* Orange is kept for applying: the login button is outlined, the step-1 save button is navy */
+.btn-outline-navy { background: var(--white); color: var(--navy); border: 2px solid var(--navy); }
+.sim-save .btn { background: var(--navy); color: var(--white); }
+
+/* One frame per step: a white panel with a navy outline and its title as a pill on the top edge
+   (same pattern as the home page); the outer card around all steps is dropped */
+.card.apply-steps { background: transparent; border: 0; box-shadow: none; padding: 34px 0 0; gap: 30px; }
+.apply-form { gap: 30px; }
+.apply-group { position: relative; background: var(--white); border: 2px solid var(--navy); border-radius: 18px; padding: 30px 22px 20px; gap: 12px; }
+.apply-group > h2 { position: absolute; top: -18px; left: 16px; background: var(--navy); color: var(--white); border-radius: 999px; padding: 4px 18px 4px 5px; font-size: 17px; line-height: 1.5; white-space: nowrap; }
+.apply-group > h2::before { background: var(--white); color: var(--navy); font-weight: 800; }
+.apply-group > h2 .small { color: #dce3ee; }
+/* A completed step shows a check mark in place of its number */
+.apply-group.is-done > h2::before { content: '✓'; background: var(--orange); color: var(--white); }
+
+/* Simulator left, billing text right */
+@media (min-width: 900px) {
+  .sim-card { grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); }
+}
+
+/* Fields as wide as what goes in them */
+@media (min-width: 760px) {
+  .apply-row { grid-template-columns: 220px minmax(0, 560px); }
+  .apply-row input[type='tel'] { max-width: 280px; }
+  .apply-row select { max-width: 360px; }
+}
+.apply-form input:focus-visible, .apply-form select:focus-visible { outline: 3px solid rgba(242, 116, 32, 0.35); border-color: var(--orange); }
+
+/* File field: our own button and file name; the real input lies invisible on top of them */
+.file-pick { position: relative; display: flex; align-items: center; gap: 12px; min-height: 50px; padding: 6px 12px 6px 6px; border: 1.5px solid var(--line-2); border-radius: 10px; background: var(--white); }
+.form .file-pick input[type='file'] { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; padding: 0; border: 0; opacity: 0; cursor: pointer; }
+.file-btn { flex: none; display: inline-flex; align-items: center; min-height: 38px; padding: 0 14px; border-radius: 8px; background: var(--navy); color: var(--white); font-weight: 700; font-size: 14px; white-space: nowrap; }
+.file-name { min-width: 0; font-size: 15px; color: var(--grey); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.file-pick:focus-within { outline: 3px solid rgba(242, 116, 32, 0.35); border-color: var(--orange); }
+
+/* Main action */
+.apply-form > button[type='submit'] { min-height: 64px; font-size: 20px; border-radius: 14px; letter-spacing: 0.04em; }
+.apply-form > .alert { text-align: center; }
+
+@media (max-width: 700px) {
+  .apply-group { padding: 28px 14px 16px; }
+  .apply-group > h2 { left: 10px; font-size: 16px; }
+}

@@ -1,6 +1,6 @@
 'use client';
 
-import { startTransition, useActionState, useEffect, useState } from 'react';
+import { startTransition, useActionState, useCallback, useEffect, useRef, useState } from 'react';
 import { submitApplication } from '@/lib/actions/apply';
 import { programText } from '@/lib/content/program';
 import { CATEGORIES, DOC_KINDS } from '@/lib/program-data';
@@ -22,12 +22,23 @@ function Field({ id, label, req, t, children }) {
 }
 
 // A numbered group of related fields (owner, 2026-12-03: groups with a reason, at most 5-6 items)
-export function Group({ title, id, children }) {
+// `done` puts a check mark on the step's number (owner, 2026-12-05)
+export function Group({ title, id, step, done, children }) {
   return (
-    <section className="apply-group" id={id}>
+    <section className={`apply-group${done ? ' is-done' : ''}`} id={id} data-step={step}>
       <h2>{title}</h2>
       {children}
     </section>
+  );
+}
+
+// Step 1 ご利用内容 is complete once its settings are saved and unchanged since
+export function ServiceGroup({ title, id, children }) {
+  const sim = useSim();
+  return (
+    <Group title={title} id={id} done={Boolean(sim.saved) && !sim.dirty}>
+      {children}
+    </Group>
   );
 }
 
@@ -41,6 +52,18 @@ export default function ApplyForm({ lang = 'ja' }) {
   const [state, action, pending] = useActionState(submitApplication.bind(null, lang), null);
   const [started, setStarted] = useState(0);
   useEffect(() => setStarted(Date.now()), []);
+  // A step is complete when every required field in it is valid; the optional step 6 gets no mark
+  const formRef = useRef(null);
+  const [done, setDone] = useState({});
+  const [fileName, setFileName] = useState('');
+  const check = useCallback(() => {
+    const next = {};
+    formRef.current?.querySelectorAll('.apply-group[data-step]').forEach((g) => {
+      const req = [...g.querySelectorAll('[required]')];
+      next[g.dataset.step] = req.length > 0 && req.every((el) => el.checkValidity());
+    });
+    setDone((prev) => (JSON.stringify(prev) === JSON.stringify(next) ? prev : next));
+  }, []);
 
   if (state?.ok) {
     return (
@@ -58,6 +81,9 @@ export default function ApplyForm({ lang = 'ja' }) {
     <form
       id="apply-form"
       className="form apply-form"
+      ref={formRef}
+      onInput={check}
+      onChange={check}
       onSubmit={(e) => {
         // Submitted by hand (not the form action prop) so the entries stay if there is an error.
         e.preventDefault();
@@ -71,7 +97,7 @@ export default function ApplyForm({ lang = 'ja' }) {
         <input name="company_url" tabIndex={-1} autoComplete="off" />
       </div>
 
-      <Group title={t.sections.business}>
+      <Group title={t.sections.business} step="business" done={done.business}>
         <Field id="company" label={t.f.company} req t={t}>
           <input id="company" name="company" required maxLength={200} autoComplete="organization" />
         </Field>
@@ -98,7 +124,7 @@ export default function ApplyForm({ lang = 'ja' }) {
         </Field>
       </Group>
 
-      <Group title={t.sections.contact}>
+      <Group title={t.sections.contact} step="contact" done={done.contact}>
         <Field id="contact" label={t.f.contact} req t={t}>
           <input id="contact" name="contact" required maxLength={200} autoComplete="name" />
         </Field>
@@ -110,7 +136,7 @@ export default function ApplyForm({ lang = 'ja' }) {
         </Field>
       </Group>
 
-      <Group title={t.sections.document}>
+      <Group title={t.sections.document} step="document" done={done.document}>
         <div className="apply-row" role="radiogroup" aria-labelledby="doc_kind_label">
           <span id="doc_kind_label" className="apply-label">
             {t.f.docKind} <span className="small muted">（{t.required}）</span>
@@ -125,11 +151,30 @@ export default function ApplyForm({ lang = 'ja' }) {
           </div>
         </div>
         <Field id="document" label={t.f.docFile} req t={t}>
-          <input id="document" name="document" type="file" accept="application/pdf,image/jpeg,image/png" required />
+          {/* Our own button, so it reads in the page's language and not the browser's (owner, 2026-12-05).
+              The real input stays in place (required, keyboard focus), drawn invisible over the button. */}
+          <div className="file-pick">
+            <input
+              id="document"
+              name="document"
+              type="file"
+              accept="application/pdf,image/jpeg,image/png"
+              required
+              onChange={(e) => setFileName(e.target.files?.[0]?.name || '')}
+            />
+            <span className="file-btn" aria-hidden="true">
+              {t.f.fileChoose}
+            </span>
+            <span className="file-name" aria-hidden="true">
+              {fileName || t.f.fileNone}
+            </span>
+          </div>
         </Field>
       </Group>
 
       <Group
+        step="consent"
+        done={done.consent}
         title={
           <>
             {t.sections.consent} <span className="small muted">（{t.required}）</span>

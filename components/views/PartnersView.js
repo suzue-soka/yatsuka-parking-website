@@ -1,5 +1,6 @@
 import ValidatorCard from '@/components/ValidatorCard';
-import ApplyForm, { Group } from '@/components/ApplyForm';
+import ApplyForm, { ServiceGroup } from '@/components/ApplyForm';
+import ServiceContact from '@/components/ServiceContact';
 import { SimProvider, Simulator, MachineFields } from '@/components/PartnerSim';
 import { SITE } from '@/lib/site';
 import { getContent } from '@/lib/content';
@@ -30,7 +31,8 @@ export default function PartnersView({ lang = 'ja' }) {
           <br />
           <span className="small muted">{p.loginDesc}</span>
         </p>
-        <a className="btn btn-primary" href={loginHref}>
+        {/* Outlined: orange is kept for applying (owner's preview, 2026-12-05) */}
+        <a className="btn btn-outline-navy" href={loginHref}>
           {c.nav.login}
         </a>
       </div>
@@ -67,19 +69,19 @@ export default function PartnersView({ lang = 'ja' }) {
 
       {/* The form starts at the simulator (owner, 2026-12-04): the simulator stays where it was, framed as
           step 1 ご利用内容 and saved with a button; steps 2-6 follow right below. The title and the machine card
-          are where 「提携店舗に申し込む」 lands, just above step 1 (owner, 2026-11-30). */}
+          was where 「提携店舗に申し込む」 lands (owner, 2026-11-30); the machine card moved below the form
+          on 2026-12-05. */}
       <SimProvider>
       <div id="apply" style={{ marginTop: 32, scrollMarginTop: 80 }}>
         <h2>{t.applyTitle}</h2>
         <p>{t.applyIntro}</p>
-        <div style={{ marginBottom: 16 }}>
-          <ValidatorCard lang={lang} />
-        </div>
         <div className="card apply-steps">
           {/* Rule B (owner, 2026-11-29): the shop pays what its QR ticket actually took off the fee.
-              Simulator in the billing text's frame, text left and simulator right (owner, 2026-12-02) */}
-          <Group title={t.sections.service} id="step-service">
+              Simulator in the billing text's frame (owner, 2026-12-02); simulator left, billing text right
+              (owner, 2026-12-05) */}
+          <ServiceGroup title={t.sections.service} id="step-service">
             <div className="sim-card">
+              <Simulator lang={lang} />
               <div>
                 <h3 style={{ marginTop: 0, fontSize: 18 }}>{t.billing.title}</h3>
                 <ul style={{ marginBottom: 0 }}>
@@ -88,16 +90,24 @@ export default function PartnersView({ lang = 'ja' }) {
                   ))}
                 </ul>
               </div>
-              <Simulator lang={lang} />
             </div>
             <MachineFields lang={lang} />
-          </Group>
+          </ServiceGroup>
           <ApplyForm lang={lang} />
         </div>
-        <p className="small" style={{ marginTop: 16 }}>
-          {c.partnerBand.contact}
-          {c.owner.name} <a className="nowrap" href={SITE.telHref}>{tel}</a> {c.footer.telHours}
-        </p>
+        {/* The machine card sits below the form, so the first field follows the title (owner, 2026-12-05) */}
+        <div style={{ marginTop: 24 }}>
+          <ValidatorCard lang={lang} />
+        </div>
+        {/* Same contact line as the home page */}
+        <ServiceContact
+          label={c.contactLabel}
+          logo={<span className="co-logo-space" aria-hidden="true" />}
+          name={c.owner.name}
+          hours={c.partnerBand.hours}
+          tel={tel}
+          telHref={SITE.telHref}
+        />
       </div>
 
       {/* Moved here from the home page (owner, 2026-11-27): the two items that concern partners.
