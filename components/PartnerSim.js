@@ -6,6 +6,7 @@
 // Validation values follow the parking fee hour by hour from opening (owner, 2026-12-02).
 import { createContext, useContext, useState } from 'react';
 import { stayFee, parseTime, windowFee, coveredMinutes } from '@/lib/partner-rate';
+import { FREE_MINUTES } from '@/lib/fees';
 import { valueSteps, FULL, FULL_SUGGEST_ABOVE } from '@/lib/value-items';
 import { applyValuesText } from '@/lib/content/apply-values';
 import { getContent } from '@/lib/content';
@@ -39,26 +40,32 @@ export function SimProvider({ children }) {
   const ready = steps.length > 0;
   const max = ready ? steps[steps.length - 1] : 0;
   const start = parseTime(open);
+  const windowMin = ready ? (parseTime(close) - start + 1440) % 1440 || 1440 : 0;
   const rows = types.map((ty) => {
     const minutes = ty.h === '' ? 0 : Number(ty.h) * 60 + Number(ty.m);
     const n = Number(ty.n);
-    const cost = ready && minutes > 0 ? stayFee(start, minutes) : 0;
+    // A visit inside the free time costs nothing, so it needs no button
+    const free = minutes > 0 && minutes <= FREE_MINUTES;
+    const cost = ready && minutes > 0 && !free ? stayFee(start, minutes) : 0;
     // 全額無料 when the visit costs more than 8,400円 (owner, 2026-12-02); never more than the fee from
     // opening to closing (owner, 2026-12-02)
     const cover = cost > 0 ? steps.find((v) => v >= cost) ?? max : 0;
     const capped = cost > 0 ? [...steps].reverse().find((v) => v <= Math.min(cover, total)) ?? cover : 0;
     const suggested = cost > FULL_SUGGEST_ABOVE ? FULL : capped;
     const value = ty.pick === FULL || (ty.pick != null && steps.includes(ty.pick)) ? ty.pick : suggested;
-    // The shop pays at most the value, and never more than the fee itself
-    const per = value === FULL ? cost : Math.min(value, cost);
-    const done = cost > 0 && Number.isInteger(n) && n >= 1 && n <= 99999;
-    return { ...ty, minutes, count: n, cost, suggested, value, per, done, total: done ? n * per : 0 };
+    // Above the suggestion (owner, 2026-12-06: warn, do not block) the most the shop can pay per customer is
+    // the value itself; otherwise at most the value and never more than the fee of the visit
+    const over = value !== FULL && suggested !== FULL && value > suggested;
+    const per = value === FULL ? cost : over ? value : Math.min(value, cost);
+    const done = (cost > 0 || (ready && free)) && Number.isInteger(n) && n >= 1 && n <= 99999;
+    return { ...ty, minutes, count: n, cost, free, suggested, value, per, over, done, total: done ? n * per : 0 };
   });
-  const filled = ready && rows.every((r) => r.done);
+  const filled = ready && rows.every((r) => r.done) && rows.some((r) => !r.free);
   // One button for each different value, in the order of the types; types with the same value share it
   const buttons = [];
   if (filled) {
     rows.forEach((r, k) => {
+      if (r.free) return;
       const b = buttons.find((x) => x.value === r.value);
       if (b) b.types.push(k);
       else buttons.push({ value: r.value, types: [k] });
@@ -71,6 +78,8 @@ export function SimProvider({ children }) {
 
   // Machines and buttons (step 4), kept here so the saved settings can include them
   const [extra, setExtra] = useState(1);
+  // Extra machines, or buttons without a customer type, must be confirmed before saving (owner, 2026-12-06)
+  const [confirmed, setConfirmed] = useState(false);
   const count = Math.min(Math.max(extra, needed), 5);
   const [values, setValues] = useState(() => Array.from({ length: 5 }, () => [null, null]));
   const [second, setSecond] = useState(() => Array.from({ length: 5 }, () => false));
@@ -86,10 +95,12 @@ export function SimProvider({ children }) {
   // ご利用内容 is saved with a button and can be changed and saved again at any time (owner, 2026-12-04);
   // the application sends the saved settings.
   const [saved, setSaved] = useState(null);
-  const save = () => current && setSaved(current);
+  const own = Array.from({ length: count }, (_, i) => [0, 1].some((j) => !bound(i, j) && (j === 0 || second[i]))).some(Boolean);
+  const needConfirm = filled && own;
+  const save = () => current && (!needConfirm || confirmed) && setSaved(current);
   const dirty = !saved || JSON.stringify(saved) !== JSON.stringify(current);
   return (
-    <Sim.Provider value={{ time, setTime, types, setTypes, rows, buttons, buttonOf, needed, open, close, total, steps, max, ready, estimate, count, setCount: setExtra, values, setValues, second, setSecond, bound, hasSecond, machineValue, filled, current, saved, save, dirty }}>
+    <Sim.Provider value={{ time, setTime, types, setTypes, rows, buttons, buttonOf, needed, windowMin, needConfirm, confirmed, setConfirmed, open, close, total, steps, max, ready, estimate, count, setCount: setExtra, values, setValues, second, setSecond, bound, hasSecond, machineValue, filled, current, saved, save, dirty }}>
       {children}
     </Sim.Provider>
   );
@@ -198,9 +209,7 @@ export function Simulator({ lang = 'ja' }) {
   );
 
   const longest = Math.max(...s.rows.map((r) => r.minutes), 1);
-  const someCustomerPays = s.rows.some((r) => r.done && r.per < r.cost);
-  const someFull = s.rows.some((r) => r.value === FULL);
-  const someOver = s.rows.some((r) => r.value !== FULL && r.suggested !== FULL && r.value > r.suggested);
+  const someCustomerPays = s.rows.some((r) => r.done && r.value !== FULL && r.per < r.cost);
 
   return (
     <div className="sim" id="simulator">
@@ -232,10 +241,10 @@ export function Simulator({ lang = 'ja' }) {
                   max={336}
                   value={ty.h}
                   placeholder="0"
-                  onChange={(e) => setType(k, { h: e.target.value === '' ? '' : String(Math.min(Math.max(Math.floor(Number(e.target.value)) || 0, 0), 336)) })}
+                  onChange={(e) => setType(k, { pick: null, h: e.target.value === '' ? '' : String(Math.min(Math.max(Math.floor(Number(e.target.value)) || 0, 0), 336)) })}
                 />
                 <span>{t.avgHours}</span>
-                <select aria-label={`${name} ${t.visit} ${t.minute}`} value={ty.m} onChange={(e) => setType(k, { h: ty.h || '0', m: e.target.value })}>
+                <select aria-label={`${name} ${t.visit} ${t.minute}`} value={ty.m} onChange={(e) => setType(k, { pick: null, h: ty.h || '0', m: e.target.value })}>
                   {['0', '15', '30', '45'].map((m) => (
                     <option key={m} value={m}>
                       {m}
@@ -274,6 +283,7 @@ export function Simulator({ lang = 'ja' }) {
       )}
 
       {/* No instruction here: steps 1 and 2 already ask for the entries (owner, 2026-12-02) */}
+      {!s.filled && s.ready && s.rows.every((r) => r.done && r.free) && <p className="small sim-note simx-warn">{t.freeVisit(FREE_MINUTES)}</p>}
       {s.filled && (
         <>
           <p className="sim-step">{t.step3}</p>
@@ -286,19 +296,21 @@ export function Simulator({ lang = 'ja' }) {
 
           <div className="simx-results">
             {s.rows.map((r, k) => {
-              const share = r.cost > 0 ? r.per / r.cost : 1;
+              const paid = Math.min(r.per, r.cost);
+              const share = r.cost > 0 ? paid / r.cost : 1;
               return (
                 <div key={k} className="simx-res">
                   <p className="simx-res-head">
                     <span className="simx-tag">{t.type(k + 1)}</span>
-                    <span style={nowrap}>{t.costLine(t.dur(r.minutes), yen(r.cost))}</span>
+                    {!r.free && <span style={nowrap}>{t.costLine(t.dur(r.minutes), yen(r.cost))}</span>}
                   </p>
+                  {r.free ? <p className="small sim-note simx-warn">{t.freeVisit(FREE_MINUTES)}</p> : <>
                   {/* The fee of the visit as a bar: the shop's part and, when the value is lower, the customer's */}
                   <div className="simx-bar" style={{ width: `${Math.max((r.minutes / longest) * 100, 40)}%` }} aria-hidden="true">
                     <span className="simx-bar-shop" style={{ width: `${share * 100}%` }}>
-                      {yen(r.per)}
+                      {yen(paid)}
                     </span>
-                    {share < 1 && <span className="simx-bar-cust">{yen(r.cost - r.per)}</span>}
+                    {share < 1 && <span className="simx-bar-cust">{yen(r.cost - paid)}</span>}
                   </div>
                   <div className="simx-res-line">
                     <label className="simx-field">
@@ -324,6 +336,12 @@ export function Simulator({ lang = 'ja' }) {
                       {t.estCalc(r.count.toLocaleString('ja-JP'), yen(r.per), yen(r.total))}
                     </span>
                   </div>
+                  </>}
+                  {/* Warnings, never blocking (owner, 2026-12-06) */}
+                  {!r.free && r.minutes > s.windowMin && <p className="small sim-note simx-warn">{t.longVisit}</p>}
+                  {!r.free && share < 1 && <p className="small sim-note simx-warn">{t.underNote(yen(r.cost - paid))}</p>}
+                  {r.over && <p className="small sim-note simx-warn">{t.overSuggested}</p>}
+                  {r.value === FULL && <p className="small sim-note simx-warn">{t.fullNote}</p>}
                 </div>
               );
             })}
@@ -334,8 +352,6 @@ export function Simulator({ lang = 'ja' }) {
               <span className="simx-key cust" /> {t.exCust}
             </p>
           )}
-          {someOver && <p className="small sim-note facility-note">{t.overSuggested}</p>}
-          {someFull && <p className="small sim-note facility-note">{t.fullNote}</p>}
 
           <div className="sim-result" role="status" aria-live="polite">
             <p className="sim-result-label">{t.estTitle}</p>
@@ -363,6 +379,7 @@ export function MachineFields({ lang = 'ja' }) {
   const [order, setOrder] = useState(null);
   const setValue = (i, j, v) => {
     s.setValues(s.values.map((row, k) => (k === i ? (j === 0 ? [v, row[1]] : [row[0], v]) : row)));
+    s.setConfirmed(false);
     setOrder(null);
   };
 
@@ -399,7 +416,7 @@ export function MachineFields({ lang = 'ja' }) {
         <>
           <div className="apply-row">
             <label htmlFor="count">{t.count}</label>
-            <select id="count" value={count} onChange={(e) => { s.setCount(Number(e.target.value)); setOrder(null); }}>
+            <select id="count" value={count} onChange={(e) => { s.setCount(Number(e.target.value)); s.setConfirmed(false); setOrder(null); }}>
               {[1, 2, 3, 4, 5].filter((k) => k >= from).map((k) => (
                 <option key={k} value={k}>
                   {k}
@@ -428,18 +445,29 @@ export function MachineFields({ lang = 'ja' }) {
                     <input
                       type="checkbox"
                       checked={second[i]}
-                      onChange={(e) => { s.setSecond(second.map((x, k) => (k === i ? e.target.checked : x))); setOrder(null); }}
+                      onChange={(e) => { s.setSecond(second.map((x, k) => (k === i ? e.target.checked : x))); s.setConfirmed(false); setOrder(null); }}
                     />
                     <span>{t.useSecond}</span>
                   </label>
                   {second[i] && pick(i, 1, t.value2)}
                 </>
               )}
+              {s.hasSecond(i) && value(i, 0) === value(i, 1) && <p className="small simx-warn">{t.sameButtons}</p>}
             </fieldset>
           ))}
-          {Array.from({ length: count }, (_, i) => [value(i, 0), s.hasSecond(i) ? value(i, 1) : null]).flat().includes(FULL) && !s.rows.some((r) => r.value === FULL) && (
-            <p className="small facility-note">{t.fullNote}</p>
+          {Array.from({ length: count }, (_, i) => [0, 1].some((j) => !s.bound(i, j) && (j === 0 || second[i]) && value(i, j) === FULL)).some(Boolean) && (
+            <p className="small simx-warn">{t.fullNote}</p>
           )}
+          {s.needConfirm && (
+            <div className="simx-confirm">
+              <p className="small" style={{ margin: 0 }}>{t.ownNote}</p>
+              <label className="check">
+                <input type="checkbox" checked={s.confirmed} onChange={(e) => s.setConfirmed(e.target.checked)} />
+                <span>{t.ownConfirm}</span>
+              </label>
+            </div>
+          )}
+          <p className="small muted" style={{ margin: 0 }}>{t.orderTerms}</p>
           <button className="btn" type="button" onClick={showOrder}>
             {t.order}
           </button>
@@ -486,7 +514,7 @@ export function MachineFields({ lang = 'ja' }) {
         </>
       )}
       <div className="sim-save">
-        <button className="btn btn-primary" type="button" onClick={s.save} disabled={!s.filled || !s.dirty}>
+        <button className="btn btn-primary" type="button" onClick={s.save} disabled={!s.filled || !s.dirty || (s.needConfirm && !s.confirmed)}>
           {t.save}
         </button>
         {s.filled && (

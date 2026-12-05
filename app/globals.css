@@ -3106,3 +3106,5 @@ p {
   .simx-res-line select { width: 100%; }
 }
 .simx-star { margin-left: 8px; font-style: normal; font-weight: 700; color: var(--orange-text); }
+.simx-warn { margin: 6px 0 0; padding: 6px 10px; border-left: 4px solid var(--orange); background: #fff4ea; color: var(--grey-2); border-radius: 0 8px 8px 0; }
+.simx-confirm { display: grid; gap: 8px; padding: 12px 14px; border: 2px solid var(--orange); border-radius: 12px; background: #fff4ea; }
