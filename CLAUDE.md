@@ -13,11 +13,12 @@ Every time Claude tells the owner "I should not have…" (or admits a mistake in
 record the lesson in the same turn: here, and in the Project doc `claude/lessons.md`
 (the full table with what went wrong is there). Tell the owner it was recorded.
 
-- The owner's decisions are never "open" or "unanswered" because Amano has not acknowledged them.
-  Reviewing Amano's answer sheet of 2026-12-04, Claude listed "20 minutes free at all entrances" and
-  "15分100円 from 2/2" under "still blank: no acknowledgement". Owner: "This is not Amano's decision.
-  It is our and it is decided." Same for sign layout and locations: Amano's advice is a guideline, Suzue
-  decides. List under "unanswered" only questions put to Amano (2026-12-05).
+- The owner's decisions are never listed as open or unanswered because Amano has not acknowledged
+  them. Check whose decision it is before making assumptions; if you don't know, ask (owner's wording,
+  2026-12-05). Reviewing Amano's answer sheet of 2026-12-04, Claude listed "20 minutes free at all
+  entrances" and "15分100円 from 2/2" under "still blank: no acknowledgement". Owner: "This is not
+  Amano's decision. It is our and it is decided." Sign layout and locations: Amano's advice is a
+  guideline, Suzue decides.
 - "Aligned" means what the owner sees, not what the boxes do. Asked to align the Park Direct logo, number
   and hours to the bottom, Claude put the logo image's bottom (the pin tip) on the text baseline and
   reported "everything aligned to the bottom"; the "Park Direct" lettering sat 6px above the number. Owner:
