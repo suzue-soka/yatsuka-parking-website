@@ -6,6 +6,7 @@ import Link from 'next/link';
 import PartnerLogoBox from '@/components/PartnerLogoBox';
 import FeeCalculator from '@/components/FeeCalculator';
 import FacilityGrid from '@/components/FacilityGrid';
+import ServiceContact from '@/components/ServiceContact';
 import { SITE } from '@/lib/site';
 import { getContent } from '@/lib/content';
 import { href } from '@/lib/i18n';
@@ -16,6 +17,14 @@ import { programText } from '@/lib/content/program';
 // Icons of the four partner benefits, in the order of c.partnerBand.features
 const PARTNER_ICON_KEYS = ['visit', 'usage', 'invoice', 'machine'];
 const PAY_ICONS = ['card', 'emoney', 'cash'];
+
+// Line drawings of the three monthly steps: check availability, apply, contract and start (owner's
+// preview of 2026-12-05, after the Park Direct flyer he supplied)
+const STEP_PICS = [
+  <svg key="a" viewBox="0 0 56 56" fill="none" stroke="#003870" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="8" y="10" width="26" height="34" rx="4" /><path d="M16 34V20h6a4.5 4.5 0 0 1 0 9h-6" /><circle cx="38" cy="36" r="9" stroke="#f27420" fill="#fff" /><path d="M44.5 42.5 50 48" stroke="#f27420" /></svg>,
+  <svg key="b" viewBox="0 0 56 56" fill="none" stroke="#003870" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="10" y="8" width="28" height="38" rx="4" /><path d="M17 18h14M17 25h14M17 32h8" /><path d="M30 44l3-9 13-13 6 6-13 13z" stroke="#f27420" fill="#fff" /></svg>,
+  <svg key="c" viewBox="0 0 56 56" fill="none" stroke="#003870" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 32l4-10a4 4 0 0 1 3.7-2.5h14.6A4 4 0 0 1 38 22l4 10" /><rect x="8" y="32" width="38" height="10" rx="3" /><path d="M14 42v4M40 42v4" /><circle cx="16" cy="37" r="1.4" /><circle cx="38" cy="37" r="1.4" /><circle cx="43" cy="15" r="9" stroke="#f27420" fill="#fff" /><path d="M38.8 15.2l3 3 5.4-6" stroke="#f27420" /></svg>,
+];
 
 // aside: shown on the title's row, aligned right (MONTHLY: Park Direct contact, owner 2026-12-04)
 function SectionHead({ kicker, title, id, aside }) {
@@ -184,6 +193,7 @@ export default function HomeView({ lang = 'ja' }) {
                 <strong>{r.band}</strong>
                 <span className="num muted small">{r.hours}</span>
               </div>
+              <div className="rate-body">
               <div className="price">
                 <Price lang={lang} value={r.price} /> <span className="small muted"><span className="per-slash">/ </span>{String(r.per).match(/^[\d,.]+/)?.[0] ?? ''}<span className="per-unit">{String(r.per).replace(/^[\d,.]+/, '')}</span></span>
               </div>
@@ -192,6 +202,7 @@ export default function HomeView({ lang = 'ja' }) {
                 <strong className="num">
                   <Price lang={lang} value={r.cap} />
                 </strong>
+              </div>
               </div>
             </div>
           ))}
@@ -264,69 +275,40 @@ export default function HomeView({ lang = 'ja' }) {
         </div>
       </section>
 
-      {/* SUPPORT: one slim band under the partners logo box, above MONTHLY (owner, 2026-12-04; was a tall
-          card above FAQ). AMS mark on the title's row, aligned right, like Park Direct's in MONTHLY.
-          The phone number and the site number stay together: both are needed to reach AMS. */}
+      {/* SUPPORT: AMS's contact line, the same pattern as Park Direct's and Suzue's (owner, 2026-12-05;
+          was a slim navy band with the AMS mark on the title's row, 2026-12-04). It closes the hourly
+          part: RATES, the partners logo box, then this. The phone number and the site number stay
+          together: both are needed to reach AMS. */}
       <section id="support" className="wrap section" aria-labelledby="sup-h">
-        <SectionHead
-          kicker="SUPPORT"
-          title={c.help.title}
-          id="sup-h"
-          aside={<img className="ams-logo" src="/images/ams-support-center.png" alt={c.support.name} width={640} height={228} />}
+        <SectionHead kicker="SUPPORT" title={c.help.title} id="sup-h" />
+        <ServiceContact
+          label={c.contactLabel}
+          logo={<img className="co-img co-img-ams" src="/images/ams-support-center.png" alt={c.support.name} width={640} height={228} />}
+          name={c.support.operator}
+          hours={c.help.hoursShort}
+          note={c.help.intercom}
+          chip={{ label: c.help.siteNoLabel, value: SITE.amsSiteNo }}
+          tel={c.support.tel}
+          telHref={c.support.telHref}
         />
-        <div className="band sup-slim">
-          <div className="sup-slim-nums">
-            <span className="sup-slim-pair">
-              <a href={c.support.telHref} className="sup-tel">
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z" />
-                </svg>
-                {c.support.tel}
-              </a>
-              <span className="sup-slim-label">{c.help.hoursShort}</span>
-            </span>
-            <span className="sup-slim-pair">
-              <span className="sup-slim-label">{c.help.siteNoLabel}</span>
-              <strong className="sup-siteno">{SITE.amsSiteNo}</strong>
-            </span>
-          </div>
-          <p className="sup-slim-note">{c.help.intercom}</p>
-        </div>
       </section>
 
       <section id="monthly" className="wrap section" aria-labelledby="monthly-h">
-        <SectionHead
-          kicker="MONTHLY"
-          title={c.monthly.title}
-          id="monthly-h"
-          aside={
-            /* Park Direct contact in one line on the title's row, aligned right; moved out of the card (owner, 2026-12-04) */
-            <p className="pd-contact">
-              <span className="pd-contact-tel">
-                {/* Park Direct's logo, supplied by Park Direct with permission to use it on this site (owner, 2026-11-27) */}
-                <img className="pd-logo" src="/images/park-direct-logo.png" alt="Park Direct" width={612} height={112} />
-                {/* No label: logo + number; the number is in the logo's blue and never breaks (owner, 2026-11-27) */}
-                <a className="pd-tel" href={SITE.parkDirectTelHref} aria-label={`Park Direct ${c.monthly.telLabel} ${SITE.parkDirectTel}`}>
-                  <strong className="num">{SITE.parkDirectTel}</strong>
-                </a>
-              </span>
-              <span className="pd-hours small muted">{c.monthly.telHours}</span>
-            </p>
-          }
-        />
+        <SectionHead kicker="MONTHLY" title={c.monthly.title} id="monthly-h" />
         {/* Everything inside one frame (owner, 2026-11-27) */}
         <div className="card monthly-card">
           <div>
-            <div>
-              {c.monthly.fee}{' '}
-              <strong className="num" style={{ fontSize: 28 }}>
-                {c.yen(SITE.monthlyFee)}
-              </strong>
-              <span className="small muted">{c.monthly.feeNote}</span>
-            </div>
-            <div>
-              {c.monthly.initial} <strong className="num">{c.yen(SITE.monthlyInitial)}</strong>
-              <span className="small muted">{c.monthly.initialNote}</span>
+            {/* Outlined panel with the label on its top edge and the price as the largest element (owner's preview, 2026-12-05) */}
+            <div className="m-price">
+              <span className="m-tab">{c.monthly.fee}</span>
+              <div className="m-fee">
+                <strong className="num">{c.yen(SITE.monthlyFee)}</strong>
+                <span className="small muted">{c.monthly.feeNote}</span>
+              </div>
+              <div className="m-init">
+                {c.monthly.initial} <strong className="num">{c.yen(SITE.monthlyInitial)}</strong>
+                <span className="small muted">{c.monthly.initialNote}</span>
+              </div>
             </div>
             <ul className="tags" style={{ marginTop: 12 }}>
               {c.monthly.tags.map((t) => (
@@ -337,8 +319,11 @@ export default function HomeView({ lang = 'ja' }) {
           <div className="monthly-apply">
             <strong>{c.monthly.stepsTitle}</strong>
             <ol>
-              {c.monthly.steps.map((s) => (
-                <li key={s}>{s}</li>
+              {c.monthly.steps.map((s, i) => (
+                <li key={s}>
+                  <span className="m-txt">{s}</span>
+                  <span className="m-pic">{STEP_PICS[i]}</span>
+                </li>
               ))}
             </ol>
             <a className="btn btn-primary btn-ext" href={SITE.parkDirectUrl} target="_blank" rel="noopener noreferrer">
@@ -352,6 +337,17 @@ export default function HomeView({ lang = 'ja' }) {
             </a>
           </div>
         </div>
+        {/* Park Direct's contact line under the card, the same pattern as AMS's and Suzue's (owner, 2026-12-05;
+            was on the title's row, 2026-12-04). Logo supplied by Park Direct with permission to use it on this site (owner, 2026-11-27). */}
+        <ServiceContact
+          label={c.contactLabel}
+          logo={<img className="co-img co-img-pd" src="/images/park-direct-logo.png" alt="Park Direct" width={612} height={112} />}
+          name={c.monthly.company}
+          hours={c.monthly.telHours}
+          tel={SITE.parkDirectTel}
+          telHref={SITE.parkDirectTelHref}
+          telLabel={`Park Direct ${c.monthly.telLabel} ${SITE.parkDirectTel}`}
+        />
       </section>
 
       {/* FACILITY placed above ACCESS (owner, 2026-11-30) */}
@@ -397,11 +393,17 @@ export default function HomeView({ lang = 'ja' }) {
             ))}
           </div>
           {/* Validation machine card and price shown only on /partners, not here (owner, 2026-11-30) */}
-          <p style={{ marginBottom: 0 }}>
-            {c.partnerBand.contact}
-            {c.owner.name} <a className="nowrap" href={SITE.telHref}>{tel}</a> {c.footer.telHours}
-          </p>
         </div>
+        {/* Suzue's contact line under the frame, the same pattern as AMS's and Park Direct's (owner, 2026-12-05).
+            The logo's place is kept empty until the owner uploads his own file (owner, 2026-12-05). */}
+        <ServiceContact
+          label={c.contactLabel}
+          logo={<span className="co-logo-space" aria-hidden="true" />}
+          name={c.owner.name}
+          hours={c.partnerBand.hours}
+          tel={tel}
+          telHref={SITE.telHref}
+        />
       </section>
 
       <section id="access" className="wrap section" aria-labelledby="access-h">

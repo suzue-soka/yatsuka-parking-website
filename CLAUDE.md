@@ -21,6 +21,12 @@ Every time Claude tells the owner "I should not have…" (or admits a mistake in
 record the lesson in the same turn: here, and in the Project doc `claude/lessons.md`
 (the full table with what went wrong is there). Tell the owner it was recorded.
 
+- A deliverable the owner defines holds only what he defined. Asked for "a before/after table of every
+  text you would shorten", Claude delivered that table plus a section of texts to remove (footer lines,
+  facility tiles, FAQ items), and added to the same message logo colour variants, a "contact model as I
+  will build it" and a proposal for an Amano shop link in the portal. Owner: "You are doing things i
+  have not ask for". Deliver what was asked; one extra idea at most, in one line, after the result, and
+  only if it blocks the work (2026-12-05).
 - A format rule the owner gives for one word covers the whole format it belongs to. Told that 記 must
   be centered in Japanese documents, Claude centered 記 on the FAX cover sheet to the lawyer and left
   敬具 and 以上 at the left margin on the next page, reporting the file as fixed. Owner: "since we are
