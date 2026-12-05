@@ -1,20 +1,27 @@
 'use client';
 
 // Partner application, validation value and monthly estimate (owner, 2026-12-02):
-// the simulator sits in the billing card next to the text (text left, simulator right) and the
+// the simulator sits in the billing card next to the text (simulator left, text right) and the
 // application form further down reads the same entries, so the shop types them once.
 // Validation values follow the parking fee hour by hour from opening (owner, 2026-12-02).
 import { createContext, useContext, useState } from 'react';
-import { stayFee, parseTime, windowFee, coveredMinutes, monthlyEstimate } from '@/lib/partner-rate';
+import { stayFee, parseTime, windowFee, coveredMinutes } from '@/lib/partner-rate';
+import { FREE_MINUTES } from '@/lib/fees';
 import { valueSteps, FULL, FULL_SUGGEST_ABOVE } from '@/lib/value-items';
 import { applyValuesText } from '@/lib/content/apply-values';
 import { getContent } from '@/lib/content';
 
-const EXAMPLES = [30, 60, 120, 180, 240];
 const HOURS = Array.from({ length: 24 }, (_, h) => String(h).padStart(2, '0'));
 const MINUTES = Array.from({ length: 12 }, (_, k) => String(k * 5).padStart(2, '0'));
-const PRESETS = [50, 100, 200, 500];
+// Two buttons on each machine, up to five machines
+const MAX_TYPES = 10;
 const nowrap = { whiteSpace: 'nowrap' };
+const newType = () => ({ h: '', m: '0', n: '', pick: null });
+// Shortest visit a customer type can have (owner, 2026-12-06): the first quarter hour past the free time,
+// 30 minutes with 20 minutes free. Shorter visits cost nothing, so they are not offered.
+const QUARTERS = ['0', '15', '30', '45'];
+const MIN_VISIT = QUARTERS.map(Number).find((m) => m > FREE_MINUTES) ?? 60;
+const minutesFor = (h) => (h === '' ? ['0', ...QUARTERS.filter((m) => Number(m) >= MIN_VISIT)] : Number(h) === 0 ? QUARTERS.filter((m) => Number(m) >= MIN_VISIT) : QUARTERS);
 
 const Sim = createContext(null);
 
@@ -23,65 +30,82 @@ function useYen(lang) {
   return (n) => c.yen(n.toLocaleString('ja-JP'));
 }
 
+// Calculation (owner, 2026-12-05): the shop enters each type of customer with the time they spend at the
+// shop and how many come in a month. A type's parking cost is the fee for that time from opening; the
+// value that covers it is the smallest choice at or above the cost; a button's total is customers × cost;
+// the grand total is the sum. It is the most the month can cost: the invoice bills the real parking time.
 export function SimProvider({ children }) {
   const [time, setTime] = useState({ oh: '', om: '00', ch: '', cm: '00' });
-  const [customers, setCustomers] = useState('');
-  const [picked, setPicked] = useState(0);
-  // Average time a customer parks while at the shop (owner, 2026-12-02): hours and minutes, optional.
-  const [avg, setAvg] = useState({ h: '', m: '0' });
-  // Longest stay the shop wants to cover, for button 2 (owner, 2026-12-02), optional
-  const [long, setLong] = useState({ h: '', m: '0' });
+  const [types, setTypes] = useState(() => [newType()]);
   const open = time.oh ? `${time.oh}:${time.om}` : '';
   const close = time.ch ? `${time.ch}:${time.cm}` : '';
   const total = windowFee(open, close);
-  // Values follow the real fee hour by hour from opening (owner, 2026-12-02): buttons up to the fee of the
-  // opening hours, the − / + goes on along the fee curve (no fixed maximum, owner 2026-12-03).
+  // Values follow the real fee hour by hour from opening (owner, 2026-12-02), no fixed maximum (2026-12-03)
   const steps = valueSteps(open, close);
   const ready = steps.length > 0;
   const max = ready ? steps[steps.length - 1] : 0;
-  const chips = steps.filter((v) => v <= total);
-  // The picked value, or the nearest choice below it when the hours change
-  const value = !ready ? 0 : picked === FULL ? FULL : [...steps].reverse().find((v) => v <= picked) ?? steps[0];
-  // 全額無料 (owner, 2026-12-02): the shop pays the whole fee
-  const isFull = value === FULL;
-  const avgMin = avg.h === '' ? 0 : Number(avg.h) * 60 + Number(avg.m);
-  // Fee of the average stay from opening time, with the fee maximums; the shop pays at most this per customer.
-  const avgFee = ready && avgMin > 0 ? stayFee(parseTime(open), avgMin) : 0;
-  // Suggested value: the first choice that covers the average stay, never more than the fee from opening
-  // to closing (owner, 2026-12-02)
-  const fullCover = avgFee > 0 ? steps.find((v) => v >= avgFee) ?? max : 0;
-  // When the average stay costs more than 8,400円, 全額無料 is suggested instead (owner, 2026-12-02)
-  const suggestFull = avgFee > FULL_SUGGEST_ABOVE;
-  const suggested = suggestFull ? FULL : avgFee > 0 ? Math.min(fullCover, total) : 0;
-  const suggestCapped = avgFee > 0 && !suggestFull && suggested < fullCover;
-  const longMin = long.h === '' ? 0 : Number(long.h) * 60 + Number(long.m);
-  const longFee = ready && longMin > 0 ? stayFee(parseTime(open), longMin) : 0;
-  // Button 2: the fee for that stay on the fee curve; 全額無料 above 8,400円 (owner, 2026-12-02)
-  const suggested2 = longFee > 0 ? (longFee > FULL_SUGGEST_ABOVE ? FULL : steps.find((v) => v >= longFee) ?? max) : null;
-  // A value above the suggestion (owner, 2026-12-03): the fee after the customer leaves the shop is the
-  // shop's too, up to the value
-  const overSuggested = typeof suggested === 'number' && suggested > 0 && (value === FULL || value > suggested);
-  const perCustomer = isFull ? (avgFee > 0 ? avgFee : total) : avgFee > 0 ? Math.min(value, avgFee) : value;
-  const estimate = monthlyEstimate(Number(customers), perCustomer);
+  const start = parseTime(open);
+  const windowMin = ready ? (parseTime(close) - start + 1440) % 1440 || 1440 : 0;
+  const rows = types.map((ty) => {
+    const minutes = ty.h === '' ? 0 : Number(ty.h) * 60 + Number(ty.m);
+    const n = Number(ty.n);
+    // A visit inside the free time costs nothing, so it needs no button
+    const free = minutes > 0 && minutes <= FREE_MINUTES;
+    const cost = ready && minutes > 0 && !free ? stayFee(start, minutes) : 0;
+    // 全額無料 when the visit costs more than 8,400円 (owner, 2026-12-02); never more than the fee from
+    // opening to closing (owner, 2026-12-02)
+    const cover = cost > 0 ? steps.find((v) => v >= cost) ?? max : 0;
+    const capped = cost > 0 ? [...steps].reverse().find((v) => v <= Math.min(cover, total)) ?? cover : 0;
+    const suggested = cost > FULL_SUGGEST_ABOVE ? FULL : capped;
+    const value = ty.pick === FULL || (ty.pick != null && steps.includes(ty.pick)) ? ty.pick : suggested;
+    // Above the suggestion (owner, 2026-12-06: warn, do not block) the most the shop can pay per customer is
+    // the value itself; otherwise at most the value and never more than the fee of the visit
+    const over = value !== FULL && suggested !== FULL && value > suggested;
+    const per = value === FULL ? cost : over ? value : Math.min(value, cost);
+    const done = (cost > 0 || (ready && free)) && Number.isInteger(n) && n >= 1 && n <= 99999;
+    return { ...ty, minutes, count: n, cost, free, suggested, value, per, over, done, total: done ? n * per : 0 };
+  });
+  const filled = ready && rows.every((r) => r.done) && rows.some((r) => !r.free);
+  // One button for each different value, in the order of the types; types with the same value share it
+  const buttons = [];
+  if (filled) {
+    rows.forEach((r, k) => {
+      if (r.free) return;
+      const b = buttons.find((x) => x.value === r.value);
+      if (b) b.types.push(k);
+      else buttons.push({ value: r.value, types: [k] });
+    });
+  }
+  const buttonOf = (k) => buttons.findIndex((b) => b.types.includes(k));
+  const needed = Math.max(Math.ceil(buttons.length / 2), 1);
+  const customers = filled ? String(rows.reduce((a, r) => a + r.count, 0)) : '';
+  const estimate = filled ? rows.reduce((a, r) => a + r.total, 0) : null;
 
   // Machines and buttons (step 4), kept here so the saved settings can include them
-  const [count, setCount] = useState(1);
+  const [extra, setExtra] = useState(1);
+  // Extra machines, or buttons without a customer type, must be confirmed before saving (owner, 2026-12-06)
+  const [confirmed, setConfirmed] = useState(false);
+  const count = Math.min(Math.max(extra, needed), 5);
   const [values, setValues] = useState(() => Array.from({ length: 5 }, () => [null, null]));
   const [second, setSecond] = useState(() => Array.from({ length: 5 }, () => false));
-  const clamp = (v) => (v === FULL || (v != null && steps.includes(v)) ? v : value);
-  // Button 1 of machine 1 is the simulator's value; button 2 starts at the suggestion for the longest stay
-  const machineValue = (i, j) => (i === 0 && j === 0 ? value : j === 1 && values[i][1] == null && suggested2 != null ? suggested2 : clamp(values[i][j]));
-  const filled = ready && estimate !== null;
+  const first = buttons[0]?.value ?? 0;
+  const clamp = (v) => (v === FULL || (v != null && steps.includes(v)) ? v : first);
+  // A button that the simulator set shows its value; the others are the shop's own choice
+  const bound = (i, j) => i * 2 + j < buttons.length;
+  const machineValue = (i, j) => (bound(i, j) ? buttons[i * 2 + j].value : clamp(values[i][j]));
+  const hasSecond = (i) => bound(i, 1) || second[i];
   const current = filled
-    ? { open, close, customers, count, machines: Array.from({ length: count }, (_, i) => [machineValue(i, 0), second[i] ? machineValue(i, 1) : null]) }
+    ? { open, close, customers, count, machines: Array.from({ length: count }, (_, i) => [machineValue(i, 0), hasSecond(i) ? machineValue(i, 1) : null]) }
     : null;
   // ご利用内容 is saved with a button and can be changed and saved again at any time (owner, 2026-12-04);
   // the application sends the saved settings.
   const [saved, setSaved] = useState(null);
-  const save = () => current && setSaved(current);
+  const own = Array.from({ length: count }, (_, i) => [0, 1].some((j) => !bound(i, j) && (j === 0 || second[i]))).some(Boolean);
+  const needConfirm = filled && own;
+  const save = () => current && (!needConfirm || confirmed) && setSaved(current);
   const dirty = !saved || JSON.stringify(saved) !== JSON.stringify(current);
   return (
-    <Sim.Provider value={{ time, setTime, customers, setCustomers, picked, setPicked, avg, setAvg, avgMin, long, setLong, longMin, longFee, suggested2, avgFee, suggested, suggestCapped, perCustomer, open, close, total, steps, chips, max, ready, value, isFull, overSuggested, estimate, count, setCount, values, setValues, second, setSecond, machineValue, filled, current, saved, save, dirty }}>
+    <Sim.Provider value={{ time, setTime, types, setTypes, rows, buttons, buttonOf, needed, windowMin, needConfirm, confirmed, setConfirmed, open, close, total, steps, max, ready, estimate, count, setCount: setExtra, values, setValues, second, setSecond, bound, hasSecond, machineValue, filled, current, saved, save, dirty }}>
       {children}
     </Sim.Provider>
   );
@@ -110,18 +134,60 @@ function useValueLabel(lang) {
   return (v) => (v === FULL ? t.full : `${yen(v)}（${until(v)}）`);
 }
 
+/** Drawing of one QR discount ticket machine: which button is used for what, and which stays unused. */
+function MachineDiagram({ index, lang }) {
+  const t = applyValuesText(lang);
+  const yen = useYen(lang);
+  const s = useSim();
+  const slots = [0, 1].map((j) => s.buttons[index * 2 + j] || null);
+  return (
+    <div className="simx-machine">
+      <p className="simx-machine-name">{t.machine.replace('{n}', index + 1)}</p>
+      <div className="simx-machine-row">
+        <div className="simx-body" aria-hidden="true">
+          <span className="simx-slot">
+            <span className="simx-ticket" />
+          </span>
+          {slots.map((b, j) => (
+            <span key={`${j}-${b ? b.value : 'off'}`} className={`simx-btn${b ? ' on' : ''}`}>
+              {j + 1}
+            </span>
+          ))}
+        </div>
+        <ul className="simx-uses">
+          {slots.map((b, j) => (
+            <li key={j} className={b ? '' : 'off'}>
+              <strong style={nowrap}>{t.button(j + 1)}</strong>
+              {b ? (
+                <>
+                  <span className="num simx-uses-value" style={nowrap}>
+                    {b.value === FULL ? t.full : yen(b.value)}
+                  </span>
+                  <span className="simx-tags">
+                    {b.types.map((k) => (
+                      <span key={k} className="simx-tag">
+                        {t.type(k + 1)}
+                      </span>
+                    ))}
+                  </span>
+                </>
+              ) : (
+                <span style={nowrap}>{t.unused}</span>
+              )}
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  );
+}
+
 export function Simulator({ lang = 'ja' }) {
   const t = applyValuesText(lang);
   const yen = useYen(lang);
   const s = useSim();
-  const openMin = parseTime(s.open);
-  const until = useUntil(lang);
-  const closeMin = s.ready ? (parseTime(s.close) - openMin + 1440) % 1440 || 1440 : 0;
-  // 30 min to 4 h, until closing, and 24 h (owner, 2026-12-02)
-  const examples = [...EXAMPLES.map((m) => [m, t.dur(m)])];
-  if (s.ready && !EXAMPLES.includes(closeMin)) examples.push([closeMin, t.toClose(t.dur(closeMin))]);
-  if (s.ready && closeMin < 1440) examples.push([1440, t.dur(1440)]);
-  examples.sort((a, b) => a[0] - b[0]);
+  const label = useValueLabel(lang);
+  const setType = (k, patch) => s.setTypes(s.types.map((ty, i) => (i === k ? { ...ty, ...patch } : ty)));
 
   const timeSelect = (prefix, legend) => (
     <fieldset className="sim-time">
@@ -147,37 +213,8 @@ export function Simulator({ lang = 'ja' }) {
     </fieldset>
   );
 
-  // Hours and minutes of a stay (average, or longest for button 2), optional
-  const stayInput = (legend, v, set, maxH) => (
-    <fieldset className="sim-time">
-      <legend>{legend}</legend>
-      <span>
-        <input
-          aria-label={`${legend} ${t.avgHours}`}
-          type="number"
-          inputMode="numeric"
-          min={0}
-          max={maxH}
-          value={v.h}
-          placeholder="0"
-          style={{ width: 72 }}
-          onChange={(e) => set({ ...v, h: e.target.value === '' ? '' : String(Math.min(Math.max(Math.floor(Number(e.target.value)) || 0, 0), maxH)) })}
-        />
-        <span>{t.avgHours}</span>
-        <select aria-label={`${legend} ${t.minute}`} value={v.m} onChange={(e) => set({ ...v, h: v.h || '0', m: e.target.value })}>
-          {['0', '15', '30', '45'].map((m) => (
-            <option key={m} value={m}>
-              {m}
-            </option>
-          ))}
-        </select>
-        <span>{t.minute}</span>
-      </span>
-    </fieldset>
-  );
-
-  const n = Number(s.customers) || 0;
-  const setN = (v) => s.setCustomers(v > 0 ? String(Math.min(v, 99999)) : '');
+  const longest = Math.max(...s.rows.map((r) => r.minutes), 1);
+  const someCustomerPays = s.rows.some((r) => r.done && r.value !== FULL && r.per < r.cost);
 
   return (
     <div className="sim" id="simulator">
@@ -191,162 +228,146 @@ export function Simulator({ lang = 'ja' }) {
       <p className="small muted sim-note">{t.overnight}</p>
 
       <p className="sim-step">{t.step2}</p>
-      {/* Wide frame: customers and presets on one line, the two stays side by side, the value stepper next to the result (owner, 2026-12-02) */}
-      <div className="sim-inline">
-      <div className="sim-count">
-        <button type="button" className="sim-pm" aria-label="−10" onClick={() => setN(n - 10)} disabled={n <= 0}>
-          −
-        </button>
-        <input
-          id="sim_customers"
-          aria-label={t.customers}
-          type="number"
-          inputMode="numeric"
-          min={1}
-          max={99999}
-          value={s.customers}
-          placeholder="0"
-          onChange={(e) => s.setCustomers(e.target.value)}
-        />
-        <button type="button" className="sim-pm" aria-label="+10" onClick={() => setN(n + 10)}>
-          +
-        </button>
-        <span className="small" style={nowrap}>
-          {t.perMonth}
-        </span>
-      </div>
-      <div className="sim-chips" role="group" aria-label={t.customers}>
-        {PRESETS.map((p) => (
-          <button key={p} type="button" className={`sim-chip${n === p ? ' on' : ''}`} onClick={() => setN(p)}>
-            {p}
-          </button>
-        ))}
-      </div>
-      </div>
-
-      <div className="sim-row">
-      <div>
-      {stayInput(t.avgStay, s.avg, s.setAvg, 120)}
-      {s.avgFee > 0 && (
-        <p className="small sim-note">
-          {s.suggested === FULL
-            ? t.avgFeeFull(t.dur(s.avgMin), yen(s.avgFee), yen(s.max))
-            : s.suggestCapped
-            ? t.avgFeeCapped(t.dur(s.avgMin), yen(s.avgFee), yen(s.total), yen(s.suggested))
-            : t.avgFee(t.dur(s.avgMin), yen(s.avgFee), yen(s.suggested))}
-        </p>
-      )}
-
-      </div>
-      <div>
-      {/* Button 2 (owner, 2026-12-02): longest stay the shop wants to cover, optional */}
-      {stayInput(t.longStay, s.long, s.setLong, 336)}
-      <p className="small muted sim-note">{t.button2Help}</p>
-      {s.longFee > 0 && (
-        <p className="small sim-note">
-          {s.suggested2 === FULL
-            ? t.long2Full(t.dur(s.longMin), yen(s.longFee), yen(s.max))
-            : t.long2(t.dur(s.longMin), yen(s.longFee), yen(s.suggested2))}
-        </p>
-      )}
-      </div>
-      </div>
-
-      <p className="sim-step">{t.step3}</p>
-      {/* No instruction here: step 1 already asks for the hours (owner, 2026-12-02) */}
-      {!s.ready ? null : (
-        <>
-          {/* Each button: the value and until when it covers a stay from opening time, with the fee maximums (owner, 2026-12-02) */}
-          <div className="sim-chips" role="radiogroup" aria-label={t.step3}>
-            {s.chips.map((v) => (
-              <button
-                key={v}
-                type="button"
-                role="radio"
-                aria-checked={s.value === v}
-                className={`sim-chip sim-value${s.value === v ? ' on' : ''}${s.suggested === v ? ' sim-suggested' : ''}`}
-                onClick={() => s.setPicked(v)}
-              >
-                {s.suggested === v && <em className="sim-badge">{t.suggestedBadge}</em>}
-                <strong>{yen(v)}</strong>
-                <span>{until(v)}</span>
-              </button>
-            ))}
-            <button
-              type="button"
-              role="radio"
-              aria-checked={s.isFull}
-              className={`sim-chip sim-value${s.isFull ? ' on' : ''}${s.suggested === FULL ? ' sim-suggested' : ''}`}
-              onClick={() => s.setPicked(FULL)}
-            >
-              {s.suggested === FULL && <em className="sim-badge">{t.suggestedBadge}</em>}
-              <strong>{t.full}</strong>
-              <span>{t.fullSub}</span>
-            </button>
-          </div>
-        </>
-      )}
-      <div className="sim-row sim-row-result">
-      {s.ready && (
-        <div>
-          <div className="sim-count">
-            <button type="button" className="sim-pm" aria-label="−" onClick={() => s.setPicked(s.isFull ? s.max : s.steps[Math.max(s.steps.indexOf(s.value) - 1, 0)])} disabled={!s.isFull && s.value <= s.steps[0]}>
-              −
-            </button>
-            <span className="sim-value-now">
-              <strong className="num" style={nowrap}>{s.isFull ? t.full : yen(s.value)}</strong> <span className="small" style={nowrap}>{until(s.value)}</span>
-            </span>
-            <button type="button" className="sim-pm" aria-label="+" onClick={() => s.setPicked(s.value === s.max ? FULL : s.steps[Math.min(s.steps.indexOf(s.value) + 1, s.steps.length - 1)])} disabled={s.isFull}>
-              +
-            </button>
-          </div>
-          <p className="small muted sim-note">{t.stepNote()}</p>
-          {s.overSuggested && !s.isFull && <p className="small sim-note facility-note">{t.overSuggested}</p>}
-          {(s.isFull || s.suggested === FULL || s.suggested2 === FULL) && <p className="small sim-note facility-note">{t.fullNote}</p>}
-        </div>
-      )}
-
-      <div className="sim-result" role="status" aria-live="polite">
-        <p className="sim-result-label">{t.estTitle}</p>
-        {s.estimate === null ? (
-          <p className="sim-result-value num">—</p>
-        ) : (
-          <>
-            <p className="sim-result-value num">{s.avgFee > 0 || s.isFull ? t.estAvg(yen(s.estimate)) : t.estMax(yen(s.estimate))}</p>
-            <p className="small sim-note" style={nowrap}>
-              {t.estCalc(n.toLocaleString('ja-JP'), yen(s.perCustomer), yen(s.estimate))}
-            </p>
-            {s.isFull && !(s.avgFee > 0) && <p className="small sim-note">{t.estFull}</p>}
-          </>
-        )}
-      </div>
-      </div>
-      {s.ready && (
-        <table className="small sim-table">
-          <caption>{t.exTitle}</caption>
-          <thead>
-            <tr>
-              {[t.exStay, t.exFee, t.exShop, t.exCust].map((h) => (
-                <th key={h}>{h}</th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {examples.map(([m, name]) => {
-              const fee = stayFee(openMin, m);
-              const shop = s.isFull ? fee : Math.min(fee, s.value);
-              return (
-                <tr key={m}>
-                  {[name, yen(fee), yen(shop), yen(fee - shop)].map((c, k) => (
-                    <td key={k} className="num">
-                      {c}
-                    </td>
+      <p className="small muted sim-note">{t.typesHelp}</p>
+      {/* One row for each type of customer (owner, 2026-12-05): time at the shop and customers a month */}
+      <div className="simx-types">
+        {s.types.map((ty, k) => {
+          const name = t.type(k + 1);
+          return (
+            <div key={k} className="simx-type" role="group" aria-label={name}>
+              <span className="simx-tag">{name}</span>
+              <span className="simx-field">
+                <span className="simx-label">{t.visit}</span>
+                <input
+                  aria-label={`${name} ${t.visit} ${t.avgHours}`}
+                  type="number"
+                  inputMode="numeric"
+                  min={0}
+                  max={336}
+                  value={ty.h}
+                  placeholder="0"
+                  onChange={(e) => {
+                    const h = e.target.value === '' ? '' : String(Math.min(Math.max(Math.floor(Number(e.target.value)) || 0, 0), 336));
+                    // 0 hours starts at the shortest visit; the minutes kept otherwise
+                    setType(k, { pick: null, h, m: minutesFor(h).includes(ty.m) ? ty.m : minutesFor(h)[0] });
+                  }}
+                />
+                <span>{t.avgHours}</span>
+                <select aria-label={`${name} ${t.visit} ${t.minute}`} value={ty.m} onChange={(e) => setType(k, { pick: null, h: ty.h || '0', m: e.target.value })}>
+                  {minutesFor(ty.h).map((m) => (
+                    <option key={m} value={m}>
+                      {m}
+                    </option>
                   ))}
-                </tr>
+                </select>
+                <span>{t.minute}</span>
+              </span>
+              <span className="simx-field">
+                <span className="simx-label">{t.customersShort}</span>
+                <input
+                  aria-label={`${name} ${t.customers}`}
+                  type="number"
+                  inputMode="numeric"
+                  min={1}
+                  max={99999}
+                  value={ty.n}
+                  placeholder="0"
+                  onChange={(e) => setType(k, { n: e.target.value })}
+                />
+                <span style={nowrap}>{t.perMonth}</span>
+              </span>
+              {s.types.length > 1 && (
+                <button type="button" className="simx-remove" aria-label={`${name} ${t.removeType}`} onClick={() => s.setTypes(s.types.filter((_, i) => i !== k))}>
+                  ×
+                </button>
+              )}
+            </div>
+          );
+        })}
+      </div>
+      {s.types.length < MAX_TYPES && (
+        <button type="button" className="simx-add" onClick={() => s.setTypes([...s.types, newType()])}>
+          ＋ {t.addType}
+        </button>
+      )}
+
+      {/* No instruction here: steps 1 and 2 already ask for the entries (owner, 2026-12-02) */}
+      {!s.filled && s.ready && s.rows.every((r) => r.done && r.free) && <p className="small sim-note simx-warn">{t.freeVisit(FREE_MINUTES)}</p>}
+      {s.filled && (
+        <>
+          <p className="sim-step">{t.step3}</p>
+          <div className="simx-machines">
+            {Array.from({ length: s.needed }, (_, i) => (
+              <MachineDiagram key={i} index={i} lang={lang} />
+            ))}
+          </div>
+          {s.buttons.length === 1 && <p className="small sim-note">{t.oneButton}</p>}
+
+          <div className="simx-results">
+            {s.rows.map((r, k) => {
+              const paid = Math.min(r.per, r.cost);
+              const share = r.cost > 0 ? paid / r.cost : 1;
+              return (
+                <div key={k} className="simx-res">
+                  <p className="simx-res-head">
+                    <span className="simx-tag">{t.type(k + 1)}</span>
+                    {!r.free && <span style={nowrap}>{t.costLine(t.dur(r.minutes), yen(r.cost))}</span>}
+                  </p>
+                  {r.free ? <p className="small sim-note simx-warn">{t.freeVisit(FREE_MINUTES)}</p> : <>
+                  {/* The fee of the visit as a bar: the shop's part and, when the value is lower, the customer's */}
+                  <div className="simx-bar" style={{ width: `${Math.max((r.minutes / longest) * 100, 40)}%` }} aria-hidden="true">
+                    <span className="simx-bar-shop" style={{ width: `${share * 100}%` }}>
+                      {yen(paid)}
+                    </span>
+                    {share < 1 && <span className="simx-bar-cust">{yen(r.cost - paid)}</span>}
+                  </div>
+                  <div className="simx-res-line">
+                    <label className="simx-field">
+                      <span className="simx-label">
+                        {t.button((s.buttonOf(k) % 2) + 1)}
+                        {s.needed > 1 ? `（${t.machine.replace('{n}', Math.floor(s.buttonOf(k) / 2) + 1)}）` : ''}
+                        {r.value === r.suggested && <em className="simx-star">★ {t.suggestedBadge}</em>}
+                      </span>
+                      <select aria-label={`${t.type(k + 1)} ${t.valueIs}`} value={r.value} onChange={(e) => setType(k, { pick: e.target.value === FULL ? FULL : Number(e.target.value) })}>
+                        {s.steps.map((v) => (
+                          <option key={v} value={v}>
+                            {v === r.suggested ? '★ ' : ''}
+                            {label(v)}
+                          </option>
+                        ))}
+                        <option value={FULL}>
+                          {r.suggested === FULL ? '★ ' : ''}
+                          {label(FULL)}
+                        </option>
+                      </select>
+                    </label>
+                    <span className="num simx-calc" style={nowrap}>
+                      {t.estCalc(r.count.toLocaleString('ja-JP'), yen(r.per), yen(r.total))}
+                    </span>
+                  </div>
+                  </>}
+                  {/* Warnings, never blocking (owner, 2026-12-06) */}
+                  {!r.free && r.minutes > s.windowMin && <p className="small sim-note simx-warn">{t.longVisit}</p>}
+                  {!r.free && share < 1 && <p className="small sim-note simx-warn">{t.underNote(yen(r.cost - paid))}</p>}
+                  {r.over && <p className="small sim-note simx-warn">{t.overSuggested}</p>}
+                  {r.value === FULL && <p className="small sim-note simx-warn">{t.fullNote}</p>}
+                </div>
               );
             })}
-          </tbody>
-        </table>
+          </div>
+          {someCustomerPays && (
+            <p className="small simx-legend">
+              <span className="simx-key shop" /> {t.exShop}
+              <span className="simx-key cust" /> {t.exCust}
+            </p>
+          )}
+
+          <div className="sim-result" role="status" aria-live="polite">
+            <p className="sim-result-label">{t.estTitle}</p>
+            <p className="sim-result-value num">{t.estAvg(yen(s.estimate))}</p>
+            <p className="small sim-note">{t.maxNote}</p>
+          </div>
+        </>
       )}
       <p className="small muted sim-note">{t.rate}</p>
     </div>
@@ -363,9 +384,11 @@ export function MachineFields({ lang = 'ja' }) {
   const label = useValueLabel(lang);
   const s = useSim();
   const { count, second, machineValue: value } = s;
+  const from = s.needed;
   const [order, setOrder] = useState(null);
   const setValue = (i, j, v) => {
     s.setValues(s.values.map((row, k) => (k === i ? (j === 0 ? [v, row[1]] : [row[0], v]) : row)));
+    s.setConfirmed(false);
     setOrder(null);
   };
 
@@ -402,8 +425,8 @@ export function MachineFields({ lang = 'ja' }) {
         <>
           <div className="apply-row">
             <label htmlFor="count">{t.count}</label>
-            <select id="count" value={count} onChange={(e) => { s.setCount(Number(e.target.value)); setOrder(null); }}>
-              {[1, 2, 3, 4, 5].map((k) => (
+            <select id="count" value={count} onChange={(e) => { s.setCount(Number(e.target.value)); s.setConfirmed(false); setOrder(null); }}>
+              {[1, 2, 3, 4, 5].filter((k) => k >= from).map((k) => (
                 <option key={k} value={k}>
                   {k}
                 </option>
@@ -413,28 +436,47 @@ export function MachineFields({ lang = 'ja' }) {
           {Array.from({ length: count }, (_, i) => (
             <fieldset key={i} className="order-machine">
               <legend>{t.machine.replace('{n}', i + 1)}</legend>
-              {i === 0 ? (
+              {/* Buttons set by the simulator show their value; any other button is the shop's choice */}
+              {s.bound(i, 0) ? (
                 <p style={{ margin: '0 0 8px' }}>
-                  {t.value1}：<strong style={nowrap}>{label(s.value)}</strong>
+                  {t.value1}：<strong style={nowrap}>{label(value(i, 0))}</strong>
                 </p>
               ) : (
                 pick(i, 0, t.value1)
               )}
-              <label className="check">
-                <input
-                  type="checkbox"
-                  checked={second[i]}
-                  onChange={(e) => { s.setSecond(second.map((x, k) => (k === i ? e.target.checked : x))); setOrder(null); }}
-                />
-                <span>{t.useSecond}</span>
-                {s.suggested2 != null && <span className="small muted">{t.suggested2Hint(label(s.suggested2))}</span>}
-              </label>
-              {second[i] && pick(i, 1, t.value2)}
+              {s.bound(i, 1) ? (
+                <p style={{ margin: '0 0 8px' }}>
+                  {t.value2}：<strong style={nowrap}>{label(value(i, 1))}</strong>
+                </p>
+              ) : (
+                <>
+                  <label className="check">
+                    <input
+                      type="checkbox"
+                      checked={second[i]}
+                      onChange={(e) => { s.setSecond(second.map((x, k) => (k === i ? e.target.checked : x))); s.setConfirmed(false); setOrder(null); }}
+                    />
+                    <span>{t.useSecond}</span>
+                  </label>
+                  {second[i] && pick(i, 1, t.value2)}
+                </>
+              )}
+              {s.hasSecond(i) && value(i, 0) === value(i, 1) && <p className="small simx-warn">{t.sameButtons}</p>}
             </fieldset>
           ))}
-          {Array.from({ length: count }, (_, i) => [value(i, 0), second[i] ? value(i, 1) : null]).flat().includes(FULL) && !(s.isFull || s.suggested === FULL || s.suggested2 === FULL) && (
-            <p className="small facility-note">{t.fullNote}</p>
+          {Array.from({ length: count }, (_, i) => [0, 1].some((j) => !s.bound(i, j) && (j === 0 || second[i]) && value(i, j) === FULL)).some(Boolean) && (
+            <p className="small simx-warn">{t.fullNote}</p>
           )}
+          {s.needConfirm && (
+            <div className="simx-confirm">
+              <p className="small" style={{ margin: 0 }}>{t.ownNote}</p>
+              <label className="check">
+                <input type="checkbox" checked={s.confirmed} onChange={(e) => s.setConfirmed(e.target.checked)} />
+                <span>{t.ownConfirm}</span>
+              </label>
+            </div>
+          )}
+          <p className="small muted" style={{ margin: 0 }}>{t.orderTerms}</p>
           <button className="btn" type="button" onClick={showOrder}>
             {t.order}
           </button>
@@ -464,7 +506,7 @@ export function MachineFields({ lang = 'ja' }) {
                       <span style={{ ...nowrap, display: 'block' }}>
                         {t.button(1)}：{value(i, 0) === FULL ? t.full : yen(value(i, 0))}
                       </span>
-                      {second[i] && (
+                      {s.hasSecond(i) && (
                         <span style={{ ...nowrap, display: 'block' }}>
                           {t.button(2)}：{value(i, 1) === FULL ? t.full : yen(value(i, 1))}
                         </span>
@@ -481,7 +523,7 @@ export function MachineFields({ lang = 'ja' }) {
         </>
       )}
       <div className="sim-save">
-        <button className="btn btn-primary" type="button" onClick={s.save} disabled={!s.filled || !s.dirty}>
+        <button className="btn btn-primary" type="button" onClick={s.save} disabled={!s.filled || !s.dirty || (s.needConfirm && !s.confirmed)}>
           {t.save}
         </button>
         {s.filled && (

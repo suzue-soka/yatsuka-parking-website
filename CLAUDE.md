@@ -21,6 +21,12 @@ Every time Claude tells the owner "I should not have…" (or admits a mistake in
 record the lesson in the same turn: here, and in the Project doc `claude/lessons.md`
 (the full table with what went wrong is there). Tell the owner it was recorded.
 
+- An input the owner defines is asked from the owner, not taken from data. The owner defined the
+  simulator input "store's customer visiting time" and gave it for two customer types (Sainomori);
+  Claude ran the other six rows with times of its own (the time on the sign, the median stay in the
+  data, a 15:00 hotel arrival), marked them as its own and asked for corrections afterwards. Owner:
+  "remember don't assume just ask me if you don't know". Run only the rows whose inputs the owner gave
+  and ask for the rest before calculating (2026-12-05).
 - When a size or layout change makes a text wrap differently, say so with the screenshot. PR 102 enlarged
   the home partner headline from 24px to 30px on desktop; the sentence then broke after 呼び込みませ and
   left んか alone on a second line. Claude reported "larger headline" and not the new line break; the
