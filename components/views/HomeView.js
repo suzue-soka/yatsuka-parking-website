@@ -233,7 +233,7 @@ export default function HomeView({ lang = 'ja' }) {
                     {a.note && <div className="small facility-note">{a.note}</div>}
                   </div>
                   <div className="pay-brands">
-                    {/* Cash has no start date: one sentence, "1,000円札と硬貨のみご利用いただけます。" (owner, 2026-11-27) */}
+                    {/* Cash has no start date: one sentence, "1,000円札と硬貨がご利用いただけます。" (owner, 2026-11-27; のみ changed to が 2026-12-05) */}
                     {(a.icon === 'cash' ? [c.rates.payCash] : a.brands ?? [a.d]).map((b, i, all) => (
                       <span key={b} className={a.icon === 'cash' ? 'pay-sentence' : undefined}>
                         {b}
