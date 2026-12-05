@@ -21,6 +21,11 @@ Every time Claude tells the owner "I should not have…" (or admits a mistake in
 record the lesson in the same turn: here, and in the Project doc `claude/lessons.md`
 (the full table with what went wrong is there). Tell the owner it was recorded.
 
+- When a size or layout change makes a text wrap differently, say so with the screenshot. PR 102 enlarged
+  the home partner headline from 24px to 30px on desktop; the sentence then broke after 呼び込みませ and
+  left んか alone on a second line. Claude reported "larger headline" and not the new line break; the
+  owner found the phrase hard to read and asked whether the wording had been changed without a report.
+  After enlarging any text, check for a changed line break at 1280px and 375px and report it (2026-12-05).
 - A deliverable the owner defines holds only what he defined. Asked for "a before/after table of every
   text you would shorten", Claude delivered that table plus a section of texts to remove (footer lines,
   facility tiles, FAQ items), and added to the same message logo colour variants, a "contact model as I
