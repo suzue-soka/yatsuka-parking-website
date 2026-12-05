@@ -55,7 +55,7 @@ async function notifyAmano(supabase, partnerId, requestId = null) {
       .select('name, partner_code, representative, contact_name, address, phone, email, open_time, close_time')
       .eq('id', partnerId)
       .single();
-    let q = supabase.from('machine_requests').select('id, kind, items').eq('partner_id', partnerId).eq('status', 'approved').order('id', { ascending: false }).limit(1);
+    let q = supabase.from('machine_requests').select('id, kind, items, open_time, close_time, start_on').eq('partner_id', partnerId).eq('status', 'approved').order('id', { ascending: false }).limit(1);
     if (requestId) q = q.eq('id', requestId);
     const { data: reqs } = await q;
     const req = (reqs || [])[0];
@@ -76,7 +76,10 @@ async function notifyAmano(supabase, partnerId, requestId = null) {
       address: p.address,
       phone: p.phone,
       email: p.email,
-      hours: p.open_time && p.close_time ? `${p.open_time}〜${p.close_time}` : null,
+      // A settings change carries its own opening hours and wished start date (owner, 2026-12-06)
+      hours: req.kind === 'change' && req.open_time && req.close_time ? `${req.open_time}〜${req.close_time}` : p.open_time && p.close_time ? `${p.open_time}〜${p.close_time}` : null,
+      change: req.kind === 'change',
+      start: req.kind === 'change' ? req.start_on : null,
       machines,
       // Extra machines use the same store ID as the shop's first machine (owner, 2026-11-30).
       additional: req.kind === 'additional',
@@ -199,7 +202,7 @@ export async function decideMachineRequest(fd) {
   try {
     const [{ data: p }, { data: r }, { data: prof }] = await Promise.all([
       supabase.from('partners').select('name, partner_code, email, applied_lang').eq('id', id).single(),
-      supabase.from('machine_requests').select('items').eq('id', reqId).single(),
+      supabase.from('machine_requests').select('items, kind').eq('id', reqId).single(),
       supabase.from('profiles').select('preferred_lang').eq('partner_id', id).limit(1).maybeSingle(),
     ]);
     if (!p?.email) throw new Error('no email address');
@@ -210,6 +213,7 @@ export async function decideMachineRequest(fd) {
       code: p.partner_code,
       lines: r.items.map((m) => itemLabel(m, (v) => T.yen(v.toLocaleString('ja-JP')), (c) => discountText(T, c))),
       portalUrl: `${await origin()}/portal/billing`,
+      change: r.kind === 'change',
     });
     await sendMail({ to: p.email, ...mail });
   } catch (e) {

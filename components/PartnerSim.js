@@ -34,8 +34,16 @@ function useYen(lang) {
 // shop and how many come in a month. A type's parking cost is the fee for that time from opening; the
 // value that covers it is the smallest choice at or above the cost; a button's total is customers × cost;
 // the grand total is the sum. It is the most the month can cost: the invoice bills the real parking time.
-export function SimProvider({ children }) {
-  const [time, setTime] = useState({ oh: '', om: '00', ch: '', cm: '00' });
+// `initial` ({ open, close } as "HH:MM") fills the opening hours, for a shop that already has machines.
+export function SimProvider({ children, initial }) {
+  const hm = (v) => (/^\d{1,2}:\d{2}$/.test(v || '') ? v.padStart(5, '0').split(':') : ['', '00']);
+  const [time, setTime] = useState(() => {
+    const [oh, om] = hm(initial?.open);
+    const [ch, cm] = hm(initial?.close);
+    // Minutes outside the 5-minute list fall back to 00
+    const five = (m) => (MINUTES.includes(m) ? m : '00');
+    return { oh, om: five(om), ch, cm: five(cm) };
+  });
   const [types, setTypes] = useState(() => [newType()]);
   const open = time.oh ? `${time.oh}:${time.om}` : '';
   const close = time.ch ? `${time.ch}:${time.cm}` : '';
@@ -378,7 +386,8 @@ export function Simulator({ lang = 'ja' }) {
  * Step 1 ご利用内容, under the simulator (owner, 2026-12-04): machines and buttons, then the save
  * button. These fields have no names; the application form sends the saved settings (SavedFields).
  */
-export function MachineFields({ lang = 'ja' }) {
+// `mode="change"` (settings change in the portal): no order preview and no first-order conditions.
+export function MachineFields({ lang = 'ja', mode = 'order' }) {
   const t = applyValuesText(lang);
   const yen = useYen(lang);
   const label = useValueLabel(lang);
@@ -476,10 +485,12 @@ export function MachineFields({ lang = 'ja' }) {
               </label>
             </div>
           )}
-          <p className="small muted" style={{ margin: 0 }}>{t.orderTerms}</p>
-          <button className="btn" type="button" onClick={showOrder}>
-            {t.order}
-          </button>
+          {mode === 'order' && <p className="small muted" style={{ margin: 0 }}>{t.orderTerms}</p>}
+          {mode === 'order' && (
+            <button className="btn" type="button" onClick={showOrder}>
+              {t.order}
+            </button>
+          )}
           {order && (
             <div className="card" role="status" style={{ marginTop: 12 }}>
               <h3 style={{ marginTop: 0 }}>{t.orderTitle}</h3>
