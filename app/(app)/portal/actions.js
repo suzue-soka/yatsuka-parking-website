@@ -79,7 +79,7 @@ export async function requestSettingsChange(fd) {
   const picked = valueItems(fd);
   if (!picked) fail('save the settings in the simulator first');
   const start = s(fd, 'start_on', 10);
-  if (!validChangeStart(start)) fail('choose a start date at least one month ahead');
+  if (!validChangeStart(start)) fail('choose a start date from today on');
   // One machine only (owner, 2026-12-06): the shop names it; otherwise the request covers every machine
   const one = s(fd, 'scope', 10) === 'one';
   const target = one ? s(fd, 'target', 200) : null;
