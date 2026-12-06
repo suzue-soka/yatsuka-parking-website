@@ -17,7 +17,7 @@ export async function generateMetadata() {
   return { title: onbText(await getAppLang()).admin.partners, robots: { index: false, follow: false } };
 }
 
-const FILTERS = ['applied', 'machine_request', 'approved', 'awaiting_payment', 'preparing', 'active', 'rejected'];
+const FILTERS = ['applied', 'machine_request', 'logo_check', 'approved', 'awaiting_payment', 'preparing', 'active', 'rejected'];
 // Sortable columns, in the same order as O.admin.th. Status sorts by workflow order, not alphabetically.
 const COLS = ['partner_code', 'name', 'category', 'status', 'created_at'];
 const STATUS_ORDER = ['applied', 'approved', 'awaiting_payment', 'preparing', 'shipped', 'active', 'rejected'];
@@ -40,6 +40,9 @@ export default async function AdminPartners({ searchParams }) {
     // Partners with a request for extra machines waiting for approval.
     const { data: reqs } = await supabase.from('machine_requests').select('partner_id').eq('kind', 'additional').eq('status', 'pending');
     q = q.in('id', [...new Set((reqs || []).map((r) => r.partner_id))]);
+  } else if (status === 'logo_check') {
+    // Logos the stores sent from the portal, waiting for 鈴江's check (owner, 2026-12-06)
+    q = q.not('logo_pending_path', 'is', null);
   } else if (status === 'preparing') {
     // Any partner with a paid machine not shipped yet, including additional machines of active partners.
     const { data: waiting } = await supabase.from('machines').select('partner_id').not('machine_code', 'is', null).is('shipped_on', null).is('cancelled_at', null);

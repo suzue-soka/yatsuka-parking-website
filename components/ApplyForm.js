@@ -8,6 +8,11 @@ import { href } from '@/lib/i18n';
 import { SavedFields, useSim } from '@/components/PartnerSim';
 import { applyValuesText } from '@/lib/content/apply-values';
 import { getContent } from '@/lib/content';
+import { FULL } from '@/lib/value-items';
+
+// Entries kept in the tab until the application is sent (see the effect below)
+const KEEP_KEY = 'apply-form';
+const KEEP_FIELDS = ['company', 'category', 'representative', 'address', 'website', 'contact', 'phone', 'email'];
 
 // One row: label on the left, field on the right (stacked on phones)
 function Field({ id, label, req, t, children }) {
@@ -56,6 +61,15 @@ export default function ApplyForm({ lang = 'ja' }) {
   const formRef = useRef(null);
   const [done, setDone] = useState({});
   const [fileName, setFileName] = useState('');
+  // The order preview sits just above the apply button, where the shop details are already typed
+  // (owner, 2026-12-06; it was in step 1 and showed them as "—")
+  const [order, setOrder] = useState(null);
+  const yen = (n) => c.yen(n.toLocaleString('ja-JP'));
+  const showOrder = () => {
+    const fd = new FormData(formRef.current);
+    const get = (k) => String(fd.get(k) || '').trim();
+    setOrder({ shop: get('company'), address: get('address'), contact: get('contact'), phone: get('phone'), email: get('email') });
+  };
   const check = useCallback(() => {
     const next = {};
     formRef.current?.querySelectorAll('.apply-group[data-step]').forEach((g) => {
@@ -64,6 +78,42 @@ export default function ApplyForm({ lang = 'ja' }) {
     });
     setDone((prev) => (JSON.stringify(prev) === JSON.stringify(next) ? prev : next));
   }, []);
+
+  // The typed entries stay in this tab, so a reload does not empty the form (owner, 2026-12-06).
+  // Not kept: the document file (a browser cannot) and the agreement ticks (given again on purpose).
+  useEffect(() => {
+    try {
+      const kept = JSON.parse(window.sessionStorage.getItem(KEEP_KEY) || 'null');
+      const form = formRef.current;
+      if (kept && form) {
+        for (const k of KEEP_FIELDS) {
+          const el = form.elements.namedItem(k);
+          if (el && typeof kept[k] === 'string' && 'value' in el && !el.value) el.value = kept[k];
+        }
+        check();
+      }
+    } catch {
+      // Unreadable or blocked storage: start empty
+    }
+  }, [check]);
+  const keep = () => {
+    try {
+      const fd = new FormData(formRef.current);
+      window.sessionStorage.setItem(KEEP_KEY, JSON.stringify(Object.fromEntries(KEEP_FIELDS.map((k) => [k, String(fd.get(k) || '')]))));
+    } catch {
+      // Storage full or blocked: the form still works
+    }
+  };
+  useEffect(() => {
+    if (!state?.ok) return;
+    try {
+      window.sessionStorage.removeItem(KEEP_KEY);
+    } catch {
+      // nothing to forget
+    }
+    sim.forget();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state?.ok]);
 
   if (state?.ok) {
     return (
@@ -82,8 +132,8 @@ export default function ApplyForm({ lang = 'ja' }) {
       id="apply-form"
       className="form apply-form"
       ref={formRef}
-      onInput={check}
-      onChange={check}
+      onInput={() => { check(); keep(); setOrder(null); }}
+      onChange={() => { check(); keep(); setOrder(null); }}
       onSubmit={(e) => {
         // Submitted by hand (not the form action prop) so the entries stay if there is an error.
         e.preventDefault();
@@ -224,6 +274,51 @@ export default function ApplyForm({ lang = 'ja' }) {
           {t.errors[state.error] || t.errors.server}
           {state.code ? ` (${state.code})` : ''}
         </p>
+      )}
+      {sim.saved && !sim.dirty && (
+        <button className="btn" type="button" onClick={showOrder}>
+          {v.order}
+        </button>
+      )}
+      {order && sim.saved && !sim.dirty && (
+        <div className="card" role="status">
+          <h3 style={{ marginTop: 0 }}>{v.orderTitle}</h3>
+          <dl className="small" style={{ display: 'grid', gridTemplateColumns: 'max-content 1fr', gap: '4px 16px', margin: 0 }}>
+            {[
+              [v.parking, '谷塚駅東口共同駐車場'],
+              [v.shop, order.shop],
+              [v.address, order.address],
+              [v.contact, order.contact],
+              [v.phone, order.phone],
+              [v.email, order.email],
+              [v.hours, `${sim.saved.open} – ${sim.saved.close}`],
+              [v.count, String(sim.saved.count)],
+            ].map(([k, x]) => (
+              <div key={k} style={{ display: 'contents' }}>
+                <dt className="muted">{k}</dt>
+                <dd style={{ margin: 0 }}>{x || '—'}</dd>
+              </div>
+            ))}
+            {sim.saved.machines.map(([a, b], i) => (
+              <div key={`m${i}`} style={{ display: 'contents' }}>
+                <dt className="muted">{v.machine.replace('{n}', i + 1)}</dt>
+                <dd style={{ margin: 0 }}>
+                  <span style={{ whiteSpace: 'nowrap', display: 'block' }}>
+                    {v.button(1)}：{a === FULL ? v.full : yen(a)}
+                  </span>
+                  {b != null && (
+                    <span style={{ whiteSpace: 'nowrap', display: 'block' }}>
+                      {v.button(2)}：{b === FULL ? v.full : yen(b)}
+                    </span>
+                  )}
+                </dd>
+              </div>
+            ))}
+          </dl>
+          <p className="small muted" style={{ marginBottom: 0 }}>
+            {v.orderNote}
+          </p>
+        </div>
       )}
       {unsaved && (
         <p className="alert" style={{ margin: 0 }}>

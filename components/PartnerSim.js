@@ -4,7 +4,7 @@
 // the simulator sits in the billing card next to the text (simulator left, text right) and the
 // application form further down reads the same entries, so the shop types them once.
 // Validation values follow the parking fee hour by hour from opening (owner, 2026-12-02).
-import { createContext, useContext, useState } from 'react';
+import { createContext, useContext, useEffect, useState } from 'react';
 import { stayFee, parseTime, windowFee, coveredMinutes } from '@/lib/partner-rate';
 import { FREE_MINUTES } from '@/lib/fees';
 import { valueSteps, FULL, FULL_SUGGEST_ABOVE } from '@/lib/value-items';
@@ -23,6 +23,16 @@ const QUARTERS = ['0', '15', '30', '45'];
 const MIN_VISIT = QUARTERS.map(Number).find((m) => m > FREE_MINUTES) ?? 60;
 const minutesFor = (h) => (h === '' ? ['0', ...QUARTERS.filter((m) => Number(m) >= MIN_VISIT)] : Number(h) === 0 ? QUARTERS.filter((m) => Number(m) >= MIN_VISIT) : QUARTERS);
 
+// The value lists show the values near the one in use; the others appear with the 「すべて表示」 tick
+// (owner, 2026-12-06: a 1-hour visit listed 129 values, up to 14 days). `keep` values always stay listed.
+const NEAR_EXTRA = 3;
+export function nearSteps(steps, ...keep) {
+  const nums = keep.filter((v) => typeof v === 'number' && v > 0);
+  const top = Math.max(steps[0] ?? 0, ...nums.filter((v) => steps.includes(v)));
+  const i = steps.findIndex((v) => v >= top);
+  return steps.filter((v, k) => k <= i + NEAR_EXTRA || nums.includes(v));
+}
+
 const Sim = createContext(null);
 
 function useYen(lang) {
@@ -35,7 +45,9 @@ function useYen(lang) {
 // value that covers it is the smallest choice at or above the cost; a button's total is customers × cost;
 // the grand total is the sum. It is the most the month can cost: the invoice bills the real parking time.
 // `initial` ({ open, close } as "HH:MM") fills the opening hours, for a shop that already has machines.
-export function SimProvider({ children, initial }) {
+// `persist` (a storage key) keeps the entries in this browser tab, so a reload does not empty the
+// application (owner, 2026-12-06). `initial.types` fills the customer types of the last request.
+export function SimProvider({ children, initial, persist }) {
   const hm = (v) => (/^\d{1,2}:\d{2}$/.test(v || '') ? v.padStart(5, '0').split(':') : ['', '00']);
   const [time, setTime] = useState(() => {
     const [oh, om] = hm(initial?.open);
@@ -44,7 +56,14 @@ export function SimProvider({ children, initial }) {
     const five = (m) => (MINUTES.includes(m) ? m : '00');
     return { oh, om: five(om), ch, cm: five(cm) };
   });
-  const [types, setTypes] = useState(() => [newType()]);
+  const [types, setTypes] = useState(() => {
+    const list = (Array.isArray(initial?.types) ? initial.types : [])
+      .filter((ty) => ty && /^\d{1,3}$/.test(String(ty.h)) && QUARTERS.includes(String(ty.m)) && /^\d{1,5}$/.test(String(ty.n)))
+      .slice(0, MAX_TYPES)
+      .map((ty) => ({ h: String(ty.h), m: String(ty.m), n: String(ty.n), pick: ty.pick === FULL || Number.isInteger(ty.pick) ? ty.pick : null }));
+    return list.length ? list : [newType()];
+  });
+  const [allValues, setAllValues] = useState(false);
   const open = time.oh ? `${time.oh}:${time.om}` : '';
   const close = time.ch ? `${time.ch}:${time.cm}` : '';
   const total = windowFee(open, close);
@@ -71,7 +90,7 @@ export function SimProvider({ children, initial }) {
     const over = value !== FULL && suggested !== FULL && value > suggested;
     const per = value === FULL ? cost : over ? value : Math.min(value, cost);
     const done = (cost > 0 || (ready && free)) && Number.isInteger(n) && n >= 1 && n <= 99999;
-    return { ...ty, minutes, count: n, cost, free, suggested, value, per, over, done, total: done ? n * per : 0 };
+    return { ...ty, minutes, count: n, cost, cover, free, suggested, value, per, over, done, total: done ? n * per : 0 };
   });
   const filled = ready && rows.every((r) => r.done) && rows.some((r) => !r.free);
   // One button for each different value, in the order of the types; types with the same value share it
@@ -102,8 +121,16 @@ export function SimProvider({ children, initial }) {
   const bound = (i, j) => i * 2 + j < buttons.length;
   const machineValue = (i, j) => (bound(i, j) ? buttons[i * 2 + j].value : clamp(values[i][j]));
   const hasSecond = (i) => bound(i, 1) || second[i];
+  // `types` rides along so a later settings change can start from the same customer types
   const current = filled
-    ? { open, close, customers, count, machines: Array.from({ length: count }, (_, i) => [machineValue(i, 0), hasSecond(i) ? machineValue(i, 1) : null]) }
+    ? {
+        open,
+        close,
+        customers,
+        count,
+        machines: Array.from({ length: count }, (_, i) => [machineValue(i, 0), hasSecond(i) ? machineValue(i, 1) : null]),
+        types: rows.map((r) => ({ h: r.h, m: r.m, n: String(r.count), pick: r.pick })),
+      }
     : null;
   // ご利用内容 is saved with a button and can be changed and saved again at any time (owner, 2026-12-04);
   // the application sends the saved settings.
@@ -112,8 +139,44 @@ export function SimProvider({ children, initial }) {
   const needConfirm = filled && own;
   const save = () => current && (!needConfirm || confirmed) && setSaved(current);
   const dirty = !saved || JSON.stringify(saved) !== JSON.stringify(current);
+  // Kept in this tab until the application is sent (sessionStorage: gone when the tab closes)
+  const [restored, setRestored] = useState(!persist);
+  useEffect(() => {
+    if (!persist) return;
+    try {
+      const v = JSON.parse(window.sessionStorage.getItem(persist) || 'null');
+      if (v && typeof v === 'object') {
+        if (v.time) setTime(v.time);
+        if (Array.isArray(v.types) && v.types.length) setTypes(v.types);
+        if (Number.isInteger(v.extra)) setExtra(v.extra);
+        if (Array.isArray(v.values)) setValues(v.values);
+        if (Array.isArray(v.second)) setSecond(v.second);
+        if (v.confirmed) setConfirmed(true);
+        if (v.saved) setSaved(v.saved);
+      }
+    } catch {
+      // Unreadable or blocked storage: start empty
+    }
+    setRestored(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  useEffect(() => {
+    if (!persist || !restored) return;
+    try {
+      window.sessionStorage.setItem(persist, JSON.stringify({ time, types, extra, values, second, confirmed, saved }));
+    } catch {
+      // Storage full or blocked: the form still works
+    }
+  }, [persist, restored, time, types, extra, values, second, confirmed, saved]);
+  const forget = () => {
+    try {
+      if (persist) window.sessionStorage.removeItem(persist);
+    } catch {
+      // nothing to forget
+    }
+  };
   return (
-    <Sim.Provider value={{ time, setTime, types, setTypes, rows, buttons, buttonOf, needed, windowMin, needConfirm, confirmed, setConfirmed, open, close, total, steps, max, ready, estimate, count, setCount: setExtra, values, setValues, second, setSecond, bound, hasSecond, machineValue, filled, current, saved, save, dirty }}>
+    <Sim.Provider value={{ time, setTime, types, setTypes, rows, buttons, buttonOf, needed, windowMin, needConfirm, confirmed, setConfirmed, allValues, setAllValues, forget, open, close, total, steps, max, ready, estimate, count, setCount: setExtra, values, setValues, second, setSecond, bound, hasSecond, machineValue, filled, current, saved, save, dirty }}>
       {children}
     </Sim.Provider>
   );
@@ -337,7 +400,7 @@ export function Simulator({ lang = 'ja' }) {
                         {r.value === r.suggested && <em className="simx-star">★ {t.suggestedBadge}</em>}
                       </span>
                       <select aria-label={`${t.type(k + 1)} ${t.valueIs}`} value={r.value} onChange={(e) => setType(k, { pick: e.target.value === FULL ? FULL : Number(e.target.value) })}>
-                        {s.steps.map((v) => (
+                        {(s.allValues ? s.steps : nearSteps(s.steps, r.cover, r.value)).map((v) => (
                           <option key={v} value={v}>
                             {v === r.suggested ? '★ ' : ''}
                             {label(v)}
@@ -363,6 +426,12 @@ export function Simulator({ lang = 'ja' }) {
               );
             })}
           </div>
+          {s.steps.length > nearSteps(s.steps).length && (
+            <label className="check small simx-all">
+              <input type="checkbox" checked={s.allValues} onChange={(e) => s.setAllValues(e.target.checked)} />
+              <span>{t.showAll}</span>
+            </label>
+          )}
           {someCustomerPays && (
             <p className="small simx-legend">
               <span className="simx-key shop" /> {t.exShop}
@@ -394,18 +463,16 @@ export function MachineFields({ lang = 'ja', mode = 'order' }) {
   const s = useSim();
   const { count, second, machineValue: value } = s;
   const from = s.needed;
-  const [order, setOrder] = useState(null);
   const setValue = (i, j, v) => {
     s.setValues(s.values.map((row, k) => (k === i ? (j === 0 ? [v, row[1]] : [row[0], v]) : row)));
     s.setConfirmed(false);
-    setOrder(null);
   };
 
   const pick = (i, j, text) => (
     <div className="form">
       <label htmlFor={`v_${i}_${j}`}>{text}</label>
       <select id={`v_${i}_${j}`} value={value(i, j)} onChange={(e) => setValue(i, j, e.target.value === FULL ? FULL : Number(e.target.value))}>
-        {s.steps.map((v) => (
+        {(s.allValues ? s.steps : nearSteps(s.steps, value(i, j), s.buttons[0]?.value)).map((v) => (
           <option key={v} value={v}>
             {label(v)}
           </option>
@@ -415,17 +482,10 @@ export function MachineFields({ lang = 'ja', mode = 'order' }) {
     </div>
   );
 
-  // The order preview uses the shop details typed in the form below, when there are any
-  const showOrder = () => {
-    const form = document.getElementById('apply-form');
-    const fd = form ? new FormData(form) : null;
-    const get = (k) => (fd ? String(fd.get(k) || '').trim() : '');
-    setOrder({ shop: get('company'), address: get('address'), contact: get('contact'), phone: get('phone'), email: get('email') });
-  };
-
   return (
     <div className="sim-machines form">
-      <p className="sim-step">{t.step4}</p>
+      {/* The number 4 appears with step 3, once the simulator is filled in (owner, 2026-12-06: no 1, 2, 4) */}
+      {s.filled && <p className="sim-step">{t.step4}</p>}
       {!s.filled ? (
         <p className="alert" style={{ margin: 0 }}>
           {t.needSim}
@@ -434,7 +494,7 @@ export function MachineFields({ lang = 'ja', mode = 'order' }) {
         <>
           <div className="apply-row">
             <label htmlFor="count">{t.count}</label>
-            <select id="count" value={count} onChange={(e) => { s.setCount(Number(e.target.value)); s.setConfirmed(false); setOrder(null); }}>
+            <select id="count" value={count} onChange={(e) => { s.setCount(Number(e.target.value)); s.setConfirmed(false); }}>
               {[1, 2, 3, 4, 5].filter((k) => k >= from).map((k) => (
                 <option key={k} value={k}>
                   {k}
@@ -463,7 +523,7 @@ export function MachineFields({ lang = 'ja', mode = 'order' }) {
                     <input
                       type="checkbox"
                       checked={second[i]}
-                      onChange={(e) => { s.setSecond(second.map((x, k) => (k === i ? e.target.checked : x))); s.setConfirmed(false); setOrder(null); }}
+                      onChange={(e) => { s.setSecond(second.map((x, k) => (k === i ? e.target.checked : x))); s.setConfirmed(false); }}
                     />
                     <span>{t.useSecond}</span>
                   </label>
@@ -485,51 +545,13 @@ export function MachineFields({ lang = 'ja', mode = 'order' }) {
               </label>
             </div>
           )}
-          {mode === 'order' && <p className="small muted" style={{ margin: 0 }}>{t.orderTerms}</p>}
+          {/* The price itself is on the machine card below the form; the word links to it (owner, 2026-12-06) */}
           {mode === 'order' && (
-            <button className="btn" type="button" onClick={showOrder}>
-              {t.order}
-            </button>
-          )}
-          {order && (
-            <div className="card" role="status" style={{ marginTop: 12 }}>
-              <h3 style={{ marginTop: 0 }}>{t.orderTitle}</h3>
-              <dl className="small" style={{ display: 'grid', gridTemplateColumns: 'max-content 1fr', gap: '4px 16px', margin: 0 }}>
-                {[
-                  [t.parking, '谷塚駅東口共同駐車場'],
-                  [t.shop, order.shop],
-                  [t.address, order.address],
-                  [t.contact, order.contact],
-                  [t.phone, order.phone],
-                  [t.email, order.email],
-                  [t.hours, `${s.open} – ${s.close}`],
-                  [t.count, String(count)],
-                ].map(([k, v]) => (
-                  <div key={k} style={{ display: 'contents' }}>
-                    <dt className="muted">{k}</dt>
-                    <dd style={{ margin: 0 }}>{v || '—'}</dd>
-                  </div>
-                ))}
-                {Array.from({ length: count }, (_, i) => (
-                  <div key={`m${i}`} style={{ display: 'contents' }}>
-                    <dt className="muted">{t.machine.replace('{n}', i + 1)}</dt>
-                    <dd style={{ margin: 0 }}>
-                      <span style={{ ...nowrap, display: 'block' }}>
-                        {t.button(1)}：{value(i, 0) === FULL ? t.full : yen(value(i, 0))}
-                      </span>
-                      {s.hasSecond(i) && (
-                        <span style={{ ...nowrap, display: 'block' }}>
-                          {t.button(2)}：{value(i, 1) === FULL ? t.full : yen(value(i, 1))}
-                        </span>
-                      )}
-                    </dd>
-                  </div>
-                ))}
-              </dl>
-              <p className="small muted" style={{ marginBottom: 0 }}>
-                {t.orderNote}
-              </p>
-            </div>
+            <p className="small muted" style={{ margin: 0 }}>
+              {t.orderTerms[0]}
+              <a href="#machine-card">{t.orderTerms[1]}</a>
+              {t.orderTerms[2]}
+            </p>
           )}
         </>
       )}
@@ -557,6 +579,7 @@ export function SavedFields() {
       <input type="hidden" name="close_time" value={saved.close} />
       <input type="hidden" name="monthly_customers" value={saved.customers} />
       <input type="hidden" name="count" value={saved.count} />
+      <input type="hidden" name="sim_types" value={JSON.stringify(saved.types || [])} />
       {saved.machines.map(([a, b], i) => (
         <span key={i}>
           <input type="hidden" name={`v_${i}_0`} value={a} />

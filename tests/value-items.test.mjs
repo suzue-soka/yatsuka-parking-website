@@ -89,3 +89,29 @@ test('全額無料 is accepted as a button value and labelled (owner, 2026-12-02
   assert.equal(itemLabel(r.items[0], (v) => `${v}円`, (c) => c), '3000円・全額無料');
   assert.equal(valueItems(fd({ open_time: '15:00', close_time: '11:00', count: '1', v_0_0: 'FULL' })), null);
 });
+
+test('customer types of the simulator ride along with a request, or are dropped when not valid', async () => {
+  const { simTypes } = await import('../lib/value-items.js');
+  const ok = [{ h: '1', m: '0', n: '500', pick: null }, { h: 3, m: 30, n: 20, pick: 'full' }];
+  assert.deepEqual(simTypes(fd({ sim_types: JSON.stringify(ok) })), [
+    { h: '1', m: '0', n: '500', pick: null },
+    { h: '3', m: '30', n: '20', pick: 'full' },
+  ]);
+  assert.equal(simTypes(fd({})), null);
+  assert.equal(simTypes(fd({ sim_types: 'x' })), null);
+  assert.equal(simTypes(fd({ sim_types: '[]' })), null);
+  assert.equal(simTypes(fd({ sim_types: JSON.stringify([{ h: 1, m: 10, n: 5 }]) })), null); // minutes in quarter hours
+  assert.equal(simTypes(fd({ sim_types: JSON.stringify([{ h: 1, m: 0, n: 0 }]) })), null);
+});
+
+test('application emails name the shop and each machine', async () => {
+  const { applicationReceivedMail, applicationRejectedMail, newApplicationNotice } = await import('../lib/content/mail.js');
+  const items = [{ values: [400, 1200] }, { values: ['full'] }];
+  for (const lang of ['ja', 'en', 'zh']) {
+    const m = applicationReceivedMail(lang, { name: 'テスト店舗', hours: '10:00〜20:00', items });
+    assert.ok(m.subject && m.text.includes('テスト店舗') && m.text.includes('1,200') && m.text.includes('10:00〜20:00'));
+    assert.ok(applicationRejectedMail(lang, { name: 'テスト店舗' }).text.includes('テスト店舗'));
+  }
+  const n = newApplicationNotice({ name: 'テスト店舗', contact: '担当', phone: '048-000-0000', email: 'a@example.com', hours: '10:00〜20:00', items, url: 'https://example.com/admin/partners/1' });
+  assert.ok(n.text.includes('048-000-0000') && n.text.includes('全額無料') && n.text.includes('https://example.com/admin/partners/1'));
+});

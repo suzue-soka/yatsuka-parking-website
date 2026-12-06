@@ -3,7 +3,7 @@
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { machineItems } from '@/lib/machine-items';
-import { valueItems } from '@/lib/value-items';
+import { valueItems, simTypes } from '@/lib/value-items';
 import { validChangeStart } from '@/lib/change-request';
 import { requirePartner } from '@/lib/portal-guard';
 import { createAdminClient } from '@/lib/supabase/admin';
@@ -52,10 +52,15 @@ export async function requestChange(fd) {
 // and the row is written with the service key: one request under review at a time, no unpaid machine order.
 export async function requestMachines(fd) {
   const { supabase, claims, partner } = await requirePartner('/portal/billing');
-  const items = machineItems(fd);
   const fail = (err) => go('/portal/billing', { err });
   if (!partner || !['approved', 'preparing', 'shipped', 'active'].includes(partner.status)) fail('machines cannot be requested now');
-  if (items.some((m) => m.discounts.length < 1 || m.discounts.some((c) => !discountType(c)))) fail('choose 1 or 2 discount values for each machine');
+  // A shop with opening hours on record sends validation values in yen (v_<machine>_<button>), checked
+  // against its own hours; the others send the older discount codes (owner, 2026-12-06).
+  const withHours = { get: (k) => (k === 'open_time' ? partner.open_time : k === 'close_time' ? partner.close_time : fd.get(k)) };
+  const picked = fd.get('v_0_0') !== null ? valueItems(withHours) : null;
+  const items = picked ? picked.items : machineItems(fd);
+  if (fd.get('v_0_0') !== null && !picked) fail('choose 1 or 2 values for each machine');
+  if (!picked && items.some((m) => m.discounts.length < 1 || m.discounts.some((c) => !discountType(c)))) fail('choose 1 or 2 discount values for each machine');
   const [{ data: pending }, { data: unpaid }] = await Promise.all([
     supabase.from('machine_requests').select('id').eq('status', 'pending').limit(1),
     supabase.from('invoices').select('id').eq('kind', 'equipment').eq('status', 'published').limit(1),
@@ -89,7 +94,9 @@ export async function requestSettingsChange(fd) {
   if (pending?.length) fail('there is already a machine request under review');
   const admin = createAdminClient();
   const row = { partner_id: partner.id, kind: 'change', items: picked.items, open_time: picked.open, close_time: picked.close, start_on: start, target };
-  const { data, error } = await admin.from('machine_requests').insert(row).select('id').single();
+  // The customer types ride along for the next change (column sim_types; the request is still saved without it)
+  let { data, error } = await admin.from('machine_requests').insert({ ...row, sim_types: simTypes(fd) }).select('id').single();
+  if (error) ({ data, error } = await admin.from('machine_requests').insert(row).select('id').single());
   if (!error) await admin.from('audit_log').insert({ actor: claims.sub, action: 'request_settings_change', entity: 'machine_request', entity_id: String(data.id), detail: row });
   revalidatePath('/portal');
   go(error ? '/portal/settings' : '/portal/billing', error ? { err: error.message } : { ok: 'changeRequested' });
@@ -150,5 +157,6 @@ export async function uploadLogo(fd) {
   if (partner.logo_pending_path) await admin.storage.from(LOGO_BUCKET).remove([partner.logo_pending_path]);
   revalidatePath('/portal/company');
   revalidatePath(`/admin/partners/${partner.id}`);
-  go('/portal/company', { ok: 'logoSent' });
+  // Back at the logo box, where the message shows (owner, 2026-12-06: on a phone it was out of view at the top)
+  redirect('/portal/company?ok=logoSent#logo');
 }

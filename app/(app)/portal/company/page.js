@@ -27,7 +27,7 @@ export default async function Company({ searchParams }) {
   return (
     <section className="wrap section">
       <PortalHeader title={C.title} email={claims.email} links={portalLinks(O)} />
-      <Notice sp={sp} o={O} extra={{ sent: O.sent, logoSent: C.logoSent }} />
+      {sp?.ok !== 'logoSent' && <Notice sp={sp} o={O} extra={{ sent: O.sent }} />}
       {sp?.logoErr && C.logoErr[sp.logoErr] && <p className="alert" role="alert">{C.logoErr[sp.logoErr]}</p>}
       <div className="grid" style={{ alignItems: 'start' }}>
         <div>
@@ -45,7 +45,7 @@ export default async function Company({ searchParams }) {
                   id={k}
                   name={k}
                   type={k === 'email' ? 'email' : k === 'phone' ? 'tel' : k === 'website' ? 'url' : 'text'}
-                  defaultValue={p[k] || ''}
+                  defaultValue={p[k] || (k === 'hours' && p.open_time && p.close_time ? `${p.open_time}〜${p.close_time}` : '')}
                   maxLength={300}
                   required={['contact_name', 'phone', 'email'].includes(k)}
                 />
@@ -70,6 +70,7 @@ export default async function Company({ searchParams }) {
           <div id="logo" className="card" style={{ marginTop: 16 }}>
             <h2 style={{ marginTop: 0, fontSize: 20 }}>{C.logoTitle}</h2>
             <p className="small muted">{C.logoNote}</p>
+            {sp?.ok === 'logoSent' && <p className="ok">{C.logoSent}</p>}
             <div className="logo-previews">
               {p.logo_path && (
                 <figure className="store-logo">

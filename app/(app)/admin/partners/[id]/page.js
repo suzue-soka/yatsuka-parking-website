@@ -16,7 +16,7 @@ import { adminLinks } from '@/lib/admin-links';
 import { discountText } from '@/lib/price-label';
 import { jstDateTime, jstToday, yen, monthParam, shiftMonth } from '@/lib/dates';
 import { contractFor } from '@/lib/flat-fee';
-import { approveApplication, rejectApplication, resendInvite, confirmPayment, recordShipment, markAmanoOrdered, cancelMachineOrder, decideMachineRequest, resetPartnerMfa, sendAmanoOrder } from '../../actions';
+import { approveApplication, rejectApplication, resendInvite, putInService, confirmPayment, recordShipment, markAmanoOrdered, cancelMachineOrder, decideMachineRequest, resetPartnerMfa, sendAmanoOrder } from '../../actions';
 import { CARRIERS } from '@/lib/carriers';
 import { loanerText } from '@/lib/content/loaners';
 import PaySubmitButton from '@/components/PaySubmitButton';
@@ -100,7 +100,7 @@ export default async function AdminPartner({ params, searchParams }) {
       <p className="small">
         <Link href="/admin/partners">{A.back}</Link>
       </p>
-      <Notice sp={sp} o={O} extra={{ invited: A.invited, warnPrefix: A.approvedNoInvite, shippedMailed: A.shippedMailed, shippedNoMail: A.shippedNoMail, storesSaved: A.storesSaved, amanoOrdered: A.amanoOrderedDone, orderCancelled: A.orderCancelledDone, reqDecided: A.reqDecided, reqNoMail: A.reqNoMail, mfaReset: A.mfaResetDone, mfaResetNoMail: A.mfaResetNoMail, ...FT.saved }} />
+      <Notice sp={sp} o={O} extra={{ invited: A.invited, warnPrefix: A.approvedNoInvite, shippedMailed: A.shippedMailed, shippedNoMail: A.shippedNoMail, storesSaved: A.storesSaved, amanoOrdered: A.amanoOrderedDone, orderCancelled: A.orderCancelledDone, reqDecided: A.reqDecided, reqNoMail: A.reqNoMail, mfaReset: A.mfaResetDone, mfaResetNoMail: A.mfaResetNoMail, rejectNoMail: A.rejectNoMail, serviceStarted: A.serviceStarted, ...FT.saved }} />
 
       <AmanoNotice sp={sp} A={A} />
 
@@ -211,6 +211,22 @@ export default async function AdminPartner({ params, searchParams }) {
                 <textarea id="note" name="note" maxLength={1000} style={{ minHeight: 80 }} />
                 <SubmitButton className="btn btn-line" confirm={A.rejectConfirm}>
                   {A.reject}
+                </SubmitButton>
+              </form>
+            </div>
+          )}
+
+          {/* The shop buys from Amano, so 鈴江 records the start of service by hand (owner, 2026-12-06) */}
+          {p.status === 'approved' && (
+            <div className="card" style={{ marginBottom: 16 }}>
+              <h2 style={{ marginTop: 0, fontSize: 20 }}>{A.serviceTitle}</h2>
+              <p className="small muted" style={{ marginTop: 0 }}>{A.serviceHint}</p>
+              <form action={putInService} className="form">
+                <input type="hidden" name="id" value={p.id} />
+                <label htmlFor="service_from">{A.serviceFrom}</label>
+                <input id="service_from" name="from" type="date" required defaultValue={jstToday()} style={{ maxWidth: 220 }} />
+                <SubmitButton className="btn btn-primary" confirm={A.serviceConfirm}>
+                  {A.serviceStart}
                 </SubmitButton>
               </form>
             </div>
