@@ -9,6 +9,8 @@ import OnboardingCard from '@/components/OnboardingCard';
 import FlatContractView from '@/components/FlatContractView';
 import { flatText } from '@/lib/content/flat-fee';
 import { contractFor, currentOrNext } from '@/lib/flat-fee';
+import DailyUsage from '@/components/dash/DailyUsage';
+import { dashText } from '@/lib/content/dashboard';
 
 export async function generateMetadata() {
   return { title: appText(await getAppLang()).portal.metaTitle, robots: { index: false, follow: false } };
@@ -48,12 +50,15 @@ export default async function Portal({ searchParams }) {
   const byDay = new Map();
   for (const r of rows || []) {
     const d = jstDate(r.paid_at);
-    const cur = byDay.get(d) || { count: 0, amount: 0 };
+    const cur = byDay.get(d) || { count: 0, amount: 0, items: [] };
     cur.count += r.quantity;
+    // Each ticket of the day, for the row that opens (owner, 2026-12-06)
+    cur.items.push({ time: new Date(r.paid_at).toLocaleTimeString('ja-JP', { timeZone: 'Asia/Tokyo', hour: '2-digit', minute: '2-digit' }), label: r.discount_label, yenText: T.yen(yen(r.discount_yen)) });
     cur.amount += r.discount_yen; // rule B: what the QR tickets actually took off (owner, 2026-11-30)
     byDay.set(d, cur);
   }
-  const days = [...byDay.entries()].sort((a, b) => (a[0] < b[0] ? 1 : -1));
+  const days = [...byDay.entries()].map(([date, v]) => ({ date, count: v.count, amount: v.amount, countText: T.count(v.count), amountText: T.yen(yen(v.amount)), items: v.items }));
+  const monthDays = new Date(Date.UTC(Number(ym.slice(0, 4)), Number(ym.slice(5, 7)), 0)).getUTCDate();
   const todayCount = byDay.get(today)?.count || 0;
 
   return (
@@ -65,73 +70,45 @@ export default async function Portal({ searchParams }) {
 
       {showUsage && (
       <>
-      <div className="grid">
-        <div className="card stat">
-          <span className="small muted">{t.today}</span>
-          <span className="value">{T.count(todayCount)}</span>
+      <div className="panel">
+        <div className="panel-bar">
+          <h2>{t.daily}</h2>
+          <span className="panel-bar-side num">{T.month(ym)}</span>
         </div>
-        <div className="card stat">
-          <span className="small muted">{t.monthCount(T.month(ym))}</span>
-          <span className="value">{T.count(charge.validation_count)}</span>
-        </div>
-        <div className="card stat">
-          <span className="small muted">{t.estimate}</span>
-          <span className="value">{T.yen(yen(charge.total_yen))}</span>
-        </div>
-      </div>
-      <p className="small muted">{t.provisional}</p>
-
-      <div className="card" style={{ marginTop: 16 }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
-          <h2 style={{ margin: 0, fontSize: 20 }}>{t.daily}</h2>
-          <div style={{ display: 'flex', gap: 8 }}>
-            <Link className="chip" href={`/portal?m=${shiftMonth(ym, -1)}`}>
-              {T.prev}
-            </Link>
-            <Link className="chip" href={`/portal?m=${shiftMonth(ym, 1)}`}>
-              {T.next}
-            </Link>
+        <div className="panel-body">
+          <div className="tiles">
+            <div className="tile">
+              <span className="tile-label">{t.today}</span>
+              <span className="tile-value">{T.count(todayCount)}</span>
+            </div>
+            <div className="tile">
+              <span className="tile-label">{t.monthCount(T.month(ym))}</span>
+              <span className="tile-value">{T.count(charge.validation_count)}</span>
+            </div>
+            <div className="tile">
+              <span className="tile-label">{t.estimate}</span>
+              <span className="tile-value">{T.yen(yen(charge.total_yen))}</span>
+            </div>
           </div>
-        </div>
-        <div className="table-wrap">
-          <SortableTable>
-            <table>
-              <thead>
-                <tr>
-                  <th scope="col">{t.th[0]}</th>
-                  <th scope="col" className="right">
-                    {t.th[1]}
-                  </th>
-                  <th scope="col" className="right">
-                    {t.th[2]}
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {days.length === 0 && (
-                  <tr>
-                    <td colSpan={3} className="muted">
-                      {t.none}
-                    </td>
-                  </tr>
-                )}
-                {days.map(([d, v]) => (
-                  <tr key={d}>
-                    <td className="num">{d.replaceAll('-', '/')}</td>
-                    <td className="right num">{v.count}</td>
-                    <td className="right num">{T.yen(yen(v.amount))}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </SortableTable>
+          <p className="small muted" style={{ margin: '8px 0 12px' }}>{t.provisional}</p>
+          <DailyUsage
+            days={days}
+            monthDays={monthDays}
+            ym={ym}
+            th={t.th}
+            none={t.none}
+            openLabel={dashText(lang).dayOpen}
+            zero={[T.count(0), T.yen(0)]}
+            nav={[{ href: `/portal?m=${shiftMonth(ym, -1)}`, label: T.prev }, { href: `/portal?m=${shiftMonth(ym, 1)}`, label: T.next }]}
+          />
         </div>
       </div>
       </>
       )}
 
-      <div className="card table-wrap" style={{ marginTop: 16 }}>
-        <h2 style={{ marginTop: 0, fontSize: 20 }}>{B.invoicesTitle}</h2>
+      <div className="panel" style={{ marginTop: 16 }}>
+        <h2 className="panel-bar">{B.invoicesTitle}</h2>
+        <div className="panel-body table-wrap">
         <SortableTable initial={0}>
           <table>
             <thead>
@@ -159,7 +136,7 @@ export default async function Portal({ searchParams }) {
                   <td className="right num">{T.yen(yen(i.total_yen))}</td>
                   <td className="num">{i.issued_on || '—'}</td>
                   <td className="num">{i.due_on || '—'}</td>
-                  <td className={i.status === 'paid' ? 'ok' : i.status === 'published' ? 'warn' : undefined}>{B.invStatus[i.status]}</td>
+                  <td><span className={`status-pill${i.status === 'paid' ? ' is-ok' : i.status === 'published' ? ' is-due' : ''}`}>{B.invStatus[i.status]}</span></td>
                   <td>
                     <Link href={`/portal/invoices/${i.id}`}>{B.view}</Link>
                     {' ・ '}
@@ -172,10 +149,12 @@ export default async function Portal({ searchParams }) {
             </tbody>
           </table>
         </SortableTable>
+        </div>
       </div>
 
-      <div className="card table-wrap" style={{ marginTop: 16 }}>
-        <h2 style={{ marginTop: 0, fontSize: 20 }}>{B.paymentsTitle}</h2>
+      <div className="panel" style={{ marginTop: 16 }}>
+        <h2 className="panel-bar">{B.paymentsTitle}</h2>
+        <div className="panel-body table-wrap">
         <SortableTable>
           <table>
             <thead>
@@ -206,6 +185,7 @@ export default async function Portal({ searchParams }) {
             </tbody>
           </table>
         </SortableTable>
+        </div>
       </div>
     </section>
   );

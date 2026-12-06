@@ -5,33 +5,37 @@ import Link from 'next/link';
 // awaiting_payment and preparing are kept for records made before that.
 const STEP = { approved: 1, awaiting_payment: 2, preparing: 3 };
 
-// Progress from approval to the start of service, with the partner's next step.
+// Progress from approval to the start of service, with the partner's next step: numbered steps on
+// one line, the current one in orange, and one button (owner, 2026-12-06).
 export default function OnboardingCard({ status, O }) {
   const i = STEP[status];
   if (!i) return null;
   const t = O.onboarding;
   return (
-    <div className="card" style={{ marginBottom: 16, borderColor: 'var(--orange)' }}>
-      <h2 style={{ marginTop: 0, fontSize: 20 }}>{t.title}</h2>
-      <ol className="progress">
-        {t.steps.map((label, n) => (
-          <li key={label} className={n < i ? 'done' : n === i ? 'current' : undefined} aria-current={n === i ? 'step' : undefined}>
-            {label}
-          </li>
-        ))}
-      </ol>
-      <p>
-        <strong>{O.status[status]}</strong>：{t.next[status]}
-      </p>
-      <Link className="btn btn-primary" href="/portal/billing">
-        {t.go}
-      </Link>
-      {/* Nothing else in the portal points a new shop to the logo upload (owner, 2026-12-06) */}
-      <p className="small" style={{ margin: '12px 0 0' }}>
-        {t.logoHint[0]}
-        <Link href="/portal/company#logo">{O.nav.company}</Link>
-        {t.logoHint[1]}
-      </p>
+    <div className="panel panel-next" style={{ marginBottom: 16 }}>
+      <h2 className="panel-bar">{t.title}</h2>
+      <div className="panel-body">
+        <ol className="flow-steps">
+          {t.steps.map((label, n) => (
+            <li key={label} className={n < i ? 'done' : n === i ? 'current' : undefined} aria-current={n === i ? 'step' : undefined}>
+              <span className="flow-steps-n num" aria-hidden="true">{n < i ? '✓' : n + 1}</span>
+              <span className="flow-steps-label">{label}</span>
+            </li>
+          ))}
+        </ol>
+        <p>
+          <strong>{O.status[status]}</strong>：{t.next[status]}
+        </p>
+        <Link className="btn btn-primary" href="/portal/billing">
+          {t.go}
+        </Link>
+        {/* Nothing else in the portal points a new shop to the logo upload (owner, 2026-12-06) */}
+        <p className="small" style={{ margin: '12px 0 0' }}>
+          {t.logoHint[0]}
+          <Link href="/portal/company#logo">{O.nav.company}</Link>
+          {t.logoHint[1]}
+        </p>
+      </div>
     </div>
   );
 }
