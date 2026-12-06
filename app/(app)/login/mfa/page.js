@@ -17,6 +17,11 @@ function Mfa() {
   const [code, setCode] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  // On a phone the QR code cannot be scanned by the app on the same phone (owner, 2026-12-06):
+  // a touch screen gets a button that opens the authenticator app, and the key can be copied.
+  const [touch, setTouch] = useState(false);
+  const [copied, setCopied] = useState(false);
+  useEffect(() => setTouch(window.matchMedia('(pointer: coarse)').matches), []);
 
   useEffect(() => {
     (async () => {
@@ -32,7 +37,7 @@ function Mfa() {
       }
       const { data: en, error: enErr } = await supabase.auth.mfa.enroll({ factorType: 'totp', friendlyName: t.appName });
       if (enErr) return setState({ failed: true });
-      setState({ factorId: en.id, enrolled: false, qr: en.totp.qr_code, secret: en.totp.secret });
+      setState({ factorId: en.id, enrolled: false, qr: en.totp.qr_code, secret: en.totp.secret, uri: en.totp.uri });
     })();
   }, [router]);
 
@@ -73,6 +78,15 @@ function Mfa() {
       <h1 style={{ marginTop: 0, fontSize: 24 }}>{t.title}</h1>
       {!state.enrolled && (
         <>
+          {touch && state.uri && (
+            <p>
+              {t.sameDevice}
+              <br />
+              <a className="btn btn-outline-navy" href={state.uri} style={{ marginTop: 6 }}>
+                {t.openApp}
+              </a>
+            </p>
+          )}
           <p>{t.scan}</p>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={state.qr} alt={t.qrAlt} width={200} height={200} style={{ background: '#fff', padding: 8, borderRadius: 8 }} />
@@ -80,6 +94,22 @@ function Mfa() {
             {t.manual}
             <br />
             <code style={{ wordBreak: 'break-all' }}>{state.secret}</code>
+            <br />
+            <button
+              type="button"
+              className="btn btn-line"
+              style={{ marginTop: 6 }}
+              onClick={async () => {
+                try {
+                  await navigator.clipboard.writeText(state.secret);
+                  setCopied(true);
+                } catch {
+                  setCopied(false);
+                }
+              }}
+            >
+              {copied ? `✓ ${t.copied}` : t.copyKey}
+            </button>
           </p>
         </>
       )}

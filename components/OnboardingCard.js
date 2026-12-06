@@ -26,6 +26,12 @@ export default function OnboardingCard({ status, O }) {
       <Link className="btn btn-primary" href="/portal/billing">
         {t.go}
       </Link>
+      {/* Nothing else in the portal points a new shop to the logo upload (owner, 2026-12-06) */}
+      <p className="small" style={{ margin: '12px 0 0' }}>
+        {t.logoHint[0]}
+        <Link href="/portal/company#logo">{O.nav.company}</Link>
+        {t.logoHint[1]}
+      </p>
     </div>
   );
 }

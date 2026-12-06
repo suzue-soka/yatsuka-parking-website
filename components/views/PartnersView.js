@@ -71,7 +71,7 @@ export default function PartnersView({ lang = 'ja' }) {
           step 1 ご利用内容 and saved with a button; steps 2-6 follow right below. The title and the machine card
           was where 「提携店舗に申し込む」 lands (owner, 2026-11-30); the machine card moved below the form
           on 2026-12-05. */}
-      <SimProvider>
+      <SimProvider persist="apply-sim">
       <div id="apply" style={{ marginTop: 32, scrollMarginTop: 80 }}>
         <h2>{t.applyTitle}</h2>
         <p>{t.applyIntro}</p>
@@ -96,7 +96,7 @@ export default function PartnersView({ lang = 'ja' }) {
           <ApplyForm lang={lang} />
         </div>
         {/* The machine card sits below the form, so the first field follows the title (owner, 2026-12-05) */}
-        <div style={{ marginTop: 24 }}>
+        <div id="machine-card" style={{ marginTop: 24, scrollMarginTop: 80 }}>
           <ValidatorCard lang={lang} />
         </div>
         {/* Same contact line as the home page */}

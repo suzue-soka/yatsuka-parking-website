@@ -5,6 +5,8 @@ import SortableTable from '@/components/SortableTable';
 import PortalHeader from '@/components/PortalHeader';
 import Notice from '@/components/Notice';
 import MachineOrderForm from '@/components/MachineOrderForm';
+import ExtraMachinesForm from '@/components/ExtraMachinesForm';
+import { valueSteps } from '@/lib/value-items';
 import { getAppLang } from '@/lib/app-lang';
 import { onbText } from '@/lib/content/onboarding';
 import { requirePartner, portalLinks } from '@/lib/portal-guard';
@@ -106,7 +108,20 @@ export default async function Billing({ searchParams }) {
                   {B.change.button}
                 </Link>
               </p>
+              <h3 className="shipment-title">{B.requestTitle}</h3>
               <p className="small">{B.requestText}</p>
+              {/* Shops with opening hours on record choose the simulator's values, starting from their
+                  current machine's buttons (owner, 2026-12-06); the others keep the older list. */}
+              {valueSteps(p.open_time, p.close_time).length > 0 ? (
+                <ExtraMachinesForm
+                  action={requestMachines}
+                  lang={lang}
+                  open={p.open_time}
+                  close={p.close_time}
+                  defaults={(approved.find((r) => Array.isArray(r.items?.[0]?.values)) || {}).items?.[0]?.values || []}
+                  labels={{ machine: B.orderForm.machine, none: B.orderForm.none, confirm: B.requestConfirm, submit: B.requestSubmit }}
+                />
+              ) : (
               <MachineOrderForm
                 action={requestMachines}
                 labels={{
@@ -118,6 +133,7 @@ export default async function Billing({ searchParams }) {
                   submit: B.requestSubmit,
                 }}
               />
+              )}
             </>
           )}
           {p.status === 'applied' && <p className="muted">{B.notYet}</p>}

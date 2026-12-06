@@ -70,7 +70,9 @@ export default async function Terms() {
           </ul>
           <h2 style={{ fontSize: 20 }}>{P.conditionsTitle}</h2>
           <ul>
-            {P.conditions.map((x) => (
+            {/* The last two conditions (month-end transfer, cancellation after 2 months unpaid) are already
+                under お支払い on this page (owner, 2026-12-06: each fact once on a page) */}
+            {P.conditions.slice(0, 2).map((x) => (
               <li key={x}>{x}</li>
             ))}
           </ul>

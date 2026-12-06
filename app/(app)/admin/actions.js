@@ -7,7 +7,7 @@ import { revalidatePath } from 'next/cache';
 import { requireAdmin } from '@/lib/admin-guard';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { sendMail, ownAddress } from '@/lib/mail';
-import { shippedMail, requestApprovedMail, mfaResetMail, amanoOrderMail } from '@/lib/content/mail';
+import { shippedMail, requestApprovedMail, mfaResetMail, amanoOrderMail, applicationRejectedMail, partnerInviteMail } from '@/lib/content/mail';
 import { SITE } from '@/lib/site';
 import { appText } from '@/lib/content/app';
 import { discountText, priceLabel } from '@/lib/price-label';
@@ -16,6 +16,7 @@ import { carrierFor } from '@/lib/carriers';
 import { parseCount } from '@/lib/occupancy';
 import { occupancyText } from '@/lib/content/occupancy';
 import { getAppLang } from '@/lib/app-lang';
+import { revalidateHome } from '@/lib/partner-logos';
 
 const back = (id, params) => redirect(`/admin/partners/${id}?${new URLSearchParams(params)}`);
 const s = (fd, k, max = 300) => String(fd.get(k) ?? '').trim().slice(0, max);
@@ -28,15 +29,32 @@ async function origin() {
 }
 
 // Invite the partner's contact email to the portal and link the account to the partner.
+// The site sends its own invitation email with a one-time link (owner, 2026-12-06), so the shop reads the
+// next steps in it. If the link or the email cannot be made, Supabase's own invitation email goes out instead.
 async function invite(partner) {
   const admin = createAdminClient();
-  const { data, error } = await admin.auth.admin.inviteUserByEmail(partner.email, {
-    redirectTo: `${await origin()}/auth/callback?next=password`,
-  });
-  if (error) throw new Error(error.message);
+  const base = await origin();
+  const redirectTo = `${base}/auth/callback?next=password`;
+  let user = null;
+  try {
+    let { data, error } = await admin.auth.admin.generateLink({ type: 'invite', email: partner.email, options: { redirectTo } });
+    // An address that already has a confirmed account cannot be invited again: send a password link.
+    if (error) ({ data, error } = await admin.auth.admin.generateLink({ type: 'recovery', email: partner.email, options: { redirectTo } }));
+    const token = data?.properties?.hashed_token;
+    if (error || !token || !data.user) throw new Error(error?.message || 'no link');
+    const type = data.properties.verification_type === 'recovery' ? 'recovery' : 'invite';
+    const url = `${base}/auth/confirm?token_hash=${encodeURIComponent(token)}&type=${type}`;
+    await sendMail({ to: partner.email, ...partnerInviteMail(partner.applied_lang || 'ja', { name: partner.name, url }) });
+    user = data.user;
+  } catch (e) {
+    console.error('own invitation email failed, using the Supabase invitation', e?.message);
+    const { data, error } = await admin.auth.admin.inviteUserByEmail(partner.email, { redirectTo });
+    if (error) throw new Error(error.message);
+    user = data.user;
+  }
   const { error: pErr } = await admin
     .from('profiles')
-    .upsert({ id: data.user.id, role: 'partner', partner_id: partner.id, preferred_lang: partner.applied_lang || null }, { onConflict: 'id' });
+    .upsert({ id: user.id, role: 'partner', partner_id: partner.id, preferred_lang: partner.applied_lang || null }, { onConflict: 'id' });
   if (pErr) throw new Error(pErr.message);
 }
 
@@ -130,7 +148,7 @@ export async function approveApplication(fd) {
 export async function resendInvite(fd) {
   const { supabase } = await requireAdmin();
   const id = s(fd, 'id', 40);
-  const { data: partner } = await supabase.from('partners').select('id, email, applied_lang').eq('id', id).single();
+  const { data: partner } = await supabase.from('partners').select('id, name, email, applied_lang').eq('id', id).single();
   try {
     await invite(partner);
   } catch (e) {
@@ -146,6 +164,15 @@ export async function rejectApplication(fd) {
   revalidatePath('/admin');
   revalidatePath('/admin/partners');
   if (error) back(id, { err: error.message });
+  // The shop is told by email (owner, 2026-12-06); the reason stays in the record.
+  let mailError = null;
+  try {
+    const { data: p } = await supabase.from('partners').select('name, email, applied_lang').eq('id', id).single();
+    await sendMail({ to: p.email, ...applicationRejectedMail(p.applied_lang || 'ja', { name: p.name }) });
+  } catch (e) {
+    mailError = e.message || 'error';
+  }
+  if (mailError) back(id, { warn: mailError, wk: 'rejectNoMail' });
   redirect(`/admin/partners?${new URLSearchParams({ ok: 'rejected' })}`);
 }
 
@@ -307,6 +334,24 @@ export async function startService(fd) {
   const { error } = await supabase.rpc('start_service', { p_partner: id, p_from: s(fd, 'from', 10), p_stores: stores });
   revalidatePath('/admin');
   back(id, error ? { err: error.message } : { ok: 'saved' });
+}
+
+// The shop's machine has arrived from Amano and is in use (owner, 2026-12-06): approved → 利用中.
+// In the flow where the shop orders from Amano there is no shipment to record here, so nothing else set
+// this status; the home page logo box and "partner stores in service" count only shops in service.
+export async function putInService(fd) {
+  const { claims } = await requireAdmin();
+  const id = s(fd, 'id', 40);
+  const from = s(fd, 'from', 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(from)) back(id, { err: 'date' });
+  const admin = createAdminClient();
+  const { data, error } = await admin.from('partners').update({ status: 'active', active_from: from }).eq('id', id).eq('status', 'approved').select('id');
+  if (error || !data?.length) back(id, { err: error?.message || 'not approved' });
+  await admin.from('audit_log').insert({ actor: claims.sub, action: 'put_in_service', entity: 'partner', entity_id: id, detail: { from } });
+  revalidatePath('/admin');
+  revalidatePath('/admin/partners');
+  revalidateHome();
+  back(id, { ok: 'serviceStarted' });
 }
 
 export async function closeInquiry(fd) {
