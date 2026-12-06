@@ -1,0 +1,103 @@
+'use client';
+
+// Portal dashboard: QR tickets per day as bars, and the same days as rows that open to show each
+// ticket (owner, 2026-12-06). days: [{ date:'YYYY-MM-DD', count, amount, countText, amountText, items:[{ time, label, yenText }] }]
+import { useState } from 'react';
+import Link from 'next/link';
+
+export default function DailyUsage({ days, monthDays, ym, th, none, openLabel, zero, nav }) {
+  const [open, setOpen] = useState(null);
+  const [hover, setHover] = useState(null);
+  const [sort, setSort] = useState({ col: 0, dir: -1 });
+  const by = new Map(days.map((d) => [d.date, d]));
+  const max = Math.max(1, ...days.map((d) => d.count));
+  const slots = Array.from({ length: monthDays }, (_, i) => `${ym}-${String(i + 1).padStart(2, '0')}`);
+  const shown = hover ? by.get(hover) || { date: hover, countText: zero[0], amountText: zero[1] } : null;
+  const val = (d) => [d.date, d.count, d.amount][sort.col];
+  const rows = [...days].sort((a, b) => (val(a) < val(b) ? -1 : val(a) > val(b) ? 1 : 0) * sort.dir);
+  const head = (i, cls) => (
+    <th scope="col" className={`sortable${cls ? ` ${cls}` : ''}`} tabIndex={0} aria-sort={sort.col === i ? (sort.dir === 1 ? 'ascending' : 'descending') : undefined}
+      onClick={() => setSort((s) => ({ col: i, dir: s.col === i ? -s.dir : 1 }))}
+      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSort((s) => ({ col: i, dir: s.col === i ? -s.dir : 1 })); } }}>
+      {th[i]}
+    </th>
+  );
+  return (
+    <>
+      <div className="dz-days-top">
+      <div className="dz-days-read small" aria-live="polite">
+        {shown ? (
+          <>
+            <span className="num">{shown.date.replaceAll('-', '/')}</span>　<strong className="num">{shown.countText}</strong>　<span className="num">{shown.amountText}</span>
+          </>
+        ) : (
+          days.length > 0 && <span className="muted">{th[1]}</span>
+        )}
+      </div>
+      <div className="dz-days-nav">
+        {nav.map((n) => (
+          <Link key={n.href} className="chip" href={n.href}>{n.label}</Link>
+        ))}
+      </div>
+      </div>
+      {days.length > 0 && (
+      <div className="dz-days" role="img" aria-label={th[1]} onMouseLeave={() => setHover(null)}>
+        {slots.map((d, i) => {
+          const v = by.get(d)?.count || 0;
+          return (
+            <button key={d} type="button" className={`dz-day${hover === d ? ' on' : ''}`} onMouseEnter={() => setHover(d)} onFocus={() => setHover(d)} onBlur={() => setHover(null)}
+              onClick={() => v && setOpen(open === d ? null : d)} aria-label={`${d} ${v}`}>
+              <span className="dz-day-bar" style={{ height: `${(v / max) * 100}%`, animationDelay: `${i * 12}ms` }} />
+              <span className="dz-day-n num">{(i + 1) % 5 === 0 || i === 0 ? i + 1 : ''}</span>
+            </button>
+          );
+        })}
+      </div>
+      )}
+      <div className="table-wrap">
+        <table className="dz-open-table">
+          <thead>
+            <tr>
+              {head(0)}
+              {head(1, 'right')}
+              {head(2, 'right')}
+              <th scope="col" />
+            </tr>
+          </thead>
+          <tbody>
+            {rows.length === 0 && (
+              <tr>
+                <td colSpan={4} className="muted">{none}</td>
+              </tr>
+            )}
+            {rows.map((d) => [
+              <tr key={d.date} className={`dz-row${open === d.date ? ' is-open' : ''}`} onClick={() => setOpen(open === d.date ? null : d.date)}>
+                <td className="num">{d.date.replaceAll('-', '/')}</td>
+                <td className="right num">{d.count}</td>
+                <td className="right num">{d.amountText}</td>
+                <td className="right">
+                  <button type="button" className="dz-toggle" aria-expanded={open === d.date} aria-label={openLabel} onClick={(e) => { e.stopPropagation(); setOpen(open === d.date ? null : d.date); }} />
+                </td>
+              </tr>,
+              open === d.date && (
+                <tr key={`${d.date}-x`} className="dz-detail">
+                  <td colSpan={4}>
+                    <ul>
+                      {d.items.map((it, k) => (
+                        <li key={k}>
+                          <span className="num">{it.time}</span>
+                          <span>{it.label}</span>
+                          <span className="num">{it.yenText}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </td>
+                </tr>
+              ),
+            ])}
+          </tbody>
+        </table>
+      </div>
+    </>
+  );
+}
