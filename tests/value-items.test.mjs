@@ -92,15 +92,16 @@ test('全額無料 is accepted as a button value and labelled (owner, 2026-12-02
 
 test('customer types of the simulator ride along with a request, or are dropped when not valid', async () => {
   const { simTypes } = await import('../lib/value-items.js');
-  const ok = [{ h: '1', m: '0', n: '500', pick: null }, { h: 3, m: 30, n: 20, pick: 'full' }];
+  // Whole hours from 1 hour, or the whole opening time (owner, 2026-12-06)
+  const ok = [{ h: '1', m: '0', n: '500', pick: null }, { h: 3, n: 20, pick: 'full', all: true }];
   assert.deepEqual(simTypes(fd({ sim_types: JSON.stringify(ok) })), [
-    { h: '1', m: '0', n: '500', pick: null },
-    { h: '3', m: '30', n: '20', pick: 'full' },
+    { h: '1', m: '0', n: '500', pick: null, all: false },
+    { h: '3', m: '0', n: '20', pick: 'full', all: true },
   ]);
   assert.equal(simTypes(fd({})), null);
   assert.equal(simTypes(fd({ sim_types: 'x' })), null);
   assert.equal(simTypes(fd({ sim_types: '[]' })), null);
-  assert.equal(simTypes(fd({ sim_types: JSON.stringify([{ h: 1, m: 10, n: 5 }]) })), null); // minutes in quarter hours
+  assert.equal(simTypes(fd({ sim_types: JSON.stringify([{ h: 0, n: 5 }]) })), null); // under 1 hour
   assert.equal(simTypes(fd({ sim_types: JSON.stringify([{ h: 1, m: 0, n: 0 }]) })), null);
 });
 

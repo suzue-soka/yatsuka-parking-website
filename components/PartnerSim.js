@@ -16,12 +16,9 @@ const MINUTES = Array.from({ length: 12 }, (_, k) => String(k * 5).padStart(2, '
 // Two buttons on each machine, up to five machines
 const MAX_TYPES = 10;
 const nowrap = { whiteSpace: 'nowrap' };
-const newType = () => ({ h: '', m: '0', n: '', pick: null });
-// Shortest visit a customer type can have (owner, 2026-12-06): the first quarter hour past the free time,
-// 30 minutes with 20 minutes free. Shorter visits cost nothing, so they are not offered.
-const QUARTERS = ['0', '15', '30', '45'];
-const MIN_VISIT = QUARTERS.map(Number).find((m) => m > FREE_MINUTES) ?? 60;
-const minutesFor = (h) => (h === '' ? ['0', ...QUARTERS.filter((m) => Number(m) >= MIN_VISIT)] : Number(h) === 0 ? QUARTERS.filter((m) => Number(m) >= MIN_VISIT) : QUARTERS);
+// A customer type (owner, 2026-12-06): the visit is a whole number of hours from 1 hour, or the whole
+// opening time (`all`). Partial hours are not offered, so the values stay on the hourly fee steps.
+const newType = () => ({ h: '', m: '0', n: '', pick: null, all: false });
 
 // The value lists show the values near the one in use; the others appear with the 「すべて表示」 tick
 // (owner, 2026-12-06: a 1-hour visit listed 129 values, up to 14 days). `keep` values always stay listed.
@@ -58,9 +55,10 @@ export function SimProvider({ children, initial, persist }) {
   });
   const [types, setTypes] = useState(() => {
     const list = (Array.isArray(initial?.types) ? initial.types : [])
-      .filter((ty) => ty && /^\d{1,3}$/.test(String(ty.h)) && QUARTERS.includes(String(ty.m)) && /^\d{1,5}$/.test(String(ty.n)))
+      .filter((ty) => ty && /^\d{1,3}$/.test(String(ty.h)) && /^\d{1,5}$/.test(String(ty.n)))
       .slice(0, MAX_TYPES)
-      .map((ty) => ({ h: String(ty.h), m: String(ty.m), n: String(ty.n), pick: ty.pick === FULL || Number.isInteger(ty.pick) ? ty.pick : null }));
+      // Types saved before whole hours (with minutes) are rounded up to the next hour
+      .map((ty) => ({ h: String(Math.max(Number(ty.h) + (Number(ty.m) > 0 ? 1 : 0), 1)), m: '0', n: String(ty.n), pick: ty.pick === FULL || Number.isInteger(ty.pick) ? ty.pick : null, all: ty.all === true }));
     return list.length ? list : [newType()];
   });
   const [allValues, setAllValues] = useState(false);
@@ -74,7 +72,7 @@ export function SimProvider({ children, initial, persist }) {
   const start = parseTime(open);
   const windowMin = ready ? (parseTime(close) - start + 1440) % 1440 || 1440 : 0;
   const rows = types.map((ty) => {
-    const minutes = ty.h === '' ? 0 : Number(ty.h) * 60 + Number(ty.m);
+    const minutes = ty.all ? windowMin : ty.h === '' ? 0 : Number(ty.h) * 60;
     const n = Number(ty.n);
     // A visit inside the free time costs nothing, so it needs no button
     const free = minutes > 0 && minutes <= FREE_MINUTES;
@@ -129,7 +127,7 @@ export function SimProvider({ children, initial, persist }) {
         customers,
         count,
         machines: Array.from({ length: count }, (_, i) => [machineValue(i, 0), hasSecond(i) ? machineValue(i, 1) : null]),
-        types: rows.map((r) => ({ h: r.h, m: r.m, n: String(r.count), pick: r.pick })),
+        types: rows.map((r) => ({ h: r.all ? '1' : r.h, m: '0', n: String(r.count), pick: r.pick, all: !!r.all })),
       }
     : null;
   // ご利用内容 is saved with a button and can be changed and saved again at any time (owner, 2026-12-04);
@@ -313,26 +311,21 @@ export function Simulator({ lang = 'ja' }) {
                   aria-label={`${name} ${t.visit} ${t.avgHours}`}
                   type="number"
                   inputMode="numeric"
-                  min={0}
+                  min={1}
                   max={336}
-                  value={ty.h}
-                  placeholder="0"
+                  value={ty.all ? '' : ty.h}
+                  disabled={ty.all}
+                  placeholder={ty.all ? '' : '1'}
                   onChange={(e) => {
-                    const h = e.target.value === '' ? '' : String(Math.min(Math.max(Math.floor(Number(e.target.value)) || 0, 0), 336));
-                    // 0 hours starts at the shortest visit; the minutes kept otherwise
-                    setType(k, { pick: null, h, m: minutesFor(h).includes(ty.m) ? ty.m : minutesFor(h)[0] });
+                    const h = e.target.value === '' ? '' : String(Math.min(Math.max(Math.floor(Number(e.target.value)) || 1, 1), 336));
+                    setType(k, { pick: null, h });
                   }}
                 />
                 <span>{t.avgHours}</span>
-                <select aria-label={`${name} ${t.visit} ${t.minute}`} value={ty.m} onChange={(e) => setType(k, { pick: null, h: ty.h || '0', m: e.target.value })}>
-                  {minutesFor(ty.h).map((m) => (
-                    <option key={m} value={m}>
-                      {m}
-                    </option>
-                  ))}
-                </select>
-                <span>{t.minute}</span>
               </span>
+              <label className="simx-all">
+                <input type="checkbox" checked={!!ty.all} onChange={(e) => setType(k, { pick: null, all: e.target.checked })} /> {t.wholeOpen}
+              </label>
               <span className="simx-field">
                 <span className="simx-label">{t.customersShort}</span>
                 <input
