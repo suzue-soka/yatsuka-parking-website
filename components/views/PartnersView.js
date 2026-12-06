@@ -55,15 +55,19 @@ export default function PartnersView({ lang = 'ja' }) {
           <ServiceGroup title={t.sections.service} id="step-service">
             <div className="sim-card">
               <Simulator lang={lang} />
+              {/* Beside the simulator: the drawing of the entries (owner, 2026-12-07); the billing text moved
+                  below both columns */}
               <div className="sim-side">
-                <h3 style={{ marginTop: 0, fontSize: 18 }}>{t.billing.title}</h3>
-                <ul style={{ marginBottom: 0 }}>
-                  {t.billing.items.map((x) => (
-                    <li key={x}>{x}</li>
-                  ))}
-                </ul>
                 <DayDiagram lang={lang} />
               </div>
+            </div>
+            <div className="sim-billing">
+              <h3>{t.billing.title}</h3>
+              <ul>
+                {t.billing.items.map((x) => (
+                  <li key={x}>{x}</li>
+                ))}
+              </ul>
             </div>
             <MachineFields lang={lang} />
           </ServiceGroup>
