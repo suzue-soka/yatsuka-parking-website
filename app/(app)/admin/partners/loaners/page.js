@@ -32,7 +32,7 @@ export default async function LoanersPage({ searchParams }) {
   const sp = await searchParams;
 
   const [{ data: machines, error }, { data: loans }, { data: partners }] = await Promise.all([
-    supabase.from('loaner_machines').select('store_no, model, serial_no, button1_yen, button2_yen, note').order('store_no'),
+    supabase.from('loaner_machines').select('store_no, store_no2, model, serial_no, button1_yen, button2_yen, button1_full, button2_full, note').order('store_no'),
     supabase.from('machine_loans').select('id, store_no, partner_id, lent_on, returned_on, note').order('lent_on', { ascending: false }).order('id', { ascending: false }),
     supabase.from('partners').select('id, partner_code, name').not('partner_code', 'is', null).order('partner_code'),
   ]);
@@ -50,6 +50,10 @@ export default async function LoanersPage({ searchParams }) {
   const editLoan = loanList.find((l) => String(l.id) === sp?.loan) || null;
   const lent = new Set(loanList.map((l) => l.store_no));
   const yenText = (v) => (v ? T.yen(v.toLocaleString('ja-JP')) : '');
+  // One button of a loaner: its Btn. ID and its value, "98：800円".
+  const two = (n) => String(n).padStart(2, '0');
+  const buttonText = (no, v, full) => [no ? two(no) : null, full ? R.full : yenText(v)].filter(Boolean).join('：');
+  const machineName = (m) => `${R.storeNo} ${two(m.store_no)}${m.store_no2 ? `・${two(m.store_no2)}` : ''}`;
   const errMsg = sp?.err ? (sp.err === 'other' ? t.errors.other(sp.m || '') : t.errors[sp.err] || t.errors.other(sp.err)) : null;
 
   return (
@@ -91,16 +95,13 @@ export default async function LoanersPage({ searchParams }) {
                       const c = current(m.store_no);
                       return (
                         <tr key={m.store_no}>
-                          <td className="num" style={nowrap}>
-                            {m.store_no}
-                          </td>
                           <td>{m.model || ''}</td>
                           <td style={nowrap}>{m.serial_no || ''}</td>
                           <td className="num" style={nowrap}>
-                            {yenText(m.button1_yen)}
+                            {buttonText(m.store_no, m.button1_yen, m.button1_full)}
                           </td>
                           <td className="num" style={nowrap}>
-                            {yenText(m.button2_yen)}
+                            {buttonText(m.store_no2, m.button2_yen, m.button2_full)}
                           </td>
                           <td className="small">{m.note || ''}</td>
                           <td className="small">{c ? R.atShop(shopName(c.partner_id), slash(c.lent_on)) : R.atSuzue}</td>
@@ -129,16 +130,24 @@ export default async function LoanersPage({ searchParams }) {
               <p className="small muted" style={{ marginTop: 0 }}>
                 {R.intro}
               </p>
-              <label htmlFor="lm_store_no">{R.storeNo}</label>
-              <input id="lm_store_no" name="store_no" type="number" min={1} step={1} required defaultValue={editMachine?.store_no ?? ''} />
               <label htmlFor="lm_model">{R.model}</label>
               <input id="lm_model" name="model" type="text" maxLength={100} defaultValue={editMachine?.model ?? ''} />
               <label htmlFor="lm_serial">{R.serial}</label>
               <input id="lm_serial" name="serial_no" type="text" maxLength={100} defaultValue={editMachine?.serial_no ?? ''} />
+              <label htmlFor="lm_store_no">{R.id1}</label>
+              <input id="lm_store_no" name="store_no" type="number" min={1} max={99} step={1} required defaultValue={editMachine?.store_no ?? ''} />
               <label htmlFor="lm_b1">{R.button1}</label>
               <input id="lm_b1" name="button1_yen" type="number" min={1} step={1} defaultValue={editMachine?.button1_yen ?? ''} />
+              <label className="check">
+                <input type="checkbox" name="button1_full" defaultChecked={!!editMachine?.button1_full} /> {R.full1}
+              </label>
+              <label htmlFor="lm_store_no2">{R.id2}</label>
+              <input id="lm_store_no2" name="store_no2" type="number" min={1} max={99} step={1} defaultValue={editMachine?.store_no2 ?? ''} />
               <label htmlFor="lm_b2">{R.button2}</label>
               <input id="lm_b2" name="button2_yen" type="number" min={1} step={1} defaultValue={editMachine?.button2_yen ?? ''} />
+              <label className="check">
+                <input type="checkbox" name="button2_full" defaultChecked={!!editMachine?.button2_full} /> {R.full2}
+              </label>
               <label htmlFor="lm_note">{R.note}</label>
               <input id="lm_note" name="note" type="text" maxLength={500} defaultValue={editMachine?.note ?? ''} />
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
@@ -164,7 +173,7 @@ export default async function LoanersPage({ searchParams }) {
                   <option value="">{L.choose}</option>
                   {list.map((m) => (
                     <option key={m.store_no} value={m.store_no}>
-                      {`${R.storeNo}${m.store_no}${m.model ? ` ${m.model}` : ''}${m.serial_no ? `（${m.serial_no}）` : ''}`}
+                      {`${machineName(m)}${m.model ? ` ${m.model}` : ''}${m.serial_no ? `（${m.serial_no}）` : ''}`}
                     </option>
                   ))}
                 </select>

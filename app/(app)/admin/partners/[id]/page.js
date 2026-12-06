@@ -25,6 +25,7 @@ import { dashText } from '@/lib/content/dashboard';
 import { flatText } from '@/lib/content/flat-fee';
 import { logoUrl } from '@/components/PartnerLogoBox';
 import { approveLogo, rejectLogo } from './logo-actions';
+import { machinesOf, buttonValue, two } from '@/lib/button-ids';
 
 export const dynamic = 'force-dynamic';
 export async function generateMetadata() {
@@ -55,7 +56,7 @@ export default async function AdminPartner({ params, searchParams }) {
   if (!p) notFound();
   const [{ data: accounts }, { data: stores }, { data: machines }, { data: invoices }, { data: firstUse }] = await Promise.all([
     supabase.from('profiles').select('id').eq('partner_id', id),
-    supabase.from('store_numbers').select('store_no, discount_code, valid_from, valid_to, note').eq('partner_id', id).order('store_no'),
+    supabase.from('store_numbers').select('store_no, discount_code, valid_from, valid_to, note, machine_no, button, value').eq('partner_id', id).order('store_no'),
     supabase.from('machines').select('*').eq('partner_id', id).order('id'),
     supabase.from('invoices').select('id, invoice_no, kind, status, total_yen, issued_on, due_on, payments(amount_yen, paid_on, method)').eq('partner_id', id).order('created_at', { ascending: false }),
     supabase.rpc('first_use_date', { p_partner: id }),
@@ -79,6 +80,10 @@ export default async function AdminPartner({ params, searchParams }) {
   );
   const { data: requests } = await supabase.from('machine_requests').select('*').eq('partner_id', id).order('id', { ascending: false });
   const appRequest = (requests || []).find((r) => r.kind === 'application');
+  // Machines with their two Btn. IDs (given at approval; owner, 2026-12-06), and the numbers from before.
+  const btnMachines = machinesOf(stores);
+  const oldStores = (stores || []).filter((s) => s.machine_no == null);
+  const btnText = (b) => `${A.btn(two(b.store_no))}：${buttonValue(b, (v) => T.yen(v.toLocaleString('ja-JP')), A.btnFull, A.btnUnused)}`;
   const itemsText = (items) =>
     (items || []).map((m, i) => `${B.orderForm.machine.replace('{n}', i + 1)}：${itemLabel(m, (v) => T.yen(v.toLocaleString('ja-JP')), label)}`);
   const label = (code) => discountText(T, code);
@@ -311,6 +316,19 @@ export default async function AdminPartner({ params, searchParams }) {
                     <form action={decideMachineRequest} className="form" style={{ marginTop: 8, marginBottom: 0 }}>
                       <input type="hidden" name="id" value={p.id} />
                       <input type="hidden" name="request" value={r.id} />
+                      {r.kind === 'change' && r.target && btnMachines.length > 1 && (
+                        <>
+                          <label htmlFor={`rm_${r.id}`}>{A.reqMachine}</label>
+                          <select id={`rm_${r.id}`} name="machine_no" required defaultValue="">
+                            <option value="">—</option>
+                            {btnMachines.map((m) => (
+                              <option key={m.no} value={m.no}>
+                                {`${A.btnMachine(m.no)}（${m.buttons.map(btnText).join('、')}）`}
+                              </option>
+                            ))}
+                          </select>
+                        </>
+                      )}
                       <label htmlFor={`rq_${r.id}`}>{A.reqNote}</label>
                       <input id={`rq_${r.id}`} name="note" type="text" maxLength={500} />
                       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
@@ -454,7 +472,12 @@ export default async function AdminPartner({ params, searchParams }) {
             <div className="card" style={{ marginBottom: 16 }}>
               <h2 style={{ marginTop: 0, fontSize: 20 }}>{A.stores}</h2>
               <ul className="small" style={{ paddingLeft: 20, margin: 0 }}>
-                {stores.map((s) => (
+                {btnMachines.map((m) => (
+                  <li key={`m${m.no}`}>
+                    {A.btnMachine(m.no)}：{m.buttons.map(btnText).join('、')}
+                  </li>
+                ))}
+                {oldStores.map((s) => (
                   <li key={`${s.store_no}-${s.valid_from}`}>
                     {A.btn(s.store_no)}：{label(s.discount_code)}（{s.valid_from}〜{s.valid_to || ''}）{s.note ? ` ${s.note}` : ''}
                   </li>

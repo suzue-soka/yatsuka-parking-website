@@ -10,6 +10,7 @@ import { yen, jstToday } from '@/lib/dates';
 import FlatContractView from '@/components/FlatContractView';
 import { flatText } from '@/lib/content/flat-fee';
 import { currentOrNext } from '@/lib/flat-fee';
+import { buttonValue, two } from '@/lib/button-ids';
 
 export const dynamic = 'force-dynamic';
 export async function generateMetadata() {
@@ -21,9 +22,10 @@ export default async function Terms() {
   if (!p) return <p className="wrap section app-page">{T.portal.noPartner}</p>;
   const R = O.terms;
   const P = programText(lang);
-  const { data: stores } = await supabase.from('store_numbers').select('store_no, discount_code, valid_from, valid_to').order('store_no');
+  const { data: stores } = await supabase.from('store_numbers').select('store_no, discount_code, valid_from, valid_to, machine_no, value').order('store_no');
   const dt = discountType;
-  const current = (stores || []).filter((s) => !s.valid_to);
+  // A button without a value (not used) is not listed (Btn. IDs, owner 2026-12-06).
+  const current = (stores || []).filter((s) => !s.valid_to && (s.machine_no == null || s.value));
   // Flat-fee partners (owner, 2026-12-02): their contract and billing instead of rule B.
   const { data: flatContracts } = await supabase.from('flat_fee_contracts').select('*').order('from_month');
   const flat = currentOrNext(flatContracts, jstToday());
@@ -40,7 +42,10 @@ export default async function Terms() {
             {current.length
               ? current.map((s) => (
                   <li key={s.store_no}>
-                    {R.store(s.store_no)}：{priceLabel(T.yen(yen(dt(s.discount_code)?.yen)), P.discountLabel(dt(s.discount_code)?.hours))}
+                    {R.store(s.machine_no == null ? s.store_no : two(s.store_no))}：
+                    {s.machine_no == null
+                      ? priceLabel(T.yen(yen(dt(s.discount_code)?.yen)), P.discountLabel(dt(s.discount_code)?.hours))
+                      : buttonValue(s, (v) => T.yen(yen(v)), R.full)}
                   </li>
                 ))
               : (p.requested_discounts || []).map((c) => (
