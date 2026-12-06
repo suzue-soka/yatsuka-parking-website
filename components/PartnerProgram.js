@@ -1,3 +1,4 @@
+import Image from 'next/image';
 import RevealOnScroll from '@/components/RevealOnScroll';
 import { SITE } from '@/lib/site';
 import { getContent } from '@/lib/content';
@@ -88,7 +89,9 @@ export default function PartnerProgram({ lang = 'ja', icons = [] }) {
       </div>
 
       <h3 className="pp-row-title">{p.costTitle}</h3>
-      <div className="pp-tile pp-price" data-reveal style={{ '--i': 0 }}>
+      <div className="pp-tile pp-price pp-price-photo" data-reveal style={{ '--i': 0 }}>
+        {/* Machine photo beside the price (owner, 2026-12-07) */}
+        <Image className="pp-machine" src={SITE.validatorImage} alt={c.validator.alt} width={440} height={440} sizes="150px" />
         <p className="pp-label">{p.start.label}</p>
         <p className="pp-big">
           <span className="num nowrap">{c.yen(SITE.validatorPrice)}</span> <span className="pp-unit nowrap">{p.start.unit}</span>

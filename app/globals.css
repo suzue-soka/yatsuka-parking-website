@@ -4032,3 +4032,8 @@ p {
 .pp-next-top strong { font-size: 24px; }
 .pp-price { grid-column: span 6; }
 @media (max-width: 1000px) { .pp-next-top, .pp-price { grid-column: 1 / -1; } }
+.pp-price-photo { display: block; }
+.pp-machine { float: right; width: 150px; height: 150px; margin: 0 0 8px 16px; border-radius: 12px; object-fit: cover; }
+.pp-price-photo .pp-points { clear: none; }
+@media (max-width: 600px) { .pp-machine { width: 104px; height: 104px; margin-left: 10px; } }
+.pp-price-photo .pp-label { width: fit-content; }
