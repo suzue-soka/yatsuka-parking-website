@@ -115,3 +115,12 @@ test('application emails name the shop and each machine', async () => {
   const n = newApplicationNotice({ name: 'テスト店舗', contact: '担当', phone: '048-000-0000', email: 'a@example.com', hours: '10:00〜20:00', items, url: 'https://example.com/admin/partners/1' });
   assert.ok(n.text.includes('048-000-0000') && n.text.includes('全額無料') && n.text.includes('https://example.com/admin/partners/1'));
 });
+
+test('invitation email carries the one-time link and the next steps', async () => {
+  const { partnerInviteMail } = await import('../lib/content/mail.js');
+  for (const lang of ['ja', 'en', 'zh']) {
+    const m = partnerInviteMail(lang, { name: 'テスト店舗', url: 'https://example.com/auth/confirm?token_hash=abc&type=invite' });
+    assert.ok(m.text.includes('token_hash=abc&type=invite') && m.html.includes('token_hash=abc&amp;type=invite'));
+    assert.ok(m.text.includes('Google Authenticator') && m.text.includes('テスト店舗'));
+  }
+});

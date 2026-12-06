@@ -7,7 +7,7 @@ import { revalidatePath } from 'next/cache';
 import { requireAdmin } from '@/lib/admin-guard';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { sendMail, ownAddress } from '@/lib/mail';
-import { shippedMail, requestApprovedMail, mfaResetMail, amanoOrderMail, applicationRejectedMail } from '@/lib/content/mail';
+import { shippedMail, requestApprovedMail, mfaResetMail, amanoOrderMail, applicationRejectedMail, partnerInviteMail } from '@/lib/content/mail';
 import { SITE } from '@/lib/site';
 import { appText } from '@/lib/content/app';
 import { discountText, priceLabel } from '@/lib/price-label';
@@ -29,15 +29,32 @@ async function origin() {
 }
 
 // Invite the partner's contact email to the portal and link the account to the partner.
+// The site sends its own invitation email with a one-time link (owner, 2026-12-06), so the shop reads the
+// next steps in it. If the link or the email cannot be made, Supabase's own invitation email goes out instead.
 async function invite(partner) {
   const admin = createAdminClient();
-  const { data, error } = await admin.auth.admin.inviteUserByEmail(partner.email, {
-    redirectTo: `${await origin()}/auth/callback?next=password`,
-  });
-  if (error) throw new Error(error.message);
+  const base = await origin();
+  const redirectTo = `${base}/auth/callback?next=password`;
+  let user = null;
+  try {
+    let { data, error } = await admin.auth.admin.generateLink({ type: 'invite', email: partner.email, options: { redirectTo } });
+    // An address that already has a confirmed account cannot be invited again: send a password link.
+    if (error) ({ data, error } = await admin.auth.admin.generateLink({ type: 'recovery', email: partner.email, options: { redirectTo } }));
+    const token = data?.properties?.hashed_token;
+    if (error || !token || !data.user) throw new Error(error?.message || 'no link');
+    const type = data.properties.verification_type === 'recovery' ? 'recovery' : 'invite';
+    const url = `${base}/auth/confirm?token_hash=${encodeURIComponent(token)}&type=${type}`;
+    await sendMail({ to: partner.email, ...partnerInviteMail(partner.applied_lang || 'ja', { name: partner.name, url }) });
+    user = data.user;
+  } catch (e) {
+    console.error('own invitation email failed, using the Supabase invitation', e?.message);
+    const { data, error } = await admin.auth.admin.inviteUserByEmail(partner.email, { redirectTo });
+    if (error) throw new Error(error.message);
+    user = data.user;
+  }
   const { error: pErr } = await admin
     .from('profiles')
-    .upsert({ id: data.user.id, role: 'partner', partner_id: partner.id, preferred_lang: partner.applied_lang || null }, { onConflict: 'id' });
+    .upsert({ id: user.id, role: 'partner', partner_id: partner.id, preferred_lang: partner.applied_lang || null }, { onConflict: 'id' });
   if (pErr) throw new Error(pErr.message);
 }
 
@@ -131,7 +148,7 @@ export async function approveApplication(fd) {
 export async function resendInvite(fd) {
   const { supabase } = await requireAdmin();
   const id = s(fd, 'id', 40);
-  const { data: partner } = await supabase.from('partners').select('id, email, applied_lang').eq('id', id).single();
+  const { data: partner } = await supabase.from('partners').select('id, name, email, applied_lang').eq('id', id).single();
   try {
     await invite(partner);
   } catch (e) {
