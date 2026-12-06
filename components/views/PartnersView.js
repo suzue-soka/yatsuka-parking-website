@@ -24,21 +24,16 @@ export default function PartnersView({ lang = 'ja' }) {
       <div className="section-head">
         <p className="kicker">PARTNERS</p>
         <h1 style={{ margin: '4px 0 0', fontSize: 28 }}>{p.title}</h1>
+        {/* What the program is and what it costs (owner, 2026-12-06); the price is on the machine card */}
+        <p style={{ margin: '8px 0 0' }}>
+          {t.intro[0]}
+          <a href="#machine-card">{t.intro[1]}</a>
+          {t.intro[2]}
+        </p>
         {/* When the service starts and how long the machine takes (owner, 2026-12-06) */}
         <p style={{ margin: '8px 0 0' }}>
           {t.startNote.map((x, i) => (i % 2 ? <strong key={i} style={{ whiteSpace: 'nowrap' }}>{x}</strong> : x))}
         </p>
-      </div>
-      <div className="card" style={{ marginBottom: 24, display: 'flex', flexWrap: 'wrap', gap: 16, alignItems: 'center', justifyContent: 'space-between' }}>
-        <p style={{ margin: 0 }}>
-          <strong>{p.loginTitle}</strong>
-          <br />
-          <span className="small muted">{p.loginDesc}</span>
-        </p>
-        {/* Outlined: orange is kept for applying (owner's preview, 2026-12-05) */}
-        <a className="btn btn-outline-navy" href={loginHref}>
-          {c.nav.login}
-        </a>
       </div>
       {/* The note for drivers and the partner store list moved to the home page (owner, 2026-11-30) */}
 
@@ -64,10 +59,18 @@ export default function PartnersView({ lang = 'ja' }) {
             </li>
           ))}
         </ol>
-        <p style={{ marginBottom: 0 }}>
+        <p style={{ marginBottom: 0, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '10px 18px' }}>
           <a className="btn btn-primary" href="#apply">
             {t.applyCta}
           </a>
+          {/* The phone number stays on the contact line below the form; this jumps to it (owner, 2026-12-06) */}
+          <span className="small">
+            {t.askLink[0]}
+            <a href="#partner-contact" style={{ color: 'inherit' }}>
+              {t.askLink[1]}
+            </a>
+            {t.askLink[2]}
+          </span>
         </p>
       </div>
 
@@ -104,6 +107,7 @@ export default function PartnersView({ lang = 'ja' }) {
           <ValidatorCard lang={lang} />
         </div>
         {/* Same contact line as the home page */}
+        <div id="partner-contact" style={{ scrollMarginTop: 80 }}>
         <ServiceContact
           label={c.contactLabel}
           logo={<img className="co-img co-img-suzue" src="/images/suzue-logo.svg" alt="" width={526} height={150} />}
@@ -112,6 +116,21 @@ export default function PartnersView({ lang = 'ja' }) {
           tel={tel}
           telHref={SITE.telHref}
         />
+        </div>
+      </div>
+
+      {/* For shops that are partners already: below the form, so a new shop reads the program first
+          (owner, 2026-12-06; the header carries the login button on every page) */}
+      <div className="card" style={{ marginTop: 16, display: 'flex', flexWrap: 'wrap', gap: 16, alignItems: 'center', justifyContent: 'space-between' }}>
+        <p style={{ margin: 0 }}>
+          <strong>{p.loginTitle}</strong>
+          <br />
+          <span className="small muted">{p.loginDesc}</span>
+        </p>
+        {/* Outlined: orange is kept for applying (owner's preview, 2026-12-05) */}
+        <a className="btn btn-outline-navy" href={loginHref}>
+          {c.nav.login}
+        </a>
       </div>
 
       {/* Moved here from the home page (owner, 2026-11-27): the two items that concern partners.
