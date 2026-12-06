@@ -21,6 +21,11 @@ Every time Claude tells the owner "I should not have…" (or admits a mistake in
 record the lesson in the same turn: here, and in the Project doc `claude/lessons.md`
 (the full table with what went wrong is there). Tell the owner it was recorded.
 
+- Read the note that holds the latest decision, not an older note's summary of it. Proposing the
+  Revenue page's Park Direct source, Claude told the owner "there is no permission for an automatic
+  Park Direct login"; the note `parkdirect-email-sync.md` records that the owner chose the automatic
+  login on 2026-12-02 and that the office PC job has logged in since 2026-12-03. Before stating a
+  restriction to the owner, open the memory note on that system and read to its last line (2026-12-06).
 - SQL for the owner to run is written from the function as it is in the database
   (`pg_get_functiondef`), not from a migration file, and tried first in a transaction that is rolled
   back. For a test approval without the Amano email Claude copied the partner ID rule from the first
