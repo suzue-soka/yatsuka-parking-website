@@ -37,42 +37,8 @@ export default function PartnersView({ lang = 'ja' }) {
       </div>
       {/* The note for drivers and the partner store list moved to the home page (owner, 2026-11-30) */}
 
-      <div className="band" style={{ marginTop: 24 }}>
-        <p className="kicker" style={{ color: 'inherit', opacity: 0.8 }}>
-          {t.kicker}
-        </p>
-        {/* The benefits stay on the home card; here the card holds the flow, step by step (owner, 2026-12-02) */}
-        <h2 id="how" style={{ marginTop: 0 }}>
-          {t.howTitle}
-        </h2>
-        <ol className="flow" style={{ '--steps': t.how.length }}>
-          {t.how.map((s, i) => (
-            <li key={s.t} className={`flow-step flow-${s.w}`}>
-              <span className="flow-num" aria-hidden="true">
-                {i + 1}
-              </span>
-              <div>
-                <span className="flow-who">{t.who[s.w]}</span>
-                <strong className="flow-t">{s.t}</strong>
-                <p className="flow-d">{s.d}</p>
-              </div>
-            </li>
-          ))}
-        </ol>
-        <p style={{ marginBottom: 0, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '10px 18px' }}>
-          <a className="btn btn-primary" href="#apply">
-            {t.applyCta}
-          </a>
-          {/* The phone number stays on the contact line below the form; this jumps to it (owner, 2026-12-06) */}
-          <span className="small">
-            {t.askLink[0]}
-            <a href="#partner-contact" style={{ color: 'inherit' }}>
-              {t.askLink[1]}
-            </a>
-            {t.askLink[2]}
-          </span>
-        </p>
-      </div>
+      {/* The flow, the benefits and the costs are on the home page section (owner, 2026-12-07): this page is
+          the application form. */}
 
       {/* The form starts at the simulator (owner, 2026-12-04): the simulator stays where it was, framed as
           step 1 ご利用内容 and saved with a button; steps 2-6 follow right below. The title and the machine card

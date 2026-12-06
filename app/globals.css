@@ -3913,3 +3913,93 @@ p {
 .simx-day input { position: absolute; opacity: 0; width: 1px; height: 1px; }
 .simx-day:focus-within { outline: 2px solid var(--orange); outline-offset: 2px; }
 .simx-used { margin: 6px 0 0; color: var(--navy); font-weight: 700; }
+
+/* Home, partner program: bento of tiles (owner, 2026-12-07). Navy and orange only, no gradients.
+   Tiles rise into place when scrolled into view (RevealOnScroll); the five step cards lie overlapped and
+   spread out; a card under the pointer lifts. All motion is off with prefers-reduced-motion. */
+.pp { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 16px; }
+.pp-tile { background: var(--white); border: 1px solid var(--line-2); border-radius: 20px; padding: 22px; min-width: 0; }
+.pp-tile h3, .pp-row-title { margin: 0 0 10px; font-size: 20px; line-height: 1.4; }
+.pp-row-title { grid-column: 1 / -1; margin: 14px 0 -4px; }
+.pp-hook { grid-column: span 7; background: var(--navy); border-color: var(--navy); color: var(--white); padding: 32px 30px; display: flex; flex-direction: column; }
+.pp-hook h2 { margin: 0 0 12px; font-size: 32px; line-height: 1.3; color: var(--white); }
+.pp-hook p { margin: 0 0 10px; color: #dce3ee; }
+.pp-hook .pp-lead { font-size: 17px; color: var(--white); }
+.pp-hook-actions { margin-top: auto; padding-top: 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
+.pp-cta { font-size: 18px; padding: 14px 28px; }
+.pp-member { font-size: 15px; color: #dce3ee; }
+.pp-member a { color: var(--white); font-weight: 700; }
+.pp-price { grid-column: span 4; display: flex; flex-direction: column; }
+.pp-price-main { grid-column: span 5; border: 3px solid var(--orange); background: #fff8f2; }
+.pp-label { margin: 0; align-self: flex-start; background: var(--navy); color: var(--white); border-radius: 999px; padding: 3px 14px; font-size: 14px; font-weight: 700; }
+.pp-price-main .pp-label { background: var(--orange-text); }
+.pp-big { margin: 10px 0 6px; font-size: 34px; font-weight: 800; line-height: 1.2; }
+.pp-price-main .pp-big { font-size: 64px; color: var(--orange-text); }
+.pp-unit { font-size: 14px; font-weight: 700; }
+.pp-price-lead { margin: 0 0 10px; font-weight: 700; }
+.pp-points { margin: auto 0 0; padding: 10px 0 0 20px; border-top: 1px solid var(--line); font-size: 15px; }
+.pp-get { grid-column: span 3; }
+.pp-get strong { display: block; margin: 10px 0 2px; font-size: 17px; }
+.pp-get p { margin: 0; font-size: 15px; color: var(--grey-2); }
+.pp-get .partner-icon { background: var(--bg); border: 1px solid var(--line); }
+.pp-how { grid-column: 1 / -1; background: var(--navy); border-color: var(--navy); padding: 26px 26px 30px; overflow: hidden; }
+.pp-how h3 { color: var(--white); margin-bottom: 18px; }
+.pp-deck { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+.pp-step { position: relative; background: var(--white); color: var(--navy); border-radius: 16px; padding: 16px 16px 18px; box-shadow: 0 6px 18px rgba(0, 20, 50, 0.28); transition: transform 0.25s ease, box-shadow 0.25s ease; outline-offset: 3px; }
+.pp-step-n { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--orange); color: var(--white); font-size: 20px; font-weight: 800; margin-bottom: 10px; }
+.pp-step .flow-who { display: inline-block; }
+.pp-step strong { display: block; margin: 4px 0 4px; font-size: 17px; line-height: 1.4; }
+.pp-step p { margin: 0; font-size: 14px; line-height: 1.6; color: var(--grey-2); }
+.pp-step:hover, .pp-step:focus-visible { transform: translateY(-8px); box-shadow: 0 14px 28px rgba(0, 20, 50, 0.4); z-index: 6; }
+.pp-next { grid-column: span 4; }
+.pp-next ol { list-style: none; margin: 0; padding: 0; }
+.pp-next li { display: flex; flex-direction: column; padding: 8px 0 8px 16px; border-left: 3px solid var(--orange); }
+.pp-next li + li { margin-top: 10px; }
+.pp-next strong { font-size: 20px; line-height: 1.3; }
+.pp-next span { font-size: 15px; color: var(--grey-2); }
+.pp-faq { grid-column: 1 / -1; }
+.pp-faq dl { margin: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 24px; }
+.pp-faq dt { font-weight: 700; }
+.pp-faq dd { margin: 2px 0 0; font-size: 15px; color: var(--grey-2); }
+.pp-end { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; border: 2px solid var(--navy); }
+.pp-end p { margin: 0; font-weight: 700; font-size: 17px; }
+
+/* Scroll reveal: only once RevealOnScroll has put `reveal-on` on <html> */
+.reveal-on .pp [data-reveal] { opacity: 0; transform: translateY(22px); transition: opacity 0.5s ease, transform 0.5s ease; transition-delay: calc(var(--i, 0) * 80ms); }
+.reveal-on .pp [data-reveal].is-in { opacity: 1; transform: none; }
+/* The five steps start as one overlapped pile at the left and spread to their places */
+.reveal-on .pp-how .pp-step { transform: translateX(calc(var(--i) * (-100% - 12px) + var(--i) * 18px)) rotate(calc((var(--i) - 2) * 1.2deg)); z-index: calc(5 - var(--i)); transition: transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1), box-shadow 0.25s ease; transition-delay: calc(0.25s + var(--i) * 90ms); }
+.reveal-on .pp-how.is-in .pp-step { transform: none; }
+.reveal-on .pp-how.is-in .pp-step:hover, .reveal-on .pp-how.is-in .pp-step:focus-visible { transform: translateY(-8px); transition-delay: 0s; }
+
+@media (max-width: 1000px) {
+  .pp-hook, .pp-price-main { grid-column: 1 / -1; }
+  .pp-get { grid-column: span 6; }
+  .pp-price, .pp-next { grid-column: 1 / -1; }
+  .pp-deck { grid-template-columns: 1fr; gap: 0; }
+  .pp-step { display: grid; grid-template-columns: 40px 1fr; column-gap: 12px; }
+  .pp-step-n { grid-row: 1 / span 3; margin: 0; }
+  .pp-step .flow-who { justify-self: start; }
+  .pp-step + .pp-step { margin-top: 10px; }
+  .pp-step:hover, .pp-step:focus-visible { transform: none; }
+  .reveal-on .pp-how .pp-step { transform: translateY(calc(var(--i) * (-100% - 10px) + var(--i) * 14px)); }
+  .reveal-on .pp-how.is-in .pp-step:hover, .reveal-on .pp-how.is-in .pp-step:focus-visible { transform: none; }
+  .pp-faq dl { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 600px) {
+  .pp { gap: 12px; }
+  .pp-tile { padding: 18px 16px; }
+  .pp-hook { padding: 24px 18px; }
+  .pp-hook h2 { font-size: 26px; }
+  .pp-get { grid-column: 1 / -1; display: grid; grid-template-columns: 44px 1fr; column-gap: 12px; align-items: start; }
+  .pp-get .partner-icon { grid-row: 1 / span 2; }
+  .pp-get strong { margin-top: 0; }
+  .pp-price-main .pp-big { font-size: 52px; }
+  .pp-faq dl { grid-template-columns: 1fr; }
+  .pp-cta { width: 100%; text-align: center; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pp-step, .pp [data-reveal] { transition: none !important; }
+}
+/* On the white step cards the white "当社" pill needs its own colour */
+.pp-step.flow-suzue .flow-who { background: var(--navy); color: var(--white); }
