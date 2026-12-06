@@ -5,6 +5,11 @@ import { getContent } from '@/lib/content';
 import { programText } from '@/lib/content/program';
 import { partnerProgramText } from '@/lib/content/partner-program';
 import { href } from '@/lib/i18n';
+import { applyValuesText } from '@/lib/content/apply-values';
+import { stayFee, parseTime } from '@/lib/partner-rate';
+
+// Example drawn beside the hook: a shop open 10:00-20:00 with a 1-hour and a 3-hour customer type
+const DEMO = { open: '10:00', close: '20:00', visits: [1, 3] };
 
 // Home page: the partner program explained in one bento section (owner, 2026-12-07): value and who can
 // apply, what the shop gets, what it costs, the five steps, what happens after applying, common
@@ -14,6 +19,10 @@ export default function PartnerProgram({ lang = 'ja', icons = [] }) {
   const t = programText(lang);
   const p = partnerProgramText(lang);
   const apply = `${href(lang, '/partners')}#simulator`;
+  const chart = applyValuesText(lang).chart;
+  const pct = (m) => `${(m / 1440) * 100}%`;
+  const from = parseTime(DEMO.open);
+  const to = parseTime(DEMO.close);
   const loginHref = lang === 'ja' ? '/login' : `/login?lang=${lang}`;
   const cta = (
     <a className="btn btn-primary pp-cta" href={apply}>
@@ -48,17 +57,49 @@ export default function PartnerProgram({ lang = 'ja', icons = [] }) {
         </div>
       </div>
 
-      {/* 2. What happens after applying, beside the hook (owner, 2026-12-07: no 月額固定費 0円 card) */}
-      <div className="pp-tile pp-next pp-next-top" data-reveal>
-        <h3>{p.nextTitle}</h3>
-        <ol>
-          {p.next.map((x) => (
-            <li key={x.n}>
-              <strong className="num nowrap">{x.n}</strong>
-              <span>{x.t}</span>
-            </li>
+      {/* 2. Animated example of the simulator inputs (owner, 2026-12-07): opening hours, visit time per
+          customer type, and the amount each button gets. Amounts come from the same fee rule as the simulator. */}
+      <div className="pp-tile pp-demo" data-reveal aria-label={p.demo.title}>
+        <h3>{p.demo.title}</h3>
+        <div className="ppd" aria-hidden="true">
+          <div className="ppd-row">
+            <span className="ppd-label">{chart.band}</span>
+            <span className="ppd-track">
+              <span className="ppd-band night" style={{ left: 0, width: pct(480) }}>{chart.night}</span>
+              <span className="ppd-band day" style={{ left: pct(480), width: pct(840) }}>{chart.day}</span>
+              <span className="ppd-band night" style={{ left: pct(1320), width: pct(120) }} />
+            </span>
+            <span />
+          </div>
+          <div className="ppd-row">
+            <span className="ppd-label">{p.demo.open}</span>
+            <span className="ppd-track">
+              <span className="ppd-bar open" style={{ left: pct(from), width: pct(to - from) }} />
+            </span>
+            <span className="ppd-val open num nowrap">{DEMO.open}-{DEMO.close}</span>
+          </div>
+          {DEMO.visits.map((h, i) => (
+            <div className="ppd-row" key={h}>
+              <span className="ppd-label">{p.demo.visit(h)}</span>
+              <span className="ppd-track">
+                <span className={`ppd-bar visit v${i + 1}`} style={{ left: pct(from), width: pct(h * 60) }} />
+              </span>
+              <span className={`ppd-val v${i + 1} nowrap`}>
+                {p.demo.button(i + 1)} <strong className="num">{c.yen(stayFee(from, h * 60).toLocaleString('en-US'))}</strong>
+              </span>
+            </div>
           ))}
-        </ol>
+          <div className="ppd-row ppd-axis">
+            <span />
+            <span className="ppd-track">
+              {[0, 6, 12, 18, 24].map((h) => (
+                <span key={h} className="num" style={{ left: pct(h * 60) }}>{h}</span>
+              ))}
+            </span>
+            <span />
+          </div>
+        </div>
+        <p className="ppd-note">{p.demo.note}</p>
       </div>
 
       {/* What the shop gets */}
@@ -105,6 +146,18 @@ export default function PartnerProgram({ lang = 'ja', icons = [] }) {
         <p className="pp-price-lead">{p.pay.lead}</p>
         {points(p.pay.points)}
       </div>
+      <div className="pp-tile pp-next" data-reveal style={{ '--i': 2 }}>
+        <h3>{p.nextTitle}</h3>
+        <ol>
+          {p.next.map((x) => (
+            <li key={x.n}>
+              <strong className="num nowrap">{x.n}</strong>
+              <span>{x.t}</span>
+            </li>
+          ))}
+        </ol>
+      </div>
+
       {/* Short answers to common questions */}
       <div className="pp-tile pp-faq" data-reveal>
         <h3>{p.faqTitle}</h3>
