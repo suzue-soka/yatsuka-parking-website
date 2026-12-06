@@ -36,6 +36,13 @@ record the lesson in the same turn: here, and in the Project doc `claude/lessons
   back. For a test approval without the Amano email Claude copied the partner ID rule from the first
   migration (`P-0009`); production uses `P009` (check `^P[0-9]{3,}$`), and the owner's run failed
   with `partners_partner_code_check` (2026-12-06).
+- A question to the owner comes with Claude's recommendation the first time, and Claude does not ask
+  about an idea it would itself advise against. After the owner asked how a shop adds machines, Claude
+  asked "should step 3 of the simulator also draw the extra machines?" with no recommendation, later
+  listed it as a point waiting on the owner, and when asked for a recommendation said "do not draw
+  them". Owner: "So you ask me to also draw them in step 3 and then you recommendation is: do not...
+  What is this?" If Claude's own answer is "no change", say that and do not open a question; never
+  list Claude's own unrequested ideas as items waiting on the owner (2026-12-06).
 - An input the owner defines is asked from the owner, not taken from data. The owner defined the
   simulator input "store's customer visiting time" and gave it for two customer types (Sainomori);
   Claude ran the other six rows with times of its own (the time on the sign, the median stay in the
