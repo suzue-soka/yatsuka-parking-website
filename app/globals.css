@@ -2998,7 +2998,8 @@ p {
 /* One contact line per managing company (AMS, Park Direct, Suzue): the same pattern for all three.
    Left: logo, company name, hours, any sentence. Right: site number (AMS), then the phone number.
    The texts share one baseline; each logo is moved down so its lettering, not the image box, sits
-   on that baseline (AMS lettering ends 5 rows above the bottom of 228, Park Direct's 23 of 112). */
+   on that baseline (AMS lettering ends 5 rows above the bottom of 228, Park Direct's 23 of 112,
+   Suzue's 17 of 150). */
 .co-contact { position: relative; margin-top: 26px; background: var(--white); border: 2px solid var(--navy); border-radius: 18px; padding: 22px 20px 14px; }
 .co-label { position: absolute; top: -15px; left: 16px; background: var(--navy); color: var(--white); font-weight: 700; font-size: 15px; line-height: 1.3; padding: 5px 16px; border-radius: 999px; }
 .co-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
@@ -3008,7 +3009,7 @@ p {
 .co-img { display: block; width: auto; position: relative; }
 .co-img-ams { height: 43px; top: calc(43px * 5 / 228); }
 .co-img-pd { height: 24px; top: calc(24px * 23 / 112); }
-.co-logo-space { display: block; width: 132px; height: 1px; }
+.co-img-suzue { width: 132px; height: auto; top: calc(132px * 17 / 526); }
 .co-info { display: flex; align-items: baseline; gap: 10px; flex: 1 1 auto; min-width: 0; white-space: nowrap; }
 .co-name { flex: none; font-weight: 700; font-size: 14px; color: var(--navy); }
 .co-hours { flex: none; font-size: 14px; color: var(--grey); }
@@ -3057,7 +3058,7 @@ p {
   .co-logo { width: auto; }
   .co-img-ams { height: 40px; top: 0; }
   .co-img-pd { height: 26px; top: 0; }
-  .co-logo-space { display: none; }
+  .co-img-suzue { width: 132px; top: 0; }
   .co-info { flex-direction: column; align-items: flex-start; gap: 2px; white-space: normal; }
   .co-hours, .co-note { font-size: 15px; }
   .co-tel { font-size: 30px; }

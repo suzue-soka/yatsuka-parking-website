@@ -102,7 +102,7 @@ export default function PartnersView({ lang = 'ja' }) {
         {/* Same contact line as the home page */}
         <ServiceContact
           label={c.contactLabel}
-          logo={<span className="co-logo-space" aria-hidden="true" />}
+          logo={<img className="co-img co-img-suzue" src="/images/suzue-logo.svg" alt="" width={526} height={150} />}
           name={c.owner.name}
           hours={c.partnerBand.hours}
           tel={tel}
