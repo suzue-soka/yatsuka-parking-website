@@ -395,10 +395,10 @@ export default function HomeView({ lang = 'ja' }) {
           {/* Validation machine card and price shown only on /partners, not here (owner, 2026-11-30) */}
         </div>
         {/* Suzue's contact line under the frame, the same pattern as AMS's and Park Direct's (owner, 2026-12-05).
-            The logo's place is kept empty until the owner uploads his own file (owner, 2026-12-05). */}
+            The logo is a vector trace of the owner's own file, Logo_Suzue2018.psd (owner, 2026-12-06). */}
         <ServiceContact
           label={c.contactLabel}
-          logo={<span className="co-logo-space" aria-hidden="true" />}
+          logo={<img className="co-img co-img-suzue" src="/images/suzue-logo.svg" alt="" width={526} height={150} />}
           name={c.owner.name}
           hours={c.partnerBand.hours}
           tel={tel}
