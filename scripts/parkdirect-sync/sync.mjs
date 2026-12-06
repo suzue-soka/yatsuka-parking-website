@@ -4,17 +4,22 @@
 // sends it to /api/parkdirect/ingest, which updates the monthly cars list and marks the emails synced.
 // When nothing is pending, Park Direct is not contacted (owner, 2026-12-02).
 //
+// It also asks /api/parkdirect/remittance which monthly 送金明細 (transfer detail) files the website
+// does not have yet; those are downloaded from 送金明細ファイル一覧 and sent to the same address
+// (owner, 2026-12-06). For this alone Park Direct is contacted at most once a day.
+//
 // Settings: %LOCALAPPDATA%\yatsuka-parkdirect\config.json (written by setup.ps1). Secrets (Park Direct
 // password, sync secret) are stored encrypted with Windows DPAPI for the Windows user running the task.
 import { chromium } from 'playwright';
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync, appendFileSync, existsSync, rmSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { login, exportCustomerList } from './park-direct-site.mjs';
+import { login, exportCustomerList, downloadRemittances } from './park-direct-site.mjs';
 
 const HOME = join(process.env.LOCALAPPDATA || '.', 'yatsuka-parkdirect');
 const LOG = join(HOME, 'sync.log');
 const LOCK = join(HOME, 'running.lock');
+const REMIT_TRIED = join(HOME, 'remittance-tried.txt'); // Japan date of the last download attempt
 
 function log(msg) {
   const line = `${new Date().toLocaleString('sv-SE', { timeZone: 'Asia/Tokyo' })} ${msg}`;
@@ -43,15 +48,28 @@ async function main() {
     const res = await fetch(`${site}/api/parkdirect/pending`, { headers: auth });
     if (res.status !== 200) throw new Error(`pending: HTTP ${res.status} ${(await res.text()).slice(0, 200)}`);
     const { pending } = await res.json();
-    if (!pending.length) return; // nothing to do: Park Direct is not contacted
-    log(`pending: ${pending.map((p) => `#${p.id} ${p.kind} 区画${p.space_no ?? '?'}`).join(', ')}`);
+
+    // Monthly transfer files the website is missing; tried once a day (Japan time).
+    const today = new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10);
+    let wanted = [];
+    const triedToday = existsSync(REMIT_TRIED) && readFileSync(REMIT_TRIED, 'utf8').trim() === today;
+    if (!triedToday) {
+      const rr = await fetch(`${site}/api/parkdirect/remittance`, { headers: auth });
+      if (rr.status === 200) ({ wanted } = await rr.json());
+      else log(`remittance: HTTP ${rr.status} ${(await rr.text()).slice(0, 200)} (transfer files skipped)`);
+    }
+    if (!pending.length && !wanted.length) return; // nothing to do: Park Direct is not contacted
+    if (pending.length) log(`pending: ${pending.map((p) => `#${p.id} ${p.kind} 区画${p.space_no ?? '?'}`).join(', ')}`);
+    if (wanted.length) log(`transfer files wanted: ${wanted.join(', ')}`);
 
     const pd = { loginId: cfg.parkDirect.loginId, loginUrl: cfg.parkDirect.loginUrl, password: unprotect(cfg.parkDirect.passwordEncrypted) };
     const keepDir = join(HOME, 'csv');
     mkdirSync(keepDir, { recursive: true });
+    const stamp = () => new Date().toISOString().replace(/[:.]/g, '-');
     const browser = await chromium.launch({ headless: true });
-    let bytes;
-    let fileName;
+    let customers = null;
+    let remit = null;
+    let remitError = null;
     try {
       const context = await browser.newContext({ acceptDownloads: true, locale: 'ja-JP', timezoneId: 'Asia/Tokyo' });
       const page = await context.newPage();
@@ -63,17 +81,45 @@ async function main() {
         await page.screenshot({ path: join(HOME, 'login-error.png'), fullPage: true }).catch(() => {});
         throw e;
       }
-      ({ bytes, fileName } = await exportCustomerList(page));
+      if (pending.length) customers = await exportCustomerList(page);
+      if (wanted.length) {
+        writeFileSync(REMIT_TRIED, today);
+        try {
+          remit = await downloadRemittances(page, wanted);
+        } catch (e) {
+          // The customer list must still be sent, so this error is reported after it.
+          remitError = e;
+          await page.screenshot({ path: join(HOME, 'remittance-error.png'), fullPage: true }).catch(() => {});
+        }
+      }
     } finally {
       await browser.close();
     }
-    writeFileSync(join(keepDir, `${new Date().toISOString().replace(/[:.]/g, '-')}_${fileName}`), bytes);
-    const up = await fetch(`${site}/api/parkdirect/ingest`, {
-      method: 'POST',
-      headers: { ...auth, 'Content-Type': 'text/csv', 'X-File-Name': encodeURIComponent(fileName), 'X-Notice-Ids': pending.map((p) => p.id).join(',') },
-      body: bytes,
-    });
-    log(`${bytes.length} bytes -> HTTP ${up.status} ${(await up.text()).slice(0, 500)}`);
+    if (customers) {
+      const { bytes, fileName } = customers;
+      writeFileSync(join(keepDir, `${stamp()}_${fileName}`), bytes);
+      const up = await fetch(`${site}/api/parkdirect/ingest`, {
+        method: 'POST',
+        headers: { ...auth, 'Content-Type': 'text/csv', 'X-File-Name': encodeURIComponent(fileName), 'X-Notice-Ids': pending.map((p) => p.id).join(',') },
+        body: bytes,
+      });
+      log(`${bytes.length} bytes -> HTTP ${up.status} ${(await up.text()).slice(0, 500)}`);
+    }
+    if (remit) {
+      const remitDir = join(HOME, 'remittance');
+      mkdirSync(remitDir, { recursive: true });
+      for (const f of remit.files) {
+        writeFileSync(join(remitDir, f.fileName), f.bytes);
+        const up = await fetch(`${site}/api/parkdirect/remittance`, {
+          method: 'POST',
+          headers: { ...auth, 'Content-Type': 'application/octet-stream', 'X-File-Name': encodeURIComponent(f.fileName) },
+          body: f.bytes,
+        });
+        log(`transfer file ${f.month}: ${f.bytes.length} bytes -> HTTP ${up.status} ${(await up.text()).slice(0, 300)}`);
+      }
+      if (remit.missing.length) log(`transfer files not on Park Direct yet: ${remit.missing.join(', ')} (next try tomorrow)`);
+    }
+    if (remitError) throw remitError;
   } catch (e) {
     log(`ERROR ${e.stack || e.message}`);
     process.exitCode = 1;

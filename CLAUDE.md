@@ -21,6 +21,11 @@ Every time Claude tells the owner "I should not have…" (or admits a mistake in
 record the lesson in the same turn: here, and in the Project doc `claude/lessons.md`
 (the full table with what went wrong is there). Tell the owner it was recorded.
 
+- Before adding an income source, a list or a feature for a service, check on record whether that
+  service continues. For the Revenue page Claude put "Suzue's direct monthly contracts" as a source
+  and asked the owner where their rent is recorded; the notes already say those contracts end in
+  January 2027 and the customers move to Park Direct (termination letters, 切替顧客 from 2027-02-01).
+  Owner: "as you already know, so no need to build this" (2026-12-06).
 - Read the note that holds the latest decision, not an older note's summary of it. Proposing the
   Revenue page's Park Direct source, Claude told the owner "there is no permission for an automatic
   Park Direct login"; the note `parkdirect-email-sync.md` records that the owner chose the automatic
