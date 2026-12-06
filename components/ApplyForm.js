@@ -3,7 +3,7 @@
 import { startTransition, useActionState, useCallback, useEffect, useRef, useState } from 'react';
 import { submitApplication } from '@/lib/actions/apply';
 import { programText } from '@/lib/content/program';
-import { CATEGORIES, DOC_KINDS } from '@/lib/program-data';
+import { CATEGORIES, DOC_KINDS, MAX_DOC_BYTES } from '@/lib/program-data';
 import { href } from '@/lib/i18n';
 import { SavedFields, useSim } from '@/components/PartnerSim';
 import { applyValuesText } from '@/lib/content/apply-values';
@@ -61,6 +61,7 @@ export default function ApplyForm({ lang = 'ja' }) {
   const formRef = useRef(null);
   const [done, setDone] = useState({});
   const [fileName, setFileName] = useState('');
+  const [fileTooBig, setFileTooBig] = useState(false);
   // The order preview sits just above the apply button, where the shop details are already typed
   // (owner, 2026-12-06; it was in step 1 and showed them as "—")
   const [order, setOrder] = useState(null);
@@ -210,7 +211,14 @@ export default function ApplyForm({ lang = 'ja' }) {
               type="file"
               accept="application/pdf,image/jpeg,image/png"
               required
-              onChange={(e) => setFileName(e.target.files?.[0]?.name || '')}
+              onChange={(e) => {
+                // Over the limit: say so now, not after sending (owner, 2026-12-06)
+                const f = e.target.files?.[0];
+                const tooBig = Boolean(f) && f.size > MAX_DOC_BYTES;
+                if (tooBig) e.target.value = '';
+                setFileTooBig(tooBig);
+                setFileName(tooBig ? '' : f?.name || '');
+              }}
             />
             <span className="file-btn" aria-hidden="true">
               {t.f.fileChoose}
@@ -219,6 +227,11 @@ export default function ApplyForm({ lang = 'ja' }) {
               {fileName || t.f.fileNone}
             </span>
           </div>
+          {fileTooBig && (
+            <p className="small simx-warn" role="alert">
+              {t.errors.file}
+            </p>
+          )}
         </Field>
       </Group>
 

@@ -354,7 +354,8 @@ export function Simulator({ lang = 'ja' }) {
                   disabled={ty.all}
                   placeholder={ty.all ? '' : '1'}
                   onChange={(e) => {
-                    const h = e.target.value === '' ? '' : String(Math.min(Math.max(Math.floor(Number(e.target.value)) || 1, 1), 336));
+                    // Part of an hour counts as the next whole hour (owner, 2026-12-06: 2.5 becomes 3)
+                    const h = e.target.value === '' ? '' : String(Math.min(Math.max(Math.ceil(Number(e.target.value)) || 1, 1), 336));
                     setType(k, { pick: null, h });
                   }}
                 />
@@ -381,6 +382,12 @@ export function Simulator({ lang = 'ja' }) {
                 <button type="button" className="simx-remove" aria-label={`${name} ${t.removeType}`} onClick={() => s.setTypes(s.types.filter((_, i) => i !== k))}>
                   ×
                 </button>
+              )}
+              {/* A number that cannot be used gets a message instead of an empty result (owner, 2026-12-06) */}
+              {ty.n !== '' && !(Number.isInteger(Number(ty.n)) && Number(ty.n) >= 1 && Number(ty.n) <= 99999) && (
+                <p className="small simx-warn" role="alert" style={{ flexBasis: '100%' }}>
+                  {t.badCustomers}
+                </p>
               )}
             </div>
           );
