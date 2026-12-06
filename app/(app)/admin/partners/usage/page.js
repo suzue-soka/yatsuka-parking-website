@@ -10,6 +10,7 @@ import { adminLinks } from '@/lib/admin-links';
 import { loadPartnerUsage } from '@/lib/partner-usage';
 import { loanerText } from '@/lib/content/loaners';
 import { flatText } from '@/lib/content/flat-fee';
+import { buttonValue, two } from '@/lib/button-ids';
 
 export async function generateMetadata() {
   return { title: appText(await getAppLang()).admin.tabs.usage, robots: { index: false, follow: false } };
@@ -69,7 +70,12 @@ export default async function PartnerUsage({ searchParams }) {
                     </td>
                     <td className="small">
                       {(p.store_numbers || [])
-                        .map((s) => `${s.store_no}：${T.yen(yen(s.discount_types?.unit_yen))}${s.note ? `（${s.note}）` : ''}` /* price per validation (owner, 2026-11-16) */)
+                        .filter((s) => s.machine_no == null || (s.value && !s.valid_to)) /* a Btn. ID without a value is not used */
+                        .map((s) =>
+                          s.machine_no == null
+                            ? `${s.store_no}：${T.yen(yen(s.discount_types?.unit_yen))}${s.note ? `（${s.note}）` : ''}` /* price per validation (owner, 2026-11-16) */
+                            : `${two(s.store_no)}：${buttonValue(s, (v) => T.yen(yen(v)), L.register.full)}`,
+                        )
                         .join(' / ')}
                       {(p.loans || []).map((l) => (
                         <div key={`${l.store_no}-${l.lent_on}`}>{L.shopLoan(l.store_no, l.lent_on, l.returned_on)}</div>

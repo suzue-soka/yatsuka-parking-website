@@ -10,6 +10,7 @@ import { sendMail, ownAddress } from '@/lib/mail';
 import { shippedMail, requestApprovedMail, mfaResetMail, amanoOrderMail, applicationRejectedMail, partnerInviteMail } from '@/lib/content/mail';
 import { SITE } from '@/lib/site';
 import { appText } from '@/lib/content/app';
+import { onbText } from '@/lib/content/onboarding';
 import { discountText, priceLabel } from '@/lib/price-label';
 import { discountType } from '@/lib/program-data';
 import { carrierFor } from '@/lib/carriers';
@@ -17,6 +18,7 @@ import { parseCount } from '@/lib/occupancy';
 import { occupancyText } from '@/lib/content/occupancy';
 import { getAppLang } from '@/lib/app-lang';
 import { revalidateHome } from '@/lib/partner-logos';
+import { machinesOf, amanoMachineLine } from '@/lib/button-ids';
 
 const back = (id, params) => redirect(`/admin/partners/${id}?${new URLSearchParams(params)}`);
 const s = (fd, k, max = 300) => String(fd.get(k) ?? '').trim().slice(0, max);
@@ -81,14 +83,20 @@ async function notifyAmano(supabase, partnerId, requestId = null) {
     if (!p || !items.length) throw new Error('no approved machine request');
     const T = appText('ja');
     const yenText = (v) => (v === 'full' ? '全額無料' : T.yen(Number(v).toLocaleString('ja-JP')));
-    const machines = items.map((m) =>
-      Array.isArray(m?.values)
-        ? m.values.map((v, i) => `ボタン${i + 1} ${yenText(v)}`).join('、')
-        : (m?.discounts || []).map((c, i) => `ボタン${i + 1} ${codeText(T, c)}`).join('、'),
-    );
+    // Each button with its 店No. (the Btn. ID given at approval; owner, 2026-12-06). An order lists the
+    // machines of that request; a settings change lists the shop's machines with the values after the change.
+    const { data: btnRows } = await supabase.from('store_numbers').select('store_no, machine_no, button, value, valid_to, request_id').eq('partner_id', partnerId).not('machine_no', 'is', null);
+    const numbered = machinesOf((btnRows || []).filter((r) => req.kind === 'change' || r.request_id === req.id));
+    // A shop from before the Btn. IDs has no such rows: the values are listed per button as before.
+    const machines = numbered.length
+      ? numbered.map((m) => [`QR割引発券機${m.no}`, amanoMachineLine(m)])
+      : items.map((m) =>
+          Array.isArray(m?.values)
+            ? m.values.map((v, i) => `ボタン${i + 1} ${yenText(v)}`).join('、')
+            : (m?.discounts || []).map((c, i) => `ボタン${i + 1} ${codeText(T, c)}`).join('、'),
+        );
     const mail = amanoOrderMail({
       name: p.name,
-      code: p.partner_code,
       representative: p.representative,
       contact: p.contact_name,
       address: p.address,
@@ -100,7 +108,6 @@ async function notifyAmano(supabase, partnerId, requestId = null) {
       start: req.kind === 'change' ? req.start_on : null,
       target: req.kind === 'change' ? req.target || 'すべてのQR割引発券機' : null,
       machines,
-      // Extra machines use the same store ID as the shop's first machine (owner, 2026-11-30).
       additional: req.kind === 'additional',
     });
     await sendMail({ to: to.join(', '), cc: cc.length ? cc.join(', ') : undefined, ...mail });
@@ -137,7 +144,10 @@ export async function approveApplication(fd) {
   } catch (e) {
     inviteError = e.message;
   }
-  const amano = amanoParams(await notifyAmano(supabase, id));
+  // Two Btn. IDs per machine, given by the system at approval (owner, 2026-12-06), before Amano is told.
+  const { data: appReq } = await supabase.from('machine_requests').select('id').eq('partner_id', id).eq('kind', 'application').eq('status', 'approved').order('id', { ascending: false }).limit(1).maybeSingle();
+  const { error: btnError } = appReq ? await supabase.rpc('assign_button_ids', { p_request: appReq.id }) : { error: null };
+  const amano = btnError ? { amano: 'failed', amanoErr: btnError.message.slice(0, 200) } : amanoParams(await notifyAmano(supabase, id));
   revalidatePath('/admin');
   revalidatePath('/admin/partners');
   // Back to the list, where the row now shows 承認済み.
@@ -221,10 +231,25 @@ export async function decideMachineRequest(fd) {
   const id = s(fd, 'id', 40);
   const approve = s(fd, 'decision', 10) === 'approve';
   const reqId = Number(fd.get('request')) || 0;
+  // A settings change for one machine: which machine it is must be known before approving (the Btn. IDs
+  // stay, only the values change; owner, 2026-12-06). A shop with one machine needs no choice.
+  let machineNo = Number(fd.get('machine_no')) || null;
+  const { data: before } = await supabase.from('machine_requests').select('kind, target').eq('id', reqId).eq('partner_id', id).maybeSingle();
+  if (approve && before?.kind === 'change' && before.target) {
+    const { data: rows } = await supabase.from('store_numbers').select('machine_no, valid_to').eq('partner_id', id).not('machine_no', 'is', null);
+    const nos = [...new Set((rows || []).filter((r) => !r.valid_to).map((r) => r.machine_no))];
+    if (nos.length === 1) machineNo = nos[0];
+    if (nos.length > 1 && !nos.includes(machineNo)) back(id, { err: onbText(await getAppLang()).admin.reqNeedMachine });
+  }
   const { error } = await supabase.rpc('decide_machine_request', { p_id: reqId, p_approve: approve, p_note: s(fd, 'note', 500) || null });
   revalidatePath('/admin');
   if (error) back(id, { err: error.message });
   if (!approve) back(id, { ok: 'reqDecided' });
+  const { error: btnError } =
+    before?.kind === 'change'
+      ? await supabase.rpc('apply_button_values', { p_request: reqId, p_machine_no: machineNo })
+      : await supabase.rpc('assign_button_ids', { p_request: reqId });
+  if (btnError) back(id, { err: btnError.message });
 
   let mailError = null;
   try {
