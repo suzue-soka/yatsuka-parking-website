@@ -24,6 +24,10 @@ export default function PartnersView({ lang = 'ja' }) {
       <div className="section-head">
         <p className="kicker">PARTNERS</p>
         <h1 style={{ margin: '4px 0 0', fontSize: 28 }}>{p.title}</h1>
+        {/* When the service starts and how long the machine takes (owner, 2026-12-06) */}
+        <p style={{ margin: '8px 0 0' }}>
+          {t.startNote.map((x, i) => (i % 2 ? <strong key={i} style={{ whiteSpace: 'nowrap' }}>{x}</strong> : x))}
+        </p>
       </div>
       <div className="card" style={{ marginBottom: 24, display: 'flex', flexWrap: 'wrap', gap: 16, alignItems: 'center', justifyContent: 'space-between' }}>
         <p style={{ margin: 0 }}>
