@@ -206,6 +206,64 @@ function useValueLabel(lang) {
   return (v) => (v === FULL ? t.full : t.hoursValue(...hoursForValue(start, v), yen(v)));
 }
 
+/** Live drawing of the entries on a 24-hour line: rate bands, opening hours, and each customer type's
+ *  visit from opening (owner, 2026-12-07: fill the space beside the simulator with a diagram of the input). */
+export function DayDiagram({ lang }) {
+  const t = applyValuesText(lang);
+  const c = t.chart;
+  const s = useSim();
+  const pct = (m) => `${(m / 1440) * 100}%`;
+  // A span that passes midnight is drawn as two pieces
+  const pieces = (from, len) => {
+    const l = Math.min(len, 1440);
+    return from + l <= 1440 ? [[from, l]] : [[from, 1440 - from], [0, from + l - 1440]];
+  };
+  const Bars = ({ from, len, cls }) => pieces(from, len).map(([a, l], i) => <span key={i} className={`simd-bar ${cls}`} style={{ left: pct(a), width: pct(l) }} />);
+  const periods = s.periods
+    .map((x, k) => ({ k, a: x.oh ? parseTime(`${x.oh}:${x.om}`) : null, b: x.ch ? parseTime(`${x.ch}:${x.cm}`) : null }))
+    .filter((x) => x.a != null && x.b != null);
+  const start = s.ready ? parseTime(s.open) : null;
+  const visits = s.rows.map((r, k) => ({ k, minutes: r.minutes })).filter((r) => start != null && r.minutes > 0);
+  return (
+    <div className="simd" aria-hidden="true">
+      <p className="simd-title">{c.title}</p>
+      <div className="simd-row">
+        <span className="simd-label">{c.band}</span>
+        <span className="simd-track">
+          <span className="simd-bar night" style={{ left: 0, width: pct(480) }}>{c.night}</span>
+          <span className="simd-bar day" style={{ left: pct(480), width: pct(840) }}>{c.day}</span>
+          <span className="simd-bar night" style={{ left: pct(1320), width: pct(120) }} />
+        </span>
+      </div>
+      {periods.map((x) => (
+        <div className="simd-row" key={`p${x.k}`}>
+          <span className="simd-label">{s.periods.length > 1 ? t.period(x.k + 1) : t.period('').trim()}</span>
+          <span className="simd-track">
+            <Bars from={x.a} len={(x.b - x.a + 1440) % 1440 || 1440} cls={x.k === s.longestIndex || s.periods.length === 1 ? 'open' : 'open other'} />
+          </span>
+        </div>
+      ))}
+      {visits.map((r) => (
+        <div className="simd-row" key={`v${r.k}`}>
+          <span className="simd-label">{t.type(r.k + 1)}</span>
+          <span className="simd-track">
+            <Bars from={start} len={r.minutes} cls="visit" />
+          </span>
+        </div>
+      ))}
+      <div className="simd-row simd-axis">
+        <span className="simd-label" />
+        <span className="simd-track">
+          {[0, 6, 12, 18, 24].map((h) => (
+            <span key={h} className="num" style={{ left: pct(h * 60) }}>{h}</span>
+          ))}
+        </span>
+      </div>
+      {!periods.length && !visits.length && <p className="small muted simd-empty">{c.empty}</p>}
+    </div>
+  );
+}
+
 /** Drawing of one QR discount ticket machine: which button is used for what, and which stays unused. */
 function MachineDiagram({ index, lang }) {
   const t = applyValuesText(lang);

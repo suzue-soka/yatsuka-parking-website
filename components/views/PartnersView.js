@@ -1,7 +1,7 @@
 import ValidatorCard from '@/components/ValidatorCard';
 import ApplyForm, { ServiceGroup } from '@/components/ApplyForm';
 import ServiceContact from '@/components/ServiceContact';
-import { SimProvider, Simulator, MachineFields } from '@/components/PartnerSim';
+import { SimProvider, Simulator, MachineFields, DayDiagram } from '@/components/PartnerSim';
 import { SITE } from '@/lib/site';
 import { getContent } from '@/lib/content';
 import { programText } from '@/lib/content/program';
@@ -55,13 +55,14 @@ export default function PartnersView({ lang = 'ja' }) {
           <ServiceGroup title={t.sections.service} id="step-service">
             <div className="sim-card">
               <Simulator lang={lang} />
-              <div>
+              <div className="sim-side">
                 <h3 style={{ marginTop: 0, fontSize: 18 }}>{t.billing.title}</h3>
                 <ul style={{ marginBottom: 0 }}>
                   {t.billing.items.map((x) => (
                     <li key={x}>{x}</li>
                   ))}
                 </ul>
+                <DayDiagram lang={lang} />
               </div>
             </div>
             <MachineFields lang={lang} />
