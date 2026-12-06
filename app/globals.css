@@ -3901,3 +3901,15 @@ p {
 .rv-table-toggle { margin-top: 4px; }
 .rv-table-toggle + .table-wrap { margin-top: 10px; }
 @media (max-width: 559px) { .rv-bar { flex-wrap: wrap; gap: 2px 12px; } }
+
+/* Opening hours as periods (owner, 2026-12-06): day chips, then opening and closing time */
+.simx-periods { display: grid; gap: 8px; }
+.simx-period { padding: 10px 12px; border: 1px solid var(--line-2); border-radius: 12px; background: var(--white); }
+.simx-period.is-used { border: 2px solid var(--navy); }
+.simx-period .sim-times { align-items: flex-end; margin-top: 8px; }
+.simx-days { display: flex; flex-wrap: wrap; gap: 4px; }
+.simx-day { display: inline-flex; align-items: center; justify-content: center; min-width: 30px; padding: 5px 6px; border-radius: 999px; border: 1.5px solid var(--line-2); background: var(--white); color: var(--grey-2); font-size: 13px; font-weight: 700; white-space: nowrap; cursor: pointer; }
+.simx-day.is-on { border-color: var(--navy); background: var(--navy); color: var(--white); }
+.simx-day input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.simx-day:focus-within { outline: 2px solid var(--orange); outline-offset: 2px; }
+.simx-used { margin: 6px 0 0; color: var(--navy); font-weight: 700; }
