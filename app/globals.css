@@ -827,6 +827,67 @@ tbody tr {
   line-height: 18px;
   text-align: center;
 }
+/* Consumables: one row per product with a button to the maker's shop (owner, 2026-12-06) */
+.supply-rows {
+  margin: 0 0 20px;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--white);
+  overflow: hidden;
+}
+.supply-row {
+  display: grid;
+  grid-template-columns: 48px 1fr;
+  align-items: center;
+  gap: 10px 14px;
+  padding: 14px;
+}
+.supply-row + .supply-row {
+  border-top: 1px solid var(--line);
+}
+.supply-pic {
+  width: 48px;
+  height: 48px;
+  fill: var(--white);
+  stroke: var(--navy);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.supply-pic-bg {
+  fill: #eef4fb;
+  stroke: none;
+}
+.supply-info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.supply-name {
+  font-size: 16px;
+  font-weight: 700;
+}
+.supply-price strong {
+  font-size: 20px;
+  color: var(--orange-text);
+}
+.supply-btn {
+  grid-column: 1 / -1;
+  min-height: 44px;
+  padding: 0 18px;
+  font-size: 15px;
+  white-space: nowrap;
+}
+@media (min-width: 560px) {
+  .supply-row {
+    grid-template-columns: 48px 1fr auto;
+  }
+  .supply-btn {
+    grid-column: auto;
+  }
+}
 @media (min-width: 760px) {
   .validator {
     grid-template-columns: 300px 1fr;
