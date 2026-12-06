@@ -82,7 +82,10 @@ export async function downloadRemittances(page, months) {
   const { readFileSync } = await import('node:fs');
   await page.click('a:has-text("送金明細ファイル一覧")');
   await page.waitForURL(/remittance_report_file_list/);
-  await page.getByText('ダウンロード').first().waitFor();
+  // Wait for the list itself: the page's introduction also contains the word ダウンロード, and on
+  // 2026-12-06 waiting for that word returned before the lines were drawn, so every month looked
+  // missing. A file name is on the page only once the list is there.
+  await page.getByText('ParkDirect送金明細_').first().waitFor({ timeout: 30_000 }).catch(() => {});
   const files = [];
   const missing = [];
   for (const month of months) {
