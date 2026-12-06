@@ -20,6 +20,10 @@ const HOME = join(process.env.LOCALAPPDATA || '.', 'yatsuka-parkdirect');
 const LOG = join(HOME, 'sync.log');
 const LOCK = join(HOME, 'running.lock');
 const REMIT_TRIED = join(HOME, 'remittance-tried.txt'); // Japan date of the last download attempt
+// After a failed Park Direct login no new login is tried for this long, so a wrong password or a
+// changed login page cannot cause a login attempt every 15 minutes (owner, 2026-12-06).
+const LOGIN_FAILED = join(HOME, 'login-failed.txt'); // time (ms) of the last failed login
+const LOGIN_WAIT_HOURS = 6;
 
 function log(msg) {
   const line = `${new Date().toLocaleString('sv-SE', { timeZone: 'Asia/Tokyo' })} ${msg}`;
@@ -59,6 +63,17 @@ async function main() {
       else log(`remittance: HTTP ${rr.status} ${(await rr.text()).slice(0, 200)} (transfer files skipped)`);
     }
     if (!pending.length && !wanted.length) return; // nothing to do: Park Direct is not contacted
+    if (existsSync(LOGIN_FAILED)) {
+      const failedAt = Number(readFileSync(LOGIN_FAILED, 'utf8').trim()) || 0;
+      const waitMs = LOGIN_WAIT_HOURS * 3600 * 1000 - (Date.now() - failedAt);
+      if (waitMs > 0) {
+        // One line per hour at most, so the log shows why nothing happens without filling up.
+        if (new Date().getMinutes() < 15) log(`waiting: the last Park Direct login failed; next try in ${Math.ceil(waitMs / 60000)} min (delete login-failed.txt to try now)`);
+        return;
+      }
+    }
+    // Counted as today's try before the login, so a failed login is not repeated for the transfer files.
+    if (wanted.length) writeFileSync(REMIT_TRIED, today);
     if (pending.length) log(`pending: ${pending.map((p) => `#${p.id} ${p.kind} 区画${p.space_no ?? '?'}`).join(', ')}`);
     if (wanted.length) log(`transfer files wanted: ${wanted.join(', ')}`);
 
@@ -79,11 +94,13 @@ async function main() {
       } catch (e) {
         await page.fill('#password', '').catch(() => {}); // the field shows the password as text (owner, 2026-12-03)
         await page.screenshot({ path: join(HOME, 'login-error.png'), fullPage: true }).catch(() => {});
+        writeFileSync(LOGIN_FAILED, String(Date.now()));
+        log(`Park Direct login failed; no new login for ${LOGIN_WAIT_HOURS} hours`);
         throw e;
       }
+      rmSync(LOGIN_FAILED, { force: true });
       if (pending.length) customers = await exportCustomerList(page);
       if (wanted.length) {
-        writeFileSync(REMIT_TRIED, today);
         try {
           remit = await downloadRemittances(page, wanted);
         } catch (e) {
