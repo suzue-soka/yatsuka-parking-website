@@ -43,6 +43,11 @@ record the lesson in the same turn: here, and in the Project doc `claude/lessons
   them". Owner: "So you ask me to also draw them in step 3 and then you recommendation is: do not...
   What is this?" If Claude's own answer is "no change", say that and do not open a question; never
   list Claude's own unrequested ideas as items waiting on the owner (2026-12-06).
+  This repeated two rules already on record: the owner's standing preference "when giving options,
+  include the best one and state which you recommend and why", and the lesson of 2026-12-05 below
+  ("one extra idea at most ... only if it blocks the work"). Owner: "I think this is already in the
+  rules. why are you making same mistakes?" Before sending the owner any question, check it against
+  those two rules: is it needed for what he asked, and does it carry the recommendation.
 - An input the owner defines is asked from the owner, not taken from data. The owner defined the
   simulator input "store's customer visiting time" and gave it for two customer types (Sainomori);
   Claude ran the other six rows with times of its own (the time on the sign, the median stay in the
