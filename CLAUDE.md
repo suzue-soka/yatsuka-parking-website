@@ -21,6 +21,11 @@ Every time Claude tells the owner "I should not have…" (or admits a mistake in
 record the lesson in the same turn: here, and in the Project doc `claude/lessons.md`
 (the full table with what went wrong is there). Tell the owner it was recorded.
 
+- SQL for the owner to run is written from the function as it is in the database
+  (`pg_get_functiondef`), not from a migration file, and tried first in a transaction that is rolled
+  back. For a test approval without the Amano email Claude copied the partner ID rule from the first
+  migration (`P-0009`); production uses `P009` (check `^P[0-9]{3,}$`), and the owner's run failed
+  with `partners_partner_code_check` (2026-12-06).
 - An input the owner defines is asked from the owner, not taken from data. The owner defined the
   simulator input "store's customer visiting time" and gave it for two customer types (Sainomori);
   Claude ran the other six rows with times of its own (the time on the sign, the median stay in the
