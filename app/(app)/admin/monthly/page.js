@@ -52,7 +52,7 @@ export default async function MonthlyPage({ searchParams }) {
   );
 
   return (
-    <section className="wrap section">
+    <section className="wrap section app-page svc-monthly">
       <PortalHeader title={t.title} email={claims.email} links={adminLinks(lang)} />
 
       {sp?.ok === 'release' && <p className="alert" role="alert">{L.release}</p>}

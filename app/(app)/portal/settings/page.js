@@ -16,7 +16,7 @@ export async function generateMetadata() {
 // Settings change of the shop's QR discount ticket machines with the simulator (owner, 2026-12-06).
 export default async function Settings({ searchParams }) {
   const { supabase, claims, partner: p, T, O, lang } = await requirePartner('/portal/settings');
-  if (!p) return <p className="wrap section">{T.portal.noPartner}</p>;
+  if (!p) return <p className="wrap section app-page">{T.portal.noPartner}</p>;
   const C = O.billing.change;
   const sp = await searchParams;
   const { data: pending } = await supabase.from('machine_requests').select('id').eq('status', 'pending').limit(1);
@@ -25,7 +25,7 @@ export default async function Settings({ searchParams }) {
   const { data: past } = await supabase.from('machine_requests').select('*').eq('status', 'approved').order('id', { ascending: false });
   const types = (past || []).find((r) => Array.isArray(r.sim_types) && r.sim_types.length)?.sim_types || null;
   return (
-    <section className="wrap section">
+    <section className="wrap section app-page">
       <PortalHeader title={C.title} email={claims.email} links={portalLinks(O)} />
       <Notice sp={sp} o={O} />
       <div className="card">

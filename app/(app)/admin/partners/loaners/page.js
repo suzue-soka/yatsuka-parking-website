@@ -53,7 +53,7 @@ export default async function LoanersPage({ searchParams }) {
   const errMsg = sp?.err ? (sp.err === 'other' ? t.errors.other(sp.m || '') : t.errors[sp.err] || t.errors.other(sp.err)) : null;
 
   return (
-    <section className="wrap section">
+    <section className="wrap section app-page svc-partners">
       <PortalHeader title={t.title} email={claims.email} links={adminLinks(lang)} />
       <PartnerTabs lang={lang} />
       {sp?.ok && t.saved[sp.ok] && <p className="ok">{t.saved[sp.ok]}</p>}

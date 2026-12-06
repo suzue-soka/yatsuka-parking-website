@@ -14,13 +14,13 @@ export async function generateMetadata() {
 
 export default async function Inquiries({ searchParams }) {
   const { supabase, claims, partner: p, T, O } = await requirePartner('/portal/inquiries');
-  if (!p) return <p className="wrap section">{T.portal.noPartner}</p>;
+  if (!p) return <p className="wrap section app-page">{T.portal.noPartner}</p>;
   const Q = O.inquiries;
   const sp = await searchParams;
   const { data: list } = await supabase.from('inquiries').select('*').order('created_at', { ascending: false }).limit(50);
 
   return (
-    <section className="wrap section">
+    <section className="wrap section app-page">
       <PortalHeader title={Q.title} email={claims.email} links={portalLinks(O)} />
       <Notice sp={sp} o={O} extra={{ sent: O.sent }} />
       <div className="grid" style={{ alignItems: 'start' }}>

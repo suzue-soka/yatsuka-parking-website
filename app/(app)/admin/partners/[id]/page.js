@@ -21,6 +21,7 @@ import { CARRIERS } from '@/lib/carriers';
 import { loanerText } from '@/lib/content/loaners';
 import PaySubmitButton from '@/components/PaySubmitButton';
 import FlatContractCard from './FlatContractCard';
+import { dashText } from '@/lib/content/dashboard';
 import { flatText } from '@/lib/content/flat-fee';
 import { logoUrl } from '@/components/PartnerLogoBox';
 import { approveLogo, rejectLogo } from './logo-actions';
@@ -94,7 +95,7 @@ export default async function AdminPartner({ params, searchParams }) {
   const cancellable = (invoices || []).filter((i) => i.kind === 'equipment' && i.status === 'published');
 
   return (
-    <section className="wrap section">
+    <section className="wrap section app-page svc-partners">
       <PortalHeader title={`${p.name}${p.partner_code ? `（${p.partner_code}）` : ''}`} email={claims.email} links={adminLinks(lang)} />
       <PartnerTabs lang={lang} />
       <p className="small">
@@ -248,6 +249,7 @@ export default async function AdminPartner({ params, searchParams }) {
 
           {p.status !== 'applied' && p.status !== 'rejected' && (
             <FlatContractCard
+              D={dashText(lang)}
               p={p}
               contracts={flatContracts || []}
               accounts={(accounts || []).length}

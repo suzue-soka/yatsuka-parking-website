@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import Switch from '@/components/Switch';
 import ConfirmButton from '@/components/ConfirmButton';
 import SubmitButton from '@/components/SubmitButton';
 import { yen } from '@/lib/dates';
@@ -8,7 +9,7 @@ import { jstToday } from '@/lib/dates';
 
 // Admin: a partner's flat-fee contracts (owner, 2026-12-02), its real use for negotiation, and the
 // portal invitation for stores that never applied online.
-export default function FlatContractCard({ p, contracts, accounts, rows = [], sp, F, T }) {
+export default function FlatContractCard({ p, contracts, accounts, rows = [], sp, F, T, D }) {
   const edit = contracts.find((c) => String(c.id) === sp?.flatEdit) || null;
   const Y = (n) => T.yen(yen(n));
   const bySpaces = edit ? edit.spaces != null : false;
@@ -163,10 +164,7 @@ export default function FlatContractCard({ p, contracts, accounts, rows = [], sp
         <label htmlFor="ff_unit">{F.unit}</label>
         <input id="ff_unit" name="unit_yen" type="number" min={1} step={1} defaultValue={edit?.unit_yen ?? ''} />
         <p className="small muted" style={{ margin: 0 }}>{F.taxNote}</p>
-        <label className="check">
-          <input type="checkbox" name="show_usage" defaultChecked={!!edit?.show_usage} />
-          {F.showUsage}
-        </label>
+        <Switch name="show_usage" defaultChecked={!!edit?.show_usage} yes={D.yes} no={D.no}>{F.showUsage}</Switch>
         <label htmlFor="ff_note">{F.note}</label>
         <input id="ff_note" name="note" type="text" maxLength={500} defaultValue={edit?.note ?? ''} />
         {edit && <p className="small muted" style={{ margin: 0 }}>{F.changeNote}</p>}

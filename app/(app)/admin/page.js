@@ -112,7 +112,7 @@ export default async function AdminHome({ searchParams }) {
   );
 
   return (
-    <section className="wrap section">
+    <section className="wrap section app-page">
       <PortalHeader title={t.title} email={claims.email} links={adminLinks(lang)} />
       <Notice sp={sp} o={onbText(lang)} />
 

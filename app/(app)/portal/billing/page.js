@@ -23,7 +23,7 @@ export async function generateMetadata() {
 
 export default async function Billing({ searchParams }) {
   const { supabase, claims, partner: p, T, O, lang } = await requirePartner('/portal/billing');
-  if (!p) return <p className="wrap section">{T.portal.noPartner}</p>;
+  if (!p) return <p className="wrap section app-page">{T.portal.noPartner}</p>;
   const B = O.billing;
   const sp = await searchParams;
   const [{ data: invoices }, { data: machines }] = await Promise.all([
@@ -55,7 +55,7 @@ export default async function Billing({ searchParams }) {
   );
 
   return (
-    <section className="wrap section">
+    <section className="wrap section app-page">
       <PortalHeader title={B.title} email={claims.email} links={portalLinks(O)} />
       <Notice sp={sp} o={O} extra={{ orderCancelled: B.orderCancelled, requested: B.requested, changeRequested: B.change.requested, withdrawn: B.withdrawn }} />
 

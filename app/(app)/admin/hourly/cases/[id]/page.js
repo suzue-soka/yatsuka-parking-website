@@ -50,7 +50,7 @@ export default async function AmsCase({ params, searchParams }) {
   );
 
   return (
-    <section className="wrap section">
+    <section className="wrap section app-page svc-hourly">
       <PortalHeader title={A.caseTitle(c.reception_no)} email={claims.email} links={adminLinks(lang)} />
       <p><Link href="/admin/hourly">{A.back}</Link></p>
       {okMsg && <p className="ok">{okMsg}</p>}

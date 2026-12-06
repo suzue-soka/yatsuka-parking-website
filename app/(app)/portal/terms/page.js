@@ -18,7 +18,7 @@ export async function generateMetadata() {
 
 export default async function Terms() {
   const { supabase, claims, partner: p, lang, T, O } = await requirePartner('/portal/terms');
-  if (!p) return <p className="wrap section">{T.portal.noPartner}</p>;
+  if (!p) return <p className="wrap section app-page">{T.portal.noPartner}</p>;
   const R = O.terms;
   const P = programText(lang);
   const { data: stores } = await supabase.from('store_numbers').select('store_no, discount_code, valid_from, valid_to').order('store_no');
@@ -30,7 +30,7 @@ export default async function Terms() {
   const FP = flatText(lang).portal;
 
   return (
-    <section className="wrap section">
+    <section className="wrap section app-page">
       <PortalHeader title={R.title} email={claims.email} links={portalLinks(O)} />
       {flat && <FlatContractView c={flat} F={FP} T={T} billing />}
       <div className="grid" style={{ alignItems: 'start' }}>
