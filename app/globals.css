@@ -3859,3 +3859,42 @@ p {
     white-space: nowrap;
   }
 }
+
+/* ---------- Admin revenue page (owner, 2026-12-06) ---------- */
+.dz-grey { background: var(--grey); }
+.rv-legend { margin: 0 0 8px; grid-template-columns: repeat(auto-fit, minmax(140px, max-content)); }
+.rv-col {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 2px;
+  width: 100%;
+  max-width: 44px;
+  margin: 0 auto;
+  border-radius: 4px 4px 0 0;
+  overflow: hidden;
+  transform-origin: center bottom;
+  animation: dz-grow-y 0.5s ease-out both;
+}
+.rv-col > span { min-height: 1px; }
+.dz-day.on .rv-col { outline: 2px solid var(--orange); outline-offset: 1px; }
+.dz-detail ul.rv-detail { grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
+.dz-detail ul.rv-detail li { grid-template-columns: 12px 1fr auto; align-items: center; }
+.rv-delta { font-size: 13px; color: var(--grey); white-space: nowrap; }
+.rv-two { display: grid; gap: 16px; grid-template-columns: 1fr 1fr; align-items: start; }
+.rv-two > .panel { margin-bottom: 0; }
+.rv-total td { font-weight: 700; border-top: 2px solid var(--navy); }
+@media (max-width: 899px) { .rv-two { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) { .rv-col { animation: none; } }
+.rv-two table { min-width: 0; width: 100%; }
+.rv-two td:first-child { white-space: normal; }
+@media (max-width: 559px) { .rv-two th, .rv-two td { padding: 8px 6px; } }
+@media (max-width: 559px) {
+  .dz-detail ul.rv-detail { grid-template-columns: minmax(0, 1fr); }
+  .dz-detail ul.rv-detail li { white-space: normal; }
+  .dz-detail ul.rv-detail li span:last-child { white-space: nowrap; }
+}
+@media (max-width: 559px) { .rv-open th { white-space: normal; } .rv-open .dz-open-table { min-width: 0; width: 100%; } }
+
+.rv-table-toggle { margin-top: 4px; }
+.rv-table-toggle + .table-wrap { margin-top: 10px; }
+@media (max-width: 559px) { .rv-bar { flex-wrap: wrap; gap: 2px 12px; } }
