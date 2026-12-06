@@ -24,6 +24,10 @@ this alone Park Direct is contacted at most once a day. Needs the migration
 `20261206000300_parkdirect_remittances.sql`. The page was recorded on 2026-12-06 and the November 2026
 file was read by the site's parser; the download step has not yet run on the office PC.
 
+Login attempts (owner, 2026-12-06): after a failed Park Direct login the job does not log in again
+for 6 hours (`login-failed.txt` in the same folder; delete it to try at once). The transfer files
+count one try a day even when the login fails.
+
 Each export covers the last 12 months (the longest Park Direct allows) with 契約, 解約申請 and 解約完了
 ticked. Contracts with no event in those 12 months are not in the file and are left unchanged.
 New contracts of 切替顧客 (customers switching from 鈴江, start 2027-02-01) are not in this export;
