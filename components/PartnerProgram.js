@@ -47,12 +47,17 @@ export default function PartnerProgram({ lang = 'ja', icons = [] }) {
         </div>
       </div>
 
-      {/* 2. Costs: the monthly card is the highlighted one */}
-      <div className="pp-tile pp-price pp-price-main" data-reveal>
-        <p className="pp-label">{p.monthly.label}</p>
-        <p className="pp-big num nowrap">{p.monthly.price}</p>
-        <p className="pp-price-lead">{p.monthly.lead}</p>
-        {points(p.monthly.points)}
+      {/* 2. What happens after applying, beside the hook (owner, 2026-12-07: no 月額固定費 0円 card) */}
+      <div className="pp-tile pp-next pp-next-top" data-reveal>
+        <h3>{p.nextTitle}</h3>
+        <ol>
+          {p.next.map((x) => (
+            <li key={x.n}>
+              <strong className="num nowrap">{x.n}</strong>
+              <span>{x.t}</span>
+            </li>
+          ))}
+        </ol>
       </div>
 
       {/* What the shop gets */}
@@ -97,18 +102,6 @@ export default function PartnerProgram({ lang = 'ja', icons = [] }) {
         <p className="pp-price-lead">{p.pay.lead}</p>
         {points(p.pay.points)}
       </div>
-      <div className="pp-tile pp-next" data-reveal style={{ '--i': 2 }}>
-        <h3>{p.nextTitle}</h3>
-        <ol>
-          {p.next.map((x) => (
-            <li key={x.n}>
-              <strong className="num nowrap">{x.n}</strong>
-              <span>{x.t}</span>
-            </li>
-          ))}
-        </ol>
-      </div>
-
       {/* Short answers to common questions */}
       <div className="pp-tile pp-faq" data-reveal>
         <h3>{p.faqTitle}</h3>

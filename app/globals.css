@@ -4027,3 +4027,8 @@ p {
   /* The billing text and the drawing stay in view while the shop fills in the long simulator column */
   .sim-side { position: sticky; top: 84px; }
 }
+/* Home partner section (owner, 2026-12-07): the timeline sits beside the hook; two cost cards share the row */
+.pp-next-top { grid-column: span 5; border: 3px solid var(--orange); background: #fff8f2; display: flex; flex-direction: column; justify-content: center; }
+.pp-next-top strong { font-size: 24px; }
+.pp-price { grid-column: span 6; }
+@media (max-width: 1000px) { .pp-next-top, .pp-price { grid-column: 1 / -1; } }
