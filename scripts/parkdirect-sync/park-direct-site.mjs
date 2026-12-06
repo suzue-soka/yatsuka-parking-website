@@ -10,9 +10,15 @@
 //   2 解約申請者, 2 解約者 rows, the same 34 contracts as the owner's file of 2026-12-01.
 const BASE = 'https://mgt.park-direct.jp';
 
-/** pd: { loginId, password }. */
+/**
+ * pd: { loginId, password, loginUrl }. loginUrl is the company's own login page,
+ * https://mgt.park-direct.jp/<hashCode>/login: the plain /login sends client_id null and Park Direct
+ * answers 「ログインURL、IDまたはパスワードが正しくありません」 (seen 2026-12-03). Kept in config.json, not
+ * in this public repository.
+ */
 export async function login(page, pd) {
-  await page.goto(`${BASE}/login`);
+  if (!pd.loginUrl) throw new Error('Park Direct login URL missing in config.json (parkDirect.loginUrl)');
+  await page.goto(pd.loginUrl);
   await page.locator('#username').waitFor();
   await page.fill('#username', pd.loginId);
   await page.fill('#password', pd.password);
@@ -45,8 +51,11 @@ export async function exportCustomerList(page, now = new Date()) {
   await dates.nth(0).fill(from);
   await dates.nth(1).fill(to);
   for (const name of ['契約', '解約申請', '解約完了']) {
-    const box = dialog.locator('label').filter({ hasText: new RegExp(`^\\s*${name}\\s*$`) }).locator('input[type=checkbox]');
-    if (!(await box.isChecked())) await box.check();
+    // The checkbox input itself is hidden (styled box), so click its label (office PC run, 2026-12-03).
+    const label = dialog.locator('label').filter({ hasText: new RegExp(`^\\s*${name}\\s*$`) });
+    const box = label.locator('input[type=checkbox]');
+    if (!(await box.isChecked())) await label.click();
+    if (!(await box.isChecked())) throw new Error(`Park Direct: checkbox ${name} not ticked`);
   }
   const got = [await dates.nth(0).inputValue(), await dates.nth(1).inputValue()];
   if (got[0] !== from || got[1] !== to) throw new Error(`Park Direct: period not set (${got.join('-')})`);
@@ -57,4 +66,42 @@ export async function exportCustomerList(page, now = new Date()) {
   const path = await download.path();
   const { readFileSync } = await import('node:fs');
   return { bytes: readFileSync(path), fileName: download.suggestedFilename() };
+}
+
+// 送金明細ファイル一覧 (sidebar link, page /manage/remittance_report_file_list), as seen on 2026-12-06:
+// one line per month with the file name ParkDirect送金明細_YYYY年M月決済分_<会社>_<駐車場>.xlsx and a
+// ダウンロード control. The file of month M is issued on the last day of M.
+export const remittanceFileKey = (ym) => `ParkDirect送金明細_${Number(ym.slice(0, 4))}年${Number(ym.slice(5))}月決済分`;
+
+/**
+ * Downloads the 送金明細 file of each month in `months` ('YYYY-MM'). A month whose line is not on the
+ * page (Park Direct has not issued it yet) is returned in `missing`, not an error.
+ * Returns { files: [{ month, bytes, fileName }], missing: [month] }.
+ */
+export async function downloadRemittances(page, months) {
+  const { readFileSync } = await import('node:fs');
+  await page.click('a:has-text("送金明細ファイル一覧")');
+  await page.waitForURL(/remittance_report_file_list/);
+  // Wait for the list itself: the page's introduction also contains the word ダウンロード, and on
+  // 2026-12-06 waiting for that word returned before the lines were drawn, so every month looked
+  // missing. A file name is on the page only once the list is there.
+  await page.getByText('ParkDirect送金明細_').first().waitFor({ timeout: 30_000 }).catch(() => {});
+  const files = [];
+  const missing = [];
+  for (const month of months) {
+    const key = remittanceFileKey(month);
+    // The innermost element that holds both this file's name and a ダウンロード control is its line.
+    const line = page.locator('tr, li, div').filter({ hasText: key }).filter({ has: page.getByText('ダウンロード', { exact: true }) }).last();
+    if (!(await line.count())) {
+      missing.push(month);
+      continue;
+    }
+    const controls = line.getByText('ダウンロード', { exact: true });
+    if ((await controls.count()) !== 1) throw new Error(`Park Direct: ${await controls.count()} ダウンロード controls found for ${key}`);
+    const [download] = await Promise.all([page.waitForEvent('download', { timeout: 120_000 }), controls.click()]);
+    const fileName = download.suggestedFilename();
+    if (!fileName.includes(key)) throw new Error(`Park Direct: asked for ${key}, got ${fileName}`);
+    files.push({ month, bytes: readFileSync(await download.path()), fileName });
+  }
+  return { files, missing };
 }

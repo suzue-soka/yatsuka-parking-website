@@ -32,7 +32,7 @@ export default async function GeneralInvoices({ searchParams }) {
   const errMsg = sp?.err ? A.errors[sp.err] || A.errors.save(sp.err) : null;
 
   return (
-    <section className="wrap section">
+    <section className="wrap section app-page">
       <PortalHeader title={A.genTitle} email={claims.email} links={adminLinks(lang)} />
       {okMsg && <p className="ok">{okMsg}</p>}
       {errMsg && <p className="alert" role="alert">{errMsg}</p>}

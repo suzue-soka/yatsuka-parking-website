@@ -7,15 +7,18 @@ import { revalidatePath } from 'next/cache';
 import { requireAdmin } from '@/lib/admin-guard';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { sendMail, ownAddress } from '@/lib/mail';
-import { shippedMail, requestApprovedMail, mfaResetMail, amanoOrderMail } from '@/lib/content/mail';
+import { shippedMail, requestApprovedMail, mfaResetMail, amanoOrderMail, applicationRejectedMail, partnerInviteMail } from '@/lib/content/mail';
 import { SITE } from '@/lib/site';
 import { appText } from '@/lib/content/app';
+import { onbText } from '@/lib/content/onboarding';
 import { discountText, priceLabel } from '@/lib/price-label';
 import { discountType } from '@/lib/program-data';
 import { carrierFor } from '@/lib/carriers';
 import { parseCount } from '@/lib/occupancy';
 import { occupancyText } from '@/lib/content/occupancy';
 import { getAppLang } from '@/lib/app-lang';
+import { revalidateHome } from '@/lib/partner-logos';
+import { machinesOf, amanoMachineLine } from '@/lib/button-ids';
 
 const back = (id, params) => redirect(`/admin/partners/${id}?${new URLSearchParams(params)}`);
 const s = (fd, k, max = 300) => String(fd.get(k) ?? '').trim().slice(0, max);
@@ -28,15 +31,32 @@ async function origin() {
 }
 
 // Invite the partner's contact email to the portal and link the account to the partner.
+// The site sends its own invitation email with a one-time link (owner, 2026-12-06), so the shop reads the
+// next steps in it. If the link or the email cannot be made, Supabase's own invitation email goes out instead.
 async function invite(partner) {
   const admin = createAdminClient();
-  const { data, error } = await admin.auth.admin.inviteUserByEmail(partner.email, {
-    redirectTo: `${await origin()}/auth/callback?next=password`,
-  });
-  if (error) throw new Error(error.message);
+  const base = await origin();
+  const redirectTo = `${base}/auth/callback?next=password`;
+  let user = null;
+  try {
+    let { data, error } = await admin.auth.admin.generateLink({ type: 'invite', email: partner.email, options: { redirectTo } });
+    // An address that already has a confirmed account cannot be invited again: send a password link.
+    if (error) ({ data, error } = await admin.auth.admin.generateLink({ type: 'recovery', email: partner.email, options: { redirectTo } }));
+    const token = data?.properties?.hashed_token;
+    if (error || !token || !data.user) throw new Error(error?.message || 'no link');
+    const type = data.properties.verification_type === 'recovery' ? 'recovery' : 'invite';
+    const url = `${base}/auth/confirm?token_hash=${encodeURIComponent(token)}&type=${type}`;
+    await sendMail({ to: partner.email, ...partnerInviteMail(partner.applied_lang || 'ja', { name: partner.name, url }) });
+    user = data.user;
+  } catch (e) {
+    console.error('own invitation email failed, using the Supabase invitation', e?.message);
+    const { data, error } = await admin.auth.admin.inviteUserByEmail(partner.email, { redirectTo });
+    if (error) throw new Error(error.message);
+    user = data.user;
+  }
   const { error: pErr } = await admin
     .from('profiles')
-    .upsert({ id: data.user.id, role: 'partner', partner_id: partner.id, preferred_lang: partner.applied_lang || null }, { onConflict: 'id' });
+    .upsert({ id: user.id, role: 'partner', partner_id: partner.id, preferred_lang: partner.applied_lang || null }, { onConflict: 'id' });
   if (pErr) throw new Error(pErr.message);
 }
 
@@ -55,7 +75,7 @@ async function notifyAmano(supabase, partnerId, requestId = null) {
       .select('name, partner_code, representative, contact_name, address, phone, email, open_time, close_time')
       .eq('id', partnerId)
       .single();
-    let q = supabase.from('machine_requests').select('id, kind, items').eq('partner_id', partnerId).eq('status', 'approved').order('id', { ascending: false }).limit(1);
+    let q = supabase.from('machine_requests').select('id, kind, items, open_time, close_time, start_on, target').eq('partner_id', partnerId).eq('status', 'approved').order('id', { ascending: false }).limit(1);
     if (requestId) q = q.eq('id', requestId);
     const { data: reqs } = await q;
     const req = (reqs || [])[0];
@@ -63,22 +83,31 @@ async function notifyAmano(supabase, partnerId, requestId = null) {
     if (!p || !items.length) throw new Error('no approved machine request');
     const T = appText('ja');
     const yenText = (v) => (v === 'full' ? '全額無料' : T.yen(Number(v).toLocaleString('ja-JP')));
-    const machines = items.map((m) =>
-      Array.isArray(m?.values)
-        ? m.values.map((v, i) => `ボタン${i + 1} ${yenText(v)}`).join('、')
-        : (m?.discounts || []).map((c, i) => `ボタン${i + 1} ${codeText(T, c)}`).join('、'),
-    );
+    // Each button with its 店No. (the Btn. ID given at approval; owner, 2026-12-06). An order lists the
+    // machines of that request; a settings change lists the shop's machines with the values after the change.
+    const { data: btnRows } = await supabase.from('store_numbers').select('store_no, machine_no, button, value, valid_to, request_id').eq('partner_id', partnerId).not('machine_no', 'is', null);
+    const numbered = machinesOf((btnRows || []).filter((r) => req.kind === 'change' || r.request_id === req.id));
+    // A shop from before the Btn. IDs has no such rows: the values are listed per button as before.
+    const machines = numbered.length
+      ? numbered.map((m) => [`QR割引発券機${m.no}`, amanoMachineLine(m)])
+      : items.map((m) =>
+          Array.isArray(m?.values)
+            ? m.values.map((v, i) => `ボタン${i + 1} ${yenText(v)}`).join('、')
+            : (m?.discounts || []).map((c, i) => `ボタン${i + 1} ${codeText(T, c)}`).join('、'),
+        );
     const mail = amanoOrderMail({
       name: p.name,
-      code: p.partner_code,
       representative: p.representative,
       contact: p.contact_name,
       address: p.address,
       phone: p.phone,
       email: p.email,
-      hours: p.open_time && p.close_time ? `${p.open_time}〜${p.close_time}` : null,
+      // A settings change carries its own opening hours and wished start date (owner, 2026-12-06)
+      hours: req.kind === 'change' && req.open_time && req.close_time ? `${req.open_time}〜${req.close_time}` : p.open_time && p.close_time ? `${p.open_time}〜${p.close_time}` : null,
+      change: req.kind === 'change',
+      start: req.kind === 'change' ? req.start_on : null,
+      target: req.kind === 'change' ? req.target || 'すべてのQR割引発券機' : null,
       machines,
-      // Extra machines use the same store ID as the shop's first machine (owner, 2026-11-30).
       additional: req.kind === 'additional',
     });
     await sendMail({ to: to.join(', '), cc: cc.length ? cc.join(', ') : undefined, ...mail });
@@ -115,7 +144,10 @@ export async function approveApplication(fd) {
   } catch (e) {
     inviteError = e.message;
   }
-  const amano = amanoParams(await notifyAmano(supabase, id));
+  // Two Btn. IDs per machine, given by the system at approval (owner, 2026-12-06), before Amano is told.
+  const { data: appReq } = await supabase.from('machine_requests').select('id').eq('partner_id', id).eq('kind', 'application').eq('status', 'approved').order('id', { ascending: false }).limit(1).maybeSingle();
+  const { error: btnError } = appReq ? await supabase.rpc('assign_button_ids', { p_request: appReq.id }) : { error: null };
+  const amano = btnError ? { amano: 'failed', amanoErr: btnError.message.slice(0, 200) } : amanoParams(await notifyAmano(supabase, id));
   revalidatePath('/admin');
   revalidatePath('/admin/partners');
   // Back to the list, where the row now shows 承認済み.
@@ -126,7 +158,7 @@ export async function approveApplication(fd) {
 export async function resendInvite(fd) {
   const { supabase } = await requireAdmin();
   const id = s(fd, 'id', 40);
-  const { data: partner } = await supabase.from('partners').select('id, email, applied_lang').eq('id', id).single();
+  const { data: partner } = await supabase.from('partners').select('id, name, email, applied_lang').eq('id', id).single();
   try {
     await invite(partner);
   } catch (e) {
@@ -142,6 +174,15 @@ export async function rejectApplication(fd) {
   revalidatePath('/admin');
   revalidatePath('/admin/partners');
   if (error) back(id, { err: error.message });
+  // The shop is told by email (owner, 2026-12-06); the reason stays in the record.
+  let mailError = null;
+  try {
+    const { data: p } = await supabase.from('partners').select('name, email, applied_lang').eq('id', id).single();
+    await sendMail({ to: p.email, ...applicationRejectedMail(p.applied_lang || 'ja', { name: p.name }) });
+  } catch (e) {
+    mailError = e.message || 'error';
+  }
+  if (mailError) back(id, { warn: mailError, wk: 'rejectNoMail' });
   redirect(`/admin/partners?${new URLSearchParams({ ok: 'rejected' })}`);
 }
 
@@ -190,16 +231,31 @@ export async function decideMachineRequest(fd) {
   const id = s(fd, 'id', 40);
   const approve = s(fd, 'decision', 10) === 'approve';
   const reqId = Number(fd.get('request')) || 0;
+  // A settings change for one machine: which machine it is must be known before approving (the Btn. IDs
+  // stay, only the values change; owner, 2026-12-06). A shop with one machine needs no choice.
+  let machineNo = Number(fd.get('machine_no')) || null;
+  const { data: before } = await supabase.from('machine_requests').select('kind, target').eq('id', reqId).eq('partner_id', id).maybeSingle();
+  if (approve && before?.kind === 'change' && before.target) {
+    const { data: rows } = await supabase.from('store_numbers').select('machine_no, valid_to').eq('partner_id', id).not('machine_no', 'is', null);
+    const nos = [...new Set((rows || []).filter((r) => !r.valid_to).map((r) => r.machine_no))];
+    if (nos.length === 1) machineNo = nos[0];
+    if (nos.length > 1 && !nos.includes(machineNo)) back(id, { err: onbText(await getAppLang()).admin.reqNeedMachine });
+  }
   const { error } = await supabase.rpc('decide_machine_request', { p_id: reqId, p_approve: approve, p_note: s(fd, 'note', 500) || null });
   revalidatePath('/admin');
   if (error) back(id, { err: error.message });
   if (!approve) back(id, { ok: 'reqDecided' });
+  const { error: btnError } =
+    before?.kind === 'change'
+      ? await supabase.rpc('apply_button_values', { p_request: reqId, p_machine_no: machineNo })
+      : await supabase.rpc('assign_button_ids', { p_request: reqId });
+  if (btnError) back(id, { err: btnError.message });
 
   let mailError = null;
   try {
     const [{ data: p }, { data: r }, { data: prof }] = await Promise.all([
       supabase.from('partners').select('name, partner_code, email, applied_lang').eq('id', id).single(),
-      supabase.from('machine_requests').select('items').eq('id', reqId).single(),
+      supabase.from('machine_requests').select('items, kind').eq('id', reqId).single(),
       supabase.from('profiles').select('preferred_lang').eq('partner_id', id).limit(1).maybeSingle(),
     ]);
     if (!p?.email) throw new Error('no email address');
@@ -210,6 +266,7 @@ export async function decideMachineRequest(fd) {
       code: p.partner_code,
       lines: r.items.map((m) => itemLabel(m, (v) => T.yen(v.toLocaleString('ja-JP')), (c) => discountText(T, c))),
       portalUrl: `${await origin()}/portal/billing`,
+      change: r.kind === 'change',
     });
     await sendMail({ to: p.email, ...mail });
   } catch (e) {
@@ -302,6 +359,24 @@ export async function startService(fd) {
   const { error } = await supabase.rpc('start_service', { p_partner: id, p_from: s(fd, 'from', 10), p_stores: stores });
   revalidatePath('/admin');
   back(id, error ? { err: error.message } : { ok: 'saved' });
+}
+
+// The shop's machine has arrived from Amano and is in use (owner, 2026-12-06): approved → 利用中.
+// In the flow where the shop orders from Amano there is no shipment to record here, so nothing else set
+// this status; the home page logo box and "partner stores in service" count only shops in service.
+export async function putInService(fd) {
+  const { claims } = await requireAdmin();
+  const id = s(fd, 'id', 40);
+  const from = s(fd, 'from', 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(from)) back(id, { err: 'date' });
+  const admin = createAdminClient();
+  const { data, error } = await admin.from('partners').update({ status: 'active', active_from: from }).eq('id', id).eq('status', 'approved').select('id');
+  if (error || !data?.length) back(id, { err: error?.message || 'not approved' });
+  await admin.from('audit_log').insert({ actor: claims.sub, action: 'put_in_service', entity: 'partner', entity_id: id, detail: { from } });
+  revalidatePath('/admin');
+  revalidatePath('/admin/partners');
+  revalidateHome();
+  back(id, { ok: 'serviceStarted' });
 }
 
 export async function closeInquiry(fd) {

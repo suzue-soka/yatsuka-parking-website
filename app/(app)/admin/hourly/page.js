@@ -38,7 +38,7 @@ export default async function HourlyPage({ searchParams }) {
     .order('occurred_at', { ascending: false })
     .limit(100);
   return (
-    <section className="wrap section">
+    <section className="wrap section app-page svc-hourly">
       <PortalHeader title={t.hourlyTitle} email={claims.email} links={adminLinks(lang)} />
       <Notice sp={sp} o={onbText(lang)} extra={{ occupancySaved: ot.saved }} />
       <OccupancyPanel lang={lang} action={saveOccupancy} initial={occ} countsNote={countsNote} />

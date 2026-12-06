@@ -1,30 +1,119 @@
 'use client';
 
-import { startTransition, useActionState, useEffect, useState } from 'react';
+import { startTransition, useActionState, useCallback, useEffect, useRef, useState } from 'react';
 import { submitApplication } from '@/lib/actions/apply';
 import { programText } from '@/lib/content/program';
 import { CATEGORIES, DOC_KINDS } from '@/lib/program-data';
 import { href } from '@/lib/i18n';
-import { SimFormFields } from '@/components/PartnerSim';
+import { SavedFields, useSim } from '@/components/PartnerSim';
+import { applyValuesText } from '@/lib/content/apply-values';
 import { getContent } from '@/lib/content';
+import { FULL } from '@/lib/value-items';
 
+// Entries kept in the tab until the application is sent (see the effect below)
+const KEEP_KEY = 'apply-form';
+const KEEP_FIELDS = ['company', 'category', 'representative', 'address', 'website', 'contact', 'phone', 'email'];
+
+// One row: label on the left, field on the right (stacked on phones)
 function Field({ id, label, req, t, children }) {
   return (
-    <>
+    <div className="apply-row">
       <label htmlFor={id}>
         {label} <span className="small muted">（{req ? t.required : t.optional}）</span>
       </label>
       {children}
-    </>
+    </div>
+  );
+}
+
+// A numbered group of related fields (owner, 2026-12-03: groups with a reason, at most 5-6 items)
+// `done` puts a check mark on the step's number (owner, 2026-12-05)
+export function Group({ title, id, step, done, children }) {
+  return (
+    <section className={`apply-group${done ? ' is-done' : ''}`} id={id} data-step={step}>
+      <h2>{title}</h2>
+      {children}
+    </section>
+  );
+}
+
+// Step 1 ご利用内容 is complete once its settings are saved and unchanged since
+export function ServiceGroup({ title, id, children }) {
+  const sim = useSim();
+  return (
+    <Group title={title} id={id} done={Boolean(sim.saved) && !sim.dirty}>
+      {children}
+    </Group>
   );
 }
 
 export default function ApplyForm({ lang = 'ja' }) {
   const t = programText(lang);
   const c = getContent(lang);
+  const v = applyValuesText(lang);
+  const sim = useSim();
+  // Step 1 ご利用内容 sits above, with the simulator; the form sends what was saved there (owner, 2026-12-04)
+  const unsaved = !sim.saved || sim.dirty;
   const [state, action, pending] = useActionState(submitApplication.bind(null, lang), null);
   const [started, setStarted] = useState(0);
   useEffect(() => setStarted(Date.now()), []);
+  // A step is complete when every required field in it is valid; the optional step 6 gets no mark
+  const formRef = useRef(null);
+  const [done, setDone] = useState({});
+  const [fileName, setFileName] = useState('');
+  // The order preview sits just above the apply button, where the shop details are already typed
+  // (owner, 2026-12-06; it was in step 1 and showed them as "—")
+  const [order, setOrder] = useState(null);
+  const yen = (n) => c.yen(n.toLocaleString('ja-JP'));
+  const showOrder = () => {
+    const fd = new FormData(formRef.current);
+    const get = (k) => String(fd.get(k) || '').trim();
+    setOrder({ shop: get('company'), address: get('address'), contact: get('contact'), phone: get('phone'), email: get('email') });
+  };
+  const check = useCallback(() => {
+    const next = {};
+    formRef.current?.querySelectorAll('.apply-group[data-step]').forEach((g) => {
+      const req = [...g.querySelectorAll('[required]')];
+      next[g.dataset.step] = req.length > 0 && req.every((el) => el.checkValidity());
+    });
+    setDone((prev) => (JSON.stringify(prev) === JSON.stringify(next) ? prev : next));
+  }, []);
+
+  // The typed entries stay in this tab, so a reload does not empty the form (owner, 2026-12-06).
+  // Not kept: the document file (a browser cannot) and the agreement ticks (given again on purpose).
+  useEffect(() => {
+    try {
+      const kept = JSON.parse(window.sessionStorage.getItem(KEEP_KEY) || 'null');
+      const form = formRef.current;
+      if (kept && form) {
+        for (const k of KEEP_FIELDS) {
+          const el = form.elements.namedItem(k);
+          if (el && typeof kept[k] === 'string' && 'value' in el && !el.value) el.value = kept[k];
+        }
+        check();
+      }
+    } catch {
+      // Unreadable or blocked storage: start empty
+    }
+  }, [check]);
+  const keep = () => {
+    try {
+      const fd = new FormData(formRef.current);
+      window.sessionStorage.setItem(KEEP_KEY, JSON.stringify(Object.fromEntries(KEEP_FIELDS.map((k) => [k, String(fd.get(k) || '')]))));
+    } catch {
+      // Storage full or blocked: the form still works
+    }
+  };
+  useEffect(() => {
+    if (!state?.ok) return;
+    try {
+      window.sessionStorage.removeItem(KEEP_KEY);
+    } catch {
+      // nothing to forget
+    }
+    sim.forget();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state?.ok]);
 
   if (state?.ok) {
     return (
@@ -40,7 +129,11 @@ export default function ApplyForm({ lang = 'ja' }) {
 
   return (
     <form
-      className="form card apply-form"
+      id="apply-form"
+      className="form apply-form"
+      ref={formRef}
+      onInput={() => { check(); keep(); setOrder(null); }}
+      onChange={() => { check(); keep(); setOrder(null); }}
       onSubmit={(e) => {
         // Submitted by hand (not the form action prop) so the entries stay if there is an error.
         e.preventDefault();
@@ -49,102 +142,132 @@ export default function ApplyForm({ lang = 'ja' }) {
       }}
     >
       <input type="hidden" name="started" value={started} />
+      <SavedFields />
       <div aria-hidden="true" style={{ position: 'absolute', left: '-9999px' }}>
         <input name="company_url" tabIndex={-1} autoComplete="off" />
       </div>
 
-      <h2>{t.sections.business}</h2>
-      <Field id="company" label={t.f.company} req t={t}>
-        <input id="company" name="company" required maxLength={200} autoComplete="organization" />
-      </Field>
-      <Field id="category" label={t.f.category} req t={t}>
-        <select id="category" name="category" required defaultValue="">
-          <option value="" disabled>
-            {t.choose}
-          </option>
-          {CATEGORIES.map((c) => (
-            <option key={c} value={c}>
-              {t.categories[c]}
+      <Group title={t.sections.business} step="business" done={done.business}>
+        <Field id="company" label={t.f.company} req t={t}>
+          <input id="company" name="company" required maxLength={200} autoComplete="organization" />
+        </Field>
+        <Field id="category" label={t.f.category} req t={t}>
+          <select id="category" name="category" required defaultValue="">
+            <option value="" disabled>
+              {t.choose}
             </option>
-          ))}
-        </select>
-      </Field>
-      <Field id="representative" label={t.f.representative} req t={t}>
-        <input id="representative" name="representative" required maxLength={200} />
-      </Field>
-      <Field id="contact" label={t.f.contact} req t={t}>
-        <input id="contact" name="contact" required maxLength={200} autoComplete="name" />
-      </Field>
-      <Field id="address" label={t.f.address} req t={t}>
-        <input id="address" name="address" required maxLength={300} autoComplete="street-address" />
-      </Field>
-      <Field id="phone" label={t.f.phone} req t={t}>
-        <input id="phone" name="phone" type="tel" required maxLength={30} autoComplete="tel" />
-      </Field>
-      <Field id="email" label={t.f.email} req t={t}>
-        <input id="email" name="email" type="email" required maxLength={200} autoComplete="email" />
-      </Field>
-      <Field id="website" label={t.f.website} t={t}>
-        <input id="website" name="website" type="url" inputMode="url" maxLength={300} placeholder="https://" />
-      </Field>
+            {CATEGORIES.map((c) => (
+              <option key={c} value={c}>
+                {t.categories[c]}
+              </option>
+            ))}
+          </select>
+        </Field>
+        <Field id="representative" label={t.f.representative} req t={t}>
+          <input id="representative" name="representative" required maxLength={200} />
+        </Field>
+        <Field id="address" label={t.f.address} req t={t}>
+          <input id="address" name="address" required maxLength={300} autoComplete="street-address" />
+        </Field>
+        <Field id="website" label={t.f.website} t={t}>
+          <input id="website" name="website" type="url" inputMode="url" maxLength={300} placeholder="https://" />
+        </Field>
+      </Group>
 
-      <h2>{t.sections.service}</h2>
-      <SimFormFields lang={lang} />
+      <Group title={t.sections.contact} step="contact" done={done.contact}>
+        <Field id="contact" label={t.f.contact} req t={t}>
+          <input id="contact" name="contact" required maxLength={200} autoComplete="name" />
+        </Field>
+        <Field id="phone" label={t.f.phone} req t={t}>
+          <input id="phone" name="phone" type="tel" required maxLength={30} autoComplete="tel" />
+        </Field>
+        <Field id="email" label={t.f.email} req t={t}>
+          <input id="email" name="email" type="email" required maxLength={200} autoComplete="email" />
+        </Field>
+      </Group>
 
-      <h2>{t.sections.document}</h2>
-      <fieldset>
-        <legend>
-          {t.f.docKind} <span className="small muted">（{t.required}）</span>
-        </legend>
-        {DOC_KINDS.map((k) => (
-          <label key={k} className="check">
-            <input type="radio" name="doc_kind" value={k} required />
-            {t.docKinds[k]}
-          </label>
-        ))}
-      </fieldset>
-      <Field id="document" label={t.f.docFile} req t={t}>
-        <input id="document" name="document" type="file" accept="application/pdf,image/jpeg,image/png" required />
-      </Field>
+      <Group title={t.sections.document} step="document" done={done.document}>
+        <div className="apply-row" role="radiogroup" aria-labelledby="doc_kind_label">
+          <span id="doc_kind_label" className="apply-label">
+            {t.f.docKind} <span className="small muted">（{t.required}）</span>
+          </span>
+          <div>
+            {DOC_KINDS.map((k) => (
+              <label key={k} className="check">
+                <input type="radio" name="doc_kind" value={k} required />
+                <span>{t.docKinds[k]}</span>
+              </label>
+            ))}
+          </div>
+        </div>
+        <Field id="document" label={t.f.docFile} req t={t}>
+          {/* Our own button, so it reads in the page's language and not the browser's (owner, 2026-12-05).
+              The real input stays in place (required, keyboard focus), drawn invisible over the button. */}
+          <div className="file-pick">
+            <input
+              id="document"
+              name="document"
+              type="file"
+              accept="application/pdf,image/jpeg,image/png"
+              required
+              onChange={(e) => setFileName(e.target.files?.[0]?.name || '')}
+            />
+            <span className="file-btn" aria-hidden="true">
+              {t.f.fileChoose}
+            </span>
+            <span className="file-name" aria-hidden="true">
+              {fileName || t.f.fileNone}
+            </span>
+          </div>
+        </Field>
+      </Group>
 
-      <h2>
-        {t.sections.consent} <span className="small muted">（{t.required}）</span>
-      </h2>
-      <label className="check">
-        <input type="checkbox" name="terms" required />
-        <span>
-          {terms[0]}
-          <a href={href(lang, '/partners/terms')} target="_blank" rel="noopener">
-            {terms[1]}
-          </a>
-          {terms[2]}
-        </span>
-      </label>
-      <label className="check">
-        <input type="checkbox" name="privacy" required />
-        <span>
-          {privacy[0]}
-          <a href={href(lang, '/privacy')} target="_blank" rel="noopener">
-            {privacy[1]}
-          </a>
-          {privacy[2]}
-        </span>
-      </label>
-      <label className="check">
-        <input type="checkbox" name="antisocial" required />
-        <span>{t.antisocial}</span>
-      </label>
+      <Group
+        step="consent"
+        done={done.consent}
+        title={
+          <>
+            {t.sections.consent} <span className="small muted">（{t.required}）</span>
+          </>
+        }
+      >
+        <label className="check">
+          <input type="checkbox" name="terms" required />
+          <span>
+            {terms[0]}
+            <a href={href(lang, '/partners/terms')} target="_blank" rel="noopener">
+              {terms[1]}
+            </a>
+            {terms[2]}
+          </span>
+        </label>
+        <label className="check">
+          <input type="checkbox" name="privacy" required />
+          <span>
+            {privacy[0]}
+            <a href={href(lang, '/privacy')} target="_blank" rel="noopener">
+              {privacy[1]}
+            </a>
+            {privacy[2]}
+          </span>
+        </label>
+        <label className="check">
+          <input type="checkbox" name="antisocial" required />
+          <span>{t.antisocial}</span>
+        </label>
+      </Group>
 
-      <h2>{t.sections.listing}</h2>
-      <label className="check">
-        <input type="checkbox" name="permission_a" />
-        <span>{t.permissionA}</span>
-      </label>
-      <label className="check">
-        <input type="checkbox" name="permission_b" />
-        <span>{t.permissionB}</span>
-      </label>
-      <p className="small muted">{t.listingNote}</p>
+      <Group title={t.sections.listing}>
+        <label className="check">
+          <input type="checkbox" name="permission_a" />
+          <span>{t.permissionA}</span>
+        </label>
+        <label className="check">
+          <input type="checkbox" name="permission_b" />
+          <span>{t.permissionB}</span>
+        </label>
+        <p className="small muted">{t.listingNote}</p>
+      </Group>
 
       {state?.error && (
         <p className="alert" role="alert">
@@ -152,7 +275,57 @@ export default function ApplyForm({ lang = 'ja' }) {
           {state.code ? ` (${state.code})` : ''}
         </p>
       )}
-      <button className="btn btn-primary" type="submit" disabled={pending || !started}>
+      {sim.saved && !sim.dirty && (
+        <button className="btn" type="button" onClick={showOrder}>
+          {v.order}
+        </button>
+      )}
+      {order && sim.saved && !sim.dirty && (
+        <div className="card" role="status">
+          <h3 style={{ marginTop: 0 }}>{v.orderTitle}</h3>
+          <dl className="small" style={{ display: 'grid', gridTemplateColumns: 'max-content 1fr', gap: '4px 16px', margin: 0 }}>
+            {[
+              [v.parking, '谷塚駅東口共同駐車場'],
+              [v.shop, order.shop],
+              [v.address, order.address],
+              [v.contact, order.contact],
+              [v.phone, order.phone],
+              [v.email, order.email],
+              [v.hours, `${sim.saved.open} – ${sim.saved.close}`],
+              [v.count, String(sim.saved.count)],
+            ].map(([k, x]) => (
+              <div key={k} style={{ display: 'contents' }}>
+                <dt className="muted">{k}</dt>
+                <dd style={{ margin: 0 }}>{x || '—'}</dd>
+              </div>
+            ))}
+            {sim.saved.machines.map(([a, b], i) => (
+              <div key={`m${i}`} style={{ display: 'contents' }}>
+                <dt className="muted">{v.machine.replace('{n}', i + 1)}</dt>
+                <dd style={{ margin: 0 }}>
+                  <span style={{ whiteSpace: 'nowrap', display: 'block' }}>
+                    {v.button(1)}：{a === FULL ? v.full : yen(a)}
+                  </span>
+                  {b != null && (
+                    <span style={{ whiteSpace: 'nowrap', display: 'block' }}>
+                      {v.button(2)}：{b === FULL ? v.full : yen(b)}
+                    </span>
+                  )}
+                </dd>
+              </div>
+            ))}
+          </dl>
+          <p className="small muted" style={{ marginBottom: 0 }}>
+            {v.orderNote}
+          </p>
+        </div>
+      )}
+      {unsaved && (
+        <p className="alert" style={{ margin: 0 }}>
+          {v.needSave} <a href="#step-service">{v.toSim}</a>
+        </p>
+      )}
+      <button className="btn btn-primary" type="submit" disabled={pending || !started || unsaved}>
         {pending ? t.sending : t.submit}
       </button>
     </form>

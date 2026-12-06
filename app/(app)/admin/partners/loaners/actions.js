@@ -31,13 +31,17 @@ function done(ok) {
   to({ ok });
 }
 
-// Add a loaner to the register, or update it when its store number is already there.
+// Add a loaner to the register, or update it when its first Btn. ID is already there.
 export async function saveLoanerMachine(fd) {
   const { supabase } = await requireAdmin();
   const storeNo = posInt(fd.get('store_no'));
+  // One Btn. ID per button (owner, 2026-12-06); a button can be 全額無料 instead of an amount.
+  const storeNo2 = fd.get('store_no2') ? posInt(fd.get('store_no2')) : null;
   const b1 = fd.get('button1_yen') ? posInt(fd.get('button1_yen')) : null;
   const b2 = fd.get('button2_yen') ? posInt(fd.get('button2_yen')) : null;
-  if (!storeNo || (fd.get('button1_yen') && !b1) || (fd.get('button2_yen') && !b2)) to({ err: 'input' });
+  const full1 = fd.get('button1_full') === 'on';
+  const full2 = fd.get('button2_full') === 'on';
+  if (!storeNo || storeNo > 99 || (fd.get('store_no2') && (!storeNo2 || storeNo2 > 99 || storeNo2 === storeNo)) || (fd.get('button1_yen') && !b1) || (fd.get('button2_yen') && !b2)) to({ err: 'input' });
   const { error } = await supabase.rpc('save_loaner_machine', {
     p_store_no: storeNo,
     p_model: text(fd, 'model', 100),
@@ -45,6 +49,9 @@ export async function saveLoanerMachine(fd) {
     p_button1_yen: b1,
     p_button2_yen: b2,
     p_note: text(fd, 'note', 500),
+    p_store_no2: storeNo2,
+    p_button1_full: full1,
+    p_button2_full: full2,
   });
   if (error) fail(error);
   done('machine');

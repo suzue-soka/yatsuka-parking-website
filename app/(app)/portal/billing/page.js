@@ -5,6 +5,8 @@ import SortableTable from '@/components/SortableTable';
 import PortalHeader from '@/components/PortalHeader';
 import Notice from '@/components/Notice';
 import MachineOrderForm from '@/components/MachineOrderForm';
+import ExtraMachinesForm from '@/components/ExtraMachinesForm';
+import { valueSteps } from '@/lib/value-items';
 import { getAppLang } from '@/lib/app-lang';
 import { onbText } from '@/lib/content/onboarding';
 import { requirePartner, portalLinks } from '@/lib/portal-guard';
@@ -21,7 +23,7 @@ export async function generateMetadata() {
 
 export default async function Billing({ searchParams }) {
   const { supabase, claims, partner: p, T, O, lang } = await requirePartner('/portal/billing');
-  if (!p) return <p className="wrap section">{T.portal.noPartner}</p>;
+  if (!p) return <p className="wrap section app-page">{T.portal.noPartner}</p>;
   const B = O.billing;
   const sp = await searchParams;
   const [{ data: invoices }, { data: machines }] = await Promise.all([
@@ -42,7 +44,7 @@ export default async function Billing({ searchParams }) {
   const pending = (requests || []).find((r) => r.status === 'pending');
   const approved = (requests || []).filter((r) => r.status === 'approved');
   const openList = [...(pending ? [pending] : []), ...approved];
-  const lastRejected = !pending && requests?.[0]?.status === 'rejected' && requests[0].kind === 'additional' ? requests[0] : null;
+  const lastRejected = !pending && requests?.[0]?.status === 'rejected' && ['additional', 'change'].includes(requests[0].kind) ? requests[0] : null;
   const unpaidEquipment = (invoices || []).some((i) => i.kind === 'equipment' && i.status === 'published');
   // Machine orders not completely shipped yet (unpaid ones can be cancelled; paid ones are final).
   const openOrders = (invoices || []).filter(
@@ -53,9 +55,9 @@ export default async function Billing({ searchParams }) {
   );
 
   return (
-    <section className="wrap section">
+    <section className="wrap section app-page">
       <PortalHeader title={B.title} email={claims.email} links={portalLinks(O)} />
-      <Notice sp={sp} o={O} extra={{ orderCancelled: B.orderCancelled, requested: B.requested, withdrawn: B.withdrawn }} />
+      <Notice sp={sp} o={O} extra={{ orderCancelled: B.orderCancelled, requested: B.requested, changeRequested: B.change.requested, withdrawn: B.withdrawn }} />
 
       {shippedList.length > 0 && (
         <div className="card" style={{ marginBottom: 16 }}>
@@ -70,10 +72,15 @@ export default async function Billing({ searchParams }) {
           <h2 style={{ marginTop: 0, fontSize: 20 }}>{B.machineTitle}</h2>
           {openList.map((open) => (
             <div className="request-box" key={open.id}>
-              <h3 className="shipment-title">{open.status === 'approved' ? B.approvedTitle : B.pendingTitle}</h3>
+              <h3 className="shipment-title">{open.status === 'approved' ? (open.kind === 'change' ? B.change.approvedTitle : B.approvedTitle) : open.kind === 'change' ? B.change.pendingTitle : B.pendingTitle}</h3>
               {/* Owner's flow (2026-11-30): no order, invoice or payment here. On approval the shop's contact
                   details and these settings go to Amano, and the shop orders from and pays Amano directly. */}
-              <p className="small">{open.status === 'approved' ? B.approvedText : B.pendingText}</p>
+              <p className="small">{open.status === 'approved' ? (open.kind === 'change' ? B.change.approvedText : B.approvedText) : open.kind === 'change' ? B.change.pendingText : B.pendingText}</p>
+              {open.kind === 'change' && (
+                <p className="small" style={{ margin: '0 0 4px' }}>
+                  {B.change.targetLabel}：{open.target || B.change.scopeAll}　{B.change.hours}：<span style={{ whiteSpace: 'nowrap' }}>{open.open_time}〜{open.close_time}</span>　{B.change.start}：<span style={{ whiteSpace: 'nowrap' }}>{open.start_on}</span>
+                </p>
+              )}
               <ul className="request-items">
                 {open.items.map((m, i) => (
                   <li key={i}>
@@ -94,8 +101,27 @@ export default async function Billing({ searchParams }) {
           ))}
           {!pending && ['approved', 'preparing', 'shipped', 'active'].includes(p.status) && !unpaidEquipment && (
             <>
-              {lastRejected && <p className="small warn">{B.lastRejected(lastRejected.note)}</p>}
+              {lastRejected && <p className="small warn">{(lastRejected.kind === 'change' ? B.change.lastRejected : B.lastRejected)(lastRejected.note)}</p>}
+              {/* Settings change with the simulator (owner, 2026-12-06) */}
+              <p style={{ margin: '0 0 12px' }}>
+                <Link className="btn btn-outline-navy" href="/portal/settings">
+                  {B.change.button}
+                </Link>
+              </p>
+              <h3 className="shipment-title">{B.requestTitle}</h3>
               <p className="small">{B.requestText}</p>
+              {/* Shops with opening hours on record choose the simulator's values, starting from their
+                  current machine's buttons (owner, 2026-12-06); the others keep the older list. */}
+              {valueSteps(p.open_time, p.close_time).length > 0 ? (
+                <ExtraMachinesForm
+                  action={requestMachines}
+                  lang={lang}
+                  open={p.open_time}
+                  close={p.close_time}
+                  defaults={(approved.find((r) => Array.isArray(r.items?.[0]?.values)) || {}).items?.[0]?.values || []}
+                  labels={{ machine: B.orderForm.machine, none: B.orderForm.none, confirm: B.requestConfirm, submit: B.requestSubmit }}
+                />
+              ) : (
               <MachineOrderForm
                 action={requestMachines}
                 labels={{
@@ -107,6 +133,7 @@ export default async function Billing({ searchParams }) {
                   submit: B.requestSubmit,
                 }}
               />
+              )}
             </>
           )}
           {p.status === 'applied' && <p className="muted">{B.notYet}</p>}

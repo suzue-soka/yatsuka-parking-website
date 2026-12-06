@@ -1,3 +1,86 @@
+# How to use these rules (owner, 2026-12-06)
+
+The aim is to follow the rules that exist, not to add new ones.
+
+1. Before starting any task, read this file and the project memory notes on the subject (each note
+   to its last line: the latest decision is at the end).
+2. Before showing the owner a result, a statement or a question, check it against the rules below.
+3. If a mistake still happens, tell the owner which rule was broken. Add a rule only when no rule
+   covers it, as one or two lines in its group. No incident stories in this file.
+
+# Working rules
+
+## Do what the owner asked
+
+- Do exactly what the owner asked and deliver only what he defined: no extra variants, sections,
+  limits, safeguards, features or side fixes. An idea of Claude's own is one line after the result,
+  only if it blocks the work; Claude proposes and waits for a yes.
+- If an instruction contradicts an earlier rule or something the site already does, say so and ask
+  before building. Never "correct" it silently.
+- A question is not a go and not a choice. When the owner asks about options, answer and wait; do
+  not build or open a PR for an option he has not picked.
+- A question to the owner must be needed for what he asked and must carry Claude's recommendation
+  and the reason. Do not ask about an idea Claude would advise against, and do not list Claude's own
+  ideas as points waiting on the owner.
+- The owner's decisions are decided. Never list them as open because Amano or anyone else has not
+  acknowledged them. Check whose decision something is; if unknown, ask.
+- When an existing behaviour surprises the owner, say plainly whether he asked for it or Claude added it.
+
+## Know before stating
+
+- Do not fill a gap with what seems likely. Every sentence is either checked, with its source named,
+  or a question to the owner. If it was not checked, say "not verified".
+- Before asking the owner, writing "not known" or saying "no reply yet", search the record: memory
+  notes, the thread, project files, the whole email thread. Do not ask what he already answered.
+- What the owner defines is asked from the owner before building or calculating, not taken from
+  data or guessed: an input, what a number means, how something is paid today.
+- Before saying what the site, a page, a document, a tool or an outside service shows, does or
+  requires, or why a limit exists and who asked for it, open it and read it (code, PR, the owner's
+  own message). No menu paths or procedures of outside services from memory.
+- Say what the source shows, not what a machine or system "does". Name exactly what is missing
+  ("totals are there, the detail per stay is not"), never "not in any file".
+- The owner's words are quoted, not restated with Claude's reading. If a word may be a typo or can
+  be read two ways, quote it and ask. Never present the coordinator's words as the owner's. Name the
+  source the owner named (a contract, Amano, his decision).
+- Say what a reviewer reviewed only from the review itself. Report a recommendation as applied only
+  after matching every sentence of the source to the result.
+- Before saying someone else made a change, check the commit's `Claude-Session` trailer and `git reflog`.
+- Before comparing figures from a web page, confirm the page is ours (Park Direct page PK000187048).
+- Before adding a source, list or feature for a service, check on record that the service continues.
+
+## Reporting
+
+- Report a result only after seeing it. Before calling a job "stuck", check what it has done.
+- After setting up a scheduled task, check that its first run happened and updated what it should.
+- Say everything that matters before the owner acts on an outside service.
+- Write phone numbers, IDs, document numbers and amounts in full, every time.
+- Take a list from the row that states it: every item, nothing added or dropped.
+- Simulation results: one row per shop, never one total for a group of shops.
+
+## Website
+
+- Each fact appears once on a page. Before adding text, read the whole page in ja/en/zh, including
+  conditional notes; remove the older copy or do not add the new one.
+- When a text changes, change every copy of it (Claude Doc, sign PDF, site) before reporting done.
+- Before proposing to move something, read why it is where it is and keep its audience.
+- Before adding an item to a list, read how the page draws that list. Look at every changed page at
+  375px and 1280px before merging.
+- A phone number, ID or amount never breaks across lines (`white-space: nowrap`).
+- After enlarging text, check for a changed line break and report it with the screenshot.
+- "Aligned" means the visible letters (glyph bottoms), measured, not the boxes.
+- Before quoting site text or naming a page to the owner, open the page and check it shows that.
+
+## SQL and scripts for the owner
+
+- SQL for the owner to run is written from the function as it is in the database
+  (`pg_get_functiondef`) and tried first in a transaction that is rolled back.
+- A fix found on the office PC applies to every script for that PC (no Get-Credential dialog there:
+  use a console prompt). Check the other PC scripts' notes first.
+- A script the owner watches prints what it is doing and why it stops.
+- A script that stores a secret checks the value before saving it. Never save a screenshot of a page
+  holding a secret, and never say a field is masked unless it was checked.
+- State a requirement of a tool only after checking its options.
+
 # Project rules
 
 - Flat-fee partners (owner, 2026-12-02): no invoice for the flat fee (the partner transfers it every
@@ -6,160 +89,23 @@
   replaced both functions and dropped them until `20261202000600_flat_fee_receipts.sql` restored them.
 - Price and discount together: price first, discount in brackets — 300円（1時間無料）, never
   1時間無料（300円）. Use `priceLabel()` from `lib/price-label.js` (owner, 2026-11-16).
-
-# Lessons (owner's rule, 2026-11-21)
-
-Every time Claude tells the owner "I should not have…" (or admits a mistake in other words),
-record the lesson in the same turn: here, and in the Project doc `claude/lessons.md`
-(the full table with what went wrong is there). Tell the owner it was recorded.
-
-- After setting up a scheduled task, check that its first run actually happened and updated what it
-  should. The termination-letter tracker was scheduled for 8:47, 12:47 and 17:47 JST but no run reached
-  its thread after 2026-12-01; the status page stayed at the first check until the owner wrote
-  "statuses are outdated" on 2026-12-03, by which time all 39 letters had been delivered.
-- Name the real source of a claim. Claude told the owner "the page says people outside your organization
-  have been invited"; it was a note from the Artifact publish tool, and Claude cannot see who was invited
-  (2026-12-03).
-- Do not restate the owner's words with a reading of your own, and never present the coordinator's
-  words as the owner's. The owner wrote 「ホテルはチェックアウト時に生産すればよい。個別に相談。」; Claude read 生産
-  as 精算 without asking and told the owner "as you said, they settle at checkout", and called "no hotel
-  exception in the texts" (the coordinator's instruction) part of the owner's answer. Owner: "Are you
-  guessing something here?" When a word may be a typo or can be read two ways, quote it and ask (2026-12-03).
-- Each fact appears once on a page. Before adding any text to the site, read the whole page (all
-  three languages) and check that it does not already say it; remove the older copy or do not add
-  the new one. The owner had asked several times; Claude still added a simulator note repeating the
-  ご請求のしくみ bullet ("billed only what each QR ticket actually took off the fee"). PR 73 removed
-  it and the other repeats on /partners (2026-12-02).
-- Before quoting site text to the owner, check that the page shows it. Claude asked the owner to
-  remove 「承認後、この内容がアマノ株式会社へ送信されます」 from the application form; that string
-  (`machinesHint`) is not used anywhere. The note the form shows is `orderNote` in
-  `lib/content/apply-values.js`, which says the same thing (2026-12-02).
-- A question is not a choice. When the owner asks about options (pros and cons, what is the
-  difference), answer it and wait; do not build or open a PR for one of them. Claude posted a
-  decision card A/B for the Park Direct email sync, the owner asked for the pros and cons, and
-  Claude opened PR 26 with option A as if chosen; the PR went back to draft (2026-12-02).
-- Read the project memory notes on a subject before building on it. Claude built an automatic
-  Park Direct login for PR 26 without reading the Park Direct note, which records "no automated
-  Park Direct login without their permission" (2026-12-01); found only after the owner chose
-  option A (2026-12-02).
-- Before calling a window or a job "stuck", check what it has done (database rows, log, code
-  requests). Claude told the owner the first `probar.bat` window "parece colgada" and to close it;
-  it was working in silence (it prints only after each report), had already read report 02776669,
-  and closing it stopped the second report and left `running.lock`, so the next run exited without
-  a word. A script the owner watches must print what it is doing and why it stops (2026-12-02).
-- A script that stores a secret must check the value before saving it. Claude's `guardar-clave.bat`
-  saved whatever was on the clipboard (a file path, 56 characters) as the AMS key and only then
-  tested it; the site refused it (401). Claude also told the owner to copy the key without asking
-  whether the owner still had the value (2026-12-02).
-- Before building how something is billed, ask how it is paid today. For flat-fee partners Claude
-  built monthly invoices from the coordinator's requirement list and asked the owner only which month
-  an invoice covers; the owner then said the flat fee needs no invoice: the partner transfers it every
-  month and Suzue confirms the receipt. Removed the next hour (2026-12-02).
-- When a text changes, change every copy of it. The 利用規約 lives in the Claude Doc, in the
-  sign PDF (`駐車場利用規約看板`) and may appear on the site; search all of them before reporting
-  done. Claude applied the lawyer's corrections to Art. 10 and Art. 19 in the Docs but not on the
-  利用規約 sign, which carries the full text; the coordinator caught it the same hour (2026-12-02).
-- Before asking the owner a question again, read the thread and project memory for the answer.
-  Claude asked twice whether the 33,000円 validation-change fee includes tax and who bills it; the
-  owner had already answered what the fee is (technician visit only) and the coordinator had
-  passed it on. Owner: "Ya he respondido esta pregunta varias veces" (2026-12-02).
-- Before adding an item to a list on the site, read how the page draws that list, and look at the
-  changed page at phone and desktop width before merging. Claude added the 2027-02-02 rate note as
-  the second rate note; the layout hides the second note by its position, so the note went live
-  hidden and had to be fixed in a second pull request (2026-12-01).
-- When the owner's wording for the site contradicts something the site already does, say so before
-  building it. The owner asked for the note "monthly contracts (Park Direct) are typed by hand until
-  Park Direct's data can be imported"; Claude added it (PR 28, merged) although the Park Direct
-  customer list import and the "put these N into the full-sign panel" button already existed, and
-  mentioned the button only as an aside. The owner then chose to have the count follow the list
-  automatically (2026-12-02).
-- State a requirement of a tool only after checking its options. Claude told the owner the
-  Windows PC had to stay "encendido y con sesión abierta" for a scheduled download; Task Scheduler
-  can run a task "whether the user is logged on or not", so only "on" was a real requirement
-  (2026-12-02).
-- Ask what a number means before building on it. Claude shipped a button that put all 92 満車
-  (occupied) spaces of Park Direct's space status file into the full-sign panel as active monthly
-  contracts, and asked the owner only after the merge whether that reading was right. It was not:
-  Park Direct has 32 contracts; 鈴江's own monthly customers are in the Excel list used for the
-  termination letters. The button was removed the same day, unused (2026-12-01).
-- Name the source the owner named. When the owner states a fact, record and repeat it as what it
-  is (what a contract says, what Amano said, what the owner decided); do not call it "your
-  decision" unless the owner said they decided it. Claude wrote "your decision that Suzue manages
-  the authorized monthly plate list"; the owner: "this is not my decision, it is what the contract
-  said" (2026-12-01).
-- Open a page before naming it to the owner. Claude called `/portal/terms` "the 約款 page" from a
-  file name in a search result; it is the portal's contract summary (ご契約内容), and the 約款 itself
-  (`/partners/terms`) is a placeholder awaiting legal review (2026-11-30).
-- Name exactly what is missing. When a source holds totals but not the detail, say so: "the
-  totals are in the journals of exit pay machines #04 and #05; there is no record of each
-  stay". Never "not in any file". Claude wrote "paying customers are not in any file" while its
-  own simulation used their cash totals from those slips; the owner corrected it (2026-11-29).
-- Simulations: a shop's validation value is the time it offers multiplied by the unit price of
-  the simulated rate, with no cap applied (at 200円 per 30 minutes: 1 hour 400円, 3 hours 1,200円).
-  Check that the rule gives today's values at today's rate (300円, 900円, 1,200円) before using
-  it. Claude capped ドコモショップ谷塚's 3 hours at 900円 and the owner corrected it (2026-11-28).
-- Do not fill a gap with what seems likely. When Claude does not know something, it finds the
-  information (data, documents, mail, past chats) or asks the owner. A sentence in an answer is
-  either checked, with its source named, or it is a question to the owner. Owner: "You still
-  making assumptions please stop. Find information or Ask if you don't know." (2026-11-28).
-- Say what the source shows, not what a machine or system "does", unless that was checked.
-  Claude wrote "the pay machines record all paper tickets as one line" after seeing one line
-  (サービス券A) on the FY2025 GT合計 slips; how the machines store them was never checked
-  (2026-11-28).
-- Simulation results: one row per shop, never one total for the "サービス券 shops"; that service
-  ends in January 2027 (owner, 2026-11-28).
-- E-money brands accepted from 2027-02-02 (Amano's e-payment application, photo from the owner
-  2026-11-28): 交通系 (transit operator PASMO（東武）), nanaco, 楽天Edy, WAON, iD, QUICPay, PiTaPa.
-  Update 2026-12-01: AMS (Sakai-san) corrected the application to exclude PiTaPa; the owner had it
-  removed from the site the same day. iD is still to be confirmed by Amano.
-  Take a list from the row that states it, every item, nothing added or dropped. A first attempt
-  at the owner's message removed nanaco and left out PiTaPa although the 電子マネーブランド row
-  lists both; found in `git reflog` and corrected the same hour (2026-11-28).
-- Partner billing: the formula built into this site (count × validation value, volume tiers
-  10/20/30%) is NOT the owner's intended one. Read the Project doc `claude/billing-formula.md`
-  before touching partner prices, the application estimate, invoices or the 約款 (2026-11-28).
-- When records disagree, read the handover notes and the past chats in full before asking the
-  owner which one stands; search snippets are not enough. Claude asked which billing rule was
-  current when `claude/parking-data-analysis.md` and the data chat already showed the owner had
-  tried the fixed-value formula and given it up (2026-11-28).
-- A phone number, ID or amount must never break across lines: set `white-space: nowrap` whenever
-  one is added or enlarged, and look at it at phone width (375px) before reporting it done.
-  The Park Direct number 050-3173-9036 broke after "050-3173-" when Claude enlarged it (2026-11-27).
-- Before telling the owner that "another session" or someone else made a change, check who made
-  it: the commit's `Claude-Session` trailer and `git reflog` (an entry starting "commit:" was made
-  in this workspace). Twice on 2026-11-27 Claude said another session was editing the site; both
-  commits were this session's own, from a first attempt at the owner's message that was cut off
-  and started again. When work turns out to be half done already, check the reflog before
-  explaining why (2026-11-27).
-- "Check before warning" also covers saying what another document "still says": open it and read
-  the passage before calling it out of date or asking whether to update it (2026-11-27, from the
-  sign chat).
-- Read the Project doc `claude/project-index.md` as well as `claude/lessons.md` before the first
-  answer of a session, and check it again before advising the owner to download, check or ask
-  something. Claude urged a ParkingWeb download three times when the index already recorded that
-  ParkingWeb has had no data since April 2026 (2026-11-26).
-- Do not build in limits, restrictions or business rules the owner did not ask for. When Claude
-  thinks a change is needed that the owner may not have realised (a limit, a safeguard, an extra
-  feature, a side fix), Claude only proposes it: say what it is, why, and wait for a yes. Do not
-  apply it and report afterwards. When an existing behaviour surprises the owner, say plainly
-  whether the owner asked for it or Claude added it (2026-11-26, extended the same day).
-- Before comparing figures from a web page, confirm the page is ours (name, address, ID). Our
-  Park Direct page is PK000187048 (2026-11-23).
-- Do exactly what the owner asked. If an instruction seems to contradict an earlier rule, ask
-  before departing from it; never "correct" it silently (2026-11-21).
-- Write phone numbers and other identifiers in full, every time: 0120-951-365, never "951-365"
-  or "0120". Same for site number 04672, document numbers, IDs and amounts (2026-11-21).
-- Before asking the owner for a fact, search what is already on record: project docs, the
-  Amano/AMS email threads, attached files, past chats (2026-11-21). The same search comes before
-  writing "not known" in a figure or ending an answer with a question. Claude called Park Direct's
-  fee unknown twice and asked for it; the memory notes and a chat of 2026-11-25 had it (8% of the
-  rent before tax plus tax, 1,320円, paid by the tenant) (2026-11-26).
-- Before saying "no reply yet", read the whole email thread, not only the sent message (2026-11-21).
-- Check before warning: do not state a side effect or risk as fact without looking at the code,
-  page or document. If it was not checked, say so (2026-11-20).
-- Do not give menu paths or procedures of outside services from memory; open the page or say
-  "I am not sure" (2026-11-20).
-- Say everything that matters before the owner acts on an outside service (2026-11-20).
+- Japanese documents (letters, FAX cover sheets, contracts, notices, generated PDFs) follow the
+  standard Japanese business-letter format without being asked (owner, 2026-12-05). Check the
+  layout of every Japanese document before delivering it:
+  - 拝啓 at the left margin, at the start of the body.
+  - 敬具 right-aligned, after the body. Pairs: 拝啓/敬具, 謹啓/謹白, 拝復/敬具.
+  - 記 horizontally centered on its own line.
+  - 以上 right-aligned after the items, always when 記 is used.
+  Plain text (email drafts, .txt) cannot be aligned; say so when delivering one.
+- Simulations: a shop's validation value is the time it offers multiplied by the unit price of the
+  simulated rate, with no cap applied (at 200円 per 30 minutes: 1 hour 400円, 3 hours 1,200円). Check
+  that the rule gives today's values at today's rate (300円, 900円, 1,200円) before using it
+  (owner, 2026-11-28).
+- E-money brands accepted from 2027-02-02 (Amano's e-payment application): 交通系, nanaco, 楽天Edy,
+  WAON, iD, QUICPay. PiTaPa was excluded by AMS on 2026-12-01 and removed from the site.
+- Partner billing: the old formula (count × validation value, volume tiers 10/20/30%) is NOT the
+  owner's intended one. Read the project memory on billing rule B before touching partner prices,
+  the application estimate, invoices or the 約款 (2026-11-28).
 
 # Fee simulator (owner, 2026-11-26)
 

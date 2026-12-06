@@ -3,9 +3,13 @@
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { machineItems } from '@/lib/machine-items';
+import { valueItems, simTypes } from '@/lib/value-items';
+import { validChangeStart } from '@/lib/change-request';
 import { requirePartner } from '@/lib/portal-guard';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { discountType } from '@/lib/program-data';
+import { randomUUID } from 'node:crypto';
+import { LOGO_BUCKET, LOGO_MAX_BYTES, sniffLogo, revalidateHome } from '@/lib/partner-logos';
 
 const s = (fd, k, max = 300) => String(fd.get(k) ?? '').trim().slice(0, max);
 const go = (path, params) => redirect(`${path}?${new URLSearchParams(params)}`);
@@ -25,6 +29,8 @@ export async function saveContact(fd) {
     },
   });
   revalidatePath('/portal/company');
+  // Ticking or unticking website listing shows or hides the store in the home page logo box at once.
+  revalidateHome();
   go('/portal/company', error ? { err: error.message } : { ok: 'saved' });
 }
 
@@ -46,10 +52,15 @@ export async function requestChange(fd) {
 // and the row is written with the service key: one request under review at a time, no unpaid machine order.
 export async function requestMachines(fd) {
   const { supabase, claims, partner } = await requirePartner('/portal/billing');
-  const items = machineItems(fd);
   const fail = (err) => go('/portal/billing', { err });
   if (!partner || !['approved', 'preparing', 'shipped', 'active'].includes(partner.status)) fail('machines cannot be requested now');
-  if (items.some((m) => m.discounts.length < 1 || m.discounts.some((c) => !discountType(c)))) fail('choose 1 or 2 discount values for each machine');
+  // A shop with opening hours on record sends validation values in yen (v_<machine>_<button>), checked
+  // against its own hours; the others send the older discount codes (owner, 2026-12-06).
+  const withHours = { get: (k) => (k === 'open_time' ? partner.open_time : k === 'close_time' ? partner.close_time : fd.get(k)) };
+  const picked = fd.get('v_0_0') !== null ? valueItems(withHours) : null;
+  const items = picked ? picked.items : machineItems(fd);
+  if (fd.get('v_0_0') !== null && !picked) fail('choose 1 or 2 values for each machine');
+  if (!picked && items.some((m) => m.discounts.length < 1 || m.discounts.some((c) => !discountType(c)))) fail('choose 1 or 2 discount values for each machine');
   const [{ data: pending }, { data: unpaid }] = await Promise.all([
     supabase.from('machine_requests').select('id').eq('status', 'pending').limit(1),
     supabase.from('invoices').select('id').eq('kind', 'equipment').eq('status', 'published').limit(1),
@@ -61,6 +72,34 @@ export async function requestMachines(fd) {
   if (!error) await admin.from('audit_log').insert({ actor: claims.sub, action: 'request_machines', entity: 'machine_request', entity_id: String(row.id), detail: { items } });
   revalidatePath('/portal');
   go('/portal/billing', error ? { err: error.message } : { ok: 'requested' });
+}
+
+// Settings change with the simulator (owner, 2026-12-06): the whole set of machines and buttons, with the
+// opening hours and the wished start date. Same checks as a request for extra machines: one request under
+// review at a time. On approval the new settings go to Amano (admin: decideMachineRequest).
+export async function requestSettingsChange(fd) {
+  const { supabase, claims, partner } = await requirePartner('/portal/settings');
+  const fail = (err) => go('/portal/settings', { err });
+  if (!partner || !['approved', 'preparing', 'shipped', 'active'].includes(partner.status)) fail('settings cannot be changed now');
+  const picked = valueItems(fd);
+  if (!picked) fail('save the settings in the simulator first');
+  const start = s(fd, 'start_on', 10);
+  if (!validChangeStart(start)) fail('choose a start date from today on');
+  // One machine only (owner, 2026-12-06): the shop names it; otherwise the request covers every machine
+  const one = s(fd, 'scope', 10) === 'one';
+  const target = one ? s(fd, 'target', 200) : null;
+  if (one && !target) fail('name the machine to change');
+  if (one && picked.items.length !== 1) fail('a request for one machine holds one machine');
+  const { data: pending } = await supabase.from('machine_requests').select('id').eq('status', 'pending').limit(1);
+  if (pending?.length) fail('there is already a machine request under review');
+  const admin = createAdminClient();
+  const row = { partner_id: partner.id, kind: 'change', items: picked.items, open_time: picked.open, close_time: picked.close, start_on: start, target };
+  // The customer types ride along for the next change (column sim_types; the request is still saved without it)
+  let { data, error } = await admin.from('machine_requests').insert({ ...row, sim_types: simTypes(fd) }).select('id').single();
+  if (error) ({ data, error } = await admin.from('machine_requests').insert(row).select('id').single());
+  if (!error) await admin.from('audit_log').insert({ actor: claims.sub, action: 'request_settings_change', entity: 'machine_request', entity_id: String(data.id), detail: row });
+  revalidatePath('/portal');
+  go(error ? '/portal/settings' : '/portal/billing', error ? { err: error.message } : { ok: 'changeRequested' });
 }
 
 // Withdraw a request that has not been ordered yet.
@@ -89,4 +128,35 @@ export async function sendInquiry(fd) {
   const { error } = await supabase.from('inquiries').insert({ partner_id: partner.id, subject, body });
   revalidatePath('/portal/inquiries');
   go('/portal/inquiries', error ? { err: error.message } : { ok: 'sent' });
+}
+
+// Logo for the home page logo box (owner, 2026-12-04). It waits for Suzue's approval; the logo already
+// approved stays on the home page until then.
+export async function uploadLogo(fd) {
+  const { partner } = await requirePartner('/portal/company');
+  if (!partner) go('/portal/company', { err: '—' });
+  const file = fd.get('logo');
+  if (!file || typeof file === 'string' || !file.size) go('/portal/company', { logoErr: 'empty' });
+  if (file.size > LOGO_MAX_BYTES) go('/portal/company', { logoErr: 'size' });
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const kind = sniffLogo(bytes);
+  if (!kind) go('/portal/company', { logoErr: 'type' });
+  const admin = createAdminClient();
+  const path = `pending/${partner.id}/${randomUUID()}.${kind.ext}`;
+  const { error: upErr } = await admin.storage.from(LOGO_BUCKET).upload(path, bytes, { contentType: kind.type, upsert: false });
+  if (upErr) go('/portal/company', { err: upErr.message.slice(0, 200) });
+  const { error } = await admin
+    .from('partners')
+    .update({ logo_pending_path: path, logo_uploaded_at: new Date().toISOString() })
+    .eq('id', partner.id);
+  if (error) {
+    await admin.storage.from(LOGO_BUCKET).remove([path]);
+    go('/portal/company', { err: error.message.slice(0, 200) });
+  }
+  // An earlier logo that was still waiting is replaced.
+  if (partner.logo_pending_path) await admin.storage.from(LOGO_BUCKET).remove([partner.logo_pending_path]);
+  revalidatePath('/portal/company');
+  revalidatePath(`/admin/partners/${partner.id}`);
+  // Back at the logo box, where the message shows (owner, 2026-12-06: on a phone it was out of view at the top)
+  redirect('/portal/company?ok=logoSent#logo');
 }

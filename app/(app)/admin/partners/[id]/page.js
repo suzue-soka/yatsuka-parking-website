@@ -16,12 +16,16 @@ import { adminLinks } from '@/lib/admin-links';
 import { discountText } from '@/lib/price-label';
 import { jstDateTime, jstToday, yen, monthParam, shiftMonth } from '@/lib/dates';
 import { contractFor } from '@/lib/flat-fee';
-import { approveApplication, rejectApplication, resendInvite, confirmPayment, recordShipment, markAmanoOrdered, cancelMachineOrder, decideMachineRequest, resetPartnerMfa, sendAmanoOrder } from '../../actions';
+import { approveApplication, rejectApplication, resendInvite, putInService, confirmPayment, recordShipment, markAmanoOrdered, cancelMachineOrder, decideMachineRequest, resetPartnerMfa, sendAmanoOrder } from '../../actions';
 import { CARRIERS } from '@/lib/carriers';
 import { loanerText } from '@/lib/content/loaners';
 import PaySubmitButton from '@/components/PaySubmitButton';
 import FlatContractCard from './FlatContractCard';
+import { dashText } from '@/lib/content/dashboard';
 import { flatText } from '@/lib/content/flat-fee';
+import { logoUrl } from '@/components/PartnerLogoBox';
+import { approveLogo, rejectLogo } from './logo-actions';
+import { machinesOf, buttonValue, two } from '@/lib/button-ids';
 
 export const dynamic = 'force-dynamic';
 export async function generateMetadata() {
@@ -52,7 +56,7 @@ export default async function AdminPartner({ params, searchParams }) {
   if (!p) notFound();
   const [{ data: accounts }, { data: stores }, { data: machines }, { data: invoices }, { data: firstUse }] = await Promise.all([
     supabase.from('profiles').select('id').eq('partner_id', id),
-    supabase.from('store_numbers').select('store_no, discount_code, valid_from, valid_to, note').eq('partner_id', id).order('store_no'),
+    supabase.from('store_numbers').select('store_no, discount_code, valid_from, valid_to, note, machine_no, button, value').eq('partner_id', id).order('store_no'),
     supabase.from('machines').select('*').eq('partner_id', id).order('id'),
     supabase.from('invoices').select('id, invoice_no, kind, status, total_yen, issued_on, due_on, payments(amount_yen, paid_on, method)').eq('partner_id', id).order('created_at', { ascending: false }),
     supabase.rpc('first_use_date', { p_partner: id }),
@@ -76,6 +80,10 @@ export default async function AdminPartner({ params, searchParams }) {
   );
   const { data: requests } = await supabase.from('machine_requests').select('*').eq('partner_id', id).order('id', { ascending: false });
   const appRequest = (requests || []).find((r) => r.kind === 'application');
+  // Machines with their two Btn. IDs (given at approval; owner, 2026-12-06), and the numbers from before.
+  const btnMachines = machinesOf(stores);
+  const oldStores = (stores || []).filter((s) => s.machine_no == null);
+  const btnText = (b) => `${A.btn(two(b.store_no))}：${buttonValue(b, (v) => T.yen(v.toLocaleString('ja-JP')), A.btnFull, A.btnUnused)}`;
   const itemsText = (items) =>
     (items || []).map((m, i) => `${B.orderForm.machine.replace('{n}', i + 1)}：${itemLabel(m, (v) => T.yen(v.toLocaleString('ja-JP')), label)}`);
   const label = (code) => discountText(T, code);
@@ -92,13 +100,13 @@ export default async function AdminPartner({ params, searchParams }) {
   const cancellable = (invoices || []).filter((i) => i.kind === 'equipment' && i.status === 'published');
 
   return (
-    <section className="wrap section">
+    <section className="wrap section app-page svc-partners">
       <PortalHeader title={`${p.name}${p.partner_code ? `（${p.partner_code}）` : ''}`} email={claims.email} links={adminLinks(lang)} />
       <PartnerTabs lang={lang} />
       <p className="small">
         <Link href="/admin/partners">{A.back}</Link>
       </p>
-      <Notice sp={sp} o={O} extra={{ invited: A.invited, warnPrefix: A.approvedNoInvite, shippedMailed: A.shippedMailed, shippedNoMail: A.shippedNoMail, storesSaved: A.storesSaved, amanoOrdered: A.amanoOrderedDone, orderCancelled: A.orderCancelledDone, reqDecided: A.reqDecided, reqNoMail: A.reqNoMail, mfaReset: A.mfaResetDone, mfaResetNoMail: A.mfaResetNoMail, ...FT.saved }} />
+      <Notice sp={sp} o={O} extra={{ invited: A.invited, warnPrefix: A.approvedNoInvite, shippedMailed: A.shippedMailed, shippedNoMail: A.shippedNoMail, storesSaved: A.storesSaved, amanoOrdered: A.amanoOrderedDone, orderCancelled: A.orderCancelledDone, reqDecided: A.reqDecided, reqNoMail: A.reqNoMail, mfaReset: A.mfaResetDone, mfaResetNoMail: A.mfaResetNoMail, rejectNoMail: A.rejectNoMail, serviceStarted: A.serviceStarted, ...FT.saved }} />
 
       <AmanoNotice sp={sp} A={A} />
 
@@ -151,6 +159,41 @@ export default async function AdminPartner({ params, searchParams }) {
               <Row label={A.listing}>
                 {A.listWeb} {p.permission_a ? '✓' : '—'}　{A.listSign} {p.permission_b ? '✓' : '—'}
               </Row>
+              {/* Logo sent by the store in the portal; shows in the home page logo box once approved (owner, 2026-12-04) */}
+              <Row label={A.logo}>
+                <div id="logo" className="logo-previews">
+                  {p.logo_path && (
+                    <figure className="store-logo">
+                      <img src={logoUrl(p.logo_path)} alt="" />
+                      <figcaption className="small muted">{A.logoLive}</figcaption>
+                    </figure>
+                  )}
+                  {p.logo_pending_path && (
+                    <figure className="store-logo">
+                      <img src={logoUrl(p.logo_pending_path)} alt="" />
+                      <figcaption className="small muted">
+                        {A.logoPending}
+                        {p.logo_uploaded_at ? ` · ${jstDateTime(p.logo_uploaded_at)}` : ''}
+                      </figcaption>
+                    </figure>
+                  )}
+                </div>
+                {p.logo_pending_path && (
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                    <form action={approveLogo}>
+                      <input type="hidden" name="id" value={p.id} />
+                      <SubmitButton className="btn btn-primary">{A.logoApprove}</SubmitButton>
+                    </form>
+                    <form action={rejectLogo}>
+                      <input type="hidden" name="id" value={p.id} />
+                      <SubmitButton className="btn btn-line" confirm={A.logoRejectConfirm}>
+                        {A.logoReject}
+                      </SubmitButton>
+                    </form>
+                  </div>
+                )}
+                {!p.logo_path && !p.logo_pending_path && <span className="small muted">{A.logoNone}</span>}
+              </Row>
               <Row label={A.applied}>{jstDateTime(p.created_at)}</Row>
               <Row label={A.lang}>{p.applied_lang}</Row>
               <Row label={A.account}>{(accounts || []).length ? `${accounts.length}` : A.noAccount}</Row>
@@ -179,6 +222,22 @@ export default async function AdminPartner({ params, searchParams }) {
             </div>
           )}
 
+          {/* The shop buys from Amano, so 鈴江 records the start of service by hand (owner, 2026-12-06) */}
+          {p.status === 'approved' && (
+            <div className="card" style={{ marginBottom: 16 }}>
+              <h2 style={{ marginTop: 0, fontSize: 20 }}>{A.serviceTitle}</h2>
+              <p className="small muted" style={{ marginTop: 0 }}>{A.serviceHint}</p>
+              <form action={putInService} className="form">
+                <input type="hidden" name="id" value={p.id} />
+                <label htmlFor="service_from">{A.serviceFrom}</label>
+                <input id="service_from" name="from" type="date" required defaultValue={jstToday()} style={{ maxWidth: 220 }} />
+                <SubmitButton className="btn btn-primary" confirm={A.serviceConfirm}>
+                  {A.serviceStart}
+                </SubmitButton>
+              </form>
+            </div>
+          )}
+
           {p.partner_code && p.email && !['active', 'rejected', 'terminated'].includes(p.status) && (
             <div className="card" style={{ marginBottom: 16 }}>
               <form action={resendInvite} className="form">
@@ -195,6 +254,7 @@ export default async function AdminPartner({ params, searchParams }) {
 
           {p.status !== 'applied' && p.status !== 'rejected' && (
             <FlatContractCard
+              D={dashText(lang)}
               p={p}
               contracts={flatContracts || []}
               accounts={(accounts || []).length}
@@ -236,7 +296,7 @@ export default async function AdminPartner({ params, searchParams }) {
             <div className="card" style={{ marginBottom: 16 }}>
               <h2 style={{ marginTop: 0, fontSize: 20 }}>{A.reqTitle}</h2>
               {requests.map((r) => (
-                <div key={r.id} className={`request-row${r.status === 'pending' && r.kind === 'additional' ? ' request-box' : ''}`}>
+                <div key={r.id} className={`request-row${r.status === 'pending' && r.kind !== 'application' ? ' request-box' : ''}`}>
                   <p style={{ margin: 0 }}>
                     <strong>{A.reqKinds[r.kind]}</strong> · {jstDateTime(r.created_at)} · <span className="status-pill">{A.reqStatus[r.status]}</span>
                   </p>
@@ -245,12 +305,30 @@ export default async function AdminPartner({ params, searchParams }) {
                       <div key={t}>{t}</div>
                     ))}
                   </div>
+                  {r.kind === 'change' && (
+                    <p className="small" style={{ margin: '2px 0 0' }}>
+                      {A.reqTarget}：{r.target || A.reqTargetAll}　{A.reqHours}：{r.open_time}〜{r.close_time}　{A.reqStart}：{r.start_on}
+                    </p>
+                  )}
                   {r.note && <p className="small muted" style={{ margin: '2px 0 0' }}>{r.note}</p>}
                   {r.status === 'pending' && r.kind === 'application' && <p className="small muted" style={{ margin: '2px 0 0' }}>{A.reqPendingWithApp}</p>}
-                  {r.status === 'pending' && r.kind === 'additional' && (
+                  {r.status === 'pending' && r.kind !== 'application' && (
                     <form action={decideMachineRequest} className="form" style={{ marginTop: 8, marginBottom: 0 }}>
                       <input type="hidden" name="id" value={p.id} />
                       <input type="hidden" name="request" value={r.id} />
+                      {r.kind === 'change' && r.target && btnMachines.length > 1 && (
+                        <>
+                          <label htmlFor={`rm_${r.id}`}>{A.reqMachine}</label>
+                          <select id={`rm_${r.id}`} name="machine_no" required defaultValue="">
+                            <option value="">—</option>
+                            {btnMachines.map((m) => (
+                              <option key={m.no} value={m.no}>
+                                {`${A.btnMachine(m.no)}（${m.buttons.map(btnText).join('、')}）`}
+                              </option>
+                            ))}
+                          </select>
+                        </>
+                      )}
                       <label htmlFor={`rq_${r.id}`}>{A.reqNote}</label>
                       <input id={`rq_${r.id}`} name="note" type="text" maxLength={500} />
                       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
@@ -394,7 +472,12 @@ export default async function AdminPartner({ params, searchParams }) {
             <div className="card" style={{ marginBottom: 16 }}>
               <h2 style={{ marginTop: 0, fontSize: 20 }}>{A.stores}</h2>
               <ul className="small" style={{ paddingLeft: 20, margin: 0 }}>
-                {stores.map((s) => (
+                {btnMachines.map((m) => (
+                  <li key={`m${m.no}`}>
+                    {A.btnMachine(m.no)}：{m.buttons.map(btnText).join('、')}
+                  </li>
+                ))}
+                {oldStores.map((s) => (
                   <li key={`${s.store_no}-${s.valid_from}`}>
                     {A.btn(s.store_no)}：{label(s.discount_code)}（{s.valid_from}〜{s.valid_to || ''}）{s.note ? ` ${s.note}` : ''}
                   </li>

@@ -28,14 +28,14 @@ const noBreak = (text) =>
 
 export default async function Guide({ searchParams }) {
   const { supabase, claims, partner: p, lang, T, O } = await requirePartner('/portal/guide');
-  if (!p) return <p className="wrap section">{T.portal.noPartner}</p>;
+  if (!p) return <p className="wrap section app-page">{T.portal.noPartner}</p>;
   const G = guideText(lang);
   const R = G.report;
   const sp = await searchParams;
   const { data: reports } = await supabase.from('machine_reports').select('*, machines(machine_code)').order('created_at', { ascending: false }).limit(50);
 
   return (
-    <section className="wrap section">
+    <section className="wrap section app-page">
       <PortalHeader title={G.title} email={claims.email} links={portalLinks(O)} />
       <Notice sp={sp} o={O} />
       <div className="grid" style={{ alignItems: 'start' }}>

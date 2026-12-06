@@ -294,6 +294,24 @@ a {
   background: var(--orange);
   color: var(--navy);
 }
+/* External link symbol after a button's label (owner, 2026-12-04) */
+.btn .ext-icon {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-left: 8px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+/* Phones: narrower side padding so the English label and the symbol stay on one line at 375px */
+@media (max-width: 559px) {
+  .btn-ext {
+    padding: 0 14px;
+  }
+}
 .btn-ghost {
   background: transparent;
   color: var(--white);
@@ -809,6 +827,67 @@ tbody tr {
   line-height: 18px;
   text-align: center;
 }
+/* Consumables: one row per product with a button to the maker's shop (owner, 2026-12-06) */
+.supply-rows {
+  margin: 0 0 20px;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--white);
+  overflow: hidden;
+}
+.supply-row {
+  display: grid;
+  grid-template-columns: 48px 1fr;
+  align-items: center;
+  gap: 10px 14px;
+  padding: 14px;
+}
+.supply-row + .supply-row {
+  border-top: 1px solid var(--line);
+}
+.supply-pic {
+  width: 48px;
+  height: 48px;
+  fill: var(--white);
+  stroke: var(--navy);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.supply-pic-bg {
+  fill: #eef4fb;
+  stroke: none;
+}
+.supply-info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.supply-name {
+  font-size: 16px;
+  font-weight: 700;
+}
+.supply-price strong {
+  font-size: 20px;
+  color: var(--orange-text);
+}
+.supply-btn {
+  grid-column: 1 / -1;
+  min-height: 44px;
+  padding: 0 18px;
+  font-size: 15px;
+  white-space: nowrap;
+}
+@media (min-width: 560px) {
+  .supply-row {
+    grid-template-columns: 48px 1fr auto;
+  }
+  .supply-btn {
+    grid-column: auto;
+  }
+}
 @media (min-width: 760px) {
   .validator {
     grid-template-columns: 300px 1fr;
@@ -900,16 +979,95 @@ tbody tr {
   flex: none;
   accent-color: var(--navy);
 }
-.apply-form h2 {
-  font-size: 18px;
-  margin: 18px 0 0;
-  padding-top: 14px;
-  border-top: 1px solid var(--line);
+/* Application form: numbered groups of related fields on a tinted panel, one label + field per row
+   (owner, 2026-12-03) */
+.apply-steps {
+  counter-reset: apply-group;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
 }
-.apply-form h2:first-of-type {
-  border-top: 0;
-  padding-top: 0;
+.apply-form {
+  gap: 14px;
+}
+.apply-group {
+  scroll-margin-top: 80px;
+}
+.sim-machines {
+  border-top: 1px solid var(--line-2);
+  padding-top: 4px;
+}
+.sim-save {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+.sim-save .btn {
   margin-top: 0;
+}
+.apply-group {
+  counter-increment: apply-group;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 14px 16px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.apply-group > h2 {
+  font-size: 18px;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.apply-group > h2::before {
+  content: counter(apply-group);
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--navy);
+  color: var(--white);
+  font-family: var(--font-num);
+  font-size: 15px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.apply-group > h2 .small {
+  font-weight: 400;
+}
+.apply-group > p {
+  margin: 0;
+}
+.apply-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.form .apply-row > label,
+.apply-label {
+  font-weight: 700;
+  font-size: 14px;
+  margin: 0;
+  text-align: left;
+}
+@media (min-width: 760px) {
+  .apply-row {
+    display: grid;
+    grid-template-columns: 220px minmax(0, 1fr);
+    column-gap: 16px;
+    align-items: center;
+  }
+  .apply-row[role='radiogroup'] {
+    align-items: start;
+  }
+  .apply-row[role='radiogroup'] .apply-label {
+    padding-top: 6px;
+  }
 }
 .steps {
   counter-reset: step;
@@ -1956,104 +2114,74 @@ p.rates-sub-row.rates-pc {
 .facility-item > div {
   margin-top: -3px;
 }
-/* SUPPORT band, laid out like the footer of the entrance sign (owner, 2026-11-27) */
-.sup-band {
-  padding: 20px 28px 22px;
-}
-.sup-band .sup-lead {
-  margin: 0 0 14px;
-  text-align: center;
-  font-weight: 700;
-  font-size: 17px;
-  color: var(--white);
-}
-.sup-row {
+/* SUPPORT: one slim navy band (owner, 2026-12-04). Phone number and site number side by side,
+   the intercom line at the right; on phones the three wrap onto lines of their own. */
+.sup-slim {
+  padding: 10px 24px;
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: 16px 32px;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 28px;
 }
-.sup-mark {
-  flex: none;
-  display: flex;
-  background: var(--white);
-  border-radius: 12px;
-  padding: 10px 14px;
-}
-.sup-mark img {
-  display: block;
-  height: 84px;
-  width: auto;
-}
-/* Both text blocks start at the same height, so the labels share one line and the phone
-   number and the site number share the next (owner, 2026-11-27) */
-.sup-main,
-.sup-site {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  align-self: flex-start;
-}
-.sup-labels {
+.sup-slim-nums {
   display: flex;
   flex-wrap: wrap;
-  gap: 0 28px;
+  align-items: baseline;
+  gap: 0 32px;
+}
+.sup-slim-pair {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 10px;
+  white-space: nowrap;
+}
+.sup-slim-label {
   font-size: 15px;
   color: #dce3ee;
 }
 .sup-tel,
 .sup-siteno {
   font-family: var(--font-num);
-  font-size: 40px;
+  font-size: 28px;
   font-weight: 800;
-  line-height: 1.15;
+  line-height: 1.3;
   color: var(--white);
   text-decoration: none;
   white-space: nowrap;
 }
 .sup-tel svg {
-  width: 34px;
-  height: 34px;
-  margin-right: 8px;
-  vertical-align: -4px;
+  width: 22px;
+  height: 22px;
+  margin-right: 6px;
+  vertical-align: -2px;
   fill: currentColor;
 }
-.sup-operator {
+.sup-slim .sup-slim-note {
+  margin: 0;
   font-size: 15px;
-  color: #dce3ee;
-}
-.sup-how {
-  margin: 14px 0 0;
-  padding: 0;
-  list-style: none;
-  color: #dce3ee;
-}
-.sup-how li + li {
-  margin-top: 2px;
-}
-.sup-how strong {
   color: var(--white);
 }
-.sup-band .sup-note {
-  margin: 12px 0 0;
-}
-.sup-band .sup-note + .sup-note {
-  margin-top: 4px;
+/* AMS mark on the SUPPORT title's row. Its lettering ("Customers Support Center") ends at row 223
+   of 228, so the image drops by 5/228 of its height to put the letters on the title's baseline. */
+.ams-logo {
+  display: block;
+  height: 44px;
+  width: auto;
+  position: relative;
+  top: 0.96px; /* 44px x 5/228 */
 }
 @media (max-width: 559px) {
-  .sup-band {
-    padding: 18px 16px;
+  .sup-slim {
+    padding: 10px 16px;
   }
   .sup-tel,
   .sup-siteno {
-    font-size: 32px;
+    font-size: 24px;
   }
-  .sup-tel svg {
-    width: 26px;
-    height: 26px;
-  }
-  .sup-mark img {
-    height: 64px;
+  .ams-logo {
+    height: 36px;
+    top: 0.79px; /* 36px x 5/228 */
   }
 }
 .section[aria-labelledby] {
@@ -2151,6 +2279,55 @@ p.rates-sub-row.rates-pc {
   .pd-tel {
     font-size: 19px;
   }
+}
+
+/* MONTHLY title row: Park Direct contact on the right, in one line, sizes unchanged (owner, 2026-12-04).
+   Logo, number and hours sit on one bottom line (owner, 2026-12-04): baseline alignment puts the
+   logo's bottom edge on the text baseline. */
+.section-head-aside {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  align-items: last baseline; /* contact on the title's baseline; older browsers keep flex-end */
+  justify-content: space-between;
+  gap: 6px 20px;
+}
+.pd-contact {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: 2px 10px;
+}
+.pd-contact-tel {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  white-space: nowrap;
+}
+/* The "Park Direct" lettering sits on the text baseline, not the pin tip (owner, 2026-12-04):
+   in the 612x112 logo the lettering ends at row 88, 23/112 of the height above the image bottom,
+   so the image drops by that share and the pin hangs below the line like a descender. */
+.pd-contact .pd-logo {
+  vertical-align: baseline;
+  margin-right: 0;
+  position: relative;
+  top: 5.75px; /* 28px x 23/112 */
+}
+/* Phones: the logo is 20px high (text sizes unchanged) so the hours fit on the number's line at
+   375px in all three languages (owner, 2026-12-04); narrower screens still wrap the hours. */
+@media (max-width: 559px) {
+  .pd-contact {
+    column-gap: 8px;
+  }
+  .pd-contact .pd-logo {
+    height: 20px;
+    top: 4.1px; /* 20px x 23/112 */
+  }
+}
+.pd-hours {
+  white-space: nowrap;
 }
 
 /* Partner benefits: icon on a white tile, text beside it (owner, 2026-11-27) */
@@ -2731,3 +2908,995 @@ p {
   .form .inv-lines input.inv-price { width: 100%; }
   .inv table.inv-sums { min-width: 0; width: 100%; margin: 6px 0 10px; }
 }
+
+/* Partner logo box: approved stores' logos, or the name while no logo is approved (owner, 2026-12-04) */
+.store-logos {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
+  gap: 8px;
+}
+.store-logo {
+  display: grid;
+  place-items: center;
+  min-height: 72px;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--white);
+  text-align: center;
+}
+.store-logo img { max-width: 100%; max-height: 56px; object-fit: contain; }
+.store-logo strong { color: var(--navy); font-size: 13px; line-height: 1.3; }
+.logo-previews { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
+.logo-previews .store-logo { margin: 0; width: 160px; gap: 4px; }
+
+/* ==== Home page visual hierarchy (owner's preview, 2026-12-05) ====
+   After the two flyers the owner supplied: outlined panels with a pill label on the top edge, large
+   figures, a notice box, STEP boxes, and one contact line per managing company. Texts and section
+   order are unchanged. Selectors start with the section's id so they win over the earlier rules. */
+
+/* Section titles: orange bar */
+.home-flow .section-head:not(.section-head-aside),
+.home-flow .section-head-aside > div:first-child {
+  border-left: 6px solid var(--orange);
+  padding-left: 12px;
+}
+
+/* RATES: outlined panels, band and hours in a pill on the top edge, big unit price, notice box */
+#rates .rate-cards { gap: 26px 16px !important; margin-top: 14px; }
+#rates .rate { border: 2px solid var(--navy) !important; border-radius: 18px; padding: 0 !important; overflow: visible; gap: 0 !important; display: block !important; position: relative; background: var(--white); }
+#rates .rate .row { position: absolute; top: -15px; left: 16px; display: inline-flex; gap: 10px; background: var(--navy); color: var(--white); padding: 5px 16px; border-radius: 999px; align-items: baseline; line-height: 1.3; }
+#rates .rate.accent .row { background: var(--orange); color: var(--navy); }
+#rates .rate .row strong { font-size: 17px; }
+#rates .rate .row .muted { color: inherit !important; font-weight: 700; font-size: 14px; }
+#rates .rate .rate-body { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 24px 18px 14px; flex-wrap: wrap; }
+#rates .rate .price { font-size: 48px; line-height: 1.05; padding: 0; margin: 0; white-space: nowrap; }
+#rates .rate .price .small { font-size: 0.42em; }
+#rates .rate .price .muted { color: var(--navy) !important; font-size: 0.6em !important; }
+#rates .rate .cap { border: 0; margin: 0; padding: 0 0 2px; display: flex; align-items: baseline; gap: 10px; white-space: nowrap; border-bottom: 4px solid var(--orange); }
+#rates .rate .cap-label { font-weight: 700; font-size: 14px; }
+#rates .rate .cap strong { font-size: 28px; }
+#rates .notes { margin-top: 16px; }
+/* The dated rate change, as a notice box */
+#rates .notes > span:last-child { display: block; width: 100%; background: #fff4ea; border: 1.5px solid var(--orange); border-radius: 12px; padding: 8px 14px; color: var(--navy); font-weight: 700; font-size: 15px; }
+
+/* MONTHLY: outlined price panel, STEP boxes with a line drawing, full-width button */
+#monthly .m-price { position: relative; border: 2px solid var(--navy); border-radius: 18px; padding: 24px 20px 14px; margin-top: 14px; background: var(--white); }
+#monthly .m-tab { position: absolute; top: -15px; left: 16px; background: var(--navy); color: var(--white); font-weight: 700; font-size: 15px; line-height: 1.3; padding: 5px 16px; border-radius: 999px; }
+#monthly .m-fee { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 10px; }
+#monthly .m-fee strong { font-size: 64px; line-height: 1.1; letter-spacing: -0.01em; white-space: nowrap; border-bottom: 5px solid var(--orange); }
+#monthly .m-fee .small { white-space: nowrap; }
+#monthly .m-init { margin-top: 12px; font-size: 16px; }
+#monthly .m-init strong { font-size: 20px; }
+#monthly .m-init .small { white-space: nowrap; }
+#monthly .tags { margin-top: 14px !important; }
+#monthly .tags li { background: var(--white); border: 1.5px solid var(--navy); }
+#monthly .tags li:last-child { background: var(--navy); color: var(--white); }
+#monthly .monthly-apply > strong { display: inline-block; background: var(--navy); color: var(--white); font-size: 15px; line-height: 1.3; padding: 5px 16px; border-radius: 999px; margin-bottom: 12px; }
+#monthly .monthly-apply ol { list-style: none; margin: 0 0 18px; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; counter-reset: st; }
+#monthly .monthly-apply li { counter-increment: st; position: relative; border: 2px solid var(--navy); border-radius: 10px; background: var(--white); padding: 12px 8px; text-align: center; font-weight: 700; font-size: 15px; line-height: 1.4; margin: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+#monthly .monthly-apply li::before { content: 'STEP 0' counter(st); background: var(--orange); color: var(--navy); font: 800 12px/1 var(--font-num); letter-spacing: 0.06em; padding: 5px 12px; border-radius: 999px; }
+/* Arrow point on the right edge of a step box */
+#monthly .monthly-apply li:not(:last-child)::after { content: ''; position: absolute; right: -12px; top: 50%; width: 20px; height: 20px; background: var(--white); border-top: 2px solid var(--navy); border-right: 2px solid var(--navy); transform: translateY(-50%) rotate(45deg); }
+#monthly .m-txt { word-break: keep-all; overflow-wrap: anywhere; }
+#monthly .m-pic { order: 3; width: 56px; height: 56px; margin-top: 2px; }
+#monthly .m-pic svg { width: 100%; height: 100%; display: block; }
+#monthly .monthly-apply .btn { width: 100%; justify-content: center; text-align: center; font-size: 19px; padding-top: 15px; padding-bottom: 15px; }
+
+/* PARTNER STORES: larger headline and button, framed benefits */
+#partners .band { padding: 30px 28px; }
+#partners .band-head h2 { font-size: 30px; line-height: 1.3; }
+#partners .band-head p { font-size: 17px; }
+#partners .band-cta { font-size: 19px; padding: 16px 30px; word-break: keep-all; overflow-wrap: anywhere; }
+#partners .partner-features { margin-top: 14px; gap: 12px; }
+#partners .partner-feature { background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.22); border-radius: 14px; padding: 14px; }
+#partners .partner-feature strong { font-size: 16px; }
+
+/* One contact line per managing company (AMS, Park Direct, Suzue): the same pattern for all three.
+   Left: logo, company name, hours, any sentence. Right: site number (AMS), then the phone number.
+   The texts share one baseline; each logo is moved down so its lettering, not the image box, sits
+   on that baseline (AMS lettering ends 5 rows above the bottom of 228, Park Direct's 23 of 112). */
+.co-contact { position: relative; margin-top: 26px; background: var(--white); border: 2px solid var(--navy); border-radius: 18px; padding: 22px 20px 14px; }
+.co-label { position: absolute; top: -15px; left: 16px; background: var(--navy); color: var(--white); font-weight: 700; font-size: 15px; line-height: 1.3; padding: 5px 16px; border-radius: 999px; }
+.co-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.co-who { display: flex; align-items: baseline; gap: 14px; flex: 1 1 auto; min-width: 0; }
+/* Same width for the three logos so the company names start at the same place */
+.co-logo { flex: none; width: 132px; display: flex; align-items: baseline; }
+.co-img { display: block; width: auto; position: relative; }
+.co-img-ams { height: 43px; top: calc(43px * 5 / 228); }
+.co-img-pd { height: 24px; top: calc(24px * 23 / 112); }
+.co-logo-space { display: block; width: 132px; height: 1px; }
+.co-info { display: flex; align-items: baseline; gap: 10px; flex: 1 1 auto; min-width: 0; white-space: nowrap; }
+.co-name { flex: none; font-weight: 700; font-size: 14px; color: var(--navy); }
+.co-hours { flex: none; font-size: 14px; color: var(--grey); }
+.co-note { flex: 0 1 auto; min-width: 0; white-space: normal; font-size: 13px; line-height: 1.25; color: var(--grey); }
+.co-num { flex: none; margin-left: auto; display: flex; align-items: baseline; justify-content: flex-end; flex-wrap: wrap; gap: 4px 14px; }
+.co-chip { display: inline-flex; align-items: baseline; gap: 8px; white-space: nowrap; }
+.co-chip-l { font-size: 14px; color: var(--navy); }
+.co-chip strong { font: 800 22px/1.35 var(--font-num); color: var(--navy); }
+.co-tel { font: 800 28px/1.2 var(--font-num); color: var(--navy); text-decoration: none; white-space: nowrap; }
+.co-tel svg { width: 20px; height: 20px; fill: var(--orange); margin-right: 6px; vertical-align: -2px; }
+/* Japanese and Chinese glyphs reach about 1px below the Latin baseline the digits stand on: lift them so the visible bottoms match (owner, 2026-12-05). */
+:lang(ja) .co-info > span, :lang(ja) .co-chip-l, :lang(zh) .co-name, :lang(zh) .co-hours, :lang(zh) .co-note, :lang(zh) .co-chip-l { position: relative; top: -1px; }
+#support .section-head { margin-bottom: 0; }
+
+@media (max-width: 700px) {
+  #rates .rate-cards { display: grid !important; grid-template-columns: 1fr 1fr !important; gap: 10px !important; margin-top: 18px; }
+  #rates .rate .row { left: 10px; padding: 4px 10px; gap: 6px; }
+  #rates .rate .row strong { font-size: 15px; }
+  #rates .rate .row .muted { font-size: 11px; white-space: nowrap; }
+  #rates .rate .rate-body { padding: 20px 12px 12px; flex-direction: column; align-items: flex-start; gap: 8px; }
+  /* The time unit drops under the price when the pair is wider than the card (Chinese) */
+  #rates .rate .price { font-size: 28px; white-space: normal; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 6px; }
+  #rates .rate .price .muted { white-space: nowrap; }
+  #rates .rate:lang(zh) .row { left: 6px; padding: 4px 8px; gap: 4px; }
+  #rates .rate:lang(zh) .row .muted { font-size: 10px; }
+  #rates .rate .cap { gap: 6px; }
+  #rates .rate .cap-label { font-size: 12px; }
+  #rates .rate .cap strong { font-size: 21px; }
+  #monthly .m-fee strong { font-size: 54px; }
+  #monthly .monthly-apply ol { grid-template-columns: 1fr; gap: 16px; }
+  #monthly .monthly-apply li { display: grid; grid-template-columns: 64px 1fr; grid-template-rows: auto auto; column-gap: 12px; row-gap: 4px; justify-items: start; align-items: center; text-align: left; padding: 10px 14px; }
+  #monthly .monthly-apply li::before { grid-column: 2; grid-row: 1; align-self: end; }
+  #monthly .m-pic { grid-column: 1; grid-row: 1 / span 2; order: 0; margin: 0; width: 52px; height: 52px; justify-self: center; }
+  #monthly .m-txt { grid-column: 2; grid-row: 2; align-self: start; }
+  /* The arrow points down between stacked steps */
+  #monthly .monthly-apply li:not(:last-child)::after { right: auto; left: 50%; top: auto; bottom: -12px; transform: translateX(-50%) rotate(135deg); }
+  #monthly .monthly-apply .btn { font-size: 17px; padding-left: 12px; padding-right: 12px; }
+  #partners .band { padding: 22px 18px; }
+  #partners .band-head h2 { font-size: 24px; }
+  #partners .band-ctas { width: 100%; }
+  #partners .band-cta { width: 100%; }
+  /* Contact line, stacked: a phone screen cannot hold logo, name and number on one line */
+  .co-contact { padding: 22px 16px 14px; }
+  .co-row { flex-direction: column; align-items: stretch; gap: 6px; }
+  .co-who { flex-direction: column; align-items: flex-start; gap: 6px; }
+  .co-logo { width: auto; }
+  .co-img-ams { height: 40px; top: 0; }
+  .co-img-pd { height: 26px; top: 0; }
+  .co-logo-space { display: none; }
+  .co-info { flex-direction: column; align-items: flex-start; gap: 2px; white-space: normal; }
+  .co-hours, .co-note { font-size: 15px; }
+  .co-tel { font-size: 30px; }
+  .co-tel svg { width: 24px; height: 24px; }
+}
+
+/* ==== Partners application form: hierarchy and data entry (owner's preview and answers, 2026-12-05) ==== */
+/* Orange is kept for applying: the login button is outlined, the step-1 save button is navy */
+.btn-outline-navy { background: var(--white); color: var(--navy); border: 2px solid var(--navy); }
+.sim-save .btn { background: var(--navy); color: var(--white); }
+
+/* One frame per step: a white panel with a navy outline and its title as a pill on the top edge
+   (same pattern as the home page); the outer card around all steps is dropped */
+.card.apply-steps { background: transparent; border: 0; box-shadow: none; padding: 34px 0 0; gap: 30px; }
+.apply-form { gap: 30px; }
+.apply-group { position: relative; background: var(--white); border: 2px solid var(--navy); border-radius: 18px; padding: 30px 22px 20px; gap: 12px; }
+.apply-group > h2 { position: absolute; top: -18px; left: 16px; background: var(--navy); color: var(--white); border-radius: 999px; padding: 4px 18px 4px 5px; font-size: 17px; line-height: 1.5; white-space: nowrap; }
+.apply-group > h2::before { background: var(--white); color: var(--navy); font-weight: 800; }
+.apply-group > h2 .small { color: #dce3ee; }
+/* A completed step shows a check mark in place of its number */
+.apply-group.is-done > h2::before { content: '✓'; background: var(--orange); color: var(--white); }
+
+/* Simulator left, billing text right */
+@media (min-width: 900px) {
+  .sim-card { grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); }
+}
+
+/* Fields as wide as what goes in them */
+@media (min-width: 760px) {
+  .apply-row { grid-template-columns: 220px minmax(0, 560px); }
+  .apply-row input[type='tel'] { max-width: 280px; }
+  .apply-row select { max-width: 360px; }
+}
+.apply-form input:focus-visible, .apply-form select:focus-visible { outline: 3px solid rgba(242, 116, 32, 0.35); border-color: var(--orange); }
+
+/* File field: our own button and file name; the real input lies invisible on top of them */
+.file-pick { position: relative; display: flex; align-items: center; gap: 12px; min-height: 50px; padding: 6px 12px 6px 6px; border: 1.5px solid var(--line-2); border-radius: 10px; background: var(--white); }
+.form .file-pick input[type='file'] { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; padding: 0; border: 0; opacity: 0; cursor: pointer; }
+.file-btn { flex: none; display: inline-flex; align-items: center; min-height: 38px; padding: 0 14px; border-radius: 8px; background: var(--navy); color: var(--white); font-weight: 700; font-size: 14px; white-space: nowrap; }
+.file-name { min-width: 0; font-size: 15px; color: var(--grey); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.file-pick:focus-within { outline: 3px solid rgba(242, 116, 32, 0.35); border-color: var(--orange); }
+
+/* Main action */
+.apply-form > button[type='submit'] { min-height: 64px; font-size: 20px; border-radius: 14px; letter-spacing: 0.04em; }
+.apply-form > .alert { text-align: center; }
+
+@media (max-width: 700px) {
+  .apply-group { padding: 28px 14px 16px; }
+  .apply-group > h2 { left: 10px; font-size: 16px; }
+}
+
+/* ==== Partner simulator: customer types, machine drawing, result bars (owner, 2026-12-05) ==== */
+.simx-types { display: grid; gap: 8px; margin-top: 8px; }
+.simx-type { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 10px 12px; border: 1px solid var(--line-2); border-radius: 12px; background: var(--white); }
+.simx-tag { display: inline-block; padding: 2px 10px; border-radius: 999px; background: var(--navy); color: var(--white); font-size: 13px; font-weight: 700; white-space: nowrap; }
+.simx-field { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.simx-all { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; font-size: 14px; }
+.simx-all input { width: 18px; height: 18px; margin: 0; }
+.simx-label { font-size: 13px; color: var(--grey); white-space: nowrap; }
+.simx-type input[type='number'] { width: 76px; text-align: center; font-family: var(--font-num); font-weight: 700; }
+.simx-remove { margin-left: auto; width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--line-2); background: var(--white); color: var(--grey-2); font-size: 18px; line-height: 1; cursor: pointer; }
+.simx-add { margin-top: 8px; font: inherit; font-weight: 700; font-size: 14px; padding: 8px 14px; border-radius: 999px; border: 1.5px dashed var(--navy); background: var(--white); color: var(--navy); cursor: pointer; }
+
+.simx-machines { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
+.simx-machine { flex: 1 1 240px; min-width: 0; padding: 10px 12px; border: 2px solid var(--navy); border-radius: 14px; background: var(--white); }
+.simx-machine-name { margin: 0 0 8px; font-size: 13px; font-weight: 700; color: var(--navy); }
+.simx-machine-row { display: flex; align-items: center; gap: 14px; }
+/* The machine: a body with the ticket slot on top and the two buttons side by side */
+.simx-body { position: relative; flex: 0 0 auto; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 92px; padding: 30px 10px 12px; border-radius: 10px; background: var(--navy); }
+.simx-slot { position: absolute; top: 9px; left: 22px; right: 22px; height: 5px; border-radius: 3px; background: #0a2647; }
+.simx-ticket { position: absolute; left: 6px; right: 6px; top: 2px; height: 12px; border-radius: 2px; background: var(--white); transform-origin: top; animation: simx-ticket 3.2s ease-in-out infinite; }
+.simx-btn { display: grid; place-items: center; aspect-ratio: 1; border-radius: 50%; font-family: var(--font-num); font-weight: 800; font-size: 15px; color: #8fa3bd; border: 2px dashed #5f7896; background: transparent; }
+.simx-btn.on { color: var(--white); border: 2px solid var(--white); background: var(--orange); animation: simx-pulse 1.4s ease-out 3; }
+.simx-uses { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; min-width: 0; }
+.simx-uses li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.simx-uses li.off { color: var(--grey); }
+.simx-uses-value { font-weight: 800; font-size: 18px; color: var(--navy); }
+.simx-tags { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+
+.simx-results { display: grid; gap: 10px; margin-top: 12px; }
+.simx-res { padding: 10px 12px; border: 1px solid var(--line-2); border-radius: 12px; background: var(--white); }
+.simx-res-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 0 0 6px; font-size: 14px; }
+.simx-bar { display: flex; height: 26px; min-width: 150px; max-width: 100%; border-radius: 8px; overflow: hidden; transition: width 0.4s ease; animation: simx-grow 0.6s ease-out; transform-origin: left; }
+.simx-bar span { display: grid; place-items: center; min-width: 0; font-family: var(--font-num); font-weight: 700; font-size: 13px; white-space: nowrap; overflow: hidden; transition: width 0.4s ease; }
+.simx-bar-shop { background: var(--orange); color: var(--white); }
+.simx-bar-cust { flex: 1 1 0; color: var(--grey-2); background: repeating-linear-gradient(135deg, #e3e7ed 0 6px, #f4f6f9 6px 12px); }
+.simx-res-line { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 14px; margin-top: 8px; }
+.simx-res-line select { max-width: 100%; }
+.simx-calc { font-weight: 700; }
+.simx-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin: 8px 0 0; }
+.simx-key { display: inline-block; width: 14px; height: 14px; border-radius: 3px; }
+.simx-key.shop { background: var(--orange); }
+.simx-key.cust { margin-left: 10px; background: repeating-linear-gradient(135deg, #c3cad5 0 4px, #f4f6f9 4px 8px); }
+@keyframes simx-pulse { 0% { box-shadow: 0 0 0 0 rgba(242, 116, 32, 0.7); } 100% { box-shadow: 0 0 0 12px rgba(242, 116, 32, 0); } }
+@keyframes simx-ticket { 0%, 20% { transform: scaleY(0); } 45%, 80% { transform: scaleY(1); } 100% { transform: scaleY(0); } }
+@keyframes simx-grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@media (prefers-reduced-motion: reduce) {
+  .simx-btn.on, .simx-ticket, .simx-bar { animation: none; }
+  .simx-bar, .simx-bar span { transition: none; }
+}
+.simx-types, .simx-results { grid-template-columns: minmax(0, 1fr); }
+.simx-res-line > .simx-field { min-width: 0; max-width: 100%; }
+.simx-res-line select { min-width: 0; width: auto; max-width: 100%; }
+.simx-type .simx-field { flex-wrap: nowrap; }
+@media (max-width: 480px) {
+  .simx-type input[type='number'] { width: 60px; padding: 8px 4px; }
+  .simx-type select { padding: 8px 4px; }
+  .simx-res-line > .simx-field { flex-direction: column; align-items: flex-start; width: 100%; }
+  .simx-res-line select { width: 100%; }
+}
+.simx-star { margin-left: 8px; font-style: normal; font-weight: 700; color: var(--orange-text); }
+.simx-warn { margin: 6px 0 0; padding: 6px 10px; border-left: 4px solid var(--orange); background: #fff4ea; color: var(--grey-2); border-radius: 0 8px 8px 0; }
+.simx-confirm { display: grid; gap: 8px; padding: 12px 14px; border: 2px solid var(--orange); border-radius: 12px; background: #fff4ea; }
+
+/* ---------- Admin home and portal dashboard (owner, 2026-12-06) ----------
+   Frames with a coloured title bar, compact tiles, and graphics that grow once when the page opens. */
+.panel {
+  --panel: var(--navy);
+  --panel-ink: var(--white);
+  background: var(--white);
+  border: 2px solid var(--panel);
+  border-radius: 14px;
+  overflow: hidden;
+  margin-bottom: 16px;
+}
+.panel-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0;
+  padding: 9px 16px;
+  background: var(--panel);
+  color: var(--panel-ink);
+  font-size: 17px;
+  line-height: 1.4;
+}
+.panel-bar h2 {
+  margin: 0;
+  font-size: 17px;
+  color: inherit;
+}
+.panel-bar-side {
+  font-size: 14px;
+  font-weight: 700;
+  color: inherit;
+  white-space: nowrap;
+}
+.panel-body {
+  padding: 16px;
+}
+.panel-sub {
+  margin: 18px 0 8px;
+  font-size: 14px;
+  color: var(--grey);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.panel-sub::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
+.panel-next {
+  --panel: var(--orange);
+  --panel-ink: var(--navy);
+}
+.svc-monthly {
+  --panel: var(--grey-2);
+}
+.svc-partners {
+  --panel: var(--orange);
+  --panel-ink: var(--navy);
+}
+.svc-pair {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.svc-pair .panel {
+  margin-bottom: 0;
+}
+.svc-pair {
+  margin-bottom: 16px;
+}
+@media (min-width: 900px) {
+  .svc-pair {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  }
+}
+
+/* Small number tiles */
+.tiles {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+}
+.tile {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--panel, var(--navy));
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--navy);
+  text-decoration: none;
+}
+.tile-label {
+  font-size: 13px;
+  color: var(--grey);
+}
+.tile-value {
+  font-family: var(--font-num);
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+@media (max-width: 559px) {
+  .tile {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .tile-value {
+    font-size: 22px;
+  }
+}
+
+/* To-do tiles: label and count on one line; above 0 in orange */
+.todos {
+  display: grid;
+  gap: 6px;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+}
+.todo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 44px;
+  padding: 6px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  color: var(--grey);
+  text-decoration: none;
+  font-size: 14px;
+  line-height: 1.35;
+}
+.todo-n {
+  font-size: 18px;
+  font-weight: 700;
+  min-width: 30px;
+  text-align: center;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--bg);
+  white-space: nowrap;
+}
+.todo.is-on {
+  border: 2px solid var(--orange);
+  background: #fff8f2;
+  color: var(--navy);
+  font-weight: 700;
+}
+.todo.is-on .todo-n {
+  background: var(--orange);
+  color: var(--navy);
+}
+
+/* Headline number of a frame */
+.dz-headline {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  margin-bottom: 10px;
+}
+.dz-big {
+  font-size: 40px;
+  font-weight: 700;
+  line-height: 1.15;
+  color: var(--navy);
+  white-space: nowrap;
+}
+.dz-big-note {
+  font-size: 15px;
+  margin-left: 8px;
+  color: var(--grey);
+  font-family: var(--font-sans);
+}
+
+/* One bar split into parts */
+.dz-stack {
+  display: flex;
+  gap: 2px;
+  height: 22px;
+  border-radius: 6px;
+  overflow: hidden;
+  transform-origin: left center;
+  animation: dz-grow-x 0.7s ease-out both;
+}
+.dz-seg {
+  min-width: 2px;
+}
+.dz-navy {
+  background: var(--navy-2);
+}
+.dz-sky {
+  background: #7fa3cf;
+}
+.dz-orange {
+  background: var(--orange);
+}
+.dz-rest {
+  background: var(--line);
+}
+.dz-legend {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 4px 16px;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  font-size: 14px;
+}
+.dz-legend li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.dz-key {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+}
+.dz-key.dz-rest {
+  border: 1px solid var(--line-2);
+}
+.dz-legend-label {
+  flex: 1;
+  color: var(--grey-2);
+}
+.dz-legend strong {
+  font-size: 16px;
+  white-space: nowrap;
+}
+.dz-call {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--bg);
+  font-size: 14px;
+}
+.dz-call h4 {
+  margin: 0 0 4px;
+  font-size: 14px;
+}
+.dz-call ul {
+  margin: 0;
+  padding-left: 18px;
+}
+.dz-import {
+  margin: 14px 0 0;
+}
+
+/* Bars per partner store */
+.dz-hbars {
+  list-style: none;
+  margin: 14px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.dz-hbars li {
+  display: grid;
+  grid-template-columns: minmax(0, 220px) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+}
+.dz-hbar-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dz-hbar-track {
+  height: 14px;
+  background: var(--bg);
+  border-radius: 4px;
+}
+.dz-hbar-fill {
+  display: block;
+  height: 100%;
+  min-width: 2px;
+  background: var(--navy-2);
+  border-radius: 0 4px 4px 0;
+  transform-origin: left center;
+  animation: dz-grow-x 0.6s ease-out both;
+}
+.dz-hbar-val {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+  min-width: 150px;
+  white-space: nowrap;
+}
+.dz-hbar-val .muted {
+  min-width: 48px;
+  text-align: right;
+}
+@media (max-width: 559px) {
+  .dz-hbars li {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 2px 10px;
+  }
+  .dz-hbar-track {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  .dz-hbar-val {
+    min-width: 0;
+  }
+}
+
+/* Tickets per day */
+.dz-days-read {
+  min-height: 22px;
+}
+.dz-days {
+  display: flex;
+  align-items: stretch;
+  gap: 2px;
+  height: 150px;
+  margin: 4px 0 14px;
+  border-bottom: 1px solid var(--line-2);
+  padding-bottom: 18px;
+  position: relative;
+}
+.dz-day {
+  flex: 1 1 0;
+  min-width: 0;
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  font-family: inherit;
+}
+.dz-day.on {
+  background: var(--bg);
+}
+.dz-day-bar {
+  display: block;
+  width: 100%;
+  max-width: 24px;
+  margin: 0 auto;
+  background: var(--navy-2);
+  border-radius: 4px 4px 0 0;
+  transform-origin: center bottom;
+  animation: dz-grow-y 0.5s ease-out both;
+}
+.dz-day.on .dz-day-bar {
+  background: var(--orange);
+}
+.dz-day-n {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -18px;
+  font-size: 11px;
+  color: var(--grey);
+  text-align: center;
+  white-space: nowrap;
+}
+.dz-row {
+  cursor: pointer;
+}
+.dz-row.is-open {
+  background: #fff8f2;
+}
+.dz-toggle {
+  width: 32px;
+  height: 28px;
+  border: 1px solid var(--line-2);
+  border-radius: 8px;
+  background: var(--white);
+  cursor: pointer;
+  position: relative;
+}
+.dz-toggle::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 45%;
+  width: 7px;
+  height: 7px;
+  border-right: 2px solid var(--navy);
+  border-bottom: 2px solid var(--navy);
+  transform: translate(-50%, -50%) rotate(45deg);
+  transition: transform 0.15s;
+}
+.dz-toggle[aria-expanded='true']::before {
+  top: 58%;
+  transform: translate(-50%, -50%) rotate(-135deg);
+}
+.dz-detail td {
+  background: var(--bg);
+  white-space: normal;
+}
+.dz-detail ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 2px 20px;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+}
+.dz-detail li {
+  display: grid;
+  grid-template-columns: 48px 1fr auto;
+  gap: 8px;
+  white-space: nowrap;
+}
+.dz-detail li span:last-child {
+  text-align: right;
+}
+
+/* Steps of a flow: numbered, the current one in orange */
+.flow-steps {
+  list-style: none;
+  margin: 0 0 14px;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.flow-steps li {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 0 6px;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.4;
+  color: var(--grey);
+}
+.flow-steps li::before {
+  content: '';
+  position: absolute;
+  top: 15px;
+  left: -50%;
+  width: 100%;
+  height: 3px;
+  background: var(--line-2);
+}
+.flow-steps li:first-child::before {
+  display: none;
+}
+.flow-steps li.done::before,
+.flow-steps li.current::before {
+  background: var(--navy);
+}
+.flow-steps-n {
+  position: relative;
+  z-index: 1;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--white);
+  border: 2px solid var(--line-2);
+  font-size: 15px;
+}
+.flow-steps li.done .flow-steps-n {
+  background: var(--navy);
+  border-color: var(--navy);
+  color: var(--white);
+}
+.flow-steps li.current {
+  color: var(--navy);
+}
+.flow-steps li.current .flow-steps-n {
+  background: var(--orange);
+  border-color: var(--orange);
+  color: var(--navy);
+  box-shadow: 0 0 0 4px #fde3d0;
+}
+@media (max-width: 559px) {
+  .flow-steps {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  .flow-steps li {
+    flex-direction: row;
+    text-align: left;
+    gap: 10px;
+    padding: 0;
+    font-size: 14px;
+  }
+  .flow-steps li::before {
+    top: -12px;
+    left: 15px;
+    width: 3px;
+    height: 14px;
+  }
+}
+
+/* Invoice state */
+.status-pill.is-ok {
+  background: #e6f3ec;
+  border-color: #9fcdb3;
+  color: #17603a;
+}
+.status-pill.is-due {
+  background: #fff1e6;
+  border-color: var(--orange);
+  color: #8f3708;
+}
+
+/* Phones: the page buttons of the portal / admin header on one row that scrolls sideways */
+@media (max-width: 559px) {
+  .band nav {
+    flex-wrap: nowrap !important;
+    overflow-x: auto;
+    margin: 0 -22px;
+    padding: 0 22px 6px;
+    max-width: calc(100% + 44px);
+    scrollbar-width: thin;
+  }
+  .band nav .btn {
+    flex: none;
+    min-height: 40px;
+    padding: 0 14px;
+    font-size: 14px;
+    white-space: nowrap;
+  }
+}
+
+@keyframes dz-grow-x { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes dz-grow-y { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+@media (prefers-reduced-motion: reduce) {
+  .dz-stack, .dz-hbar-fill, .dz-day-bar { animation: none; }
+}
+.dz-key-inline { display: inline-block; margin-right: 6px; vertical-align: -1px; }
+.dz-days-top { display: flex; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+.dz-days-nav { display: flex; gap: 8px; margin-left: auto; }
+@media (max-width: 559px) {
+  .dz-open-table th, .dz-open-table td { padding: 8px 6px; }
+  .dz-toggle { width: 28px; }
+  .dz-detail ul { grid-template-columns: minmax(0, 1fr); }
+  .dz-detail td { max-width: 0; }
+}
+.dz-import span { white-space: nowrap; }
+
+/* ---------- Admin and portal pages: every titled box gets a title bar (owner, 2026-12-06) ----------
+   .app-page is on the page section; svc-hourly / svc-monthly / svc-partners give the service colour. */
+.app-page {
+  --panel: var(--navy);
+  --panel-ink: var(--white);
+}
+.app-page.svc-monthly {
+  --panel: var(--grey-2);
+}
+.app-page.svc-partners {
+  --panel: var(--orange);
+  --panel-ink: var(--navy);
+}
+.app-page .card {
+  --pad: 18px;
+  padding: var(--pad);
+  border: 2px solid var(--panel);
+  border-radius: 14px;
+}
+.app-page .grid.compact .card {
+  --pad: 14px;
+}
+.app-page .card.stat,
+.app-page .card .card {
+  border: 1px solid var(--line);
+}
+.app-page .card.stat.attention {
+  border: 2px solid var(--orange);
+}
+.app-page .card > h2:first-child,
+.app-page .card > div:first-child:has(> h2:first-child) {
+  margin: calc(-1 * var(--pad)) calc(-1 * var(--pad)) 16px !important;
+  padding: 9px 16px;
+  background: var(--panel);
+  color: var(--panel-ink);
+  border-radius: 11px 11px 0 0;
+  font-size: 17px !important;
+  line-height: 1.4;
+}
+.app-page .card > div:first-child:has(> h2:first-child) h2 {
+  color: inherit;
+  font-size: 17px !important;
+}
+.app-page .card .card > h2:first-child {
+  margin: 0 0 8px !important;
+  padding: 0;
+  background: none;
+  color: var(--navy);
+}
+
+/* Yes / no switch */
+.switch-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 6px 0;
+  cursor: pointer;
+}
+.switch {
+  position: relative;
+  flex: none;
+  display: inline-flex;
+  border: 1.5px solid var(--line-2);
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--white);
+}
+.switch input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.switch-seg {
+  min-width: 56px;
+  padding: 6px 12px;
+  text-align: center;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--grey);
+  white-space: nowrap;
+}
+.switch input:checked ~ .switch-yes {
+  background: var(--navy);
+  color: var(--white);
+}
+.switch input:not(:checked) ~ .switch-no {
+  background: var(--grey);
+  color: var(--white);
+}
+.switch:has(input:focus-visible) {
+  outline: 2px solid var(--orange);
+  outline-offset: 2px;
+}
+.switch-text {
+  flex: 1;
+}
+.app-page .card > div:first-child:has(> h2:first-child) {
+  align-items: center !important;
+}
+.app-page .card > div:first-child:has(> h2:first-child) .chip {
+  min-height: 32px;
+  display: inline-flex;
+  align-items: center;
+}
+/* Second row of page buttons (partner store pages): readable on the light page background.
+   They were white on light grey since the row was added. */
+.subnav .btn-ghost {
+  min-height: 44px;
+  padding: 0 16px;
+  font-size: 15px;
+  background: var(--white);
+  color: var(--navy);
+  border: 1.5px solid var(--line-2);
+}
+.subnav .btn-ghost.is-current {
+  background: var(--orange);
+  border-color: var(--orange);
+  color: var(--navy);
+}
+@media (max-width: 559px) {
+  .subnav nav {
+    flex-wrap: nowrap !important;
+    overflow-x: auto;
+    padding-bottom: 6px;
+  }
+  .subnav nav .btn {
+    flex: none;
+    min-height: 40px;
+    padding: 0 12px;
+    font-size: 14px;
+    white-space: nowrap;
+  }
+}
+
+/* ---------- Admin revenue page (owner, 2026-12-06) ---------- */
+.dz-grey { background: var(--grey); }
+.rv-legend { margin: 0 0 8px; grid-template-columns: repeat(auto-fit, minmax(140px, max-content)); }
+.rv-col {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 2px;
+  width: 100%;
+  max-width: 44px;
+  margin: 0 auto;
+  border-radius: 4px 4px 0 0;
+  overflow: hidden;
+  transform-origin: center bottom;
+  animation: dz-grow-y 0.5s ease-out both;
+}
+.rv-col > span { min-height: 1px; }
+.dz-day.on .rv-col { outline: 2px solid var(--orange); outline-offset: 1px; }
+.dz-detail ul.rv-detail { grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
+.dz-detail ul.rv-detail li { grid-template-columns: 12px 1fr auto; align-items: center; }
+.rv-delta { font-size: 13px; color: var(--grey); white-space: nowrap; }
+.rv-two { display: grid; gap: 16px; grid-template-columns: 1fr 1fr; align-items: start; }
+.rv-two > .panel { margin-bottom: 0; }
+.rv-total td { font-weight: 700; border-top: 2px solid var(--navy); }
+@media (max-width: 899px) { .rv-two { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) { .rv-col { animation: none; } }
+.rv-two table { min-width: 0; width: 100%; }
+.rv-two td:first-child { white-space: normal; }
+@media (max-width: 559px) { .rv-two th, .rv-two td { padding: 8px 6px; } }
+@media (max-width: 559px) {
+  .dz-detail ul.rv-detail { grid-template-columns: minmax(0, 1fr); }
+  .dz-detail ul.rv-detail li { white-space: normal; }
+  .dz-detail ul.rv-detail li span:last-child { white-space: nowrap; }
+}
+@media (max-width: 559px) { .rv-open th { white-space: normal; } .rv-open .dz-open-table { min-width: 0; width: 100%; } }
+
+.rv-table-toggle { margin-top: 4px; }
+.rv-table-toggle + .table-wrap { margin-top: 10px; }
+@media (max-width: 559px) { .rv-bar { flex-wrap: wrap; gap: 2px 12px; } }

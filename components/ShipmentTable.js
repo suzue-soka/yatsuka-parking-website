@@ -10,7 +10,7 @@ export default function ShipmentTable({ machines, storeNotes = {}, lang = 'ja' }
   const M = O.billing.machine;
   const T = appText(lang);
   const type = discountType;
-  // One entry per button: Btn.No. (the 店No. assigned at payment) and 300円（1時間無料・透析用）.
+  // One entry per button: the button (1, 2) and 300円（1時間無料・透析用）.
   const buttons = (m) =>
     (m.discount_codes || []).map((c, i) => {
       const d = type(c);
@@ -18,7 +18,8 @@ export default function ShipmentTable({ machines, storeNotes = {}, lang = 'ja' }
       // Notes such as 透析用 are shown; the machine ID (stored as the note of its 店No.) is not — it has its own column.
       const note = no != null && storeNotes[no] !== m.machine_code ? storeNotes[no] : null;
       const text = d ? priceLabel(T.yen(d.yen.toLocaleString('ja-JP')), T.discount(d.hours), note) : [c, note].filter(Boolean).join('・');
-      return { no: no ?? '—', text };
+      // The shop sees the button (1, 2), not its Btn. ID (owner, 2026-12-06).
+      return { no: i + 1, text };
     });
   const stack = (list, key) =>
     list.length

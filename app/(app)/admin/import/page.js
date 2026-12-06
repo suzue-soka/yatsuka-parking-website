@@ -27,7 +27,7 @@ export default async function ImportPage() {
     .order('id', { ascending: false })
     .limit(10);
   return (
-    <section className="wrap section">
+    <section className="wrap section app-page svc-partners">
       <PortalHeader title={t.title} email={claims.email} links={adminLinks(lang)} />
       <PartnerTabs lang={lang} />
       <ImportForm />

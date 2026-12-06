@@ -1,6 +1,7 @@
 import ValidatorCard from '@/components/ValidatorCard';
-import ApplyForm from '@/components/ApplyForm';
-import { SimProvider, Simulator } from '@/components/PartnerSim';
+import ApplyForm, { ServiceGroup } from '@/components/ApplyForm';
+import ServiceContact from '@/components/ServiceContact';
+import { SimProvider, Simulator, MachineFields } from '@/components/PartnerSim';
 import { SITE } from '@/lib/site';
 import { getContent } from '@/lib/content';
 import { programText } from '@/lib/content/program';
@@ -30,7 +31,8 @@ export default function PartnersView({ lang = 'ja' }) {
           <br />
           <span className="small muted">{p.loginDesc}</span>
         </p>
-        <a className="btn btn-primary" href={loginHref}>
+        {/* Outlined: orange is kept for applying (owner's preview, 2026-12-05) */}
+        <a className="btn btn-outline-navy" href={loginHref}>
           {c.nav.login}
         </a>
       </div>
@@ -65,24 +67,51 @@ export default function PartnersView({ lang = 'ja' }) {
         </p>
       </div>
 
-      {/* Rule B (owner, 2026-11-29): the shop pays what its QR ticket actually took off the fee.
-          The fixed price list, the volume-discount table and the 300円 × 80件 example are gone. */}
-      {/* Simulator in the billing card, text left and simulator right; the form below reads the
-          same entries (owner, 2026-12-02) */}
-      <SimProvider>
-      <div className="card sim-card" style={{ marginTop: 32 }}>
-        <div>
-          <h2 style={{ marginTop: 0, fontSize: 20 }}>{t.billing.title}</h2>
-          <ul style={{ marginBottom: 0 }}>
-            {t.billing.items.map((x) => (
-              <li key={x}>{x}</li>
-            ))}
-          </ul>
+      {/* The form starts at the simulator (owner, 2026-12-04): the simulator stays where it was, framed as
+          step 1 ご利用内容 and saved with a button; steps 2-6 follow right below. The title and the machine card
+          was where 「提携店舗に申し込む」 lands (owner, 2026-11-30); the machine card moved below the form
+          on 2026-12-05. */}
+      <SimProvider persist="apply-sim">
+      <div id="apply" style={{ marginTop: 32, scrollMarginTop: 80 }}>
+        <h2>{t.applyTitle}</h2>
+        <p>{t.applyIntro}</p>
+        <div className="card apply-steps">
+          {/* Rule B (owner, 2026-11-29): the shop pays what its QR ticket actually took off the fee.
+              Simulator in the billing text's frame (owner, 2026-12-02); simulator left, billing text right
+              (owner, 2026-12-05) */}
+          <ServiceGroup title={t.sections.service} id="step-service">
+            <div className="sim-card">
+              <Simulator lang={lang} />
+              <div>
+                <h3 style={{ marginTop: 0, fontSize: 18 }}>{t.billing.title}</h3>
+                <ul style={{ marginBottom: 0 }}>
+                  {t.billing.items.map((x) => (
+                    <li key={x}>{x}</li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+            <MachineFields lang={lang} />
+          </ServiceGroup>
+          <ApplyForm lang={lang} />
         </div>
-        <Simulator lang={lang} />
+        {/* The machine card sits below the form, so the first field follows the title (owner, 2026-12-05) */}
+        <div id="machine-card" style={{ marginTop: 24, scrollMarginTop: 80 }}>
+          <ValidatorCard lang={lang} />
+        </div>
+        {/* Same contact line as the home page */}
+        <ServiceContact
+          label={c.contactLabel}
+          logo={<span className="co-logo-space" aria-hidden="true" />}
+          name={c.owner.name}
+          hours={c.partnerBand.hours}
+          tel={tel}
+          telHref={SITE.telHref}
+        />
       </div>
 
-      {/* Moved here from the home page (owner, 2026-11-27): the two items that concern partners */}
+      {/* Moved here from the home page (owner, 2026-11-27): the two items that concern partners.
+          Below the form since step 1 is the simulator (owner, 2026-12-04). */}
       <div className="card" style={{ marginTop: 16 }}>
         <h2 style={{ marginTop: 0, fontSize: 20 }}>{c.security.title}</h2>
         <ul style={{ marginBottom: 0 }}>
@@ -92,21 +121,6 @@ export default function PartnersView({ lang = 'ja' }) {
             </li>
           ))}
         </ul>
-      </div>
-
-      <div id="apply" style={{ marginTop: 40, scrollMarginTop: 80 }}>
-        <h2>{t.applyTitle}</h2>
-        <p>{t.applyIntro}</p>
-        {/* Machine card just above the form, where 「提携店舗に申し込む」 lands (owner, 2026-11-30);
-            it also holds the main conditions (owner, 2026-12-02) */}
-        <div style={{ marginBottom: 16 }}>
-          <ValidatorCard lang={lang} />
-        </div>
-        <ApplyForm lang={lang} />
-        <p className="small" style={{ marginTop: 16 }}>
-          {c.partnerBand.contact}
-          {c.owner.name} <a className="nowrap" href={SITE.telHref}>{tel}</a> {c.footer.telHours}
-        </p>
       </div>
       </SimProvider>
     </section>

@@ -28,14 +28,16 @@ const Item = ({ it }) =>
     </li>
   );
 
-export default function TermsView() {
-  const t = TERMS;
+// Also draws the 提携店舗利用契約約款 (lib/content/partner-terms.js), which has no entrance notice.
+export default function TermsView({ terms = TERMS, notice = TERMS_NOTICE, langNote = null }) {
+  const t = terms;
   return (
     <section className="wrap section prose terms">
+      {langNote && <p className="small">{langNote}</p>}
       <p className="small">{t.facility}</p>
       <h1 style={{ fontSize: 28 }}>{t.title}</h1>
       <p className="small">{t.effective}</p>
-      <p className="terms-notice">{TERMS_NOTICE}</p>
+      {notice && <p className="terms-notice">{notice}</p>}
       <p>{t.intro}</p>
       {t.chapters.map((ch) => (
         <div key={ch.title}>
