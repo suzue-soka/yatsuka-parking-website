@@ -44,7 +44,7 @@ export default async function Invoice({ params }) {
     : { data: null };
 
   return (
-    <section className="wrap section" style={{ maxWidth: 860 }}>
+    <section className="wrap section app-page" style={{ maxWidth: 860 }}>
       <IdleWatch />
       <div className="no-print" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 16 }}>
         <BackButton label={L.back} fallback={backTo} />

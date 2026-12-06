@@ -3721,3 +3721,141 @@ p {
   .dz-detail td { max-width: 0; }
 }
 .dz-import span { white-space: nowrap; }
+
+/* ---------- Admin and portal pages: every titled box gets a title bar (owner, 2026-12-06) ----------
+   .app-page is on the page section; svc-hourly / svc-monthly / svc-partners give the service colour. */
+.app-page {
+  --panel: var(--navy);
+  --panel-ink: var(--white);
+}
+.app-page.svc-monthly {
+  --panel: var(--grey-2);
+}
+.app-page.svc-partners {
+  --panel: var(--orange);
+  --panel-ink: var(--navy);
+}
+.app-page .card {
+  --pad: 18px;
+  padding: var(--pad);
+  border: 2px solid var(--panel);
+  border-radius: 14px;
+}
+.app-page .grid.compact .card {
+  --pad: 14px;
+}
+.app-page .card.stat,
+.app-page .card .card {
+  border: 1px solid var(--line);
+}
+.app-page .card.stat.attention {
+  border: 2px solid var(--orange);
+}
+.app-page .card > h2:first-child,
+.app-page .card > div:first-child:has(> h2:first-child) {
+  margin: calc(-1 * var(--pad)) calc(-1 * var(--pad)) 16px !important;
+  padding: 9px 16px;
+  background: var(--panel);
+  color: var(--panel-ink);
+  border-radius: 11px 11px 0 0;
+  font-size: 17px !important;
+  line-height: 1.4;
+}
+.app-page .card > div:first-child:has(> h2:first-child) h2 {
+  color: inherit;
+  font-size: 17px !important;
+}
+.app-page .card .card > h2:first-child {
+  margin: 0 0 8px !important;
+  padding: 0;
+  background: none;
+  color: var(--navy);
+}
+
+/* Yes / no switch */
+.switch-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 6px 0;
+  cursor: pointer;
+}
+.switch {
+  position: relative;
+  flex: none;
+  display: inline-flex;
+  border: 1.5px solid var(--line-2);
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--white);
+}
+.switch input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.switch-seg {
+  min-width: 56px;
+  padding: 6px 12px;
+  text-align: center;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--grey);
+  white-space: nowrap;
+}
+.switch input:checked ~ .switch-yes {
+  background: var(--navy);
+  color: var(--white);
+}
+.switch input:not(:checked) ~ .switch-no {
+  background: var(--grey);
+  color: var(--white);
+}
+.switch:has(input:focus-visible) {
+  outline: 2px solid var(--orange);
+  outline-offset: 2px;
+}
+.switch-text {
+  flex: 1;
+}
+.app-page .card > div:first-child:has(> h2:first-child) {
+  align-items: center !important;
+}
+.app-page .card > div:first-child:has(> h2:first-child) .chip {
+  min-height: 32px;
+  display: inline-flex;
+  align-items: center;
+}
+/* Second row of page buttons (partner store pages): readable on the light page background.
+   They were white on light grey since the row was added. */
+.subnav .btn-ghost {
+  min-height: 44px;
+  padding: 0 16px;
+  font-size: 15px;
+  background: var(--white);
+  color: var(--navy);
+  border: 1.5px solid var(--line-2);
+}
+.subnav .btn-ghost.is-current {
+  background: var(--orange);
+  border-color: var(--orange);
+  color: var(--navy);
+}
+@media (max-width: 559px) {
+  .subnav nav {
+    flex-wrap: nowrap !important;
+    overflow-x: auto;
+    padding-bottom: 6px;
+  }
+  .subnav nav .btn {
+    flex: none;
+    min-height: 40px;
+    padding: 0 12px;
+    font-size: 14px;
+    white-space: nowrap;
+  }
+}

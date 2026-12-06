@@ -8,6 +8,8 @@ import { requirePartner, portalLinks } from '@/lib/portal-guard';
 import { jstDateTime } from '@/lib/dates';
 import { saveContact, requestChange, uploadLogo } from '../actions';
 import { logoUrl } from '@/components/PartnerLogoBox';
+import Switch from '@/components/Switch';
+import { dashText } from '@/lib/content/dashboard';
 
 export const dynamic = 'force-dynamic';
 export async function generateMetadata() {
@@ -16,16 +18,17 @@ export async function generateMetadata() {
 
 export default async function Company({ searchParams }) {
   const { supabase, claims, partner: p, lang, T, O } = await requirePartner('/portal/company');
-  if (!p) return <p className="wrap section">{T.portal.noPartner}</p>;
+  if (!p) return <p className="wrap section app-page">{T.portal.noPartner}</p>;
   const C = O.company;
   const F = C.fields;
   const P = programText(lang);
   const sp = await searchParams;
+  const D = dashText(lang);
   const { data: history } = await supabase.from('change_requests').select('id, changes, status, review_note, created_at').order('created_at', { ascending: false }).limit(20);
   const billingFields = ['name', 'name_kana', 'representative', 'address', 'billing_name', 'billing_address'];
 
   return (
-    <section className="wrap section">
+    <section className="wrap section app-page">
       <PortalHeader title={C.title} email={claims.email} links={portalLinks(O)} />
       {sp?.ok !== 'logoSent' && <Notice sp={sp} o={O} extra={{ sent: O.sent }} />}
       {sp?.logoErr && C.logoErr[sp.logoErr] && <p className="alert" role="alert">{C.logoErr[sp.logoErr]}</p>}
@@ -51,14 +54,8 @@ export default async function Company({ searchParams }) {
                 />
               </div>
             ))}
-            <label className="check">
-              <input type="checkbox" name="permission_a" defaultChecked={p.permission_a} />
-              <span>{C.permissionA}</span>
-            </label>
-            <label className="check">
-              <input type="checkbox" name="permission_b" defaultChecked={p.permission_b} />
-              <span>{C.permissionB}</span>
-            </label>
+            <Switch name="permission_a" defaultChecked={p.permission_a} yes={D.yes} no={D.no}>{C.permissionA}</Switch>
+            <Switch name="permission_b" defaultChecked={p.permission_b} yes={D.yes} no={D.no}>{C.permissionB}</Switch>
             <p className="small muted">{C.contactNote}</p>
             <SubmitButton className="btn btn-primary">
               {C.save}

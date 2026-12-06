@@ -21,7 +21,7 @@ export default async function Portal({ searchParams }) {
   const { supabase, claims, partner: me, T, O, lang } = await requirePartner('/portal');
   const t = T.portal;
   if (!me) {
-    return <p className="wrap section">{t.noPartner}</p>;
+    return <p className="wrap section app-page">{t.noPartner}</p>;
   }
   const profile = { partner_id: me.id };
 
@@ -62,7 +62,7 @@ export default async function Portal({ searchParams }) {
   const todayCount = byDay.get(today)?.count || 0;
 
   return (
-    <section className="wrap section">
+    <section className="wrap section app-page">
       <PortalHeader title={`${partner?.name ?? ''}（${partner?.partner_code ?? ''}）`} email={claims.email} links={portalLinks(O)} />
       <OnboardingCard status={me.status} O={O} />
 

@@ -16,6 +16,7 @@ import { jstToday, yen } from '@/lib/dates';
 import { dueDate, addMonths, balanceDueDate } from '@/lib/holidays';
 import { billingMonth } from '@/lib/billing';
 import AutoPublishToggle from './AutoPublishToggle';
+import { dashText } from '@/lib/content/dashboard';
 import ScrollToHash from '@/components/ScrollToHash';
 import { saveAutoPublish, createDraftsNow, publishDrafts, redoDrafts, confirmPaymentInline, settleShortfallAction, settleExcessAction, publishBalanceAction, discardBalanceAction } from './actions';
 
@@ -103,7 +104,7 @@ export default async function AdminBilling({ searchParams }) {
   const md = (d) => `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}`;
 
   return (
-    <section className="wrap section">
+    <section className="wrap section app-page svc-partners">
       <PortalHeader title={t.title} email={claims.email} links={adminLinks(lang)} />
       <PartnerTabs lang={lang} />
       <Notice
@@ -123,7 +124,7 @@ export default async function AdminBilling({ searchParams }) {
 
       <div className="card" style={{ marginBottom: 16 }}>
         <h2 style={{ marginTop: 0, fontSize: 20 }}>{t.autoTitle}</h2>
-        <AutoPublishToggle action={saveAutoPublish} on={!!settings?.auto_publish} label={t.auto} />
+        <AutoPublishToggle action={saveAutoPublish} on={!!settings?.auto_publish} label={t.auto} yes={dashText(lang).yes} no={dashText(lang).no} />
         <p className="small muted" style={{ marginBottom: 0 }}>
           {t.autoHint}
         </p>

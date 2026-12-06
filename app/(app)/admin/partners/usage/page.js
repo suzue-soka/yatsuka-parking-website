@@ -29,7 +29,7 @@ export default async function PartnerUsage({ searchParams }) {
   const { partners, charges, totalCount, totalYen } = await loadPartnerUsage(supabase, ym);
 
   return (
-    <section className="wrap section">
+    <section className="wrap section app-page svc-partners">
       <PortalHeader title={t.tabs.usage} email={claims.email} links={adminLinks(lang)} />
       <PartnerTabs lang={lang} />
       <div className="card">

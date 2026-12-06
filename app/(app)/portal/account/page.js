@@ -13,7 +13,7 @@ export default async function Account() {
   const { claims, T, O } = await requirePartner('/portal/account');
   const A = O.account;
   return (
-    <section className="wrap section">
+    <section className="wrap section app-page">
       <PortalHeader title={A.title} email={claims.email} links={portalLinks(O)} />
       <AccountForms email={claims.email} />
       <div className="card" style={{ marginTop: 16 }}>

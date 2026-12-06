@@ -81,7 +81,7 @@ export default async function AdminPartners({ searchParams }) {
   };
 
   return (
-    <section className="wrap section">
+    <section className="wrap section app-page svc-partners">
       <PortalHeader title={O.admin.partners} email={claims.email} links={adminLinks(lang)} />
       <PartnerTabs lang={lang} />
       <Notice sp={sp} o={O} extra={{ invited: `${sp?.name ? `${sp.name}：` : ''}${O.admin.invited}`, rejected: O.admin.rejectedDone, amanoOrdered: o.amanoOrderedDone }} />

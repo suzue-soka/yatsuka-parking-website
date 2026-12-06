@@ -43,7 +43,7 @@ export default async function AdminRequests({ searchParams }) {
   ]);
 
   return (
-    <section className="wrap section">
+    <section className="wrap section app-page svc-partners">
       <PortalHeader title={A.requests} email={claims.email} links={adminLinks(lang)} />
       <PartnerTabs lang={lang} />
       <Notice sp={sp} o={O} />
