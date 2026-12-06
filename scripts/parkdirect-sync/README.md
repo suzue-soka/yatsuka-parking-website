@@ -15,6 +15,15 @@ cancellation (owner, 2026-12-02). The emails hold no plate number, so the PC dow
    `/api/parkdirect/ingest`, which applies it like the upload on `/admin/monthly` and marks the
    notices synced. If anything fails the notices stay pending and the next run tries again.
 
+Monthly transfer files (owner, 2026-12-06): the same job asks `/api/parkdirect/remittance` which
+送金明細 (transfer detail) files the site does not have yet (Park Direct issues the file of a month on
+its last day). It downloads them from 送金明細ファイル一覧, keeps a copy in
+`%LOCALAPPDATA%\yatsuka-parkdirect\remittance`, and sends each to the same address, which stores the
+summary and the per-contract rows in `parkdirect_remittances` (`lib/parkdirect-remittance.js`). For
+this alone Park Direct is contacted at most once a day. Needs the migration
+`20261206000300_parkdirect_remittances.sql`. The page was recorded on 2026-12-06 and the November 2026
+file was read by the site's parser; the download step has not yet run on the office PC.
+
 Each export covers the last 12 months (the longest Park Direct allows) with 契約, 解約申請 and 解約完了
 ticked. Contracts with no event in those 12 months are not in the file and are left unchanged.
 New contracts of 切替顧客 (customers switching from 鈴江, start 2027-02-01) are not in this export;

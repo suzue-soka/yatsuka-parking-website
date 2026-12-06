@@ -67,3 +67,38 @@ export async function exportCustomerList(page, now = new Date()) {
   const { readFileSync } = await import('node:fs');
   return { bytes: readFileSync(path), fileName: download.suggestedFilename() };
 }
+
+// 送金明細ファイル一覧 (sidebar link, page /manage/remittance_report_file_list), as seen on 2026-12-06:
+// one line per month with the file name ParkDirect送金明細_YYYY年M月決済分_<会社>_<駐車場>.xlsx and a
+// ダウンロード control. The file of month M is issued on the last day of M.
+export const remittanceFileKey = (ym) => `ParkDirect送金明細_${Number(ym.slice(0, 4))}年${Number(ym.slice(5))}月決済分`;
+
+/**
+ * Downloads the 送金明細 file of each month in `months` ('YYYY-MM'). A month whose line is not on the
+ * page (Park Direct has not issued it yet) is returned in `missing`, not an error.
+ * Returns { files: [{ month, bytes, fileName }], missing: [month] }.
+ */
+export async function downloadRemittances(page, months) {
+  const { readFileSync } = await import('node:fs');
+  await page.click('a:has-text("送金明細ファイル一覧")');
+  await page.waitForURL(/remittance_report_file_list/);
+  await page.getByText('ダウンロード').first().waitFor();
+  const files = [];
+  const missing = [];
+  for (const month of months) {
+    const key = remittanceFileKey(month);
+    // The innermost element that holds both this file's name and a ダウンロード control is its line.
+    const line = page.locator('tr, li, div').filter({ hasText: key }).filter({ has: page.getByText('ダウンロード', { exact: true }) }).last();
+    if (!(await line.count())) {
+      missing.push(month);
+      continue;
+    }
+    const controls = line.getByText('ダウンロード', { exact: true });
+    if ((await controls.count()) !== 1) throw new Error(`Park Direct: ${await controls.count()} ダウンロード controls found for ${key}`);
+    const [download] = await Promise.all([page.waitForEvent('download', { timeout: 120_000 }), controls.click()]);
+    const fileName = download.suggestedFilename();
+    if (!fileName.includes(key)) throw new Error(`Park Direct: asked for ${key}, got ${fileName}`);
+    files.push({ month, bytes: readFileSync(await download.path()), fileName });
+  }
+  return { files, missing };
+}
