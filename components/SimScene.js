@@ -29,6 +29,8 @@ const WALK = LOOP * 0.16;
 // One day of the drawing, in seconds (the same number as the sky animation in globals.css); it starts at 06:00
 const DAY = 40;
 const DAWN = 360;
+// Time between two turns of the added pieces (store name, pin, telephone burst, envelope, cars)
+const TURN_MS = 3500;
 
 /** 業種: asked first in step 1, so the shop drawing can match it. */
 export function CategoryField({ label, choose, options, required, lang }) {
@@ -406,6 +408,25 @@ export function StoreScene({ lang }) {
   // The drawing's clock: one day in DAY seconds, starting at 06:00 when the hours are entered. The doors are
   // open and customers come only inside the opening hours entered (every block, so a lunch break closes them).
   const [minute, setMinute] = useState(DAWN);
+  // The added pieces take turns (owner, 2026-12-07: instead of the telephone burst alone, rotate through
+  // the others): every few seconds the next piece plays its own animation again.
+  const pieces = [
+    (shop.name || shop.logo) && 'sign',
+    shop.address && 'pin',
+    shop.phone && 'ring',
+    shop.email && 'mail',
+    types.length > 0 && 'cars',
+  ].filter(Boolean);
+  const [turn, setTurn] = useState({ n: 0, last: {} });
+  const piecesKey = pieces.join(',');
+  useEffect(() => {
+    if (!piecesKey || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
+    const list = piecesKey.split(',');
+    const id = setInterval(() => setTurn((t) => ({ n: t.n + 1, last: { ...t.last, [list[(t.n + 1) % list.length]]: t.n + 1 } })), TURN_MS);
+    return () => clearInterval(id);
+  }, [piecesKey]);
+  // A piece is drawn anew (and so animated again) when its turn comes: its key changes
+  const k = (piece) => `${piece}-${turn.last[piece] || 0}`;
   useEffect(() => {
     if (!s.ready) return undefined;
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -467,7 +488,7 @@ export function StoreScene({ lang }) {
             <path key={i} d={`M${i * 36} 226v30`} stroke="#fff" strokeWidth="2" />
           ))}
           {types.slice(0, 10).map((r, i) => (
-            <g key={`car-${r.k}`} transform={`translate(${i * 36 + 1} 256)`}>
+            <g key={`car-${r.k}-${k('cars')}`} transform={`translate(${i * 36 + 1} 256)`}>
               <g className="sc-car" style={{ '--from': `${-(i * 36 + 40)}px` }}>
                 <Car color={TYPE_COLORS[r.k % TYPE_COLORS.length]} />
               </g>
@@ -475,9 +496,9 @@ export function StoreScene({ lang }) {
           ))}
           {/* The shop, shaped by the business type */}
           <Building kind={kind} />
-          {(shop.name || shop.logo) && <NameSign key={shop.logo ? 'logo' : 'name'} name={shop.name || ''} logo={shop.logo} />}
-          {shop.address && <MapPin key="pin" />}
-          {shop.email && <Mail key="mail" />}
+          {(shop.name || shop.logo) && <NameSign key={`${shop.logo ? 'logo' : 'name'}-${k('sign')}`} name={shop.name || ''} logo={shop.logo} />}
+          {shop.address && <MapPin key={k('pin')} />}
+          {shop.email && <Mail key={k('mail')} />}
           <rect className="sc-plate" x="150" y="194" width="60" height="4" rx="2" />
           {/* Customers walk to the door and go in; they come out again with their ticket. None while closed. */}
           <g className="sc-people">
@@ -496,7 +517,7 @@ export function StoreScene({ lang }) {
             </g>
           ))}
           </g>
-          {shop.phone && <RingBurst key="ring" />}
+          {shop.phone && <RingBurst key={k('ring')} />}
           {s.ready && clock && (
             <text className="sc-clock" x="14" y="26">
               {clock}
