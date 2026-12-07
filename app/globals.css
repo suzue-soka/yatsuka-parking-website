@@ -3147,6 +3147,9 @@ p {
 .simx-bar-cust { flex: 1 1 0; color: var(--grey-2); background: repeating-linear-gradient(135deg, #e3e7ed 0 6px, #f4f6f9 6px 12px); }
 .simx-res-line { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 14px; margin-top: 8px; }
 .simx-res-line select { max-width: 100%; }
+/* Orange frame for menus to choose from, gray for boxes to type in (owner, 2026-12-07); the result sits in the type's card */
+.apply-steps select { border: 2px solid var(--orange); }
+.simx-type-res { flex-basis: 100%; min-width: 0; max-width: 100%; }
 .simx-calc { font-weight: 700; }
 .simx-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin: 8px 0 0; }
 .simx-key { display: inline-block; width: 14px; height: 14px; border-radius: 3px; }
