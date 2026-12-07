@@ -6,7 +6,7 @@
 //   customer type with a longer visit stays inside longer;
 // - under it the QR discount ticket machine with its two buttons: a button with a value changes colour
 //   and the value floats above it; a ticket comes out from time to time and when the buttons are pressed.
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useSim } from '@/components/PartnerSim';
 import { applyValuesText } from '@/lib/content/apply-values';
 import { getContent } from '@/lib/content';
@@ -31,6 +31,9 @@ const DAY = 40;
 const DAWN = 360;
 // Time between two turns of the added pieces (store name, pin, telephone burst, envelope, cars)
 const TURN_MS = 3500;
+// The cars' turn is longer (owner, 2026-12-07): the cars arrive, the customers walk from the cars to the
+// shop's door and back, then the cars depart (keyframes sc-visit, sc-to-door, sc-to-car in globals.css)
+const VISIT_MS = 9000;
 
 /** 業種: asked first in step 1, so the shop drawing can match it. */
 export function CategoryField({ label, choose, options, required, lang }) {
@@ -417,14 +420,31 @@ export function StoreScene({ lang }) {
     shop.email && 'mail',
     types.length > 0 && 'cars',
   ].filter(Boolean);
-  const [turn, setTurn] = useState({ n: 0, last: {} });
+  const [turn, setTurn] = useState({ n: 0, last: {}, piece: null });
   const piecesKey = pieces.join(',');
+  // Cars arrive and depart only in the opening hours (owner, 2026-12-07): the cars' turn plays only when the
+  // shop is open now and still open when the cars have left; otherwise the next piece plays
+  const openRef = useRef(false);
+  // The turn when the shop last opened: the cars drive in then, not after each visit
+  const [openSince, setOpenSince] = useState(0);
   useEffect(() => {
     if (!piecesKey || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
     const list = piecesKey.split(',');
-    const id = setInterval(() => setTurn((t) => ({ n: t.n + 1, last: { ...t.last, [list[(t.n + 1) % list.length]]: t.n + 1 } })), TURN_MS);
-    return () => clearInterval(id);
-  }, [piecesKey]);
+    const id = setTimeout(
+      () =>
+        setTurn((t) => {
+          let n = t.n + 1;
+          if (list[n % list.length] === 'cars' && !openRef.current) {
+            if (list.length === 1) return { ...t, piece: null };
+            n += 1;
+          }
+          const piece = list[n % list.length];
+          return { n, last: { ...t.last, [piece]: n }, piece };
+        }),
+      turn.piece === 'cars' ? VISIT_MS : TURN_MS,
+    );
+    return () => clearTimeout(id);
+  }, [piecesKey, turn]);
   // A piece is drawn anew (and so animated again) when its turn comes: its key changes
   const k = (piece) => `${piece}-${turn.last[piece] || 0}`;
   useEffect(() => {
@@ -439,6 +459,19 @@ export function StoreScene({ lang }) {
   }, [s.ready]);
   const spans = s.periods.filter((x) => x.oh && x.ch).map((x) => [parseTime(`${x.oh}:${x.om}`), parseTime(`${x.ch}:${x.cm}`)]);
   const openNow = s.ready && (minute == null || spans.some(([a, b]) => (a < b ? minute >= a && minute < b : a === b || minute >= a || minute < b)));
+  const openAt = (m) => spans.some(([a, b]) => (a < b ? m >= a && m < b : a === b || m >= a || m < b));
+  // The cars have left at 92% of the visit (keyframes sc-visit); the drawing's clock runs 1440 minutes in DAY seconds
+  openRef.current = openNow && (minute == null || openAt((minute + (VISIT_MS / 1000) * 0.92 * (1440 / DAY)) % 1440));
+  // No cars while the shop is closed (owner, 2026-12-07): they drive away at closing time and come back at
+  // opening time. Before the hours are entered there is no closed time, so the cars stay.
+  const carsIn = !s.ready || openNow;
+  useEffect(() => {
+    if (!s.ready || openNow) setOpenSince(turn.n);
+  }, [s.ready, openNow]);
+  // A visit plays on the cars' own turn. Otherwise a car drives into its bay when it first appears or the shop
+  // opens, and stands still in its bay after a visit.
+  const visit = carsIn && turn.piece === 'cars';
+  const back = turn.last.cars > openSince;
   const clock = minute == null ? '' : `${String(Math.floor(minute / 60)).padStart(2, '0')}:${String(Math.floor((minute % 60) / 10) * 10).padStart(2, '0')}`;
   const longest = Math.max(...types.map((r) => r.minutes), 1);
   // More customers in a month, more people on the street (1 for a few, up to 5 per type, 9 in all)
@@ -453,7 +486,7 @@ export function StoreScene({ lang }) {
     }
   });
   return (
-    <div className={`sc${s.ready ? ' is-open' : ''}${openNow ? ' is-doors-open' : ''}`}>
+    <div className={`sc${s.ready ? ' is-open' : ''}${openNow ? ' is-doors-open' : ''}${visit ? ' is-visit' : ''}`}>
       <svg viewBox="0 0 360 262" role="img" aria-label={t.scene.alt}>
         <defs>
           <linearGradient id="sc-day" x1="0" y1="0" x2="0" y2="1">
@@ -488,8 +521,8 @@ export function StoreScene({ lang }) {
             <path key={i} d={`M${i * 36} 226v30`} stroke="#fff" strokeWidth="2" />
           ))}
           {types.slice(0, 10).map((r, i) => (
-            <g key={`car-${r.k}-${k('cars')}`} transform={`translate(${i * 36 + 1} 256)`}>
-              <g className="sc-car" style={{ '--from': `${-(i * 36 + 40)}px` }}>
+            <g key={`car-${r.k}-${carsIn}`} transform={`translate(${i * 36 + 1} 256)`}>
+              <g className={!carsIn ? 'sc-leave' : visit ? 'sc-visit' : back ? 'sc-car is-back' : 'sc-car'} style={{ '--from': `${-(i * 36 + 40)}px`, '--to': `${360 - i * 36 + 4}px` }}>
                 <Car color={TYPE_COLORS[r.k % TYPE_COLORS.length]} />
               </g>
             </g>
@@ -517,6 +550,18 @@ export function StoreScene({ lang }) {
             </g>
           ))}
           </g>
+          {/* On the cars' turn the driver of each car walks to the door and comes back with a ticket */}
+          {visit &&
+            types.slice(0, 10).map((r, i) => (
+              <g key={`visit-${r.k}-${k('cars')}`} style={{ '--cx': `${i * 36 + 17}px` }}>
+                <g className="sc-to-door">
+                  <Person color={TYPE_COLORS[r.k % TYPE_COLORS.length]} />
+                </g>
+                <g className="sc-to-car">
+                  <Person color={TYPE_COLORS[r.k % TYPE_COLORS.length]} ticket />
+                </g>
+              </g>
+            ))}
           {shop.phone && <RingBurst key={k('ring')} />}
           {s.ready && clock && (
             <text className="sc-clock" x="14" y="26">
@@ -617,34 +662,29 @@ function OneMachine({ index, last, many, lang }) {
             </g>
           )}
         </g>
-        {/* The value floats above the machine, marked with its button's number */}
-        {BUTTONS.map((b, j) =>
-          values[j] == null ? null : (
+        {/* One tag per button (owner, 2026-12-07): the visit pattern's number in orange, the title on the first
+            line and the discount value under it */}
+        {BUTTONS.map((b, j) => {
+          if (values[j] == null) return null;
+          const nums = types[j].map((k) => k + 1).join(lang === 'en' ? ',' : '・') || String(j + 1);
+          const nw = 18 + 7 * (nums.length - 1);
+          return (
             <g key={`${j}-${values[j]}`} className="mc-value" style={{ animationDelay: `${j * 0.600}s` }}>
-              <rect x={b.lx - 52} y="10" width="104" height="28" rx="14" />
-              <rect className="mc-value-n" x={b.lx - 46} y="15" width="18" height="18" rx="3" />
-              <text className="mc-value-nt" x={b.lx - 37} y="29" textAnchor="middle">
-                {j + 1}
+              <rect x={b.lx - 66} y="4" width="132" height="46" rx="12" />
+              <rect className="mc-value-n" x={b.lx - 60} y="18" width={nw} height="18" rx="3" />
+              <text className="mc-value-nt" x={b.lx - 60 + nw / 2} y="32" textAnchor="middle">
+                {nums}
               </text>
-              <text x={b.lx + 10} y="29.500" textAnchor="middle">
+              <text className="mc-value-title" x={b.lx + 2 + nw / 2} y="23" textAnchor="middle">
+                {t.type('').trim()}
+              </text>
+              <text x={b.lx + 2 + nw / 2} y="43" textAnchor="middle">
                 {values[j] === FULL ? t.full : yen(values[j])}
               </text>
             </g>
-          ),
-        )}
+          );
+        })}
       </svg>
-      {/* The customer types that use each button, under its value */}
-      {BUTTONS.map((b, j) =>
-        types[j].length ? (
-          <span key={j} className="mc-types" style={{ left: `${(b.lx / 360) * 100}%`, top: `${(44 / 220) * 100}%` }}>
-            {types[j].map((k) => (
-              <span key={k} className="simx-tag">
-                {t.type(k + 1)}
-              </span>
-            ))}
-          </span>
-        ) : null,
-      )}
       </div>
       {last && <p className="small muted sc-hint">{t.scene.tap}</p>}
     </div>
