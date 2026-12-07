@@ -91,8 +91,8 @@ def lockup(color, line=None, word_line=None, level=False):
     """Mark + lettering side by side. The lettering is as tall as the car (roof to tyres)
     and its bottom sits on the same line as the bottom of the tyres.
     level=True (owner, 2026-11-20): the lettering is as tall as the whole mark (P to tyres).
-    Shown at 2/3 of the height of the classic lockup: PC header and footer, invoices, PDFs.
-    The classic lockup stays on phones until the mobile design pass."""
+    The level lockup is the only logo (owner, 2026-12-04); only level=True is generated.
+    The classic lockup (level=False) and the lettering alone (wordmark) were discarded."""
     k = ((400 if level else CAR_BOTTOM - CAR_TOP)) / (INK[3] - INK[1])
     tx = MARK_W + LOCKUP_GAP - INK[0] * k
     ty = CAR_BOTTOM - INK[3] * k
@@ -116,12 +116,6 @@ files = {
     'logo-mark.svg': solid(MARK, 290, 400, NAVY),
     'logo-mark-white.svg': solid(MARK, 290, 400, '#FFFFFF'),
     'logo-mark-outline.svg': outline(MARK, 290, 400, NAVY, 9),
-    'wordmark.svg': solid(word, WORD_W, 200, NAVY),
-    'wordmark-white.svg': solid(word, WORD_W, 200, '#FFFFFF'),
-    'wordmark-outline.svg': outline(word, WORD_W, 200, NAVY, 5),
-    'logo-lockup.svg': lockup(NAVY),
-    'logo-lockup-white.svg': lockup('#FFFFFF'),
-    'logo-lockup-outline.svg': lockup(NAVY, 10, 7),
     'logo-lockup-level.svg': lockup(NAVY, level=True),
     'logo-lockup-level-white.svg': lockup('#FFFFFF', level=True),
     'logo-lockup-level-outline.svg': lockup(NAVY, 10, 7, level=True),
