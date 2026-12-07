@@ -90,6 +90,8 @@ export default function ApplyForm({ lang = 'ja' }) {
   const [done, setDone] = useState({});
   const [fileName, setFileName] = useState('');
   const [fileTooBig, setFileTooBig] = useState(false);
+  // The number field asks for the 法人番号 or the invoice number, after the kind of document (owner, 2026-12-07)
+  const [docKind, setDocKind] = useState('');
   // Optional logo in step 6 (owner, 2026-12-07): shown on the sheet preview and in the drawing
   const [logo, setLogo] = useState(null);
   const [logoName, setLogoName] = useState('');
@@ -294,12 +296,21 @@ export default function ApplyForm({ lang = 'ja' }) {
           <div>
             {DOC_KINDS.map((k) => (
               <label key={k} className="check">
-                <input type="radio" name="doc_kind" value={k} required />
+                <input type="radio" name="doc_kind" value={k} required onChange={() => setDocKind(k)} />
                 <span>{t.docKinds[k]}</span>
               </label>
             ))}
           </div>
         </div>
+        {/* Checked automatically on the National Tax Agency's public data (owner, 2026-12-07) */}
+        {docKind && (
+          <Field id="reg_number" label={docKind === 'registry' ? t.f.houjinNo : t.f.invoiceNo} t={t}>
+            <div>
+              <input id="reg_number" name="reg_number" inputMode="text" autoComplete="off" maxLength={20} style={{ maxWidth: 260 }} placeholder={docKind === 'registry' ? '1234567890123' : 'T1234567890123'} />
+              <p className="small muted" style={{ margin: '4px 0 0' }}>{docKind === 'registry' ? t.f.houjinNoHint : t.f.invoiceNoHint}</p>
+            </div>
+          </Field>
+        )}
         <Field id="document" label={t.f.docFile} req t={t}>
           {/* Our own button, so it reads in the page's language and not the browser's (owner, 2026-12-05).
               The real input stays in place (required, keyboard focus), drawn invisible over the button. */}
