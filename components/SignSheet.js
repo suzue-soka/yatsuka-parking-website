@@ -10,6 +10,33 @@ import { programText } from '@/lib/content/program';
 import { scheduleText, closedDaysText } from '@/lib/schedule';
 import { hoursForValue, parseTime } from '@/lib/partner-rate';
 import { FULL } from '@/lib/value-items';
+import qrcode from 'qrcode-generator';
+
+/** The website address as a URL to encode, or null while it is not a valid http(s) address. */
+export function websiteUrl(text) {
+  try {
+    const u = new URL(String(text || '').trim());
+    return /^https?:$/.test(u.protocol) && u.hostname.includes('.') ? u.href : null;
+  } catch {
+    return null;
+  }
+}
+
+/** QR code of the shop's website, drawn from the address entered (owner, 2026-12-08: made from the web address, no upload). */
+function WebsiteQr({ url }) {
+  const qr = qrcode(0, 'M');
+  qr.addData(url);
+  qr.make();
+  const n = qr.getModuleCount();
+  let d = '';
+  for (let r = 0; r < n; r += 1) for (let c = 0; c < n; c += 1) if (qr.isDark(r, c)) d += `M${c} ${r}h1v1h-1z`;
+  return (
+    <svg viewBox={`-2 -2 ${n + 4} ${n + 4}`} shapeRendering="crispEdges" role="img" aria-label={url}>
+      <rect x="-2" y="-2" width={n + 4} height={n + 4} fill="#fff" />
+      <path d={d} fill="#000" />
+    </svg>
+  );
+}
 
 export const SIGN_FIELDS = ['name', 'line', 'phone', 'hours', 'closed'];
 
@@ -77,9 +104,9 @@ export default function SignSheet({ lang, entries, edits, setEdits, logo = null 
           </span>
         </div>
         <div className="sign-body">
-          {entries.website && (
-            <span className="sign-qr" aria-hidden="true">
-              {s.qr}
+          {websiteUrl(entries.website) && (
+            <span className="sign-qr">
+              <WebsiteQr url={websiteUrl(entries.website)} />
             </span>
           )}
           <div className="sign-main">
