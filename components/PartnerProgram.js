@@ -27,10 +27,21 @@ function mark(text, marks) {
   );
 }
 
+const pic = { viewBox: '0 0 48 48', fill: 'none', stroke: 'currentColor', strokeWidth: 2.4, strokeLinecap: 'round', strokeLinejoin: 'round' };
+const hot = { stroke: '#f27420' };
+// One drawing per step: form, approval, order form, delivery, QR ticket
+const STEP_PICS = [
+  <svg key="a" {...pic}><rect x="9" y="6" width="24" height="36" rx="3" /><path d="M15 15h12M15 22h12M15 29h6" /><path d="M27 40l2.5-8 11-11 5.5 5.5-11 11z" {...hot} fill="#fff" /></svg>,
+  <svg key="b" {...pic}><rect x="6" y="11" width="36" height="26" rx="3" /><path d="M6 15l18 12 18-12" /><circle cx="37" cy="35" r="8" {...hot} fill="#fff" /><path d="M33.4 35.2l2.6 2.6 4.6-5" {...hot} /></svg>,
+  <svg key="c" {...pic}><path d="M11 5h18l9 9v29H11z" /><path d="M29 5v9h9" /><path d="M17 22h14M17 29h14" /><path d="M17 36h7" {...hot} /></svg>,
+  <svg key="d" {...pic}><path d="M6 15l18-9 18 9v18l-18 9-18-9z" /><path d="M6 15l18 9 18-9M24 24v18" /><path d="M15 10.5l18 9" {...hot} /></svg>,
+  <svg key="e" {...pic}><rect x="7" y="7" width="13" height="13" rx="2" /><rect x="28" y="7" width="13" height="13" rx="2" /><rect x="7" y="28" width="13" height="13" rx="2" /><path d="M28 28h5v5h-5zM37 28h4M41 34v7h-6M28 38v3" {...hot} /></svg>,
+];
+
 // Home page: the partner program explained in one bento section (owner, 2026-12-07): value and who can
 // apply, what the shop gets, what it costs, the five steps, what happens after applying, common
-// questions. The application form is the second page (/partners). `icons` = one SVG per benefit.
-export default function PartnerProgram({ lang = 'ja', icons = [] }) {
+// questions. The application form is the second page (/partners).
+export default function PartnerProgram({ lang = 'ja' }) {
   const c = getContent(lang);
   const t = programText(lang);
   const p = partnerProgramText(lang);
@@ -65,13 +76,24 @@ export default function PartnerProgram({ lang = 'ja', icons = [] }) {
         {/* The same words as before, one sentence group per row with its key words in bold: why, what to buy,
             how it is billed; then who can apply (owner, 2026-12-07: a block of plain text is difficult to read) */}
         <ul className="pp-facts">
-          <li>{mark(why, p.marks)}</li>
           <li>
-            {needA}
-            <strong>{t.intro[1]}</strong>
-            {needB}
+            <span>{mark(why, p.marks)}</span>
           </li>
-          <li>{mark(billed, p.marks)}</li>
+          <li>
+            <span>
+              {needA}
+              <strong>{t.intro[1]}</strong>
+              {needB}
+            </span>
+          </li>
+          <li>
+            <span>{mark(billed, p.marks)}</span>
+          </li>
+          {p.more.map((x) => (
+            <li key={x}>
+              <span>{mark(x, p.marks)}</span>
+            </li>
+          ))}
         </ul>
         <p className="pp-who">{p.who}</p>
         <div className="pp-hook-actions">
@@ -82,33 +104,24 @@ export default function PartnerProgram({ lang = 'ja', icons = [] }) {
         </div>
       </div>
 
-      {/* 2. Beside the summary: the five steps, one card each; a card opens its text under the mouse or on focus
-          (owner, 2026-12-07: value summary on one side, step-by-step on the other) */}
-      <div className="pp-tile pp-how" data-reveal>
-        <h3>{p.howTitle}</h3>
-        <ol className="pp-deck">
-          {t.how.map((s, i) => (
-            <li key={s.t} className={`pp-step flow-${s.w}`} style={{ '--i': i }} tabIndex={0}>
-              <span className="pp-step-n num" aria-hidden="true">
-                {i + 1}
-              </span>
-              <span className="flow-who">{t.who[s.w]}</span>
-              <strong>{s.t}</strong>
-              <p>{s.d}</p>
-            </li>
-          ))}
-        </ol>
-      </div>
-
-      {/* What the shop gets */}
-      <h3 className="pp-row-title">{p.getTitle}</h3>
-      {c.partnerBand.features.map((f, i) => (
-        <div key={f.t} className="pp-tile pp-get" data-reveal style={{ '--i': i }}>
-          {icons[i] && <span className="partner-icon" dangerouslySetInnerHTML={{ __html: icons[i] }} />}
-          <strong>{f.t}</strong>
-          <p>{f.d}</p>
-        </div>
-      ))}
+      {/* 2. Under the summary: the five steps in one horizontal row, cards alternately up and down, each with
+          its number and a drawing (owner, 2026-12-07; it replaces the four "what you get" tiles) */}
+      <h3 className="pp-row-title">{p.howTitle}</h3>
+      <ol className="pp-flow">
+        {t.how.map((s, i) => (
+          <li key={s.t} className={`pp-fstep flow-${s.w}`} data-reveal style={{ '--i': i }}>
+            <span className="pp-fstep-n num" aria-hidden="true">
+              {i + 1}
+            </span>
+            <span className="pp-fstep-pic" aria-hidden="true">
+              {STEP_PICS[i]}
+            </span>
+            <span className="flow-who">{t.who[s.w]}</span>
+            <strong>{s.t}</strong>
+            <p>{s.d}</p>
+          </li>
+        ))}
+      </ol>
 
       <h3 className="pp-row-title">{p.costTitle}</h3>
       <div className="pp-tile pp-price pp-price-photo" data-reveal style={{ '--i': 0 }}>

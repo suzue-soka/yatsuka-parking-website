@@ -1,5 +1,4 @@
 import { facilityIconSvg } from '@/lib/facility-icons';
-import { partnerIconSvg } from '@/lib/partner-icons';
 import PartnerProgram from '@/components/PartnerProgram';
 import { vehicleLimitIconSvg } from '@/lib/vehicle-limit-icons';
 import Image from 'next/image';
@@ -15,8 +14,6 @@ import { sortedNews, formatNewsDate } from '@/lib/news';
 import { programText } from '@/lib/content/program';
 
 // Payment-method cards: shown in RATES on PC, in FACILITY on phones and tablets.
-// Icons of the four partner benefits, in the order of c.partnerBand.features
-const PARTNER_ICON_KEYS = ['visit', 'usage', 'invoice', 'machine'];
 const PAY_ICONS = ['card', 'emoney', 'cash'];
 
 // Line drawings of the three monthly steps: check availability, apply, contract and start (owner's
@@ -364,8 +361,9 @@ export default function HomeView({ lang = 'ja' }) {
         {/* Placed directly above ACCESS (owner, 2026-12-02). Title moved here from the drivers' partner-store card (owner, 2026-11-30) */}
         <SectionHead kicker="PARTNER STORES" title={c.partnersPage.title} id="partners-h" />
         {/* The whole program on the front page, as a bento of tiles; the form is the second page
-            (owner, 2026-12-07). Before: a navy card with the headline, four benefits and one button. */}
-        <PartnerProgram lang={lang} icons={PARTNER_ICON_KEYS.map(partnerIconSvg)} />
+            (owner, 2026-12-07). Before: a navy card with the headline, four benefits and one button.
+            The four benefit tiles are gone: the navy card says them (owner, 2026-12-07). */}
+        <PartnerProgram lang={lang} />
         {/* Suzue's contact line under the frame, the same pattern as AMS's and Park Direct's (owner, 2026-12-05).
             The logo is a vector trace of the owner's own file, Logo_Suzue2018.psd (owner, 2026-12-06). */}
         <ServiceContact
