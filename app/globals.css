@@ -4046,10 +4046,11 @@ p {
 @keyframes sc-out { 0% { transform: translateX(170px); opacity: 1; } 16% { transform: translateX(330px); opacity: 1; } 17%, 100% { transform: translateX(330px); opacity: 0; } }
 @keyframes sc-step { from { transform: skewX(-12deg); } to { transform: skewX(12deg); } }
 .mc-buttons { cursor: pointer; outline-offset: 4px; }
-.mc-btn circle { fill: #c9ced6; stroke: #003870; stroke-width: 2; transition: fill .4s ease; }
-.mc-btn.on circle { fill: var(--orange); }
-.mc-btn text { font: 700 20px var(--font-num, inherit); fill: #fff; pointer-events: none; }
-.mc-buttons:active .mc-btn circle { transform: translateY(2px); }
+.mc-btn polygon { fill: #7f9bb8; stroke: #fff; stroke-width: 1; transition: fill .4s ease; }
+.mc-btn.on polygon { fill: var(--orange); }
+.mc-btn text { font: 700 16px var(--font-num, inherit); fill: #fff; pointer-events: none; }
+.mc-value-n { fill: var(--orange) !important; }
+.mc-value text.mc-value-nt { font-size: 13px; }
 .mc-value { animation: mc-float 2.4s ease-in-out infinite alternate; }
 .mc-value rect { fill: var(--navy); }
 .mc-value text { font: 700 15px var(--font-num, inherit); fill: #fff; }
@@ -4057,8 +4058,8 @@ p {
 .is-on .mc-ticket { animation: mc-print 8s ease-in-out infinite; }
 .mc .mc-ticket.mc-tap { animation: mc-print-once 1.8s ease-out 1 forwards; }
 @keyframes mc-float { from { transform: translateY(0); } to { transform: translateY(-6px); } }
-@keyframes mc-print { 0%, 70% { transform: translateY(50px); opacity: 0; } 74% { transform: translateY(50px); opacity: 1; } 84%, 94% { transform: translateY(0); opacity: 1; } 100% { transform: translateY(-6px); opacity: 0; } }
-@keyframes mc-print-once { 0% { transform: translateY(50px); opacity: 1; } 45%, 80% { transform: translateY(0); opacity: 1; } 100% { transform: translateY(-6px); opacity: 0; } }
+@keyframes mc-print { 0%, 70% { transform: translateY(52px); opacity: 0; } 74% { transform: translateY(52px); opacity: 1; } 84%, 94% { transform: translateY(0); opacity: 1; } 100% { transform: translateY(-6px); opacity: 0; } }
+@keyframes mc-print-once { 0% { transform: translateY(52px); opacity: 1; } 45%, 80% { transform: translateY(0); opacity: 1; } 100% { transform: translateY(-6px); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
   .is-open .sc-night, .is-open .sc-sun, .is-open .sc-moon, .sc-legs, .mc-value, .is-on .mc-ticket { animation: none; }
   .is-open .sc-sun { opacity: 1; }

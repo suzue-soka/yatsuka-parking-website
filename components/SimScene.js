@@ -407,42 +407,74 @@ export function MachineScene({ lang }) {
   const [taps, setTaps] = useState(0);
   const press = () => setTaps((n) => n + 1);
   const on = values.some((v) => v != null);
+  // Drawn after the real machine (owner, 2026-12-07): white body seen from its front corner, the dark panel
+  // with two lamps and the two square buttons, the paper cover behind it with the slot the ticket comes out
+  // of, and the lower base with its front opening. Colours from the site palette.
+  const ticket = (
+    <g>
+      <polygon points="168.2,92.0 206.8,111.4 206.8,61.400000000000006 168.2,42.0" fill="#fff" {...LINE} strokeWidth="1.500" />
+      <polygon points="176.2,56.0 192.2,64.0 192.2,80.0 176.2,72.0" fill={NAVY} />
+      <path d="M176.2 80.0l22 11" stroke={NAVY} strokeWidth="1.500" />
+    </g>
+  );
+  const BUTTONS = [
+    { points: '135.0,118.3 155.2,128.4 182.1,117.3 161.8,107.2', x: 158.5, y: 117.8, lx: 112 },
+    { points: '158.9,130.2 179.1,140.3 206.0,129.3 185.8,119.2', x: 182.4, y: 129.8, lx: 266 },
+  ];
   return (
     <div className={`mc${on ? ' is-on' : ''}`}>
-      <svg viewBox="0 0 360 170" role="img" aria-label={t.machine.replace('{n}', 1)}>
-        {/* Ticket from time to time, and one more each time the buttons are pressed */}
-        <g className="mc-ticket">
-          <rect x="161" y="34" width="38" height="50" rx="2" fill="#fff" stroke="#003870" strokeWidth="1.500" />
-          <rect x="169" y="42" width="22" height="22" fill="#003870" opacity="0.850" />
-          <path d="M169 71h22M169 76h14" stroke="#003870" strokeWidth="1.500" />
-        </g>
-        {taps > 0 && (
-          <g key={taps} className="mc-ticket mc-tap">
-            <rect x="161" y="34" width="38" height="50" rx="2" fill="#fff" stroke="#003870" strokeWidth="1.500" />
-            <rect x="169" y="42" width="22" height="22" fill="#003870" opacity="0.850" />
-            <path d="M169 71h22M169 76h14" stroke="#003870" strokeWidth="1.500" />
-          </g>
-        )}
-        {/* The machine */}
+      <svg viewBox="0 0 360 220" role="img" aria-label={t.machine.replace('{n}', 1)}>
+        <defs>
+          <clipPath id="mc-slot">
+            <polygon points="165.2,0 209.8,0 209.8,112.9 165.2,93.5" />
+          </clipPath>
+        </defs>
         <g className="mc-buttons" onClick={press} role="button" tabIndex={0} onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), press())}>
-          <rect x="90" y="78" width="180" height="84" rx="14" fill="#f7f8fa" stroke="#003870" strokeWidth="2" />
-          <rect x="150" y="84" width="60" height="7" rx="3.500" fill="#003870" />
-          {values.map((v, j) => (
-            <g key={j} className={`mc-btn${v != null ? ' on' : ''}`}>
-              <circle cx={140 + j * 80} cy="128" r="20" />
-              <text x={140 + j * 80} y="135" textAnchor="middle">
+          {/* Body: front and side faces with the lower base, then the top */}
+          <polygon points="84,104 176,150 176,202 84,156" fill="#fff" {...LINE} strokeWidth="2.500" />
+          <polygon points="176,150 288,104 288,156 176,202" fill="#eef1f5" {...LINE} strokeWidth="2.500" />
+          <polygon points="84,140 176,186 176,202 84,156" fill="#e6eaf0" {...LINE} strokeWidth="1.500" />
+          <polygon points="176,186 288,140 288,156 176,202" fill="#dfe4ec" {...LINE} strokeWidth="1.500" />
+          <polygon points="94,149 118,161 118,167 94,155" fill={NAVY} />
+          <polygon points="84,104 196,58 288,104 176,150" fill="#f7f8fa" {...LINE} strokeWidth="2.500" />
+          {/* Paper cover, its raised hatch and the slot */}
+          <polygon points="160.2,91.1 208.1,115.0 255.1,95.7 207.3,71.8" fill="#eef1f5" {...LINE} strokeWidth="1.500" />
+          <polygon points="174.3,92.0 207.4,108.6 238.8,95.7 205.7,79.2" fill="#fff" {...LINE} strokeWidth="1.500" />
+          <path d="M168.2 92.0L206.8 111.4" stroke={NAVY} strokeWidth="3.500" strokeLinecap="round" />
+          <path d="M160.8 79.2l8 4M169.8 75.5l8 4M178.7 71.8l8 4" stroke={NAVY} strokeWidth="1.200" strokeLinecap="round" />
+          {/* Panel: two lamps and the two buttons */}
+          <polygon points="96.2,104.0 177.2,144.5 215.3,128.8 134.3,88.4" fill={NAVY} {...LINE} strokeWidth="1.500" />
+          <circle cx="123.6" cy="100.3" r="2" fill="#fff" />
+          <circle cx="134.6" cy="105.8" r="2" fill="#fff" />
+          {BUTTONS.map((b, j) => (
+            <g key={j} className={`mc-btn${values[j] != null ? ' on' : ''}`}>
+              <polygon points={b.points} />
+              <text x={b.x} y={b.y + 5.500} textAnchor="middle">
                 {j + 1}
               </text>
             </g>
           ))}
         </g>
-        {/* The value floats above its button */}
-        {values.map((v, j) =>
-          v == null ? null : (
-            <g key={`${j}-${v}`} className="mc-value" style={{ animationDelay: `${j * 0.600}s` }}>
-              <rect x={(j === 0 ? 112 : 248) - 44} y="40" width="88" height="26" rx="13" />
-              <text x={j === 0 ? 112 : 248} y="58" textAnchor="middle">
-                {v === FULL ? t.full : yen(v)}
+        {/* Ticket from time to time, and one more each time the machine is pressed */}
+        <g clipPath="url(#mc-slot)">
+          <g className="mc-ticket">{ticket}</g>
+          {taps > 0 && (
+            <g key={taps} className="mc-ticket mc-tap">
+              {ticket}
+            </g>
+          )}
+        </g>
+        {/* The value floats above the machine, marked with its button's number */}
+        {BUTTONS.map((b, j) =>
+          values[j] == null ? null : (
+            <g key={`${j}-${values[j]}`} className="mc-value" style={{ animationDelay: `${j * 0.600}s` }}>
+              <rect x={b.lx - 52} y="10" width="104" height="28" rx="14" />
+              <rect className="mc-value-n" x={b.lx - 46} y="15" width="18" height="18" rx="3" />
+              <text className="mc-value-nt" x={b.lx - 37} y="29" textAnchor="middle">
+                {j + 1}
+              </text>
+              <text x={b.lx + 10} y="29.500" textAnchor="middle">
+                {values[j] === FULL ? t.full : yen(values[j])}
               </text>
             </g>
           ),
