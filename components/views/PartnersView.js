@@ -31,7 +31,7 @@ export default function PartnersView({ lang = 'ja' }) {
           step 1 ご利用内容 and saved with a button; steps 2-6 follow right below. The title and the machine card
           was where 「提携店舗に申し込む」 lands (owner, 2026-11-30); the machine card moved below the form
           on 2026-12-05. */}
-      <SimProvider persist="apply-sim" withCategory>
+      <SimProvider persist="apply-sim" withCategory autoSave>
       {/* One heading at the top (owner, 2026-12-07): the PARTNERS label and the 「提携店舗のご案内」 title are gone;
           the application title is the page heading, then the start note (owner, 2026-12-06; the program
           paragraph t.intro is only on the home page) and the form intro. */}
@@ -45,6 +45,13 @@ export default function PartnersView({ lang = 'ja' }) {
           {t.startNote.map((x, i) => (i % 2 ? <strong key={i} style={{ whiteSpace: 'nowrap' }}>{x}</strong> : x))}
         </p>
         <p>{t.applyIntro}</p>
+        {/* The drawing is the progress gauge (owner, 2026-12-07): it stays in view while the shop scrolls
+            through the form and grows with each entry; beside the form on computers, a slim strip on phones */}
+        <div className="apply-layout">
+        <aside className="apply-scene">
+          <StoreScene lang={lang} />
+          <MachineScene lang={lang} />
+        </aside>
         <div className="card apply-steps">
           <div id="apply-progress-slot" />
           {/* Rule B (owner, 2026-11-29): the shop pays what its QR ticket actually took off the fee.
@@ -53,15 +60,7 @@ export default function PartnersView({ lang = 'ja' }) {
           <ServiceGroup title={t.sections.service} id="step-service">
             {/* 業種 first, so the drawing shows the shop's kind of business (owner, 2026-12-07) */}
             <CategoryField lang={lang} label={t.f.category} choose={t.choose} options={t.categories} required={t.required} />
-            <div className="sim-card">
-              <Simulator lang={lang} machines={false} />
-              {/* Beside the simulator: the shop and, under it, the QR discount ticket machine, both following
-                  the entries (owner, 2026-12-07); the billing text sits below both columns */}
-              <div className="sim-side">
-                <StoreScene lang={lang} />
-                <MachineScene lang={lang} />
-              </div>
-            </div>
+            <Simulator lang={lang} machines={false} apply />
             <div className="sim-billing">
               <h3>{t.billing.title}</h3>
               <ul>
@@ -70,9 +69,10 @@ export default function PartnersView({ lang = 'ja' }) {
                 ))}
               </ul>
             </div>
-            <MachineFields lang={lang} />
+            <MachineFields lang={lang} apply />
           </ServiceGroup>
           <ApplyForm lang={lang} />
+        </div>
         </div>
         {/* The machine card sits below the form, so the first field follows the title (owner, 2026-12-05) */}
         <div id="machine-card" style={{ marginTop: 24, scrollMarginTop: 80 }}>
