@@ -3,7 +3,7 @@
 import { startTransition, useActionState, useCallback, useEffect, useRef, useState } from 'react';
 import { submitApplication } from '@/lib/actions/apply';
 import { programText } from '@/lib/content/program';
-import { CATEGORIES, DOC_KINDS, MAX_DOC_BYTES } from '@/lib/program-data';
+import { DOC_KINDS, MAX_DOC_BYTES } from '@/lib/program-data';
 import { href } from '@/lib/i18n';
 import { SavedFields, useSim } from '@/components/PartnerSim';
 import { applyValuesText } from '@/lib/content/apply-values';
@@ -12,7 +12,7 @@ import { FULL } from '@/lib/value-items';
 
 // Entries kept in the tab until the application is sent (see the effect below)
 const KEEP_KEY = 'apply-form';
-const KEEP_FIELDS = ['company', 'category', 'representative', 'address', 'website', 'contact', 'phone', 'email'];
+const KEEP_FIELDS = ['company', 'representative', 'address', 'website', 'contact', 'phone', 'email'];
 
 // One row: label on the left, field on the right (stacked on phones)
 function Field({ id, label, req, t, children }) {
@@ -41,7 +41,7 @@ export function Group({ title, id, step, done, children }) {
 export function ServiceGroup({ title, id, children }) {
   const sim = useSim();
   return (
-    <Group title={title} id={id} done={Boolean(sim.saved) && !sim.dirty}>
+    <Group title={title} id={id} done={Boolean(sim.saved) && !sim.dirty && sim.canSave}>
       {children}
     </Group>
   );
@@ -53,7 +53,7 @@ export default function ApplyForm({ lang = 'ja' }) {
   const v = applyValuesText(lang);
   const sim = useSim();
   // Step 1 ご利用内容 sits above, with the simulator; the form sends what was saved there (owner, 2026-12-04)
-  const unsaved = !sim.saved || sim.dirty;
+  const unsaved = !sim.saved || sim.dirty || !sim.canSave;
   const [state, action, pending] = useActionState(submitApplication.bind(null, lang), null);
   const [started, setStarted] = useState(0);
   useEffect(() => setStarted(Date.now()), []);
@@ -65,6 +65,8 @@ export default function ApplyForm({ lang = 'ja' }) {
   // The order preview sits just above the apply button, where the shop details are already typed
   // (owner, 2026-12-06; it was in step 1 and showed them as "—")
   const [order, setOrder] = useState(null);
+  // What the confirmation shows after sending: time, shop name, email
+  const [sent, setSent] = useState(null);
   const yen = (n) => c.yen(n.toLocaleString('ja-JP'));
   const showOrder = () => {
     const fd = new FormData(formRef.current);
@@ -117,10 +119,23 @@ export default function ApplyForm({ lang = 'ja' }) {
   }, [state?.ok]);
 
   if (state?.ok) {
+    // Confirmation with what was received and what happens next (owner, 2026-12-07)
     return (
-      <div className="card" role="status">
-        <h2 style={{ marginTop: 0 }}>{t.doneTitle}</h2>
-        <p style={{ marginBottom: 0 }}>{t.doneBody}</p>
+      <div className="card apply-done" role="status">
+        <h2>
+          <span className="apply-done-mark" aria-hidden="true">✓</span> {t.doneTitle}
+        </h2>
+        {sent && (
+          <dl>
+            <dt>{t.doneAt}</dt>
+            <dd className="num">{sent.at}</dd>
+            <dt>{t.f.company}</dt>
+            <dd>{sent.shop}</dd>
+            <dt>{t.f.email}</dt>
+            <dd>{sent.email}</dd>
+          </dl>
+        )}
+        <p>{t.doneBody}</p>
       </div>
     );
   }
@@ -139,11 +154,14 @@ export default function ApplyForm({ lang = 'ja' }) {
         // Submitted by hand (not the form action prop) so the entries stay if there is an error.
         e.preventDefault();
         const fd = new FormData(e.currentTarget);
+        setSent({ at: new Date().toLocaleString(lang === 'ja' ? 'ja-JP' : lang === 'zh' ? 'zh-CN' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short' }), shop: String(fd.get('company') || ''), email: String(fd.get('email') || '') });
         startTransition(() => action(fd));
       }}
     >
       <input type="hidden" name="started" value={started} />
       <SavedFields />
+      {/* 業種 is chosen in step 1, above the simulator (owner, 2026-12-07) */}
+      <input type="hidden" name="category" value={sim.category} />
       <div aria-hidden="true" style={{ position: 'absolute', left: '-9999px' }}>
         <input name="company_url" tabIndex={-1} autoComplete="off" />
       </div>
@@ -151,18 +169,6 @@ export default function ApplyForm({ lang = 'ja' }) {
       <Group title={t.sections.business} step="business" done={done.business}>
         <Field id="company" label={t.f.company} req t={t}>
           <input id="company" name="company" required maxLength={200} autoComplete="organization" />
-        </Field>
-        <Field id="category" label={t.f.category} req t={t}>
-          <select id="category" name="category" required defaultValue="">
-            <option value="" disabled>
-              {t.choose}
-            </option>
-            {CATEGORIES.map((c) => (
-              <option key={c} value={c}>
-                {t.categories[c]}
-              </option>
-            ))}
-          </select>
         </Field>
         <Field id="representative" label={t.f.representative} req t={t}>
           <input id="representative" name="representative" required maxLength={200} />

@@ -4013,42 +4013,6 @@ p {
 .pp-price-photo .pp-points { clear: none; }
 @media (max-width: 600px) { .pp-machine { width: 104px; height: 104px; margin-left: 10px; } }
 .pp-price-photo .pp-label { width: fit-content; }
-/* /partners step 1, beside the simulator: drawing of the entries; plays an example until hours are entered (owner, 2026-12-07) */
-.pp-demo { padding: 20px; border: 3px solid var(--orange); border-radius: 18px; background: #fff8f2; }
-.pp-demo h3 { margin: 0 0 14px; font-size: 18px; color: var(--navy); }
-.ppd-row { display: grid; grid-template-columns: 92px minmax(0, 1fr) 118px; gap: 8px; align-items: center; margin-top: 10px; }
-.ppd-label { font-size: 13px; color: var(--navy); line-height: 1.3; }
-.ppd-track { position: relative; height: 24px; border-radius: 6px; background: var(--white); overflow: hidden; }
-.ppd-band { position: absolute; top: 0; bottom: 0; font-size: 11px; line-height: 24px; text-align: center; white-space: nowrap; overflow: hidden; }
-.ppd-band.day { background: #ffe3cf; color: var(--orange-text); }
-.ppd-band.night { background: #d5deea; color: var(--navy); }
-.ppd-bar { position: absolute; top: 0; bottom: 0; border-radius: 6px; transform-origin: left; }
-.ppd-bar { transition: left .35s ease, width .35s ease; animation: ppd-grow .35s ease; }
-.ppd-bar.open { background: var(--navy); }
-.ppd-bar.open.other { background: #7f9bb8; }
-.is-demo .ppd-bar.open { animation: ppd-open 9s ease infinite; }
-.ppd-bar.visit { background: var(--orange); }
-.is-demo .ppd-bar.v1 { animation: ppd-v1 9s ease infinite; }
-.is-demo .ppd-bar.v2 { animation: ppd-v2 9s ease infinite; }
-.ppd-val { font-size: 13px; color: var(--navy); }
-.ppd-val strong { font-size: 16px; }
-.is-demo .ppd-val.open { animation: ppd-open-t 9s ease infinite; }
-.is-demo .ppd-val.v1 { animation: ppd-v1-t 9s ease infinite; }
-.is-demo .ppd-val.v2 { animation: ppd-v2-t 9s ease infinite; }
-.ppd-axis .ppd-track { background: none; overflow: visible; height: 16px; }
-.ppd-axis .ppd-track span { position: absolute; top: 0; transform: translateX(-50%); font-size: 11px; color: var(--grey-2); }
-.ppd-axis .ppd-track span:first-child { transform: none; }
-.ppd-axis .ppd-track span:last-child { transform: translateX(-100%); }
-.ppd-note { margin: 14px 0 0; font-size: 14px; font-weight: 700; color: var(--navy); }
-@keyframes ppd-open { 0%, 4% { transform: scaleX(0); } 18%, 94% { transform: scaleX(1); opacity: 1; } 100% { transform: scaleX(1); opacity: 0; } }
-@keyframes ppd-v1 { 0%, 26% { transform: scaleX(0); } 38%, 94% { transform: scaleX(1); opacity: 1; } 100% { transform: scaleX(1); opacity: 0; } }
-@keyframes ppd-v2 { 0%, 50% { transform: scaleX(0); } 64%, 94% { transform: scaleX(1); opacity: 1; } 100% { transform: scaleX(1); opacity: 0; } }
-@keyframes ppd-open-t { 0%, 14% { opacity: 0; } 20%, 94% { opacity: 1; } 100% { opacity: 0; } }
-@keyframes ppd-v1-t { 0%, 36% { opacity: 0; transform: translateY(4px); } 42%, 94% { opacity: 1; transform: none; } 100% { opacity: 0; } }
-@keyframes ppd-v2-t { 0%, 62% { opacity: 0; transform: translateY(4px); } 68%, 94% { opacity: 1; transform: none; } 100% { opacity: 0; } }
-@keyframes ppd-grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
-@media (max-width: 600px) { .ppd-row { grid-template-columns: 76px minmax(0, 1fr) 104px; gap: 6px; } .ppd-label, .ppd-val { font-size: 12px; } }
-@media (prefers-reduced-motion: reduce) { .ppd-bar, .ppd-val { animation: none !important; } }
 /* Home partner section (owner, 2026-12-07): the timeline sits beside the hook; two cost cards share the row */
 .pp-next-top { grid-column: span 5; border: 3px solid var(--orange); background: #fff8f2; display: flex; flex-direction: column; justify-content: center; }
 .pp-next-top strong { font-size: 24px; }
@@ -4059,3 +4023,51 @@ p {
 .sim-billing h3 { margin: 0 0 8px; font-size: 18px; }
 .sim-billing ul { margin: 0; }
 @media (min-width: 900px) { .sim-billing ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 40px; } }
+/* /partners step 1: business type first; shop and QR machine drawings beside the simulator (owner, 2026-12-07) */
+.sim-category { margin-bottom: 16px; }
+.sim-category .simx-warn { margin: 6px 0 0; }
+.sc, .mc { border: 1px solid var(--line); border-radius: 16px; background: var(--white); padding: 10px; }
+.mc { margin-top: 12px; }
+.sc svg, .mc svg { display: block; width: 100%; height: auto; }
+.sc-hint { margin: 8px 4px 2px; }
+.sc-sky { opacity: 0; transform-box: view-box; transform-origin: 180px 200px; transition: opacity .8s ease; }
+.is-open .sc-sky { opacity: 1; animation: sc-turn 24s linear infinite; }
+.sc-plate { fill: #c9ced6; transition: fill .4s ease; }
+.is-open .sc-plate { fill: var(--orange); }
+.sc-walk { opacity: 0; }
+.sc-in { animation: sc-in 12s linear infinite; }
+.sc-out { animation: sc-out 12s linear infinite; }
+.sc-legs { animation: sc-step .5s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: center top; }
+.sc-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 8px 4px 2px; }
+.sc-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; vertical-align: baseline; }
+@keyframes sc-turn { to { transform: rotate(360deg); } }
+@keyframes sc-in { 0% { transform: translateX(0); opacity: 1; } 16% { transform: translateX(162px); opacity: 1; } 17%, 100% { transform: translateX(162px); opacity: 0; } }
+@keyframes sc-out { 0% { transform: translateX(170px); opacity: 1; } 16% { transform: translateX(330px); opacity: 1; } 17%, 100% { transform: translateX(330px); opacity: 0; } }
+@keyframes sc-step { from { transform: skewX(-12deg); } to { transform: skewX(12deg); } }
+.mc-buttons { cursor: pointer; outline-offset: 4px; }
+.mc-btn circle { fill: #c9ced6; stroke: #33415c; stroke-width: 2; transition: fill .4s ease; }
+.mc-btn.on circle { fill: var(--orange); }
+.mc-btn text { font: 700 20px var(--font-num, inherit); fill: #fff; pointer-events: none; }
+.mc-buttons:active .mc-btn circle { transform: translateY(2px); }
+.mc-value { animation: mc-float 2.4s ease-in-out infinite alternate; }
+.mc-value rect { fill: var(--navy); }
+.mc-value text { font: 700 15px var(--font-num, inherit); fill: #fff; }
+.mc-ticket { opacity: 0; }
+.is-on .mc-ticket { animation: mc-print 8s ease-in-out infinite; }
+.mc .mc-ticket.mc-tap { animation: mc-print-once 1.8s ease-out 1 forwards; }
+@keyframes mc-float { from { transform: translateY(0); } to { transform: translateY(-6px); } }
+@keyframes mc-print { 0%, 70% { transform: translateY(50px); opacity: 0; } 74% { transform: translateY(50px); opacity: 1; } 84%, 94% { transform: translateY(0); opacity: 1; } 100% { transform: translateY(-6px); opacity: 0; } }
+@keyframes mc-print-once { 0% { transform: translateY(50px); opacity: 1; } 45%, 80% { transform: translateY(0); opacity: 1; } 100% { transform: translateY(-6px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .is-open .sc-sky, .sc-legs, .mc-value, .is-on .mc-ticket { animation: none; }
+  .sc-in, .sc-out { animation: none; }
+}
+/* Application sent: confirmation with reference details (owner, 2026-12-07) */
+.apply-done { border: 2px solid #1a7f4b; }
+.apply-done h2 { margin-top: 0; display: flex; align-items: center; gap: 10px; }
+.apply-done-mark { display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: #1a7f4b; color: #fff; font-size: 18px; flex: none; }
+.apply-done dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; margin: 0 0 12px; }
+.apply-done dt { color: var(--grey-2); }
+.apply-done dd { margin: 0; font-weight: 700; overflow-wrap: anywhere; }
+.apply-done p { margin-bottom: 0; }
+.mc-buttons:focus:not(:focus-visible) { outline: none; }
