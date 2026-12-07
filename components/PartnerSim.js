@@ -10,7 +10,7 @@ import { FREE_MINUTES } from '@/lib/fees';
 import { valueSteps, FULL, FULL_SUGGEST_ABOVE } from '@/lib/value-items';
 import { applyValuesText } from '@/lib/content/apply-values';
 import { getContent } from '@/lib/content';
-import { DAYS, MAX_PERIODS, longestPeriod, cleanSchedule, periodMinutes, dayName } from '@/lib/schedule';
+import { DAYS, longestPeriod, cleanSchedule, periodMinutes, dayName } from '@/lib/schedule';
 
 const HOURS = Array.from({ length: 24 }, (_, h) => String(h).padStart(2, '0'));
 const MINUTES = Array.from({ length: 12 }, (_, k) => String(k * 5).padStart(2, '0'));
@@ -45,7 +45,10 @@ function useYen(lang) {
 // `initial` ({ open, close } as "HH:MM") fills the opening hours, for a shop that already has machines.
 // `persist` (a storage key) keeps the entries in this browser tab, so a reload does not empty the
 // application (owner, 2026-12-06). `initial.types` fills the customer types of the last request.
-export function SimProvider({ children, initial, persist, withCategory = false }) {
+// `autoSave` (application page, owner 2026-12-07): no save button; the entries count as saved as soon as they
+// are complete. `shop` holds the shop details typed further down the form, for the drawing.
+export function SimProvider({ children, initial, persist, withCategory = false, autoSave = false }) {
+  const [shop, setShop] = useState({});
   // The shop's business type, asked first on the application so the drawing can match it (owner, 2026-12-07)
   const [category, setCategory] = useState('');
   const canSave = !withCategory || Boolean(category);
@@ -68,6 +71,8 @@ export function SimProvider({ children, initial, persist, withCategory = false }
   const longest = longestPeriod(periods.map(asTimes));
   const longestIndex = longest ? periods.findIndex((x) => { const y = asTimes(x); return y.open === longest.open && y.close === longest.close; }) : -1;
   const time = longest ? { oh: longest.open.slice(0, 2), om: longest.open.slice(3), ch: longest.close.slice(0, 2), cm: longest.close.slice(3) } : { oh: '', om: '00', ch: '', cm: '00' };
+  // Closed days the day rows cannot say (元日, 毎月第3水曜日), as text (owner, 2026-12-07)
+  const [closedNote, setClosedNote] = useState('');
   const [types, setTypes] = useState(() => {
     const list = (Array.isArray(initial?.types) ? initial.types : [])
       .filter((ty) => ty && /^\d{1,3}$/.test(String(ty.h)) && /^\d{1,5}$/.test(String(ty.n)))
@@ -141,6 +146,7 @@ export function SimProvider({ children, initial, persist, withCategory = false }
         open,
         close,
         periods: schedule,
+        closedNote: closedNote.trim(),
         customers,
         count,
         machines: Array.from({ length: count }, (_, i) => [machineValue(i, 0), hasSecond(i) ? machineValue(i, 1) : null]),
@@ -149,10 +155,11 @@ export function SimProvider({ children, initial, persist, withCategory = false }
     : null;
   // ご利用内容 is saved with a button and can be changed and saved again at any time (owner, 2026-12-04);
   // the application sends the saved settings.
-  const [saved, setSaved] = useState(null);
+  const [savedByButton, setSaved] = useState(null);
   const own = Array.from({ length: count }, (_, i) => [0, 1].some((j) => !bound(i, j) && (j === 0 || second[i]))).some(Boolean);
   const needConfirm = filled && own;
   const save = () => current && canSave && (!needConfirm || confirmed) && setSaved(current);
+  const saved = autoSave ? (current && canSave && (!needConfirm || confirmed) ? current : null) : savedByButton;
   const dirty = !saved || JSON.stringify(saved) !== JSON.stringify(current);
   // Kept in this tab until the application is sent (sessionStorage: gone when the tab closes)
   const [restored, setRestored] = useState(!persist);
@@ -163,6 +170,7 @@ export function SimProvider({ children, initial, persist, withCategory = false }
       if (v && typeof v === 'object') {
         if (Array.isArray(v.periods) && v.periods.length) setPeriods(v.periods);
         else if (v.time) setPeriods([{ days: [...DAYS], ...v.time }]);
+        if (typeof v.closedNote === 'string') setClosedNote(v.closedNote);
         if (Array.isArray(v.types) && v.types.length) setTypes(v.types);
         if (Number.isInteger(v.extra)) setExtra(v.extra);
         if (Array.isArray(v.values)) setValues(v.values);
@@ -180,11 +188,11 @@ export function SimProvider({ children, initial, persist, withCategory = false }
   useEffect(() => {
     if (!persist || !restored) return;
     try {
-      window.sessionStorage.setItem(persist, JSON.stringify({ periods, types, extra, values, second, confirmed, saved, category }));
+      window.sessionStorage.setItem(persist, JSON.stringify({ periods, closedNote, types, extra, values, second, confirmed, saved, category }));
     } catch {
       // Storage full or blocked: the form still works
     }
-  }, [persist, restored, periods, types, extra, values, second, confirmed, saved, category]);
+  }, [persist, restored, periods, closedNote, types, extra, values, second, confirmed, saved, category]);
   const forget = () => {
     try {
       if (persist) window.sessionStorage.removeItem(persist);
@@ -193,7 +201,7 @@ export function SimProvider({ children, initial, persist, withCategory = false }
     }
   };
   return (
-    <Sim.Provider value={{ category, setCategory, canSave, time, periods, setPeriods, schedule, longestIndex, types, setTypes, rows, buttons, buttonOf, needed, windowMin, needConfirm, confirmed, setConfirmed, allValues, setAllValues, forget, open, close, total, steps, max, ready, estimate, count, setCount: setExtra, values, setValues, second, setSecond, bound, hasSecond, machineValue, filled, current, saved, save, dirty }}>
+    <Sim.Provider value={{ shop, setShop, closedNote, setClosedNote, category, setCategory, canSave, time, periods, setPeriods, schedule, longestIndex, types, setTypes, rows, buttons, buttonOf, needed, windowMin, needConfirm, confirmed, setConfirmed, allValues, setAllValues, forget, open, close, total, steps, max, ready, estimate, count, setCount: setExtra, values, setValues, second, setSecond, bound, hasSecond, machineValue, filled, current, saved, save, dirty }}>
       {children}
     </Sim.Provider>
   );
@@ -258,8 +266,10 @@ function MachineDiagram({ index, lang }) {
   );
 }
 
-export function Simulator({ lang = 'ja' }) {
-  const t = applyValuesText(lang);
+// `apply` (application page): no simulator title, 来店パターン names, and the monthly maximum moves to the estimate
+// at the end of the form (owner, 2026-12-07)
+export function Simulator({ lang = 'ja', machines = true, apply = false }) {
+  const t = applyValuesText(lang, apply ? 'apply' : undefined);
   const yen = useYen(lang);
   const s = useSim();
   const label = useValueLabel(lang);
@@ -289,52 +299,99 @@ export function Simulator({ lang = 'ja' }) {
       </span>
     </fieldset>
   );
+  // Day rows from the periods and back: a period is one time range with the days it applies to
+  const blankRange = () => ({ oh: '', om: '00', ch: '', cm: '00' });
+  const dayRows = DAYS.map((d) => ({ day: d, ranges: s.periods.filter((x) => x.days.includes(d)).map(({ oh, om, ch, cm }) => ({ oh, om, ch, cm })) }));
+  const toPeriods = (rows) => {
+    const out = [];
+    for (const row of rows)
+      for (const r of row.ranges) {
+        const key = `${r.oh}:${r.om}-${r.ch}:${r.cm}`;
+        let p = out.find((x) => x.key === key);
+        if (!p) out.push((p = { key, days: [], ...r }));
+        p.days.push(row.day);
+      }
+    return out.map(({ key, ...p }) => p);
+  };
+  const setRow = (k, ranges) => s.setPeriods(toPeriods(dayRows.map((row, i) => (i === k ? { ...row, ranges } : row))));
+  const setRange = (k, j, patch) => setRow(k, dayRows[k].ranges.map((r, i) => (i === j ? { ...r, ...patch } : r)));
+  const firstOpen = dayRows.findIndex((r) => r.ranges.length > 0);
+  const copyToAll = () => s.setPeriods(toPeriods(dayRows.map((row) => ({ ...row, ranges: dayRows[firstOpen].ranges.map((r) => ({ ...r })) }))));
+  const longestRange = s.periods[s.longestIndex];
+  const isUsed = (r) => Boolean(longestRange) && dayRows.some((x) => x.ranges.length > 1) && ['oh', 'om', 'ch', 'cm'].every((f) => r[f] === longestRange[f]);
+  const rangeSelect = (k, j, prefix, legend) => (
+    <span className="hrs-time">
+      <select aria-label={`${legend} ${t.hour}`} value={dayRows[k].ranges[j][`${prefix}h`]} onChange={(e) => setRange(k, j, { [`${prefix}h`]: e.target.value })}>
+        <option value="">--</option>
+        {HOURS.map((h) => (
+          <option key={h} value={h}>
+            {h}
+          </option>
+        ))}
+      </select>
+      :
+      <select aria-label={`${legend} ${t.minute}`} value={dayRows[k].ranges[j][`${prefix}m`]} onChange={(e) => setRange(k, j, { [`${prefix}m`]: e.target.value })}>
+        {MINUTES.map((m) => (
+          <option key={m} value={m}>
+            {m}
+          </option>
+        ))}
+      </select>
+    </span>
+  );
   const periodDone = (x) => x.days.length > 0 && periodMinutes({ open: x.oh ? `${x.oh}:${x.om}` : '', close: x.ch ? `${x.ch}:${x.cm}` : '' }) > 0;
 
-  const longest = Math.max(...s.rows.map((r) => r.minutes), 1);
-  const someCustomerPays = s.rows.some((r) => r.done && r.value !== FULL && r.per < r.cost);
 
   return (
     <div className="sim" id="simulator">
-      <p className="sim-title">{t.simTitle}</p>
+      {!apply && <p className="sim-title">{t.simTitle}</p>}
 
       <p className="sim-step">{t.step1}</p>
-      {/* One block for each period: the days it applies to, opening and closing time (owner, 2026-12-06) */}
-      <div className="simx-periods">
-        {s.periods.map((x, k) => (
-          <div key={k} className={`simx-period${s.periods.length > 1 && k === s.longestIndex ? ' is-used' : ''}`} role="group" aria-label={t.period(k + 1)}>
-            <div className="simx-days" role="group" aria-label={t.days}>
-              {DAYS.map((d) => (
-                <label key={d} className={`simx-day${x.days.includes(d) ? ' is-on' : ''}`}>
-                  <input
-                    type="checkbox"
-                    checked={x.days.includes(d)}
-                    onChange={(e) => setPeriod(k, { days: e.target.checked ? DAYS.filter((y) => y === d || x.days.includes(y)) : x.days.filter((y) => y !== d) })}
-                  />
-                  {dayName(lang, d)}
-                </label>
-              ))}
-            </div>
-            <div className="sim-times">
-              {timeSelect(k, 'o', t.open)}
-              {timeSelect(k, 'c', t.close)}
-              {s.periods.length > 1 && (
-                <button type="button" className="simx-remove" aria-label={`${t.period(k + 1)} ${t.removeType}`} onClick={() => s.setPeriods(s.periods.filter((_, i) => i !== k))}>
-                  ×
-                </button>
-              )}
-            </div>
-            {s.periods.length > 1 && k === s.longestIndex && <p className="small simx-used">{t.usedPeriod}</p>}
+      {/* One row per day (owner's reference, 2026-12-07): open or closed, opening and closing time, and a
+          second time on the same day for a lunch break. Stored as periods, so the calculation is unchanged. */}
+      <div className="hrs-rows">
+        {dayRows.map((row, k) => (
+          <div key={row.day} className={`hrs-row${row.ranges.length ? '' : ' is-closed'}`}>
+            <label className={`simx-day hrs-day${row.ranges.length ? ' is-on' : ''}`}>
+              <input type="checkbox" checked={row.ranges.length > 0} onChange={(e) => setRow(k, e.target.checked ? [blankRange()] : [])} />
+              {row.day === 'hol' ? t.holidayRow : dayName(lang, row.day)}
+            </label>
+            <span className="hrs-times">
+            {row.ranges.length === 0 && <span className="hrs-closed">{t.closedDay}</span>}
+            {row.ranges.map((r, j) => (
+              <span key={j} className={`hrs-range${isUsed(r) ? ' is-used' : ''}`}>
+                {j > 0 && <span className="hrs-and" aria-hidden="true">／</span>}
+                {rangeSelect(k, j, 'o', t.open)}
+                <span aria-hidden="true">〜</span>
+                {rangeSelect(k, j, 'c', t.close)}
+                {j > 0 && (
+                  <button type="button" className="hrs-x" aria-label={t.removeSplit} onClick={() => setRow(k, row.ranges.slice(0, 1))}>
+                    ×
+                  </button>
+                )}
+              </span>
+            ))}
+            {row.ranges.length === 1 && (
+              <button type="button" className="hrs-split" onClick={() => setRow(k, [...row.ranges, blankRange()])}>
+                {t.split}
+              </button>
+            )}
+            </span>
           </div>
         ))}
       </div>
-      {s.periods.length < MAX_PERIODS && (
-        <button type="button" className="simx-add" onClick={() => s.setPeriods([...s.periods, { days: [], oh: '', om: '00', ch: '', cm: '00' }])}>
-          {t.addPeriod}
+      {firstOpen >= 0 && (
+        <button type="button" className="simx-add" onClick={copyToAll}>
+          {t.copyAll(dayRows[firstOpen].day === 'hol' ? t.holidayRow : dayName(lang, dayRows[firstOpen].day))}
         </button>
       )}
-      {s.periods.length > 1 && !s.periods.every(periodDone) && <p className="small simx-warn">{t.periodIncomplete}</p>}
-      <p className="small muted sim-note">{t.periodsHelp}</p>
+      <label className="hrs-other">
+        <span>{t.otherClosed}</span>
+        <input maxLength={100} placeholder={t.otherClosedPh} value={s.closedNote} onChange={(e) => s.setClosedNote(e.target.value)} />
+      </label>
+      {dayRows.some((r) => r.ranges.length > 1) && longestRange && <p className="small simx-used">{t.usedRange}</p>}
+      {/* Only once a time has been chosen somewhere, not on the empty form */}
+      {s.periods.some(periodDone) && !s.periods.every(periodDone) && <p className="small simx-warn">{t.periodIncomplete}</p>}
       <p className="small muted sim-note">{t.overnight}</p>
 
       <p className="sim-step">{t.step2}</p>
@@ -393,6 +450,46 @@ export function Simulator({ lang = 'ja' }) {
                   {t.badCustomers}
                 </p>
               )}
+              {/* The result sits in the type's own card (owner, 2026-12-07): the separate result card, the fee
+                  sentence and the fee bar repeated the inputs and the value, so they are gone */}
+              {s.filled && s.rows[k] && (() => {
+                const r = s.rows[k];
+                return (
+                  <div className="simx-type-res">
+                    {r.free ? <p className="small sim-note simx-warn">{t.freeVisit(FREE_MINUTES)}</p> : (
+                      <div className="simx-res-line">
+                        <label className="simx-field">
+                          <span className="simx-label">
+                            {t.button((s.buttonOf(k) % 2) + 1)}
+                            {s.needed > 1 ? `（${t.machine.replace('{n}', Math.floor(s.buttonOf(k) / 2) + 1)}）` : ''}
+                            {r.value === r.suggested && <em className="simx-star">★ {t.suggestedBadge}</em>}
+                          </span>
+                          <select aria-label={`${name} ${t.valueIs}`} value={r.value} onChange={(e) => setType(k, { pick: e.target.value === FULL ? FULL : Number(e.target.value) })}>
+                            {(s.allValues ? s.steps : nearSteps(s.steps, r.cover, r.value)).map((v) => (
+                              <option key={v} value={v}>
+                                {v === r.suggested ? '★ ' : ''}
+                                {label(v)}
+                              </option>
+                            ))}
+                            <option value={FULL}>
+                              {r.suggested === FULL ? '★ ' : ''}
+                              {label(FULL)}
+                            </option>
+                          </select>
+                        </label>
+                        <span className="num simx-calc" style={nowrap}>
+                          {t.estCalc(r.count.toLocaleString('ja-JP'), yen(r.per), yen(r.total))}
+                        </span>
+                      </div>
+                    )}
+                    {/* Warnings, never blocking (owner, 2026-12-06) */}
+                    {!r.free && r.minutes > s.windowMin && <p className="small sim-note simx-warn">{t.longVisit}</p>}
+                    {!r.free && r.per < r.cost && <p className="small sim-note simx-warn">{t.underNote(yen(r.cost - r.per))}</p>}
+                    {r.over && <p className="small sim-note simx-warn">{t.overSuggested}</p>}
+                    {r.value === FULL && <p className="small sim-note simx-warn">{t.fullNote}</p>}
+                  </div>
+                );
+              })()}
             </div>
           );
         })}
@@ -407,84 +504,33 @@ export function Simulator({ lang = 'ja' }) {
       {!s.filled && s.ready && s.rows.every((r) => r.done && r.free) && <p className="small sim-note simx-warn">{t.freeVisit(FREE_MINUTES)}</p>}
       {s.filled && (
         <>
-          <p className="sim-step">{t.step3}</p>
-          <div className="simx-machines">
-            {Array.from({ length: s.needed }, (_, i) => (
-              <MachineDiagram key={i} index={i} lang={lang} />
-            ))}
-          </div>
+          {/* Step 3 is drawn by the machine animations beside the simulator on /partners (owner, 2026-12-07);
+              the portal settings change has no animation and keeps it */}
+          {machines && (
+            <>
+              <p className="sim-step">{t.step3}</p>
+              <div className="simx-machines">
+                {Array.from({ length: s.needed }, (_, i) => (
+                  <MachineDiagram key={i} index={i} lang={lang} />
+                ))}
+              </div>
+            </>
+          )}
           {s.buttons.length === 1 && <p className="small sim-note">{t.oneButton}</p>}
 
-          <div className="simx-results">
-            {s.rows.map((r, k) => {
-              const paid = Math.min(r.per, r.cost);
-              const share = r.cost > 0 ? paid / r.cost : 1;
-              return (
-                <div key={k} className="simx-res">
-                  <p className="simx-res-head">
-                    <span className="simx-tag">{t.type(k + 1)}</span>
-                    {!r.free && <span style={nowrap}>{t.costLine(t.dur(r.minutes), yen(r.cost))}</span>}
-                  </p>
-                  {r.free ? <p className="small sim-note simx-warn">{t.freeVisit(FREE_MINUTES)}</p> : <>
-                  {/* The fee of the visit as a bar: the shop's part and, when the value is lower, the customer's */}
-                  <div className="simx-bar" style={{ width: `${Math.max((r.minutes / longest) * 100, 40)}%` }} aria-hidden="true">
-                    <span className="simx-bar-shop" style={{ width: `${share * 100}%` }}>
-                      {yen(paid)}
-                    </span>
-                    {share < 1 && <span className="simx-bar-cust">{yen(r.cost - paid)}</span>}
-                  </div>
-                  <div className="simx-res-line">
-                    <label className="simx-field">
-                      <span className="simx-label">
-                        {t.button((s.buttonOf(k) % 2) + 1)}
-                        {s.needed > 1 ? `（${t.machine.replace('{n}', Math.floor(s.buttonOf(k) / 2) + 1)}）` : ''}
-                        {r.value === r.suggested && <em className="simx-star">★ {t.suggestedBadge}</em>}
-                      </span>
-                      <select aria-label={`${t.type(k + 1)} ${t.valueIs}`} value={r.value} onChange={(e) => setType(k, { pick: e.target.value === FULL ? FULL : Number(e.target.value) })}>
-                        {(s.allValues ? s.steps : nearSteps(s.steps, r.cover, r.value)).map((v) => (
-                          <option key={v} value={v}>
-                            {v === r.suggested ? '★ ' : ''}
-                            {label(v)}
-                          </option>
-                        ))}
-                        <option value={FULL}>
-                          {r.suggested === FULL ? '★ ' : ''}
-                          {label(FULL)}
-                        </option>
-                      </select>
-                    </label>
-                    <span className="num simx-calc" style={nowrap}>
-                      {t.estCalc(r.count.toLocaleString('ja-JP'), yen(r.per), yen(r.total))}
-                    </span>
-                  </div>
-                  </>}
-                  {/* Warnings, never blocking (owner, 2026-12-06) */}
-                  {!r.free && r.minutes > s.windowMin && <p className="small sim-note simx-warn">{t.longVisit}</p>}
-                  {!r.free && share < 1 && <p className="small sim-note simx-warn">{t.underNote(yen(r.cost - paid))}</p>}
-                  {r.over && <p className="small sim-note simx-warn">{t.overSuggested}</p>}
-                  {r.value === FULL && <p className="small sim-note simx-warn">{t.fullNote}</p>}
-                </div>
-              );
-            })}
-          </div>
           {s.steps.length > nearSteps(s.steps).length && (
             <label className="check small simx-all">
               <input type="checkbox" checked={s.allValues} onChange={(e) => s.setAllValues(e.target.checked)} />
               <span>{t.showAll}</span>
             </label>
           )}
-          {someCustomerPays && (
-            <p className="small simx-legend">
-              <span className="simx-key shop" /> {t.exShop}
-              <span className="simx-key cust" /> {t.exCust}
-            </p>
+          {!apply && (
+            <div className="sim-result" role="status" aria-live="polite">
+              <p className="sim-result-label">{t.estTitle}</p>
+              <p className="sim-result-value num">{t.estAvg(yen(s.estimate))}</p>
+              <p className="small sim-note">{t.maxNote}</p>
+            </div>
           )}
-
-          <div className="sim-result" role="status" aria-live="polite">
-            <p className="sim-result-label">{t.estTitle}</p>
-            <p className="sim-result-value num">{t.estAvg(yen(s.estimate))}</p>
-            <p className="small sim-note">{t.maxNote}</p>
-          </div>
         </>
       )}
       <p className="small muted sim-note">{t.rate}</p>
@@ -497,8 +543,9 @@ export function Simulator({ lang = 'ja' }) {
  * button. These fields have no names; the application form sends the saved settings (SavedFields).
  */
 // `mode="change"` (settings change in the portal): no order preview and no first-order conditions.
-export function MachineFields({ lang = 'ja', mode = 'order' }) {
-  const t = applyValuesText(lang);
+// `apply`: the application page, where the entries need no save button (owner, 2026-12-07)
+export function MachineFields({ lang = 'ja', mode = 'order', apply = false }) {
+  const t = applyValuesText(lang, apply ? 'apply' : undefined);
   const yen = useYen(lang);
   const label = useValueLabel(lang);
   const s = useSim();
@@ -596,6 +643,7 @@ export function MachineFields({ lang = 'ja', mode = 'order' }) {
           )}
         </>
       )}
+      {!apply && (
       <div className="sim-save">
         <button className="btn btn-primary" type="button" onClick={s.save} disabled={!s.filled || !s.dirty || !s.canSave || (s.needConfirm && !s.confirmed)}>
           {t.save}
@@ -606,6 +654,7 @@ export function MachineFields({ lang = 'ja', mode = 'order' }) {
           </span>
         )}
       </div>
+      )}
     </div>
   );
 }
@@ -619,6 +668,7 @@ export function SavedFields() {
       <input type="hidden" name="open_time" value={saved.open} />
       <input type="hidden" name="close_time" value={saved.close} />
       <input type="hidden" name="schedule" value={JSON.stringify(saved.periods || [])} />
+      <input type="hidden" name="closed_note" value={saved.closedNote || ''} />
       <input type="hidden" name="monthly_customers" value={saved.customers} />
       <input type="hidden" name="count" value={saved.count} />
       <input type="hidden" name="sim_types" value={JSON.stringify(saved.types || [])} />

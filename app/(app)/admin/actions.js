@@ -17,7 +17,7 @@ import { carrierFor } from '@/lib/carriers';
 import { parseCount } from '@/lib/occupancy';
 import { occupancyText } from '@/lib/content/occupancy';
 import { getAppLang } from '@/lib/app-lang';
-import { revalidateHome } from '@/lib/partner-logos';
+import { revalidateHome, promotePendingLogo, LOGO_BUCKET } from '@/lib/partner-logos';
 import { machinesOf, amanoMachineLine } from '@/lib/button-ids';
 import { parseRegNumber, checkApplicant } from '@/lib/nta';
 
@@ -76,9 +76,14 @@ async function notifyAmano(supabase, partnerId, requestId = null) {
       .select('name, partner_code, representative, contact_name, address, phone, email, open_time, close_time')
       .eq('id', partnerId)
       .single();
-    let q = supabase.from('machine_requests').select('id, kind, items, open_time, close_time, start_on, target').eq('partner_id', partnerId).eq('status', 'approved').order('id', { ascending: false }).limit(1);
-    if (requestId) q = q.eq('id', requestId);
-    const { data: reqs } = await q;
+    // paper_roll (owner, 2026-12-07) is read when its column exists; otherwise the request is read without it
+    const reqQuery = (cols) => {
+      let q = supabase.from('machine_requests').select(cols).eq('partner_id', partnerId).eq('status', 'approved').order('id', { ascending: false }).limit(1);
+      if (requestId) q = q.eq('id', requestId);
+      return q;
+    };
+    let { data: reqs, error: reqErr } = await reqQuery('id, kind, items, open_time, close_time, start_on, target, paper_roll');
+    if (reqErr) ({ data: reqs } = await reqQuery('id, kind, items, open_time, close_time, start_on, target'));
     const req = (reqs || [])[0];
     const items = req?.items || [];
     if (!p || !items.length) throw new Error('no approved machine request');
@@ -109,6 +114,7 @@ async function notifyAmano(supabase, partnerId, requestId = null) {
       start: req.kind === 'change' ? req.start_on : null,
       target: req.kind === 'change' ? req.target || 'すべてのQR割引発券機' : null,
       machines,
+      paper: req.kind === 'change' ? null : req.paper_roll || null,
       additional: req.kind === 'additional',
     });
     await sendMail({ to: to.join(', '), cc: cc.length ? cc.join(', ') : undefined, ...mail });
@@ -138,6 +144,10 @@ export async function approveApplication(fd) {
   const id = s(fd, 'id', 40);
   const { error } = await supabase.rpc('approve_application', { p_partner: id });
   if (error) back(id, { err: error.message });
+  // A logo sent with the application is approved with it (owner, 2026-12-07)
+  const { data: lp } = await supabase.from('partners').select('id, logo_path, logo_pending_path').eq('id', id).single();
+  const logoError = lp?.logo_pending_path ? await promotePendingLogo(createAdminClient(), lp) : null;
+  if (logoError) console.error('approve: logo not approved', logoError);
   const { data: partner } = await supabase.from('partners').select('id, name, email, applied_lang').eq('id', id).single();
   let inviteError = null;
   try {
@@ -196,6 +206,13 @@ export async function rejectApplication(fd) {
   revalidatePath('/admin');
   revalidatePath('/admin/partners');
   if (error) back(id, { err: error.message });
+  // A logo sent with the application is deleted when the application is rejected (owner, 2026-12-07)
+  const { data: lp } = await supabase.from('partners').select('logo_pending_path').eq('id', id).single();
+  if (lp?.logo_pending_path) {
+    const admin = createAdminClient();
+    await admin.storage.from(LOGO_BUCKET).remove([lp.logo_pending_path]);
+    await admin.from('partners').update({ logo_pending_path: null }).eq('id', id);
+  }
   // The shop is told by email (owner, 2026-12-06); the reason stays in the record.
   let mailError = null;
   try {

@@ -10,10 +10,36 @@ import { SavedFields, useSim } from '@/components/PartnerSim';
 import { applyValuesText } from '@/lib/content/apply-values';
 import { getContent } from '@/lib/content';
 import { FULL } from '@/lib/value-items';
+import SignSheet from '@/components/SignSheet';
+import { SITE } from '@/lib/site';
+
+// Logos up to 2 MB, as in the portal (lib/partner-logos.js)
+const LOGO_MAX_BYTES = 2 * 1024 * 1024;
+const LOGO_SIDE = 800;
+// A logo larger than 800 px or 300 KB is redrawn at most 800 px wide or high (PNG keeps transparency)
+async function shrinkLogo(file) {
+  try {
+    const bmp = await createImageBitmap(file);
+    const scale = Math.min(1, LOGO_SIDE / Math.max(bmp.width, bmp.height));
+    if (scale === 1 && file.size <= 300 * 1024) return file;
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(bmp.width * scale);
+    canvas.height = Math.round(bmp.height * scale);
+    canvas.getContext('2d').drawImage(bmp, 0, 0, canvas.width, canvas.height);
+    const blob = await new Promise((r) => canvas.toBlob(r, 'image/png'));
+    if (!blob || blob.size >= file.size) return file;
+    return new File([blob], file.name.replace(/\.[^.]+$/, '') + '.png', { type: 'image/png' });
+  } catch {
+    return file;
+  }
+}
 
 // Entries kept in the tab until the application is sent (see the effect below)
 const KEEP_KEY = 'apply-form';
-const KEEP_FIELDS = ['company', 'representative', 'address', 'website', 'contact', 'phone', 'email'];
+const KEEP_FIELDS = ['company', 'representative', 'address', 'public_phone', 'website', 'contact', 'phone', 'email', 'paper_roll'];
+const SIGN_KEY = 'apply-sign';
+// Numbers of the required steps as the form shows them: step 6 (listing) is optional, the paper roll is step 7
+const STEP_NUMBERS = [1, 2, 3, 4, 5, 7];
 
 // One row: label on the left, field on the right (stacked on phones)
 function Field({ id, label, req, t, children }) {
@@ -51,8 +77,9 @@ export function ServiceGroup({ title, id, children }) {
 export default function ApplyForm({ lang = 'ja' }) {
   const t = programText(lang);
   const c = getContent(lang);
-  const v = applyValuesText(lang);
+  const v = applyValuesText(lang, 'apply');
   const sim = useSim();
+  const { setShop } = sim;
   // Step 1 ご利用内容 sits above, with the simulator; the form sends what was saved there (owner, 2026-12-04)
   const unsaved = !sim.saved || sim.dirty || !sim.canSave;
   const [state, action, pending] = useActionState(submitApplication.bind(null, lang), null);
@@ -65,11 +92,35 @@ export default function ApplyForm({ lang = 'ja' }) {
   const [fileTooBig, setFileTooBig] = useState(false);
   // The number field asks for the 法人番号 or the invoice number, after the kind of document (owner, 2026-12-07)
   const [docKind, setDocKind] = useState('');
+  // Optional logo in step 6 (owner, 2026-12-07): shown on the sheet preview and in the drawing
+  const [logo, setLogo] = useState(null);
+  const [logoName, setLogoName] = useState('');
+  const [logoBad, setLogoBad] = useState(false);
+  const logoRef = useRef(null);
   // The order preview sits just above the apply button, where the shop details are already typed
   // (owner, 2026-12-06; it was in step 1 and showed them as "—")
   const [order, setOrder] = useState(null);
   // What the confirmation shows after sending: time, shop name, email
   const [sent, setSent] = useState(null);
+  // Entries the information sheet is proposed from, and the shop's own changes to its text (owner, 2026-12-07)
+  const [entries, setEntries] = useState({});
+  const [signEdits, setSignEdits] = useState({});
+  const readEntries = useCallback(() => {
+    const form = formRef.current;
+    if (!form) return;
+    const fd = new FormData(form);
+    const next = Object.fromEntries(['company', 'public_phone', 'website', 'paper_roll'].map((k) => [k, String(fd.get(k) || '').trim()]));
+    setEntries((prev) => (JSON.stringify(prev) === JSON.stringify(next) ? prev : next));
+    // What the drawing shows from these steps (owner, 2026-12-07): the name on the sign, a pin for the address,
+    // the telephone burst once a phone number is valid, the envelope once the email address is valid
+    const ok = (k) => {
+      const el = form.elements.namedItem(k);
+      return Boolean(el && 'value' in el && el.value.trim() && el.checkValidity());
+    };
+    const phoneOk = (k) => ok(k) && form.elements.namedItem(k).value.replace(/\D/g, '').length >= 10;
+    const shop = { name: String(fd.get('company') || '').trim(), address: ok('address'), phone: phoneOk('public_phone') || phoneOk('phone'), email: ok('email'), logo: logoRef.current };
+    setShop((prev) => (JSON.stringify(prev) === JSON.stringify(shop) ? prev : shop));
+  }, [setShop]);
   // Where the progress strip is drawn: a placeholder above step 1
   const [slot, setSlot] = useState(null);
   useEffect(() => setSlot(document.getElementById('apply-progress-slot')), []);
@@ -77,7 +128,7 @@ export default function ApplyForm({ lang = 'ja' }) {
   const showOrder = () => {
     const fd = new FormData(formRef.current);
     const get = (k) => String(fd.get(k) || '').trim();
-    setOrder({ shop: get('company'), address: get('address'), contact: get('contact'), phone: get('phone'), email: get('email') });
+    setOrder({ shop: get('company'), address: get('address'), contact: get('contact'), phone: get('phone') || get('public_phone'), email: get('email') });
   };
   const check = useCallback(() => {
     const next = {};
@@ -101,10 +152,20 @@ export default function ApplyForm({ lang = 'ja' }) {
         }
         check();
       }
+      const sign = JSON.parse(window.sessionStorage.getItem(SIGN_KEY) || 'null');
+      if (sign && typeof sign === 'object') setSignEdits(sign);
     } catch {
       // Unreadable or blocked storage: start empty
     }
-  }, [check]);
+    readEntries();
+  }, [check, readEntries]);
+  useEffect(() => {
+    try {
+      window.sessionStorage.setItem(SIGN_KEY, JSON.stringify(signEdits));
+    } catch {
+      // Storage full or blocked: the form still works
+    }
+  }, [signEdits]);
   const keep = () => {
     try {
       const fd = new FormData(formRef.current);
@@ -117,6 +178,7 @@ export default function ApplyForm({ lang = 'ja' }) {
     if (!state?.ok) return;
     try {
       window.sessionStorage.removeItem(KEEP_KEY);
+      window.sessionStorage.removeItem(SIGN_KEY);
     } catch {
       // nothing to forget
     }
@@ -148,7 +210,7 @@ export default function ApplyForm({ lang = 'ja' }) {
 
   // Progress over the five required steps, shown at the top of the form card (owner, 2026-12-07).
   // Each step shows its number with a check mark or not, and the count is written out: not colour alone.
-  const stepsDone = [Boolean(sim.saved) && !sim.dirty && sim.canSave, done.business, done.contact, done.document, done.consent].map(Boolean);
+  const stepsDone = [Boolean(sim.saved) && !sim.dirty && sim.canSave, done.business, done.contact, done.document, done.consent, done.paper].map(Boolean);
   const progress = slot
     ? createPortal(
         <div className="apply-progress" role="status">
@@ -158,7 +220,7 @@ export default function ApplyForm({ lang = 'ja' }) {
           <ol>
             {stepsDone.map((ok, i) => (
               <li key={i} className={ok ? 'is-done' : ''}>
-                <span className="num">{ok ? '✓' : i + 1}</span>
+                <span className="num">{ok ? '✓' : STEP_NUMBERS[i]}</span>
                 <span className="sr-only">{ok ? t.progress.done : t.progress.todo}</span>
               </li>
             ))}
@@ -176,8 +238,8 @@ export default function ApplyForm({ lang = 'ja' }) {
       id="apply-form"
       className="form apply-form"
       ref={formRef}
-      onInput={() => { check(); keep(); setOrder(null); }}
-      onChange={() => { check(); keep(); setOrder(null); }}
+      onInput={() => { check(); keep(); readEntries(); setOrder(null); }}
+      onChange={() => { check(); keep(); readEntries(); setOrder(null); }}
       onSubmit={(e) => {
         // Submitted by hand (not the form action prop) so the entries stay if there is an error.
         e.preventDefault();
@@ -205,6 +267,10 @@ export default function ApplyForm({ lang = 'ja' }) {
         <Field id="address" label={t.f.address} req t={t}>
           <input id="address" name="address" required maxLength={300} autoComplete="street-address" />
         </Field>
+        {/* The number for the public, shown on the information sheet; the business number only if different (owner, 2026-12-07) */}
+        <Field id="public_phone" label={t.f.publicPhone} req t={t}>
+          <input id="public_phone" name="public_phone" type="tel" required maxLength={30} autoComplete="tel" />
+        </Field>
         <Field id="website" label={t.f.website} t={t}>
           <input id="website" name="website" type="url" inputMode="url" maxLength={300} placeholder="https://" />
         </Field>
@@ -214,8 +280,8 @@ export default function ApplyForm({ lang = 'ja' }) {
         <Field id="contact" label={t.f.contact} req t={t}>
           <input id="contact" name="contact" required maxLength={200} autoComplete="name" />
         </Field>
-        <Field id="phone" label={t.f.phone} req t={t}>
-          <input id="phone" name="phone" type="tel" required maxLength={30} autoComplete="tel" />
+        <Field id="phone" label={t.f.phone} t={t}>
+          <input id="phone" name="phone" type="tel" maxLength={30} />
         </Field>
         <Field id="email" label={t.f.email} req t={t}>
           <input id="email" name="email" type="email" required maxLength={200} autoComplete="email" />
@@ -323,7 +389,79 @@ export default function ApplyForm({ lang = 'ja' }) {
           <input type="checkbox" name="permission_b" />
           <span>{t.permissionB}</span>
         </label>
+        <Field id="logo" label={t.f.logo} t={t}>
+          <div>
+            <div className="file-pick">
+              <input
+                id="logo"
+                name="logo"
+                type="file"
+                accept="image/png,image/jpeg,image/webp"
+                onChange={async (e) => {
+                  const input = e.target;
+                  const f = input.files?.[0];
+                  if (logoRef.current) URL.revokeObjectURL(logoRef.current);
+                  logoRef.current = null;
+                  const bad = Boolean(f) && (f.size > LOGO_MAX_BYTES || !['image/png', 'image/jpeg', 'image/webp'].includes(f.type));
+                  if (!f || bad) {
+                    if (bad) input.value = '';
+                    setLogoBad(bad);
+                    setLogo(null);
+                    setLogoName('');
+                    readEntries();
+                    return;
+                  }
+                  // A large image is made smaller here, so the logo and the document fit in one sending
+                  const small = await shrinkLogo(f);
+                  if (small !== f && typeof DataTransfer !== 'undefined') {
+                    const dt = new DataTransfer();
+                    dt.items.add(small);
+                    input.files = dt.files;
+                  }
+                  logoRef.current = URL.createObjectURL(small);
+                  setLogoBad(false);
+                  setLogo(logoRef.current);
+                  setLogoName(f.name);
+                  readEntries();
+                }}
+              />
+              <span className="file-btn" aria-hidden="true">
+                {t.f.fileChoose}
+              </span>
+              <span className="file-name" aria-hidden="true">
+                {logoName || t.f.fileNone}
+              </span>
+            </div>
+            <p className="small muted" style={{ margin: '6px 0 0' }}>
+              {t.f.logoNote}
+            </p>
+            {logoBad && (
+              <p className="small simx-warn" role="alert">
+                {t.errors.logo}
+              </p>
+            )}
+          </div>
+        </Field>
+        <SignSheet lang={lang} entries={{ ...entries, category: sim.category }} edits={signEdits} setEdits={setSignEdits} logo={logo} />
         <p className="small muted">{t.listingNote}</p>
+      </Group>
+
+      {/* The paper roll is chosen by the shop, required, as the last step (owner, 2026-12-07); no default */}
+      <Group step="paper" done={done.paper} title={v.paperTitle}>
+        <Field id="paper_roll" label={v.paperLabel} req t={t}>
+          <select id="paper_roll" name="paper_roll" required defaultValue="">
+            <option value="" disabled>
+              {v.paperChoose}
+            </option>
+            {c.validator.paper.items.map((x, i) => (
+              <option key={x.name} value={i}>
+                {x.name} {x.price}
+                {lang === 'ja' ? '' : ' '}
+                {c.validator.priceNote}
+              </option>
+            ))}
+          </select>
+        </Field>
       </Group>
 
       {state?.error && (
@@ -382,6 +520,33 @@ export default function ApplyForm({ lang = 'ja' }) {
           {v.needSave} <a href="#step-service">{v.toSim}</a>
         </p>
       )}
+      {/* 概算見積もり at the end, just above the apply button (owner, 2026-12-07): what is paid once to Amano
+          (machines and the chosen paper roll) and the monthly maximum from the visit patterns */}
+      {sim.saved && (() => {
+        const n = sim.saved.count;
+        const machine = Number(SITE.validatorPrice.replace(/\D/g, ''));
+        const paper = c.validator.paper.items[Number(entries.paper_roll)];
+        const paperYen = paper ? Number(paper.price.replace(/\D/g, '')) : null;
+        return (
+          <div className="apply-est" role="status" aria-live="polite">
+            <h3>{v.est.title}</h3>
+            <p className="apply-est-head">{v.est.once}</p>
+            <dl>
+              <dt>{v.est.machines(n)}</dt>
+              <dd className="num nowrap">{yen(machine * n)}</dd>
+              <dt>{paper ? v.est.paper(paper.name) : v.est.paperNone}</dt>
+              <dd className="num nowrap">{paper ? yen(paperYen) : '—'}</dd>
+              <dt className="apply-est-sum">{v.est.onceTotal}</dt>
+              <dd className="apply-est-sum num nowrap">{paper ? yen(machine * n + paperYen) : '—'}</dd>
+            </dl>
+            <p className="apply-est-head">{v.est.monthly}</p>
+            <p className="apply-est-month num nowrap">{v.est.perMonth(yen(sim.estimate))}</p>
+            <p className="small muted" style={{ margin: 0 }}>
+              {v.maxNote}{lang === 'en' ? ' ' : ''}{v.est.tax}
+            </p>
+          </div>
+        );
+      })()}
       <button className="btn btn-primary" type="submit" disabled={pending || !started || unsaved}>
         {pending ? t.sending : t.submit}
       </button>

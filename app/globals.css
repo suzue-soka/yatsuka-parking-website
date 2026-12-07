@@ -3147,6 +3147,9 @@ p {
 .simx-bar-cust { flex: 1 1 0; color: var(--grey-2); background: repeating-linear-gradient(135deg, #e3e7ed 0 6px, #f4f6f9 6px 12px); }
 .simx-res-line { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 14px; margin-top: 8px; }
 .simx-res-line select { max-width: 100%; }
+/* Orange frame for menus to choose from, gray for boxes to type in (owner, 2026-12-07); the result sits in the type's card */
+.apply-steps select { border: 2px solid var(--orange); }
+.simx-type-res { flex-basis: 100%; min-width: 0; max-width: 100%; }
 .simx-calc { font-weight: 700; }
 .simx-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin: 8px 0 0; }
 .simx-key { display: inline-block; width: 14px; height: 14px; border-radius: 3px; }
@@ -3993,6 +3996,10 @@ p {
 .sim-category .simx-warn { margin: 6px 0 0; }
 .sc, .mc { border: 1px solid var(--line); border-radius: 16px; background: var(--white); padding: 10px; }
 .mc { margin-top: 12px; }
+.mc-draw { position: relative; }
+.mc-name { margin: 0 0 4px; font-size: 13px; font-weight: 700; color: var(--navy); }
+.mc-types { position: absolute; transform: translateX(-50%); display: flex; gap: 4px; white-space: nowrap; }
+.check.simx-all { display: flex; margin-top: 10px; }
 .sc svg, .mc svg { display: block; width: 100%; height: auto; }
 .sc-hint { margin: 8px 4px 2px; }
 .sc-day, .sc-night, .sc-sun, .sc-moon { opacity: 0; }
@@ -4131,3 +4138,230 @@ p {
   .pp-fstep-n { top: -14px; left: 10px; font-size: 40px; }
   .pp-fstep-pic { grid-row: 1 / span 3; width: 48px; height: 48px; margin: 0; align-self: center; }
 }
+
+/* Information sheet of a partner shop, as posted in the car park, previewed next to the consent
+   in step 6 (owner, 2026-12-07). Drawn like the posted cards: number pin, name box, details box. */
+.sign-wrap {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  border-top: 1px solid var(--line-2);
+  padding-top: 12px;
+}
+@media (min-width: 760px) {
+  .sign-wrap {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 360px);
+    align-items: start;
+  }
+}
+.sign-head {
+  grid-column: 1 / -1;
+  order: -2;
+}
+.sign-head p {
+  margin: 0 0 2px;
+}
+.sign-title {
+  font-weight: 700;
+}
+.sign-edit {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.sign-edit > p {
+  margin: 0;
+}
+.sign-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 14px;
+  font-weight: 700;
+}
+.sign-field textarea {
+  resize: vertical;
+  min-height: 64px;
+}
+.sign-card {
+  background: #fbfbf7;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: #111;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.08);
+}
+.sign-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.sign-pin {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border: 2px solid var(--navy);
+  border-radius: 50%;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-num);
+  color: var(--navy);
+}
+.sign-pin::after {
+  content: '';
+  position: absolute;
+  bottom: -9px;
+  left: 50%;
+  transform: translateX(-50%);
+  border: 6px solid transparent;
+  border-top: 7px solid var(--navy);
+  border-bottom: 0;
+}
+.sign-name {
+  flex: 1;
+  min-height: 56px;
+  border: 2px solid var(--navy);
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  font-size: 20px;
+  font-weight: 700;
+  padding: 6px 10px;
+  overflow-wrap: anywhere;
+}
+.sign-body {
+  border: 2px solid var(--navy);
+  border-radius: 8px;
+  padding: 10px;
+  display: flex;
+  gap: 10px;
+}
+.sign-qr {
+  flex: none;
+  width: 60px;
+  height: 60px;
+  border: 1px solid #333;
+  border-radius: 4px;
+  font-size: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  line-height: 1.2;
+  background: repeating-linear-gradient(45deg, #fff 0 4px, #eee 4px 8px);
+}
+.sign-main {
+  flex: 1;
+  min-width: 0;
+}
+.sign-main p {
+  margin: 0 0 4px;
+}
+.sign-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 10px;
+  font-size: 15px;
+}
+.sign-offer {
+  justify-content: flex-start;
+  column-gap: 1em;
+}
+.sign-phone,
+.sign-benefit {
+  white-space: nowrap;
+}
+/* On a phone the sheet comes first, so it is seen before its lines are changed */
+.sign-card {
+  order: -1;
+}
+@media (min-width: 760px) {
+  .sign-card {
+    order: 0;
+    position: sticky;
+    top: 80px;
+  }
+}
+.sign-main hr {
+  border: 0;
+  border-top: 2px solid var(--navy);
+  margin: 8px 0;
+}
+.sign-hours {
+  font-size: 20px;
+  text-align: center;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.sign-closed {
+  font-size: 18px;
+  font-weight: 700;
+  color: #c4161c;
+  text-align: center;
+}
+
+/* Opening hours: one row per day (owner's reference, 2026-12-07), one line per day where it fits */
+.hrs-rows { display: grid; }
+.hrs-row { display: flex; align-items: flex-start; gap: 6px; padding: 5px 0; border-bottom: 1px solid var(--line); }
+.hrs-times { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; min-height: 36px; }
+.hrs-row .hrs-day { flex: none; min-width: 44px; padding: 4px 6px; margin-top: 4px; }
+.hrs-closed { color: var(--grey); font-size: 14px; }
+.hrs-range { display: inline-flex; align-items: center; gap: 2px; padding: 1px 3px; border: 2px solid transparent; border-radius: 8px; white-space: nowrap; }
+.hrs-range.is-used { border-color: var(--navy); }
+.hrs-time { display: inline-flex; align-items: center; gap: 1px; }
+.sim .hrs-time select { appearance: none; -webkit-appearance: none; width: 40px; padding: 5px 0; text-align: center; text-align-last: center; font-size: 16px; font-family: var(--font-num); border-radius: 6px; }
+.hrs-and { color: var(--grey); }
+.hrs-split, .hrs-x { background: none; border: 0; color: var(--navy); font-size: 13px; font-weight: 700; cursor: pointer; padding: 4px 2px; text-decoration: underline; white-space: nowrap; }
+.hrs-x { text-decoration: none; font-size: 16px; color: var(--grey-2); }
+.hrs-other { display: flex; flex-direction: column; gap: 4px; font-size: 14px; font-weight: 700; margin-top: 6px; }
+.sim .hrs-other input { font: inherit; font-weight: 400; padding: 8px 10px; border: 1px solid var(--line-2); border-radius: 10px; }
+/* /partners: the drawing is the progress gauge beside the form (owner, 2026-12-07); on phones a slim strip
+   that stays at the top of the screen while the form scrolls */
+.apply-layout { display: grid; gap: 16px; align-items: start; }
+.apply-layout > * { min-width: 0; }
+.apply-scene { display: grid; gap: 10px; }
+.apply-scene .mc { margin-top: 0; }
+@media (min-width: 900px) {
+  .apply-layout { grid-template-columns: minmax(0, 1fr) 340px; }
+  .apply-scene { order: 2; position: sticky; top: 84px; }
+}
+@media (max-width: 899px) {
+  .apply-scene { position: sticky; top: 0; z-index: 40; grid-template-columns: 3fr 2fr; gap: 6px; padding: 6px; margin: 0 -16px; background: rgba(255, 255, 255, .96); border-bottom: 1px solid var(--line); box-shadow: 0 4px 10px rgba(0, 56, 112, .08); }
+  .apply-scene .sc, .apply-scene .mc { padding: 4px; border-radius: 10px; }
+  .apply-scene .sc svg { max-height: 118px; }
+  .apply-scene .mc svg { max-height: 104px; }
+  .apply-scene .mc:not(:nth-child(2)), .apply-scene .sc-hint, .apply-scene .sc-legend, .apply-scene .mc-name, .apply-scene .mc-types { display: none; }
+}
+@keyframes sc-pop { 0% { transform: scale(0); } 70% { transform: scale(1.12); } 100% { transform: scale(1); } }
+@keyframes sc-drop { 0% { transform: translateY(-170px); } 70% { transform: translateY(0); } 85% { transform: translateY(-8px); } 100% { transform: translateY(0); } }
+@keyframes sc-fly { 0% { transform: translate(-240px, -110px) rotate(-20deg); opacity: 0; } 15% { opacity: 1; } 100% { transform: translate(0, 0) rotate(0); opacity: 1; } }
+@keyframes sc-car { from { transform: translateX(var(--from)); } to { transform: translateX(0); } }
+@keyframes sc-ring { 0%, 70% { transform: scale(0); opacity: 0; } 74% { transform: scale(1.15); opacity: 1; } 78%, 96% { transform: scale(1) rotate(0); opacity: 1; } 82% { transform: scale(1) rotate(-4deg); } 86% { transform: scale(1) rotate(4deg); } 100% { transform: scale(.6); opacity: 0; } }
+.sc-pop { transform-box: view-box; animation: sc-pop .6s ease-out 1 both; }
+.sc-drop { animation: sc-drop .9s ease-out 1 both; }
+.sc-fly { animation: sc-fly 1.2s ease-out 1 both; }
+.sc-car { animation: sc-car 1.4s ease-out 1 both; }
+.sc-ring { transform-box: view-box; animation: sc-ring 7s ease-in-out infinite; animation-delay: -5s; }
+@media (prefers-reduced-motion: reduce) {
+  .sc-pop, .sc-drop, .sc-fly, .sc-car { animation: none; }
+  .sc-ring { animation: none; opacity: 1; }
+}
+/* 概算見積もり just above the apply button (owner, 2026-12-07) */
+.apply-est { border: 2px solid var(--navy); border-radius: 14px; padding: 14px 18px; background: var(--white); }
+.apply-est h3 { margin: 0 0 8px; font-size: 18px; color: var(--navy); }
+.apply-est-head { margin: 10px 0 4px; font-weight: 700; color: var(--navy); }
+.apply-est dl { display: grid; grid-template-columns: 1fr max-content; gap: 4px 0; margin: 0; }
+.apply-est dt { padding-right: 16px; }
+.apply-est dd { margin: 0; text-align: right; }
+.apply-est .apply-est-sum { border-top: 1px solid var(--line); padding-top: 4px; font-weight: 700; }
+.apply-est-month { margin: 0 0 6px; font-size: 22px; font-weight: 800; color: var(--navy); }
+/* Logo chosen in step 6, on the information sheet preview (owner, 2026-12-07) */
+.sign-logo { display: block; max-width: 100%; max-height: 64px; object-fit: contain; }
