@@ -3,7 +3,7 @@
 // Settings change of a shop's QR discount ticket machines (owner, 2026-12-06): the shop edits the settings
 // with the same simulator as the first order (customer types, buttons, warnings), saves them and sends
 // the request. It then follows the first-order flow: 鈴江 approves and the new settings go to Amano.
-import { SimProvider, Simulator, MachineFields, SavedFields, useSim } from '@/components/PartnerSim';
+import { SimProvider, Simulator, MachineFields, SavedFields, useSim, SuggestedButtons } from '@/components/PartnerSim';
 import { useState } from 'react';
 import SubmitButton from '@/components/SubmitButton';
 
@@ -51,6 +51,8 @@ export default function SettingsChangeForm({ lang, initial, action, labels, minD
   return (
     <SimProvider initial={initial}>
       <Simulator lang={lang} />
+      {/* Step 3 left the simulator (owner, 2026-12-07, /partners); kept here right after it */}
+      <SuggestedButtons lang={lang} />
       <MachineFields lang={lang} mode="change" />
       <Send action={action} labels={labels} minDate={minDate} />
     </SimProvider>
