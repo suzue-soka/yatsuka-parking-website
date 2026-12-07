@@ -10,10 +10,12 @@ import { SavedFields, useSim } from '@/components/PartnerSim';
 import { applyValuesText } from '@/lib/content/apply-values';
 import { getContent } from '@/lib/content';
 import { FULL } from '@/lib/value-items';
+import SignSheet from '@/components/SignSheet';
 
 // Entries kept in the tab until the application is sent (see the effect below)
 const KEEP_KEY = 'apply-form';
-const KEEP_FIELDS = ['company', 'representative', 'address', 'website', 'contact', 'phone', 'email'];
+const KEEP_FIELDS = ['company', 'representative', 'address', 'public_phone', 'website', 'contact', 'phone', 'email'];
+const SIGN_KEY = 'apply-sign';
 
 // One row: label on the left, field on the right (stacked on phones)
 function Field({ id, label, req, t, children }) {
@@ -68,6 +70,16 @@ export default function ApplyForm({ lang = 'ja' }) {
   const [order, setOrder] = useState(null);
   // What the confirmation shows after sending: time, shop name, email
   const [sent, setSent] = useState(null);
+  // Entries the information sheet is proposed from, and the shop's own changes to its text (owner, 2026-12-07)
+  const [entries, setEntries] = useState({});
+  const [signEdits, setSignEdits] = useState({});
+  const readEntries = useCallback(() => {
+    const form = formRef.current;
+    if (!form) return;
+    const fd = new FormData(form);
+    const next = Object.fromEntries(['company', 'public_phone', 'website'].map((k) => [k, String(fd.get(k) || '').trim()]));
+    setEntries((prev) => (JSON.stringify(prev) === JSON.stringify(next) ? prev : next));
+  }, []);
   // Where the progress strip is drawn: a placeholder above step 1
   const [slot, setSlot] = useState(null);
   useEffect(() => setSlot(document.getElementById('apply-progress-slot')), []);
@@ -75,7 +87,7 @@ export default function ApplyForm({ lang = 'ja' }) {
   const showOrder = () => {
     const fd = new FormData(formRef.current);
     const get = (k) => String(fd.get(k) || '').trim();
-    setOrder({ shop: get('company'), address: get('address'), contact: get('contact'), phone: get('phone'), email: get('email') });
+    setOrder({ shop: get('company'), address: get('address'), contact: get('contact'), phone: get('phone') || get('public_phone'), email: get('email') });
   };
   const check = useCallback(() => {
     const next = {};
@@ -99,10 +111,20 @@ export default function ApplyForm({ lang = 'ja' }) {
         }
         check();
       }
+      const sign = JSON.parse(window.sessionStorage.getItem(SIGN_KEY) || 'null');
+      if (sign && typeof sign === 'object') setSignEdits(sign);
     } catch {
       // Unreadable or blocked storage: start empty
     }
-  }, [check]);
+    readEntries();
+  }, [check, readEntries]);
+  useEffect(() => {
+    try {
+      window.sessionStorage.setItem(SIGN_KEY, JSON.stringify(signEdits));
+    } catch {
+      // Storage full or blocked: the form still works
+    }
+  }, [signEdits]);
   const keep = () => {
     try {
       const fd = new FormData(formRef.current);
@@ -115,6 +137,7 @@ export default function ApplyForm({ lang = 'ja' }) {
     if (!state?.ok) return;
     try {
       window.sessionStorage.removeItem(KEEP_KEY);
+      window.sessionStorage.removeItem(SIGN_KEY);
     } catch {
       // nothing to forget
     }
@@ -174,8 +197,8 @@ export default function ApplyForm({ lang = 'ja' }) {
       id="apply-form"
       className="form apply-form"
       ref={formRef}
-      onInput={() => { check(); keep(); setOrder(null); }}
-      onChange={() => { check(); keep(); setOrder(null); }}
+      onInput={() => { check(); keep(); readEntries(); setOrder(null); }}
+      onChange={() => { check(); keep(); readEntries(); setOrder(null); }}
       onSubmit={(e) => {
         // Submitted by hand (not the form action prop) so the entries stay if there is an error.
         e.preventDefault();
@@ -203,6 +226,10 @@ export default function ApplyForm({ lang = 'ja' }) {
         <Field id="address" label={t.f.address} req t={t}>
           <input id="address" name="address" required maxLength={300} autoComplete="street-address" />
         </Field>
+        {/* The number for the public, shown on the information sheet; the business number only if different (owner, 2026-12-07) */}
+        <Field id="public_phone" label={t.f.publicPhone} req t={t}>
+          <input id="public_phone" name="public_phone" type="tel" required maxLength={30} autoComplete="tel" />
+        </Field>
         <Field id="website" label={t.f.website} t={t}>
           <input id="website" name="website" type="url" inputMode="url" maxLength={300} placeholder="https://" />
         </Field>
@@ -212,8 +239,8 @@ export default function ApplyForm({ lang = 'ja' }) {
         <Field id="contact" label={t.f.contact} req t={t}>
           <input id="contact" name="contact" required maxLength={200} autoComplete="name" />
         </Field>
-        <Field id="phone" label={t.f.phone} req t={t}>
-          <input id="phone" name="phone" type="tel" required maxLength={30} autoComplete="tel" />
+        <Field id="phone" label={t.f.phone} t={t}>
+          <input id="phone" name="phone" type="tel" maxLength={30} />
         </Field>
         <Field id="email" label={t.f.email} req t={t}>
           <input id="email" name="email" type="email" required maxLength={200} autoComplete="email" />
@@ -312,6 +339,7 @@ export default function ApplyForm({ lang = 'ja' }) {
           <input type="checkbox" name="permission_b" />
           <span>{t.permissionB}</span>
         </label>
+        <SignSheet lang={lang} entries={{ ...entries, category: sim.category }} edits={signEdits} setEdits={setSignEdits} />
         <p className="small muted">{t.listingNote}</p>
       </Group>
 
