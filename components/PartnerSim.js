@@ -498,6 +498,14 @@ export function Simulator({ lang = 'ja' }) {
       {!s.filled && s.ready && s.rows.every((r) => r.done && r.free) && <p className="small sim-note simx-warn">{t.freeVisit(FREE_MINUTES)}</p>}
       {s.filled && (
         <>
+          <p className="sim-step">{t.step3}</p>
+          <div className="simx-machines">
+            {Array.from({ length: s.needed }, (_, i) => (
+              <MachineDiagram key={i} index={i} lang={lang} />
+            ))}
+          </div>
+          {s.buttons.length === 1 && <p className="small sim-note">{t.oneButton}</p>}
+
           {s.steps.length > nearSteps(s.steps).length && (
             <label className="check small simx-all">
               <input type="checkbox" checked={s.allValues} onChange={(e) => s.setAllValues(e.target.checked)} />
@@ -512,27 +520,6 @@ export function Simulator({ lang = 'ja' }) {
         </>
       )}
       <p className="small muted sim-note">{t.rate}</p>
-    </div>
-  );
-}
-
-/**
- * Step 3 おすすめのボタン設定: the machine drawing sits in the billing text, under its last line
- * (owner, 2026-12-07).
- */
-export function SuggestedButtons({ lang = 'ja' }) {
-  const s = useSim();
-  const t = applyValuesText(lang);
-  if (!s.filled) return null;
-  return (
-    <div className="sim-suggested">
-      <p className="sim-step">{t.step3}</p>
-      <div className="simx-machines">
-        {Array.from({ length: s.needed }, (_, i) => (
-          <MachineDiagram key={i} index={i} lang={lang} />
-        ))}
-      </div>
-      {s.buttons.length === 1 && <p className="small sim-note">{t.oneButton}</p>}
     </div>
   );
 }

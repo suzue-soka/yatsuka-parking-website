@@ -3990,8 +3990,6 @@ p {
 .sim-billing { margin-top: 20px; }
 .sim-billing h3 { margin: 0 0 8px; font-size: 18px; }
 .sim-billing ul { margin: 0; }
-.sim-suggested { margin-top: 16px; }
-.check.simx-all { display: flex; margin-top: 10px; }
 @media (min-width: 900px) { .sim-billing ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 40px; } }
 /* /partners step 1: business type first; shop and QR machine drawings beside the simulator (owner, 2026-12-07) */
 .sim-category { margin-bottom: 16px; }
