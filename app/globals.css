@@ -4326,6 +4326,9 @@ p {
 /* The telephone burst rings once when it appears and again on its turn (owner, 2026-12-07) */
 @keyframes sc-ring { 0% { transform: scale(0); opacity: 0; } 12% { transform: scale(1.15); opacity: 1; } 20%, 85% { transform: scale(1) rotate(0); opacity: 1; } 32%, 56% { transform: scale(1) rotate(-4deg); } 44%, 68% { transform: scale(1) rotate(4deg); } 100% { transform: scale(.6); opacity: 0; } }
 .sc-pop { transform-box: view-box; animation: sc-pop .6s ease-out 1 both; }
+/* The name sign lights up like a neon tube: a few flickers, then steady (owner, 2026-12-07) */
+@keyframes sc-neon { 0% { opacity: .1; } 8% { opacity: 1; } 14% { opacity: .2; } 22% { opacity: 1; } 28% { opacity: .35; } 34% { opacity: .15; } 46%, 100% { opacity: 1; } }
+.sc-neon { animation: sc-neon 1.4s linear 1 both; }
 .sc-drop { animation: sc-drop .9s ease-out 1 both; }
 .sc-fly { animation: sc-fly 1.2s ease-out 1 both; }
 .sc-car { animation: sc-car 1.4s ease-out 1 both; }
@@ -4341,7 +4344,7 @@ p {
 .sc-path-in { animation: sc-path-in 1s linear 1 forwards; }
 .sc-path-out { animation: sc-path-out 1s linear 1 forwards; }
 @media (prefers-reduced-motion: reduce) {
-  .sc-pop, .sc-drop, .sc-fly, .sc-car, .sc-come, .sc-path { animation: none; }
+  .sc-pop, .sc-drop, .sc-fly, .sc-car, .sc-come, .sc-path, .sc-neon { animation: none; }
   .sc-ring { animation: none; opacity: 1; }
 }
 /* 概算見積もり just above the apply button (owner, 2026-12-07) */
