@@ -4,7 +4,7 @@ import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { requireAdmin } from '@/lib/admin-guard';
 import { createAdminClient } from '@/lib/supabase/admin';
-import { LOGO_BUCKET, revalidateHome } from '@/lib/partner-logos';
+import { LOGO_BUCKET, revalidateHome, promotePendingLogo } from '@/lib/partner-logos';
 
 // Suzue approves or turns down the logo a store uploaded (owner, 2026-12-04).
 const back = (id, params) => redirect(`/admin/partners/${id}?${new URLSearchParams(params)}#logo`);
@@ -29,16 +29,8 @@ function done(id, ok) {
 
 export async function approveLogo(fd) {
   const { admin, p } = await load(fd);
-  const ext = p.logo_pending_path.split('.').pop();
-  const live = `live/${p.id}/${Date.now()}.${ext}`;
-  const { error: mvErr } = await admin.storage.from(LOGO_BUCKET).move(p.logo_pending_path, live);
-  if (mvErr) back(p.id, { err: mvErr.message.slice(0, 200) });
-  const { error } = await admin
-    .from('partners')
-    .update({ logo_path: live, logo_pending_path: null, logo_approved_at: new Date().toISOString() })
-    .eq('id', p.id);
-  if (error) back(p.id, { err: error.message.slice(0, 200) });
-  if (p.logo_path) await admin.storage.from(LOGO_BUCKET).remove([p.logo_path]);
+  const err = await promotePendingLogo(admin, p);
+  if (err) back(p.id, { err: err.slice(0, 200) });
   done(p.id, 'saved');
 }
 

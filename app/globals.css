@@ -4350,3 +4350,5 @@ p {
 .apply-est dd { margin: 0; text-align: right; }
 .apply-est .apply-est-sum { border-top: 1px solid var(--line); padding-top: 4px; font-weight: 700; }
 .apply-est-month { margin: 0 0 6px; font-size: 22px; font-weight: 800; color: var(--navy); }
+/* Logo chosen in step 6, on the information sheet preview (owner, 2026-12-07) */
+.sign-logo { display: block; max-width: 100%; max-height: 64px; object-fit: contain; }
