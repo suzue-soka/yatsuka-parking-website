@@ -3996,6 +3996,10 @@ p {
 .sim-category .simx-warn { margin: 6px 0 0; }
 .sc, .mc { border: 1px solid var(--line); border-radius: 16px; background: var(--white); padding: 10px; }
 .mc { margin-top: 12px; }
+.mc-draw { position: relative; }
+.mc-name { margin: 0 0 4px; font-size: 13px; font-weight: 700; color: var(--navy); }
+.mc-types { position: absolute; transform: translateX(-50%); display: flex; gap: 4px; white-space: nowrap; }
+.check.simx-all { display: flex; margin-top: 10px; }
 .sc svg, .mc svg { display: block; width: 100%; height: auto; }
 .sc-hint { margin: 8px 4px 2px; }
 .sc-day, .sc-night, .sc-sun, .sc-moon { opacity: 0; }
