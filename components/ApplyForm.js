@@ -11,10 +11,11 @@ import { applyValuesText } from '@/lib/content/apply-values';
 import { getContent } from '@/lib/content';
 import { FULL } from '@/lib/value-items';
 import SignSheet from '@/components/SignSheet';
+import { SITE } from '@/lib/site';
 
 // Entries kept in the tab until the application is sent (see the effect below)
 const KEEP_KEY = 'apply-form';
-const KEEP_FIELDS = ['company', 'representative', 'address', 'public_phone', 'website', 'contact', 'phone', 'email'];
+const KEEP_FIELDS = ['company', 'representative', 'address', 'public_phone', 'website', 'contact', 'phone', 'email', 'paper_roll'];
 const SIGN_KEY = 'apply-sign';
 
 // One row: label on the left, field on the right (stacked on phones)
@@ -53,8 +54,9 @@ export function ServiceGroup({ title, id, children }) {
 export default function ApplyForm({ lang = 'ja' }) {
   const t = programText(lang);
   const c = getContent(lang);
-  const v = applyValuesText(lang);
+  const v = applyValuesText(lang, 'apply');
   const sim = useSim();
+  const { setShop } = sim;
   // Step 1 ご利用内容 sits above, with the simulator; the form sends what was saved there (owner, 2026-12-04)
   const unsaved = !sim.saved || sim.dirty || !sim.canSave;
   const [state, action, pending] = useActionState(submitApplication.bind(null, lang), null);
@@ -77,9 +79,18 @@ export default function ApplyForm({ lang = 'ja' }) {
     const form = formRef.current;
     if (!form) return;
     const fd = new FormData(form);
-    const next = Object.fromEntries(['company', 'public_phone', 'website'].map((k) => [k, String(fd.get(k) || '').trim()]));
+    const next = Object.fromEntries(['company', 'public_phone', 'website', 'paper_roll'].map((k) => [k, String(fd.get(k) || '').trim()]));
     setEntries((prev) => (JSON.stringify(prev) === JSON.stringify(next) ? prev : next));
-  }, []);
+    // What the drawing shows from these steps (owner, 2026-12-07): the name on the sign, a pin for the address,
+    // the telephone burst once a phone number is valid, the envelope once the email address is valid
+    const ok = (k) => {
+      const el = form.elements.namedItem(k);
+      return Boolean(el && 'value' in el && el.value.trim() && el.checkValidity());
+    };
+    const phoneOk = (k) => ok(k) && form.elements.namedItem(k).value.replace(/\D/g, '').length >= 10;
+    const shop = { name: String(fd.get('company') || '').trim(), address: ok('address'), phone: phoneOk('public_phone') || phoneOk('phone'), email: ok('email') };
+    setShop((prev) => (JSON.stringify(prev) === JSON.stringify(shop) ? prev : shop));
+  }, [setShop]);
   // Where the progress strip is drawn: a placeholder above step 1
   const [slot, setSlot] = useState(null);
   useEffect(() => setSlot(document.getElementById('apply-progress-slot')), []);
@@ -169,7 +180,7 @@ export default function ApplyForm({ lang = 'ja' }) {
 
   // Progress over the five required steps, shown at the top of the form card (owner, 2026-12-07).
   // Each step shows its number with a check mark or not, and the count is written out: not colour alone.
-  const stepsDone = [Boolean(sim.saved) && !sim.dirty && sim.canSave, done.business, done.contact, done.document, done.consent].map(Boolean);
+  const stepsDone = [Boolean(sim.saved) && !sim.dirty && sim.canSave, done.business, done.contact, done.document, done.consent, done.paper].map(Boolean);
   const progress = slot
     ? createPortal(
         <div className="apply-progress" role="status">
@@ -343,6 +354,24 @@ export default function ApplyForm({ lang = 'ja' }) {
         <p className="small muted">{t.listingNote}</p>
       </Group>
 
+      {/* The paper roll is chosen by the shop, required, as the last step (owner, 2026-12-07); no default */}
+      <Group step="paper" done={done.paper} title={v.paperTitle}>
+        <Field id="paper_roll" label={v.paperLabel} req t={t}>
+          <select id="paper_roll" name="paper_roll" required defaultValue="">
+            <option value="" disabled>
+              {v.paperChoose}
+            </option>
+            {c.validator.paper.items.map((x, i) => (
+              <option key={x.name} value={i}>
+                {x.name} {x.price}
+                {lang === 'ja' ? '' : ' '}
+                {c.validator.priceNote}
+              </option>
+            ))}
+          </select>
+        </Field>
+      </Group>
+
       {state?.error && (
         <p className="alert" role="alert">
           {t.errors[state.error] || t.errors.server}
@@ -399,6 +428,33 @@ export default function ApplyForm({ lang = 'ja' }) {
           {v.needSave} <a href="#step-service">{v.toSim}</a>
         </p>
       )}
+      {/* 概算見積もり at the end, just above the apply button (owner, 2026-12-07): what is paid once to Amano
+          (machines and the chosen paper roll) and the monthly maximum from the visit patterns */}
+      {sim.saved && (() => {
+        const n = sim.saved.count;
+        const machine = Number(SITE.validatorPrice.replace(/\D/g, ''));
+        const paper = c.validator.paper.items[Number(entries.paper_roll)];
+        const paperYen = paper ? Number(paper.price.replace(/\D/g, '')) : null;
+        return (
+          <div className="apply-est" role="status" aria-live="polite">
+            <h3>{v.est.title}</h3>
+            <p className="apply-est-head">{v.est.once}</p>
+            <dl>
+              <dt>{v.est.machines(n)}</dt>
+              <dd className="num nowrap">{yen(machine * n)}</dd>
+              <dt>{paper ? v.est.paper(paper.name) : v.est.paperNone}</dt>
+              <dd className="num nowrap">{paper ? yen(paperYen) : '—'}</dd>
+              <dt className="apply-est-sum">{v.est.onceTotal}</dt>
+              <dd className="apply-est-sum num nowrap">{paper ? yen(machine * n + paperYen) : '—'}</dd>
+            </dl>
+            <p className="apply-est-head">{v.est.monthly}</p>
+            <p className="apply-est-month num nowrap">{v.est.perMonth(yen(sim.estimate))}</p>
+            <p className="small muted" style={{ margin: 0 }}>
+              {v.maxNote}{lang === 'en' ? ' ' : ''}{v.est.tax}
+            </p>
+          </div>
+        );
+      })()}
       <button className="btn btn-primary" type="submit" disabled={pending || !started || unsaved}>
         {pending ? t.sending : t.submit}
       </button>

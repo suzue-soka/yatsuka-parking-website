@@ -45,7 +45,10 @@ function useYen(lang) {
 // `initial` ({ open, close } as "HH:MM") fills the opening hours, for a shop that already has machines.
 // `persist` (a storage key) keeps the entries in this browser tab, so a reload does not empty the
 // application (owner, 2026-12-06). `initial.types` fills the customer types of the last request.
-export function SimProvider({ children, initial, persist, withCategory = false }) {
+// `autoSave` (application page, owner 2026-12-07): no save button; the entries count as saved as soon as they
+// are complete. `shop` holds the shop details typed further down the form, for the drawing.
+export function SimProvider({ children, initial, persist, withCategory = false, autoSave = false }) {
+  const [shop, setShop] = useState({});
   // The shop's business type, asked first on the application so the drawing can match it (owner, 2026-12-07)
   const [category, setCategory] = useState('');
   const canSave = !withCategory || Boolean(category);
@@ -152,10 +155,11 @@ export function SimProvider({ children, initial, persist, withCategory = false }
     : null;
   // ご利用内容 is saved with a button and can be changed and saved again at any time (owner, 2026-12-04);
   // the application sends the saved settings.
-  const [saved, setSaved] = useState(null);
+  const [savedByButton, setSaved] = useState(null);
   const own = Array.from({ length: count }, (_, i) => [0, 1].some((j) => !bound(i, j) && (j === 0 || second[i]))).some(Boolean);
   const needConfirm = filled && own;
   const save = () => current && canSave && (!needConfirm || confirmed) && setSaved(current);
+  const saved = autoSave ? (current && canSave && (!needConfirm || confirmed) ? current : null) : savedByButton;
   const dirty = !saved || JSON.stringify(saved) !== JSON.stringify(current);
   // Kept in this tab until the application is sent (sessionStorage: gone when the tab closes)
   const [restored, setRestored] = useState(!persist);
@@ -197,7 +201,7 @@ export function SimProvider({ children, initial, persist, withCategory = false }
     }
   };
   return (
-    <Sim.Provider value={{ closedNote, setClosedNote, category, setCategory, canSave, time, periods, setPeriods, schedule, longestIndex, types, setTypes, rows, buttons, buttonOf, needed, windowMin, needConfirm, confirmed, setConfirmed, allValues, setAllValues, forget, open, close, total, steps, max, ready, estimate, count, setCount: setExtra, values, setValues, second, setSecond, bound, hasSecond, machineValue, filled, current, saved, save, dirty }}>
+    <Sim.Provider value={{ shop, setShop, closedNote, setClosedNote, category, setCategory, canSave, time, periods, setPeriods, schedule, longestIndex, types, setTypes, rows, buttons, buttonOf, needed, windowMin, needConfirm, confirmed, setConfirmed, allValues, setAllValues, forget, open, close, total, steps, max, ready, estimate, count, setCount: setExtra, values, setValues, second, setSecond, bound, hasSecond, machineValue, filled, current, saved, save, dirty }}>
       {children}
     </Sim.Provider>
   );
@@ -262,8 +266,10 @@ function MachineDiagram({ index, lang }) {
   );
 }
 
-export function Simulator({ lang = 'ja', machines = true }) {
-  const t = applyValuesText(lang);
+// `apply` (application page): no simulator title, 来店パターン names, and the monthly maximum moves to the estimate
+// at the end of the form (owner, 2026-12-07)
+export function Simulator({ lang = 'ja', machines = true, apply = false }) {
+  const t = applyValuesText(lang, apply ? 'apply' : undefined);
   const yen = useYen(lang);
   const s = useSim();
   const label = useValueLabel(lang);
@@ -338,7 +344,7 @@ export function Simulator({ lang = 'ja', machines = true }) {
 
   return (
     <div className="sim" id="simulator">
-      <p className="sim-title">{t.simTitle}</p>
+      {!apply && <p className="sim-title">{t.simTitle}</p>}
 
       <p className="sim-step">{t.step1}</p>
       {/* One row per day (owner's reference, 2026-12-07): open or closed, opening and closing time, and a
@@ -518,11 +524,13 @@ export function Simulator({ lang = 'ja', machines = true }) {
               <span>{t.showAll}</span>
             </label>
           )}
-          <div className="sim-result" role="status" aria-live="polite">
-            <p className="sim-result-label">{t.estTitle}</p>
-            <p className="sim-result-value num">{t.estAvg(yen(s.estimate))}</p>
-            <p className="small sim-note">{t.maxNote}</p>
-          </div>
+          {!apply && (
+            <div className="sim-result" role="status" aria-live="polite">
+              <p className="sim-result-label">{t.estTitle}</p>
+              <p className="sim-result-value num">{t.estAvg(yen(s.estimate))}</p>
+              <p className="small sim-note">{t.maxNote}</p>
+            </div>
+          )}
         </>
       )}
       <p className="small muted sim-note">{t.rate}</p>
@@ -535,8 +543,9 @@ export function Simulator({ lang = 'ja', machines = true }) {
  * button. These fields have no names; the application form sends the saved settings (SavedFields).
  */
 // `mode="change"` (settings change in the portal): no order preview and no first-order conditions.
-export function MachineFields({ lang = 'ja', mode = 'order' }) {
-  const t = applyValuesText(lang);
+// `apply`: the application page, where the entries need no save button (owner, 2026-12-07)
+export function MachineFields({ lang = 'ja', mode = 'order', apply = false }) {
+  const t = applyValuesText(lang, apply ? 'apply' : undefined);
   const yen = useYen(lang);
   const label = useValueLabel(lang);
   const s = useSim();
@@ -634,6 +643,7 @@ export function MachineFields({ lang = 'ja', mode = 'order' }) {
           )}
         </>
       )}
+      {!apply && (
       <div className="sim-save">
         <button className="btn btn-primary" type="button" onClick={s.save} disabled={!s.filled || !s.dirty || !s.canSave || (s.needConfirm && !s.confirmed)}>
           {t.save}
@@ -644,6 +654,7 @@ export function MachineFields({ lang = 'ja', mode = 'order' }) {
           </span>
         )}
       </div>
+      )}
     </div>
   );
 }

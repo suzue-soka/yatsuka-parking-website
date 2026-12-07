@@ -75,9 +75,14 @@ async function notifyAmano(supabase, partnerId, requestId = null) {
       .select('name, partner_code, representative, contact_name, address, phone, email, open_time, close_time')
       .eq('id', partnerId)
       .single();
-    let q = supabase.from('machine_requests').select('id, kind, items, open_time, close_time, start_on, target').eq('partner_id', partnerId).eq('status', 'approved').order('id', { ascending: false }).limit(1);
-    if (requestId) q = q.eq('id', requestId);
-    const { data: reqs } = await q;
+    // paper_roll (owner, 2026-12-07) is read when its column exists; otherwise the request is read without it
+    const reqQuery = (cols) => {
+      let q = supabase.from('machine_requests').select(cols).eq('partner_id', partnerId).eq('status', 'approved').order('id', { ascending: false }).limit(1);
+      if (requestId) q = q.eq('id', requestId);
+      return q;
+    };
+    let { data: reqs, error: reqErr } = await reqQuery('id, kind, items, open_time, close_time, start_on, target, paper_roll');
+    if (reqErr) ({ data: reqs } = await reqQuery('id, kind, items, open_time, close_time, start_on, target'));
     const req = (reqs || [])[0];
     const items = req?.items || [];
     if (!p || !items.length) throw new Error('no approved machine request');
@@ -108,6 +113,7 @@ async function notifyAmano(supabase, partnerId, requestId = null) {
       start: req.kind === 'change' ? req.start_on : null,
       target: req.kind === 'change' ? req.target || 'すべてのQR割引発券機' : null,
       machines,
+      paper: req.kind === 'change' ? null : req.paper_roll || null,
       additional: req.kind === 'additional',
     });
     await sendMail({ to: to.join(', '), cc: cc.length ? cc.join(', ') : undefined, ...mail });

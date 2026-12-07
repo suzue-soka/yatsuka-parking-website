@@ -4310,3 +4310,43 @@ p {
 .hrs-x { text-decoration: none; font-size: 16px; color: var(--grey-2); }
 .hrs-other { display: flex; flex-direction: column; gap: 4px; font-size: 14px; font-weight: 700; margin-top: 6px; }
 .sim .hrs-other input { font: inherit; font-weight: 400; padding: 8px 10px; border: 1px solid var(--line-2); border-radius: 10px; }
+/* /partners: the drawing is the progress gauge beside the form (owner, 2026-12-07); on phones a slim strip
+   that stays at the top of the screen while the form scrolls */
+.apply-layout { display: grid; gap: 16px; align-items: start; }
+.apply-layout > * { min-width: 0; }
+.apply-scene { display: grid; gap: 10px; }
+.apply-scene .mc { margin-top: 0; }
+@media (min-width: 900px) {
+  .apply-layout { grid-template-columns: minmax(0, 1fr) 340px; }
+  .apply-scene { order: 2; position: sticky; top: 84px; }
+}
+@media (max-width: 899px) {
+  .apply-scene { position: sticky; top: 0; z-index: 40; grid-template-columns: 3fr 2fr; gap: 6px; padding: 6px; margin: 0 -16px; background: rgba(255, 255, 255, .96); border-bottom: 1px solid var(--line); box-shadow: 0 4px 10px rgba(0, 56, 112, .08); }
+  .apply-scene .sc, .apply-scene .mc { padding: 4px; border-radius: 10px; }
+  .apply-scene .sc svg { max-height: 118px; }
+  .apply-scene .mc svg { max-height: 104px; }
+  .apply-scene .mc:not(:nth-child(2)), .apply-scene .sc-hint, .apply-scene .sc-legend, .apply-scene .mc-name, .apply-scene .mc-types { display: none; }
+}
+@keyframes sc-pop { 0% { transform: scale(0); } 70% { transform: scale(1.12); } 100% { transform: scale(1); } }
+@keyframes sc-drop { 0% { transform: translateY(-170px); } 70% { transform: translateY(0); } 85% { transform: translateY(-8px); } 100% { transform: translateY(0); } }
+@keyframes sc-fly { 0% { transform: translate(-240px, -110px) rotate(-20deg); opacity: 0; } 15% { opacity: 1; } 100% { transform: translate(0, 0) rotate(0); opacity: 1; } }
+@keyframes sc-car { from { transform: translateX(var(--from)); } to { transform: translateX(0); } }
+@keyframes sc-ring { 0%, 70% { transform: scale(0); opacity: 0; } 74% { transform: scale(1.15); opacity: 1; } 78%, 96% { transform: scale(1) rotate(0); opacity: 1; } 82% { transform: scale(1) rotate(-4deg); } 86% { transform: scale(1) rotate(4deg); } 100% { transform: scale(.6); opacity: 0; } }
+.sc-pop { transform-box: view-box; animation: sc-pop .6s ease-out 1 both; }
+.sc-drop { animation: sc-drop .9s ease-out 1 both; }
+.sc-fly { animation: sc-fly 1.2s ease-out 1 both; }
+.sc-car { animation: sc-car 1.4s ease-out 1 both; }
+.sc-ring { transform-box: view-box; animation: sc-ring 7s ease-in-out infinite; animation-delay: -5s; }
+@media (prefers-reduced-motion: reduce) {
+  .sc-pop, .sc-drop, .sc-fly, .sc-car { animation: none; }
+  .sc-ring { animation: none; opacity: 1; }
+}
+/* 概算見積もり just above the apply button (owner, 2026-12-07) */
+.apply-est { border: 2px solid var(--navy); border-radius: 14px; padding: 14px 18px; background: var(--white); }
+.apply-est h3 { margin: 0 0 8px; font-size: 18px; color: var(--navy); }
+.apply-est-head { margin: 10px 0 4px; font-weight: 700; color: var(--navy); }
+.apply-est dl { display: grid; grid-template-columns: 1fr max-content; gap: 4px 0; margin: 0; }
+.apply-est dt { padding-right: 16px; }
+.apply-est dd { margin: 0; text-align: right; }
+.apply-est .apply-est-sum { border-top: 1px solid var(--line); padding-top: 4px; font-weight: 700; }
+.apply-est-month { margin: 0 0 6px; font-size: 22px; font-weight: 800; color: var(--navy); }

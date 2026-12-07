@@ -33,7 +33,7 @@ const DAWN = 360;
 /** 業種: asked first in step 1, so the shop drawing can match it. */
 export function CategoryField({ label, choose, options, required, lang }) {
   const s = useSim();
-  const v = applyValuesText(lang).scene;
+  const v = applyValuesText(lang, 'apply').scene;
   return (
     <div className="sim-category form">
       <div className="apply-row">
@@ -293,9 +293,104 @@ function Person({ color, ticket }) {
   );
 }
 
+// Pieces added as the form is filled in (owner, 2026-12-07: the drawing is the progress gauge). Each one moves
+// once when it appears and then stays still; only the telephone burst comes back from time to time.
+// A parked car for a visit pattern, side view, standing on y=0
+function Car({ color }) {
+  return (
+    <g>
+      <path d="M5 -12L10 -19H22L28 -12z" fill={color} stroke={NAVY} strokeWidth="1.500" strokeLinejoin="round" />
+      <path d="M11.500 -13.500L13.500 -17H16v3.500zM18 -17h3.300l3 3.500H18z" fill="#fff" />
+      <rect x="1" y="-13" width="32" height="9" rx="3" fill={color} stroke={NAVY} strokeWidth="1.500" />
+      <circle cx="9" cy="-3.500" r="3.500" fill={NAVY} />
+      <circle cx="25" cy="-3.500" r="3.500" fill={NAVY} />
+      <circle cx="9" cy="-3.500" r="1.200" fill="#fff" />
+      <circle cx="25" cy="-3.500" r="1.200" fill="#fff" />
+    </g>
+  );
+}
+// Width of a name in the drawing's units, to fit it on the sign board
+const textWidth = (str, size) => [...str].reduce((a, ch) => a + (/[\u0000-\u024f]/.test(ch) ? 0.6 : 1) * size, 0);
+// The name in one line, or in two lines when it is long; cut with … only when two lines are not enough
+function fitName(name, room) {
+  for (let size = 12; size >= 10; size -= 1) if (textWidth(name, size) <= room) return { lines: [name], size };
+  const size = 10;
+  const chars = [...name];
+  let i = 1;
+  while (i < chars.length && textWidth(chars.slice(0, i + 1).join(''), size) <= room) i += 1;
+  // Break at a space when there is one near the end of the first line
+  const sp = chars.slice(0, i).lastIndexOf(' ');
+  const cut = sp > 0 ? sp : i;
+  const first = chars.slice(0, cut).join('').trim();
+  let rest = chars.slice(cut).join('').trim();
+  if (textWidth(rest, size) > room) {
+    let r = [...rest];
+    while (r.length > 1 && textWidth(`${r.join('')}…`, size) > room) r = r.slice(0, -1);
+    rest = `${r.join('')}…`;
+  }
+  return { lines: [first, rest], size };
+}
+// Store name: a road sign on a pole beside the shop
+function NameSign({ name }) {
+  const { lines, size } = fitName(name, 76);
+  return (
+    <g className="sc-pop" style={{ transformOrigin: '52px 190px' }}>
+      <rect x="49" y="146" width="6" height="44" fill={NAVY} />
+      <rect x="8" y="106" width="88" height="42" rx="5" fill="#fff" stroke={NAVY} strokeWidth="2" />
+      <rect x="8" y="106" width="88" height="8" rx="4" fill={ORANGE} />
+      {lines.map((l, i) => (
+        <text key={i} x="52" y={(lines.length === 1 ? 135 : 129 + i * 12) + size / 3} textAnchor="middle" fontSize={size} fontWeight="700" fill={NAVY}>
+          {l}
+        </text>
+      ))}
+    </g>
+  );
+}
+// Address: a map pin that drops onto the ground beside the shop
+const MapPin = () => (
+  <g>
+    <ellipse cx="318" cy="190" rx="9" ry="3" fill={NAVY} opacity=".25" />
+    <g className="sc-drop">
+      <path d="M318 188c-9-12-14-19-14-26a14 14 0 0 1 28 0c0 7-5 14-14 26z" fill={ORANGE} stroke={NAVY} strokeWidth="2" strokeLinejoin="round" />
+      <circle cx="318" cy="162" r="5.500" fill="#fff" stroke={NAVY} strokeWidth="1.500" />
+    </g>
+  </g>
+);
+// Phone number: a comic "RING!!" burst with a handset that pops up now and then (owner's picture, 2026-12-07)
+function RingBurst() {
+  const pts = Array.from({ length: 24 }, (_, i) => {
+    const a = (i / 24) * Math.PI * 2;
+    const r = i % 2 ? 22 : 32;
+    return `${(292 + Math.cos(a) * r * 1.55).toFixed(1)},${(64 + Math.sin(a) * r).toFixed(1)}`;
+  }).join(' ');
+  return (
+    <g className="sc-ring" style={{ transformOrigin: '292px 64px' }}>
+      <polygon points={pts} fill="#fff" stroke={NAVY} strokeWidth="2" strokeLinejoin="round" />
+      <path d="M272 58c0-3 2-5 4-5l3 0 1.500 5-2.500 1.500c1 3 3 5 6 6l1.500-2.500 5 1.500 0 3c0 2-2 4-5 4-8 0-13.500-5.500-13.500-13.500z" fill={ORANGE} stroke={NAVY} strokeWidth="1.200" strokeLinejoin="round" transform="translate(-14 0) scale(0.95)" />
+      <text x="302" y="69" textAnchor="middle" fontSize="13" fontWeight="900" fontStyle="italic" fill={ORANGE} stroke={NAVY} strokeWidth="0.900" paintOrder="stroke">
+        RING!!
+      </text>
+    </g>
+  );
+}
+// Email: an envelope flies in and stays in the mailbox beside the door
+const Mail = () => (
+  <g>
+    <rect x="281" y="168" width="4" height="22" fill={NAVY} />
+    <path d="M272 154h22v14h-22z" fill="#fff" stroke={NAVY} strokeWidth="2" strokeLinejoin="round" />
+    <path d="M272 154a11 7 0 0 1 22 0" fill={NAVY_L} stroke={NAVY} strokeWidth="2" />
+    <rect x="293" y="150" width="3" height="10" fill={ORANGE} />
+    <g className="sc-fly">
+      <rect x="275" y="142" width="16" height="11" rx="1.500" fill="#fff" stroke={NAVY} strokeWidth="1.500" />
+      <path d="M275.500 143l7.500 5.500 7.500-5.500" fill="none" stroke={ORANGE} strokeWidth="1.500" strokeLinejoin="round" />
+    </g>
+  </g>
+);
+
 export function StoreScene({ lang }) {
   const s = useSim();
-  const t = applyValuesText(lang);
+  const t = applyValuesText(lang, 'apply');
+  const shop = s.shop || {};
   const kind = CATEGORIES.includes(s.category) ? s.category : 'other';
   // Customer types with a visit time and a number of customers
   const types = s.rows.map((r, k) => ({ k, minutes: r.minutes, n: r.count })).filter((r) => r.minutes > 0 && Number.isInteger(r.n) && r.n >= 1);
@@ -329,7 +424,7 @@ export function StoreScene({ lang }) {
   });
   return (
     <div className={`sc${s.ready ? ' is-open' : ''}${openNow ? ' is-doors-open' : ''}`}>
-      <svg viewBox="0 0 360 220" role="img" aria-label={t.scene.alt}>
+      <svg viewBox="0 0 360 262" role="img" aria-label={t.scene.alt}>
         <defs>
           <linearGradient id="sc-day" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0" stopColor="#ffe3cf" />
@@ -340,7 +435,7 @@ export function StoreScene({ lang }) {
             <stop offset="1" stopColor="#d5deea" />
           </linearGradient>
           <clipPath id="sc-clip">
-            <rect x="0" y="0" width="360" height="220" rx="14" />
+            <rect x="0" y="0" width="360" height="262" rx="14" />
           </clipPath>
         </defs>
         <g clipPath="url(#sc-clip)">
@@ -357,8 +452,23 @@ export function StoreScene({ lang }) {
             <circle cx="186" cy="22" r="9" fill="#b8c7da" />
           </g>
           <rect x="0" y="190" width="360" height="30" fill="#e6eaf0" />
+          {/* The car park under the street: one bay per visit pattern, filled by a car of its colour */}
+          <rect x="0" y="220" width="360" height="42" fill="#c9d0da" />
+          {Array.from({ length: 11 }, (_, i) => (
+            <path key={i} d={`M${i * 36} 226v30`} stroke="#fff" strokeWidth="2" />
+          ))}
+          {types.slice(0, 10).map((r, i) => (
+            <g key={`car-${r.k}`} transform={`translate(${i * 36 + 1} 256)`}>
+              <g className="sc-car" style={{ '--from': `${-(i * 36 + 40)}px` }}>
+                <Car color={TYPE_COLORS[r.k % TYPE_COLORS.length]} />
+              </g>
+            </g>
+          ))}
           {/* The shop, shaped by the business type */}
           <Building kind={kind} />
+          {shop.name && <NameSign key="name" name={shop.name} />}
+          {shop.address && <MapPin key="pin" />}
+          {shop.email && <Mail key="mail" />}
           <rect className="sc-plate" x="150" y="194" width="60" height="4" rx="2" />
           {/* Customers walk to the door and go in; they come out again with their ticket. None while closed. */}
           <g className="sc-people">
@@ -377,6 +487,7 @@ export function StoreScene({ lang }) {
             </g>
           ))}
           </g>
+          {shop.phone && <RingBurst key="ring" />}
           {s.ready && clock && (
             <text className="sc-clock" x="14" y="26">
               {clock}
@@ -408,7 +519,7 @@ export function MachineScene({ lang }) {
 
 function OneMachine({ index, last, many, lang }) {
   const s = useSim();
-  const t = applyValuesText(lang);
+  const t = applyValuesText(lang, 'apply');
   const c = getContent(lang);
   const yen = (n) => c.yen(n.toLocaleString('ja-JP'));
   // Buttons of this machine: a value once the settings are complete
