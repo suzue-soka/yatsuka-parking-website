@@ -7,6 +7,26 @@ import { partnerProgramText } from '@/lib/content/partner-program';
 import { href } from '@/lib/i18n';
 
 
+// First sentence end (。 or .) included in the first piece
+function cutSentence(text) {
+  const i = text.search(/[。.]/);
+  return i < 0 ? [text, ''] : [text.slice(0, i + 1), text.slice(i + 1).trimStart()];
+}
+
+// The words of `text` listed in `marks` in bold (the highlight of the hook rows)
+function mark(text, marks) {
+  const hit = marks.find((m) => text.includes(m));
+  if (!hit) return text;
+  const [before, after] = text.split(hit);
+  return (
+    <>
+      {before}
+      <strong>{hit}</strong>
+      {after}
+    </>
+  );
+}
+
 // Home page: the partner program explained in one bento section (owner, 2026-12-07): value and who can
 // apply, what the shop gets, what it costs, the five steps, what happens after applying, common
 // questions. The application form is the second page (/partners). `icons` = one SVG per benefit.
@@ -16,6 +36,9 @@ export default function PartnerProgram({ lang = 'ja', icons = [] }) {
   const p = partnerProgramText(lang);
   const apply = `${href(lang, '/partners')}#simulator`;
   const loginHref = lang === 'ja' ? '/login' : `/login?lang=${lang}`;
+  // t.intro = [before the linked words, the linked words, after]; cut at the first sentence end of each part
+  const [why, needA] = cutSentence(t.intro[0]);
+  const [needB, billed] = cutSentence(t.intro[2]);
   const cta = (
     <a className="btn btn-primary pp-cta" href={apply}>
       {c.partnerBand.cta.split(/(?<=・| · )/).map((part, i) => (
@@ -39,7 +62,17 @@ export default function PartnerProgram({ lang = 'ja', icons = [] }) {
       {/* 1. Value and who can apply */}
       <div className="pp-tile pp-hook" data-reveal>
         <h2 id="partner-h">{c.partnerBand.title}</h2>
-        <p className="pp-lead">{t.intro.join('')}</p>
+        {/* The same words as before, one sentence group per row with its key words in bold: why, what to buy,
+            how it is billed; then who can apply (owner, 2026-12-07: a block of plain text is difficult to read) */}
+        <ul className="pp-facts">
+          <li>{mark(why, p.marks)}</li>
+          <li>
+            {needA}
+            <strong>{t.intro[1]}</strong>
+            {needB}
+          </li>
+          <li>{mark(billed, p.marks)}</li>
+        </ul>
         <p className="pp-who">{p.who}</p>
         <div className="pp-hook-actions">
           {cta}
