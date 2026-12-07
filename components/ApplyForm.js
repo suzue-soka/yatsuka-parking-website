@@ -7,6 +7,7 @@ import { programText } from '@/lib/content/program';
 import { DOC_KINDS, MAX_DOC_BYTES } from '@/lib/program-data';
 import { href } from '@/lib/i18n';
 import { SavedFields, useSim } from '@/components/PartnerSim';
+import { CategoryField } from '@/components/SimScene';
 import { applyValuesText } from '@/lib/content/apply-values';
 import { getContent } from '@/lib/content';
 import { FULL } from '@/lib/value-items';
@@ -64,7 +65,7 @@ export function Group({ title, id, step, done, children }) {
   );
 }
 
-// Step 1 ご利用内容 is complete once its settings are saved and unchanged since
+// Step 2 ご利用内容 is complete once its settings are saved and unchanged since
 export function ServiceGroup({ title, id, children }) {
   const sim = useSim();
   return (
@@ -74,13 +75,13 @@ export function ServiceGroup({ title, id, children }) {
   );
 }
 
-export default function ApplyForm({ lang = 'ja' }) {
+export default function ApplyForm({ lang = 'ja', service = null }) {
   const t = programText(lang);
   const c = getContent(lang);
   const v = applyValuesText(lang, 'apply');
   const sim = useSim();
   const { setShop } = sim;
-  // Step 1 ご利用内容 sits above, with the simulator; the form sends what was saved there (owner, 2026-12-04)
+  // Step 2 ご利用内容 holds the simulator; the form sends what was saved there (owner, 2026-12-04)
   const unsaved = !sim.saved || sim.dirty || !sim.canSave;
   const [state, action, pending] = useActionState(submitApplication.bind(null, lang), null);
   const [started, setStarted] = useState(0);
@@ -222,7 +223,7 @@ export default function ApplyForm({ lang = 'ja' }) {
 
   // Progress over the five required steps, shown at the top of the form card (owner, 2026-12-07).
   // Each step shows its number with a check mark or not, and the count is written out: not colour alone.
-  const stepsDone = [Boolean(sim.saved) && !sim.dirty && sim.canSave, done.business, done.contact, done.document, done.consent, done.paper].map(Boolean);
+  const stepsDone = [done.business, Boolean(sim.saved) && !sim.dirty && sim.canSave, done.contact, done.document, done.consent, done.paper].map(Boolean);
   const progress = slot
     ? createPortal(
         <div className="apply-progress" role="status">
@@ -263,7 +264,7 @@ export default function ApplyForm({ lang = 'ja' }) {
       {progress}
       <input type="hidden" name="started" value={started} />
       <SavedFields />
-      {/* 業種 is chosen in step 1, above the simulator (owner, 2026-12-07) */}
+      {/* 業種 is chosen in step 1 after the store name (owner, 2026-12-07) */}
       <input type="hidden" name="category" value={sim.category} />
       <div aria-hidden="true" style={{ position: 'absolute', left: '-9999px' }}>
         <input name="company_url" tabIndex={-1} autoComplete="off" />
@@ -273,6 +274,8 @@ export default function ApplyForm({ lang = 'ja' }) {
         <Field id="company" label={t.f.company} req t={t}>
           <input id="company" name="company" required maxLength={200} autoComplete="organization" />
         </Field>
+        {/* 業種 second, so the drawing shows the shop's kind of business early (owner, 2026-12-07) */}
+        <CategoryField lang={lang} label={t.f.category} choose={t.choose} options={t.categories} required={t.required} />
         <Field id="representative" label={t.f.representative} req t={t}>
           <input id="representative" name="representative" required maxLength={200} />
         </Field>
@@ -287,6 +290,8 @@ export default function ApplyForm({ lang = 'ja' }) {
           <input id="website" name="website" type="url" inputMode="url" maxLength={300} placeholder="https://" />
         </Field>
       </Group>
+
+      {service}
 
       <Group title={t.sections.contact} step="contact" done={done.contact}>
         <Field id="contact" label={t.f.contact} req t={t}>
