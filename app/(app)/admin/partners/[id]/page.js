@@ -8,6 +8,7 @@ import PortalHeader from '@/components/PortalHeader';
 import PartnerTabs from '@/components/PartnerTabs';
 import Notice, { AmanoNotice } from '@/components/Notice';
 import ConfirmButton from '@/components/ConfirmButton';
+import StatusBadge from '@/components/StatusBadge';
 import { getAppLang } from '@/lib/app-lang';
 import { appText } from '@/lib/content/app';
 import { onbText } from '@/lib/content/onboarding';
@@ -16,7 +17,7 @@ import { adminLinks } from '@/lib/admin-links';
 import { discountText } from '@/lib/price-label';
 import { jstDateTime, jstToday, yen, monthParam, shiftMonth } from '@/lib/dates';
 import { contractFor } from '@/lib/flat-fee';
-import { approveApplication, rejectApplication, resendInvite, putInService, confirmPayment, recordShipment, markAmanoOrdered, cancelMachineOrder, decideMachineRequest, resetPartnerMfa, sendAmanoOrder } from '../../actions';
+import { approveApplication, rejectApplication, requestApplicationChanges, resendInvite, putInService, confirmPayment, recordShipment, markAmanoOrdered, cancelMachineOrder, decideMachineRequest, resetPartnerMfa, sendAmanoOrder } from '../../actions';
 import { CARRIERS } from '@/lib/carriers';
 import { loanerText } from '@/lib/content/loaners';
 import PaySubmitButton from '@/components/PaySubmitButton';
@@ -106,7 +107,7 @@ export default async function AdminPartner({ params, searchParams }) {
       <p className="small">
         <Link href="/admin/partners">{A.back}</Link>
       </p>
-      <Notice sp={sp} o={O} extra={{ invited: A.invited, warnPrefix: A.approvedNoInvite, shippedMailed: A.shippedMailed, shippedNoMail: A.shippedNoMail, storesSaved: A.storesSaved, amanoOrdered: A.amanoOrderedDone, orderCancelled: A.orderCancelledDone, reqDecided: A.reqDecided, reqNoMail: A.reqNoMail, mfaReset: A.mfaResetDone, mfaResetNoMail: A.mfaResetNoMail, rejectNoMail: A.rejectNoMail, serviceStarted: A.serviceStarted, ...FT.saved }} />
+      <Notice sp={sp} o={O} extra={{ invited: A.invited, warnPrefix: A.approvedNoInvite, shippedMailed: A.shippedMailed, shippedNoMail: A.shippedNoMail, storesSaved: A.storesSaved, amanoOrdered: A.amanoOrderedDone, orderCancelled: A.orderCancelledDone, reqDecided: A.reqDecided, reqNoMail: A.reqNoMail, mfaReset: A.mfaResetDone, mfaResetNoMail: A.mfaResetNoMail, rejectNoMail: A.rejectNoMail, fixSent: A.review.fixSent, fixNoMail: A.review.fixNoMail, serviceStarted: A.serviceStarted, ...FT.saved }} />
 
       <AmanoNotice sp={sp} A={A} />
 
@@ -198,25 +199,44 @@ export default async function AdminPartner({ params, searchParams }) {
               <Row label={A.lang}>{p.applied_lang}</Row>
               <Row label={A.account}>{(accounts || []).length ? `${accounts.length}` : A.noAccount}</Row>
               {p.review_note && <Row label={A.rejectNote}>{p.review_note}</Row>}
+              {p.changes_requested_at && <Row label={A.review.fixAt}>{jstDateTime(p.changes_requested_at)}</Row>}
+              {p.changes_note && <Row label={A.review.fixNote}>{p.changes_note}</Row>}
             </tbody>
           </table>
         </div>
 
         <div>
           {p.status === 'applied' && (
-            <div className="card">
-              <form action={approveApplication} className="form">
+            // Review panel (owner, 2026-12-07): the application's details are beside it; three actions that
+            // look different: approve (primary), request changes (outline, with the message that is emailed),
+            // and reject, set apart because it cannot be undone. Each asks for confirmation.
+            <div className="card review-panel">
+              <h2>
+                {A.review.title} <StatusBadge status={p.changes_requested_at ? 'changes' : 'applied'} label={p.changes_requested_at ? A.review.fixBadge : O.status.applied} />
+              </h2>
+              <form action={approveApplication} className="form review-approve">
                 <input type="hidden" name="id" value={p.id} />
+                <p className="small" style={{ margin: 0 }}>{A.review.approveHelp}</p>
                 <ConfirmButton className="btn btn-primary" message={A.approveConfirm}>
-                  {A.approve}
+                  ✓ {A.approve}
                 </ConfirmButton>
               </form>
-              <form action={rejectApplication} className="form" style={{ marginTop: 16 }}>
+              <form action={requestApplicationChanges} className="form review-fix">
                 <input type="hidden" name="id" value={p.id} />
+                <h3>{A.review.fixTitle}</h3>
+                <label htmlFor="fix_note">{A.review.fixLabel}</label>
+                <textarea id="fix_note" name="fix_note" required maxLength={1000} style={{ minHeight: 90 }} />
+                <SubmitButton className="btn btn-outline-navy" confirm={A.review.fixConfirm}>
+                  {A.review.fix}
+                </SubmitButton>
+              </form>
+              <form action={rejectApplication} className="form review-reject">
+                <input type="hidden" name="id" value={p.id} />
+                <h3>{A.review.rejectTitle}</h3>
                 <label htmlFor="note">{A.rejectNote}</label>
-                <textarea id="note" name="note" maxLength={1000} style={{ minHeight: 80 }} />
-                <SubmitButton className="btn btn-line" confirm={A.rejectConfirm}>
-                  {A.reject}
+                <textarea id="note" name="note" maxLength={1000} style={{ minHeight: 60 }} />
+                <SubmitButton className="btn btn-danger" confirm={A.rejectConfirm}>
+                  × {A.reject}
                 </SubmitButton>
               </form>
             </div>

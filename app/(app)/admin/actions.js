@@ -7,7 +7,7 @@ import { revalidatePath } from 'next/cache';
 import { requireAdmin } from '@/lib/admin-guard';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { sendMail, ownAddress } from '@/lib/mail';
-import { shippedMail, requestApprovedMail, mfaResetMail, amanoOrderMail, applicationRejectedMail, partnerInviteMail } from '@/lib/content/mail';
+import { shippedMail, requestApprovedMail, mfaResetMail, amanoOrderMail, applicationRejectedMail, applicationChangesMail, partnerInviteMail } from '@/lib/content/mail';
 import { SITE } from '@/lib/site';
 import { appText } from '@/lib/content/app';
 import { onbText } from '@/lib/content/onboarding';
@@ -165,6 +165,27 @@ export async function resendInvite(fd) {
     back(id, { err: e.message });
   }
   back(id, { ok: 'invited' });
+}
+
+// Ask the applicant to check or correct something (owner, 2026-12-07): the application stays 'applied',
+// the text is kept on the record and emailed to the shop, which answers by replying to that email.
+export async function requestApplicationChanges(fd) {
+  const { supabase } = await requireAdmin();
+  const id = s(fd, 'id', 40);
+  const note = s(fd, 'fix_note', 1000);
+  const { error } = await supabase.rpc('request_application_changes', { p_partner: id, p_note: note });
+  revalidatePath('/admin');
+  revalidatePath('/admin/partners');
+  if (error) back(id, { err: error.message });
+  let mailError = null;
+  try {
+    const { data: p } = await supabase.from('partners').select('name, email, applied_lang').eq('id', id).single();
+    await sendMail({ to: p.email, ...applicationChangesMail(p.applied_lang || 'ja', { name: p.name, note }) });
+  } catch (e) {
+    mailError = e.message || 'error';
+  }
+  if (mailError) back(id, { warn: mailError, wk: 'fixNoMail' });
+  back(id, { ok: 'fixSent' });
 }
 
 export async function rejectApplication(fd) {
