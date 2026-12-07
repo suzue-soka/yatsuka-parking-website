@@ -25,13 +25,8 @@ export default function PartnersView({ lang = 'ja' }) {
       <div className="section-head">
         <p className="kicker">PARTNERS</p>
         <h1 style={{ margin: '4px 0 0', fontSize: 28 }}>{p.title}</h1>
-        {/* What the program is and what it costs (owner, 2026-12-06); the price is on the machine card */}
-        <p style={{ margin: '8px 0 0' }}>
-          {t.intro[0]}
-          <a href="#machine-card">{t.intro[1]}</a>
-          {t.intro[2]}
-        </p>
-        {/* When the service starts and how long the machine takes (owner, 2026-12-06) */}
+        {/* The program paragraph (t.intro) is only on the home page (owner, 2026-12-07); this page keeps
+            when the service starts and how long the machine takes (owner, 2026-12-06) */}
         <p style={{ margin: '8px 0 0' }}>
           {t.startNote.map((x, i) => (i % 2 ? <strong key={i} style={{ whiteSpace: 'nowrap' }}>{x}</strong> : x))}
         </p>
