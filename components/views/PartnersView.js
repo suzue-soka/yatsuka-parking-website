@@ -53,7 +53,6 @@ export default function PartnersView({ lang = 'ja' }) {
           <MachineScene lang={lang} />
         </aside>
         <div className="card apply-steps">
-          <div id="apply-progress-slot" />
           {/* Step 1 店舗・事業者の情報 with 業種, step 2 ご利用内容 (owner, 2026-12-07); ApplyForm places the
               service group after step 1. Rule B (owner, 2026-11-29): the shop pays what its QR ticket actually
               took off the fee. Simulator in the billing text's frame (owner, 2026-12-02); simulator left,

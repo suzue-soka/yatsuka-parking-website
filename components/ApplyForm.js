@@ -1,7 +1,6 @@
 'use client';
 
 import { startTransition, useActionState, useCallback, useEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
 import { submitApplication } from '@/lib/actions/apply';
 import { programText } from '@/lib/content/program';
 import { DOC_KINDS, MAX_DOC_BYTES } from '@/lib/program-data';
@@ -58,7 +57,7 @@ function Field({ id, label, req, t, children }) {
 // `done` puts a check mark on the step's number (owner, 2026-12-05)
 export function Group({ title, id, step, done, children }) {
   return (
-    <section className={`apply-group${done ? ' is-done' : ''}`} id={id} data-step={step}>
+    <section className={`apply-group${done ? ' is-done' : ''}`} id={id || (step ? `step-${step}` : undefined)} data-step={step}>
       <h2>{title}</h2>
       {children}
     </section>
@@ -82,7 +81,6 @@ export default function ApplyForm({ lang = 'ja', service = null }) {
   const sim = useSim();
   const { setShop } = sim;
   // Step 2 ご利用内容 holds the simulator; the form sends what was saved there (owner, 2026-12-04)
-  const unsaved = !sim.saved || sim.dirty || !sim.canSave;
   const [state, action, pending] = useActionState(submitApplication.bind(null, lang), null);
   const [started, setStarted] = useState(0);
   useEffect(() => setStarted(Date.now()), []);
@@ -133,9 +131,6 @@ export default function ApplyForm({ lang = 'ja', service = null }) {
     const shop = { name: String(fd.get('company') || '').trim(), address: ok('address'), phone: phoneOk('public_phone') || phoneOk('phone'), email: ok('email'), logo: logoRef.current };
     setShop((prev) => (JSON.stringify(prev) === JSON.stringify(shop) ? prev : shop));
   }, [setShop]);
-  // Where the progress strip is drawn: a placeholder above step 1
-  const [slot, setSlot] = useState(null);
-  useEffect(() => setSlot(document.getElementById('apply-progress-slot')), []);
   const yen = (n) => c.yen(n.toLocaleString('ja-JP'));
   const showOrder = () => {
     const fd = new FormData(formRef.current);
@@ -221,27 +216,13 @@ export default function ApplyForm({ lang = 'ja', service = null }) {
     );
   }
 
-  // Progress over the five required steps, shown at the top of the form card (owner, 2026-12-07).
-  // Each step shows its number with a check mark or not, and the count is written out: not colour alone.
+  // Required steps in order; each title gets its ✓ when done (owner, 2026-12-05)
   const stepsDone = [done.business, Boolean(sim.saved) && !sim.dirty && sim.canSave, done.contact, done.document, done.consent, done.paper].map(Boolean);
-  const progress = slot
-    ? createPortal(
-        <div className="apply-progress" role="status">
-          <span className="apply-progress-label">
-            {t.progress.label} <strong className="num">{stepsDone.filter(Boolean).length} / {stepsDone.length}</strong> {t.progress.done}
-          </span>
-          <ol>
-            {stepsDone.map((ok, i) => (
-              <li key={i} className={ok ? 'is-done' : ''}>
-                <span className="num">{ok ? '✓' : STEP_NUMBERS[i]}</span>
-                <span className="sr-only">{ok ? t.progress.done : t.progress.todo}</span>
-              </li>
-            ))}
-          </ol>
-        </div>,
-        slot,
-      )
-    : null;
+  // One notice by the apply button names the first unfinished required step, with a link to it; the button
+  // stays grey until every required step is done (owner, 2026-12-08: no progress strip at the top)
+  const STEP_IDS = ['step-business', 'step-service', 'step-contact', 'step-document', 'step-consent', 'step-paper'];
+  const STEP_TITLES = [t.sections.business, t.sections.service, t.sections.contact, t.sections.document, t.sections.consent, v.paperTitle];
+  const firstOpen = stepsDone.indexOf(false);
 
   const terms = t.agreeTerms(t.termsLink);
   const privacy = t.agreePrivacy(t.privacyLink);
@@ -261,7 +242,6 @@ export default function ApplyForm({ lang = 'ja', service = null }) {
         startTransition(() => action(fd));
       }}
     >
-      {progress}
       <input type="hidden" name="started" value={started} />
       <SavedFields />
       {/* 業種 is chosen in step 1 after the store name (owner, 2026-12-07) */}
@@ -547,11 +527,6 @@ export default function ApplyForm({ lang = 'ja', service = null }) {
           </p>
         </div>
       )}
-      {unsaved && (
-        <p className="alert" style={{ margin: 0 }}>
-          {v.needSave} <a href="#step-service">{v.toSim}</a>
-        </p>
-      )}
       {/* 概算見積もり at the end, just above the apply button (owner, 2026-12-07): what is paid once to Amano
           (machines and the chosen paper roll) and the monthly maximum from the visit patterns */}
       {sim.saved && (() => {
@@ -579,7 +554,12 @@ export default function ApplyForm({ lang = 'ja', service = null }) {
           </div>
         );
       })()}
-      <button className="btn btn-primary" type="submit" disabled={pending || !started || unsaved}>
+      {firstOpen >= 0 && (
+        <p className="alert" style={{ margin: 0 }}>
+          <a href={`#${STEP_IDS[firstOpen]}`}>{t.missing(STEP_NUMBERS[firstOpen], STEP_TITLES[firstOpen])}</a>
+        </p>
+      )}
+      <button className="btn btn-primary" type="submit" disabled={pending || !started || firstOpen >= 0}>
         {pending ? t.sending : t.submit}
       </button>
     </form>
