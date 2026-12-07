@@ -2420,6 +2420,39 @@ p.rates-sub-row.rates-pc {
   white-space: nowrap;
 }
 
+/* Privacy policy tables (owner, 2026-12-07): cells wrap; on phones each row is a block with the column
+   names as labels, so nothing scrolls sideways. */
+.terms .privacy-table td,
+.terms .privacy-table th {
+  white-space: normal;
+}
+/* In the three-column table the first column names who the row is about. */
+.privacy-table td:first-child:nth-last-child(3) {
+  font-weight: 700;
+  min-width: 9em;
+}
+@media (max-width: 599px) {
+  .privacy-table thead {
+    display: none;
+  }
+  .privacy-table tr,
+  .privacy-table td {
+    display: block;
+  }
+  .privacy-table tr {
+    padding: 8px 0;
+  }
+  .privacy-table td {
+    padding: 2px 0;
+  }
+  .privacy-table td:not(:first-child)::before,
+  .privacy-table td:first-child:nth-last-child(2)::before {
+    content: attr(data-label) '：';
+    font-weight: 700;
+    color: var(--muted, #5b6472);
+  }
+}
+
 /* Partner flow inside the navy card on /partners (owner, 2026-12-02): numbered stepper,
    vertical on phones, one row on wide screens. Colour of the label = who does the step. */
 .flow {
