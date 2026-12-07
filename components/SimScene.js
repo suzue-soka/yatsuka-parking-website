@@ -2,8 +2,8 @@
 
 // Drawings beside the simulator on the application page (owner, 2026-12-07):
 // - a simple shop matching the business type; the sky turns from day to night once the opening hours
-//   are entered; customers walk in and out with small tickets, more of them for a larger number, and a
-//   customer type with a longer visit stays inside longer;
+//   are entered; customers come only by car and leave with a small ticket, more cars for a larger number
+//   (see CarPark);
 // - under it the QR discount ticket machine with its two buttons: a button with a value changes colour
 //   and the value floats above it; a ticket comes out from time to time and when the buttons are pressed.
 import { useEffect, useRef, useState } from 'react';
@@ -24,8 +24,6 @@ const GLASS = { fill: NAVY_L, ...LINE, strokeWidth: 1.5 };
 // Shirt colour of each customer type
 const TYPE_COLORS = [NAVY, ORANGE, '#7f9bb8', '#b8470b', '#5b6770'];
 // One loop of the walk, in seconds; the keyframes spend 16% of it walking (see globals.css)
-const LOOP = 12;
-const WALK = LOOP * 0.16;
 // One day of the drawing, in seconds (the same number as the sky animation in globals.css); it starts at 06:00
 const DAY = 40;
 const DAWN = 360;
@@ -553,19 +551,7 @@ export function StoreScene({ lang }) {
   const canCome = useRef(() => false);
   canCome.current = (sec) => openNow && (minute == null || openAt((minute + sec * MIN_PER_S) % 1440));
   const clock = minute == null ? '' : `${String(Math.floor(minute / 60)).padStart(2, '0')}:${String(Math.floor((minute % 60) / 10) * 10).padStart(2, '0')}`;
-  const longest = Math.max(...types.map((r) => r.minutes), 1);
-  // More customers in a month, more people on the street (1 for a few, up to 5 per type, 9 in all)
-  const people = [];
-  types.forEach((r) => {
-    const many = Math.min(Math.max(Math.ceil(Math.log10(r.n + 1) * 1.500), 1), 5);
-    // A longer visit keeps the customer inside longer before leaving
-    const stay = types.length > 1 ? 1 + 5 * (r.minutes / longest) : 2.500;
-    for (let i = 0; i < many && people.length < 9; i += 1) {
-      const start = ((i / many) * LOOP + r.k * 0.900) % LOOP;
-      people.push({ key: `${r.k}-${i}`, k: r.k, start, leave: (start + WALK + stay) % LOOP });
-    }
-  });
-  return (
+    return (
     <div className={`sc${s.ready ? ' is-open' : ''}${openNow ? ' is-doors-open' : ''}`}>
       <svg viewBox="0 0 360 262" role="img" aria-label={t.scene.alt}>
         <defs>
@@ -606,23 +592,6 @@ export function StoreScene({ lang }) {
           {shop.address && <MapPin key={k('pin')} />}
           {shop.email && <Mail key={k('mail')} />}
           <rect className="sc-plate" x="150" y="194" width="60" height="4" rx="2" />
-          {/* Customers walk to the door and go in; they come out again with their ticket. None while closed. */}
-          <g className="sc-people">
-          {people.map((p) => (
-            <g key={`in-${p.key}`} className="sc-walk sc-in" style={{ animationDelay: `-${(LOOP - p.start).toFixed(2)}s` }}>
-              <g transform={`translate(18 ${196 + (p.k % 2) * 6})`}>
-                <Person color={TYPE_COLORS[p.k % TYPE_COLORS.length]} />
-              </g>
-            </g>
-          ))}
-          {people.map((p) => (
-            <g key={`out-${p.key}`} className="sc-walk sc-out" style={{ animationDelay: `-${(LOOP - p.leave).toFixed(2)}s` }}>
-              <g transform={`translate(18 ${196 + (p.k % 2) * 6})`}>
-                <Person color={TYPE_COLORS[p.k % TYPE_COLORS.length]} ticket />
-              </g>
-            </g>
-          ))}
-          </g>
           {/* Cars and their customers, drawn over the street so the customers pass in front of the shop */}
           <CarPark types={types} ready={s.ready} canCome={canCome} />
           {shop.phone && <RingBurst key={k('ring')} />}
