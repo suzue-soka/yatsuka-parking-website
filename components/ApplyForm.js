@@ -100,6 +100,17 @@ export default function ApplyForm({ lang = 'ja' }) {
   // The order preview sits just above the apply button, where the shop details are already typed
   // (owner, 2026-12-06; it was in step 1 and showed them as "—")
   const [order, setOrder] = useState(null);
+  // Step 3 business phone: ticked by default, it mirrors the step 2 phone for customers; typing a
+  // different number unticks it (owner, 2026-12-07)
+  const [samePhone, setSamePhone] = useState(true);
+  const syncPhone = (e) => {
+    const form = formRef.current;
+    if (!form) return;
+    const pub = form.elements.namedItem('public_phone');
+    const biz = form.elements.namedItem('phone');
+    if (e.target === pub && samePhone) biz.value = pub.value;
+    if (e.target === biz) setSamePhone(biz.value === pub.value);
+  };
   // What the confirmation shows after sending: time, shop name, email
   const [sent, setSent] = useState(null);
   // Entries the information sheet is proposed from, and the shop's own changes to its text (owner, 2026-12-07)
@@ -150,6 +161,7 @@ export default function ApplyForm({ lang = 'ja' }) {
           const el = form.elements.namedItem(k);
           if (el && typeof kept[k] === 'string' && 'value' in el && !el.value) el.value = kept[k];
         }
+        if (kept.phone && kept.phone !== kept.public_phone) setSamePhone(false);
         check();
       }
       const sign = JSON.parse(window.sessionStorage.getItem(SIGN_KEY) || 'null');
@@ -238,7 +250,7 @@ export default function ApplyForm({ lang = 'ja' }) {
       id="apply-form"
       className="form apply-form"
       ref={formRef}
-      onInput={() => { check(); keep(); readEntries(); setOrder(null); }}
+      onInput={(e) => { syncPhone(e); check(); keep(); readEntries(); setOrder(null); }}
       onChange={() => { check(); keep(); readEntries(); setOrder(null); }}
       onSubmit={(e) => {
         // Submitted by hand (not the form action prop) so the entries stay if there is an error.
@@ -281,7 +293,22 @@ export default function ApplyForm({ lang = 'ja' }) {
           <input id="contact" name="contact" required maxLength={200} autoComplete="name" />
         </Field>
         <Field id="phone" label={t.f.phone} t={t}>
-          <input id="phone" name="phone" type="tel" maxLength={30} />
+          <div className="phone-same">
+            <input id="phone" name="phone" type="tel" maxLength={30} />
+            <label className="check">
+              <input
+                type="checkbox"
+                checked={samePhone}
+                onChange={(e) => {
+                  const on = e.target.checked;
+                  setSamePhone(on);
+                  const form = formRef.current;
+                  if (on && form) form.elements.namedItem('phone').value = form.elements.namedItem('public_phone').value;
+                }}
+              />
+              <span>{t.f.samePhone}</span>
+            </label>
+          </div>
         </Field>
         <Field id="email" label={t.f.email} req t={t}>
           <input id="email" name="email" type="email" required maxLength={200} autoComplete="email" />
