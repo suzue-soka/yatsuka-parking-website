@@ -1,3 +1,4 @@
+import StatusBadge from '@/components/StatusBadge';
 import Link from 'next/link';
 import { requireAdmin } from '@/lib/admin-guard';
 import PortalHeader from '@/components/PortalHeader';
@@ -31,7 +32,7 @@ export default async function AdminPartners({ searchParams }) {
   const sp = await searchParams;
   const status = FILTERS.includes(sp?.status) ? sp.status : null;
 
-  let q = supabase.from('partners').select('id, partner_code, name, category, status, created_at').order('created_at', { ascending: false });
+  let q = supabase.from('partners').select('*').order('created_at', { ascending: false });
   if (status === 'awaiting_payment') {
     // Any partner with an unpaid machine invoice, including additional orders from partners already preparing or active.
     const { data: unpaid } = await supabase.from('invoices').select('partner_id').eq('kind', 'equipment').eq('status', 'published');
@@ -150,7 +151,8 @@ export default async function AdminPartners({ searchParams }) {
                 </td>
                 <td>{P.categories[r.category] || r.category || '—'}</td>
                 <td>
-                  <span className="status-pill">{O.status[r.status] || r.status}</span>
+                  {/* Icon and word together (owner, 2026-12-07); an application waiting for the shop's answer says so */}
+                  <StatusBadge status={r.status === 'applied' && r.changes_requested_at ? 'changes' : r.status} label={r.status === 'applied' && r.changes_requested_at ? O.admin.review.fixBadge : O.status[r.status] || r.status} />
                 </td>
                 <td className="num">{jstDate(r.created_at)}</td>
               </tr>

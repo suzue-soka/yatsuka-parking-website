@@ -4135,3 +4135,10 @@ p {
   .req-list td { padding: 0; border: 0; }
   .req-list td:first-child { grid-column: 1 / -1; font-weight: 700; }
 }
+/* Admin: application review panel (owner, 2026-12-07) */
+.review-panel h2 { margin-top: 0; font-size: 20px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.review-panel h3 { margin: 0 0 6px; font-size: 16px; }
+.review-panel form + form { margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--line); }
+.review-reject { margin-top: 26px !important; padding: 14px !important; border: 1px dashed #c0392b !important; border-radius: 12px; background: #fdf5f5; }
+.btn-danger { background: #fff; color: #a3231b; border: 2px solid #a3231b; }
+.btn-danger:hover { background: #a3231b; color: #fff; }
