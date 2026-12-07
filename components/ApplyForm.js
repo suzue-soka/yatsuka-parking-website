@@ -267,7 +267,7 @@ export default function ApplyForm({ lang = 'ja', service = null }) {
           <input id="public_phone" name="public_phone" type="tel" required maxLength={30} autoComplete="tel" />
         </Field>
         <Field id="website" label={t.f.website} t={t}>
-          <input id="website" name="website" type="url" inputMode="url" maxLength={300} placeholder="https://" />
+          <input id="website" name="website" type="text" inputMode="url" autoCapitalize="off" maxLength={300} placeholder="https://" />
         </Field>
       </Group>
 

@@ -15,7 +15,9 @@ import qrcode from 'qrcode-generator';
 /** The website address as a URL to encode, or null while it is not a valid http(s) address. */
 export function websiteUrl(text) {
   try {
-    const u = new URL(String(text || '').trim());
+    // Same as the server when it saves the application: an address without http(s):// gets https:// in front
+    const raw = String(text || '').trim();
+    const u = new URL(/^https?:\/\//i.test(raw) ? raw : `https://${raw}`);
     return /^https?:$/.test(u.protocol) && u.hostname.includes('.') ? u.href : null;
   } catch {
     return null;
