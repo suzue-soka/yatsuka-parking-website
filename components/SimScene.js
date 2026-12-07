@@ -13,20 +13,15 @@ import { getContent } from '@/lib/content';
 import { CATEGORIES } from '@/lib/program-data';
 import { FULL } from '@/lib/value-items';
 
-// One awning colour and one emblem per business type
-const LOOK = {
-  retail: '#f27420',
-  food: '#c8553d',
-  medical: '#2a9d8f',
-  beauty: '#c06c84',
-  service: '#4a6fa5',
-  hotel: '#003870',
-  leisure: '#e9a23b',
-  finance: '#5b6770',
-  other: '#7f9bb8',
-};
+// Site palette only (owner, 2026-12-07): navy, orange, their light tints, white
+const NAVY = '#003870';
+const ORANGE = '#f27420';
+const NAVY_L = '#d5deea';
+const ORANGE_L = '#ffe3cf';
+const LINE = { stroke: NAVY, strokeWidth: 2, strokeLinejoin: 'round' };
+const GLASS = { fill: NAVY_L, ...LINE, strokeWidth: 1.5 };
 // Shirt colour of each customer type
-const TYPE_COLORS = ['#003870', '#f27420', '#2a9d8f', '#c06c84', '#5b6770'];
+const TYPE_COLORS = [NAVY, ORANGE, '#7f9bb8', '#b8470b', '#5b6770'];
 // One loop of the walk, in seconds; the keyframes spend 16% of it walking (see globals.css)
 const LOOP = 12;
 const WALK = LOOP * 0.16;
@@ -116,17 +111,173 @@ function Emblem({ kind }) {
   }
 }
 
+// The door every building shares: customers walk in here
+const Door = () => (
+  <g>
+    <rect x="166" y="146" width="28" height="44" rx="2" fill="#fff" {...LINE} />
+    <rect x="170" y="150" width="20" height="18" rx="1" {...GLASS} />
+    <circle cx="189" cy="174" r="1.800" fill={NAVY} />
+  </g>
+);
+const Sign = ({ x = 180, y, w = 44, h = 22, kind, fill = NAVY }) => (
+  <g>
+    <rect x={x - w / 2} y={y} width={w} height={h} rx="4" fill={fill} />
+    <g transform={`translate(${x} ${y + h / 2}) scale(0.800)`}>
+      <Emblem kind={kind} />
+    </g>
+  </g>
+);
+// Striped awning between x1 and x2, hanging from y
+const Awning = ({ x1, x2, y, fill = ORANGE }) => {
+  const n = Math.round((x2 - x1) / 18);
+  const w = (x2 - x1) / n;
+  return (
+    <g>
+      {Array.from({ length: n }, (_, i) => (
+        <path key={i} d={`M${x1 + i * w} ${y}h${w}v12a${w / 2} ${w / 2} 0 0 1 -${w} 0z`} fill={i % 2 ? '#fff' : fill} {...LINE} strokeWidth="1.500" />
+      ))}
+    </g>
+  );
+};
+
+/** One building shape per business type (owner, 2026-12-07), drawn with few fills from the site palette. */
+function Building({ kind }) {
+  switch (kind) {
+    case 'retail': // wide shop front, striped awning, two display windows
+      return (
+        <g>
+          <rect x="100" y="100" width="160" height="90" fill="#fff" {...LINE} />
+          <Sign y={74} w={70} h={26} kind={kind} />
+          <Awning x1={96} x2={264} y={118} />
+          <rect x="110" y="146" width="48" height="34" {...GLASS} />
+          <rect x="202" y="146" width="48" height="34" {...GLASS} />
+          <Door />
+        </g>
+      );
+    case 'food': // cafe: pitched roof, chimney, round-top window, small awning, table outside
+      return (
+        <g>
+          <rect x="222" y="62" width="14" height="26" fill="#fff" {...LINE} />
+          <path d="M98 108L180 60L262 108z" fill={ORANGE_L} {...LINE} />
+          <rect x="108" y="108" width="144" height="82" fill="#fff" {...LINE} />
+          <Sign y={84} w={40} h={22} kind={kind} fill={ORANGE} />
+          <path d="M116 180v-24a18 18 0 0 1 36 0v24z" {...GLASS} />
+          <Awning x1={202} x2={248} y={134} />
+          <rect x="206" y="150" width="38" height="28" {...GLASS} />
+          <path d="M268 190v-16M258 174h20" stroke={NAVY} strokeWidth="2.500" strokeLinecap="round" />
+          <Door />
+        </g>
+      );
+    case 'medical': // clinic: flat roof, cross on a roof sign, wide entrance canopy
+      return (
+        <g>
+          <rect x="96" y="96" width="168" height="94" fill="#fff" {...LINE} />
+          <rect x="92" y="90" width="176" height="8" fill={NAVY} />
+          <Sign y={62} w={30} h={28} kind={kind} fill={ORANGE} />
+          {[106, 134, 206, 234].map((x) => (
+            <rect key={x} x={x} y="108" width="20" height="22" {...GLASS} />
+          ))}
+          <rect x="150" y="134" width="60" height="8" fill={NAVY_L} {...LINE} strokeWidth="1.500" />
+          <rect x="106" y="150" width="48" height="26" {...GLASS} />
+          <rect x="206" y="150" width="48" height="26" {...GLASS} />
+          <Door />
+        </g>
+      );
+    case 'beauty': // salon: narrow, tall, arched window, barber pole beside the door
+      return (
+        <g>
+          <path d="M124 190V88a56 56 0 0 1 112 0v102z" fill="#fff" {...LINE} />
+          <Sign y={64} w={40} h={22} kind={kind} />
+          <path d="M136 180v-44a16 16 0 0 1 20 -15v59z" {...GLASS} />
+          <path d="M204 180v-59a16 16 0 0 1 20 15v44z" {...GLASS} />
+          <rect x="246" y="134" width="10" height="46" rx="5" fill="#fff" {...LINE} strokeWidth="1.500" />
+          <path d="M246 146l10 -6M246 158l10 -6M246 170l10 -6" stroke={ORANGE} strokeWidth="3" />
+          <rect x="244" y="180" width="14" height="10" fill={NAVY} />
+          <Door />
+        </g>
+      );
+    case 'service': // service shop: flat front, sign band, round window like a laundry
+      return (
+        <g>
+          <rect x="100" y="92" width="160" height="98" fill="#fff" {...LINE} />
+          <rect x="100" y="92" width="160" height="26" fill={NAVY} />
+          <g transform="translate(180 105) scale(0.800)">
+            <Emblem kind={kind} />
+          </g>
+          <circle cx="226" cy="156" r="20" {...GLASS} />
+          <circle cx="226" cy="156" r="11" fill="#fff" {...LINE} strokeWidth="1.500" />
+          <rect x="112" y="140" width="40" height="36" {...GLASS} />
+          <Door />
+        </g>
+      );
+    case 'hotel': // hotel: three floors of windows, roof sign, entrance canopy
+      return (
+        <g>
+          <rect x="110" y="44" width="140" height="146" fill="#fff" {...LINE} />
+          <Sign y={22} w={36} h={22} kind={kind} />
+          {[58, 86, 114].map((y) => [122, 152, 188, 218].map((x) => <rect key={`${x}-${y}`} x={x} y={y} width="20" height="18" {...GLASS} />))}
+          <path d="M146 140h68l8 10h-84z" fill={ORANGE} {...LINE} strokeWidth="1.500" />
+          <Door />
+        </g>
+      );
+    case 'leisure': // leisure: stepped front with a marquee and a row of lights
+      return (
+        <g>
+          <path d="M96 190V112h20V88h128v24h20v78z" fill="#fff" {...LINE} />
+          <rect x="124" y="96" width="112" height="30" rx="4" fill={ORANGE} />
+          <g transform="translate(180 111)">
+            <Emblem kind={kind} />
+          </g>
+          {[132, 148, 164, 196, 212, 228].map((x) => (
+            <circle key={x} cx={x} cy="134" r="2.500" fill={NAVY} />
+          ))}
+          <rect x="108" y="146" width="44" height="34" {...GLASS} />
+          <rect x="208" y="146" width="44" height="34" {...GLASS} />
+          <Door />
+        </g>
+      );
+    case 'finance': // bank or office: pediment and columns
+      return (
+        <g>
+          <path d="M96 98L180 58L264 98z" fill="#fff" {...LINE} />
+          <g transform="translate(180 84) scale(0.800)">
+            <g fill="none" stroke={NAVY} strokeWidth="2.400" strokeLinecap="round">
+              <path d="M-5 -8L0 -1L5 -8M0 -1v9M-5 0h10M-5 4h10" />
+            </g>
+          </g>
+          <rect x="100" y="98" width="160" height="10" fill={NAVY} />
+          <rect x="104" y="108" width="152" height="74" fill="#fff" {...LINE} />
+          {[112, 138, 212, 238].map((x) => (
+            <rect key={x} x={x} y="108" width="10" height="74" fill={NAVY_L} {...LINE} strokeWidth="1.500" />
+          ))}
+          <rect x="96" y="182" width="168" height="8" fill="#fff" {...LINE} />
+          <Door />
+        </g>
+      );
+    default: // any other business: small house-like shop
+      return (
+        <g>
+          <path d="M104 112L180 70L256 112z" fill={NAVY_L} {...LINE} />
+          <rect x="112" y="112" width="136" height="78" fill="#fff" {...LINE} />
+          <rect x="122" y="146" width="34" height="30" {...GLASS} />
+          <rect x="204" y="146" width="34" height="30" {...GLASS} />
+          <Door />
+        </g>
+      );
+  }
+}
+
 // A walking customer: head, body in the type's colour, legs; `ticket` adds the small paper in the hand
 function Person({ color, ticket }) {
   return (
     <g>
-      <circle cx="0" cy="-27" r="5" fill="#f3c9a5" />
+      <circle cx="0" cy="-27" r="5" fill="#fff" stroke="#003870" strokeWidth="1.500" />
       <rect x="-5" y="-21" width="10" height="14" rx="4" fill={color} />
-      <path className="sc-legs" d="M-2.500 -7v8M2.500 -7v8" stroke="#33415c" strokeWidth="3" strokeLinecap="round" />
+      <path className="sc-legs" d="M-2.500 -7v8M2.500 -7v8" stroke="#003870" strokeWidth="3" strokeLinecap="round" />
       {ticket && (
         <g>
           <path d="M5 -16l6 -2" stroke={color} strokeWidth="3" strokeLinecap="round" />
-          <rect x="10" y="-25" width="7" height="9" rx="1" fill="#fff" stroke="#33415c" strokeWidth="1" />
+          <rect x="10" y="-25" width="7" height="9" rx="1" fill="#fff" stroke="#003870" strokeWidth="1" />
         </g>
       )}
     </g>
@@ -137,8 +288,6 @@ export function StoreScene({ lang }) {
   const s = useSim();
   const t = applyValuesText(lang);
   const kind = CATEGORIES.includes(s.category) ? s.category : 'other';
-  const color = LOOK[kind];
-  const hotel = kind === 'hotel';
   // Customer types with a visit time and a number of customers
   const types = s.rows.map((r, k) => ({ k, minutes: r.minutes, n: r.count })).filter((r) => r.minutes > 0 && Number.isInteger(r.n) && r.n >= 1);
   const longest = Math.max(...types.map((r) => r.minutes), 1);
@@ -153,35 +302,36 @@ export function StoreScene({ lang }) {
       people.push({ key: `${r.k}-${i}`, k: r.k, start, leave: (start + WALK + stay) % LOOP });
     }
   });
-  const top = hotel ? 52 : 92;
   return (
     <div className={`sc${s.ready ? ' is-open' : ''}`}>
       <svg viewBox="0 0 360 220" role="img" aria-label={t.scene.alt}>
         <defs>
-          <linearGradient id="sc-sky-g" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="#bfe0f5" />
-            <stop offset="0.420" stopColor="#dcecf7" />
-            <stop offset="0.500" stopColor="#ffd9b8" />
-            <stop offset="0.580" stopColor="#3b4f86" />
-            <stop offset="1" stopColor="#0b2a55" />
+          <linearGradient id="sc-day" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="#ffe3cf" />
+            <stop offset="1" stopColor="#fff8f2" />
+          </linearGradient>
+          <linearGradient id="sc-night" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="#9fb3cd" />
+            <stop offset="1" stopColor="#d5deea" />
           </linearGradient>
           <clipPath id="sc-clip">
             <rect x="0" y="0" width="360" height="220" rx="14" />
           </clipPath>
         </defs>
         <g clipPath="url(#sc-clip)">
-          <rect x="0" y="0" width="360" height="220" fill="#eaf2f9" />
-          {/* The sky: one disc, day on one half and night on the other, turning once the hours are entered */}
-          <g className="sc-sky">
-            <circle cx="180" cy="200" r="290" fill="url(#sc-sky-g)" />
-            <circle cx="180" cy="20" r="14" fill="#ffc64d" />
-            <circle cx="180" cy="380" r="12" fill="#f4f1d0" />
-            <circle cx="120" cy="350" r="1.800" fill="#fff" />
-            <circle cx="250" cy="340" r="1.800" fill="#fff" />
-            <circle cx="90" cy="300" r="1.400" fill="#fff" />
-            <circle cx="285" cy="300" r="1.400" fill="#fff" />
+          {/* Sky in the site colours: light orange by day, light navy by night, one fading into the other;
+              the sun and then the moon cross over the shop from one side to the other */}
+          <rect x="0" y="0" width="360" height="220" fill="#f4f6f9" />
+          <rect className="sc-day" x="0" y="0" width="360" height="220" fill="url(#sc-day)" />
+          <rect className="sc-night" x="0" y="0" width="360" height="220" fill="url(#sc-night)" />
+          <g className="sc-sun">
+            <circle cx="180" cy="26" r="13" fill="#f27420" />
           </g>
-          <rect x="0" y="190" width="360" height="30" fill="#d9dee6" />
+          <g className="sc-moon">
+            <circle cx="180" cy="26" r="12" fill="#fff" stroke="#003870" strokeWidth="1.500" />
+            <circle cx="186" cy="22" r="9" fill="#b8c7da" />
+          </g>
+          <rect x="0" y="190" width="360" height="30" fill="#e6eaf0" />
           {/* Customers walking in, behind the door frame */}
           {people.map((p) => (
             <g key={`in-${p.key}`} className="sc-walk sc-in" style={{ animationDelay: `-${(LOOP - p.start).toFixed(2)}s` }}>
@@ -190,24 +340,9 @@ export function StoreScene({ lang }) {
               </g>
             </g>
           ))}
-          {/* The shop */}
-          <rect x="108" y={top} width="144" height={190 - top} fill="#fff" stroke="#33415c" strokeWidth="2" />
-          {hotel &&
-            [124, 166, 208].map((x) => <rect key={x} x={x} y="64" width="28" height="20" rx="2" fill="#cfe3f3" stroke="#33415c" strokeWidth="1.500" />)}
-          <rect x="100" y="92" width="160" height="26" rx="4" fill={color} />
-          <g transform="translate(180 105)">
-            <Emblem kind={kind} />
-          </g>
-          {/* Awning */}
-          <path d="M104 118h152l8 20h-168z" fill={color} />
-          {[0, 1, 2, 3].map((i) => (
-            <path key={i} d={`M${123 + i * 38} 118h19l2 20h-21z`} fill="#fff" opacity="0.850" />
-          ))}
-          <rect x="120" y="146" width="40" height="30" rx="2" fill="#cfe3f3" stroke="#33415c" strokeWidth="1.500" />
-          <rect x="168" y="146" width="30" height="44" rx="2" fill="#8fb3d1" stroke="#33415c" strokeWidth="1.500" />
-          <circle cx="192" cy="170" r="1.800" fill="#33415c" />
-          <rect x="206" y="146" width="34" height="30" rx="2" fill="#cfe3f3" stroke="#33415c" strokeWidth="1.500" />
-          <rect className="sc-plate" x="209" y="150" width="28" height="10" rx="2" />
+          {/* The shop, shaped by the business type */}
+          <Building kind={kind} />
+          <rect className="sc-plate" x="150" y="194" width="60" height="4" rx="2" />
           {/* Customers leaving with their ticket, in front of the shop */}
           {people.map((p) => (
             <g key={`out-${p.key}`} className="sc-walk sc-out" style={{ animationDelay: `-${(LOOP - p.leave).toFixed(2)}s` }}>
@@ -247,21 +382,21 @@ export function MachineScene({ lang }) {
       <svg viewBox="0 0 360 170" role="img" aria-label={t.machine.replace('{n}', 1)}>
         {/* Ticket from time to time, and one more each time the buttons are pressed */}
         <g className="mc-ticket">
-          <rect x="161" y="34" width="38" height="50" rx="2" fill="#fff" stroke="#33415c" strokeWidth="1.500" />
-          <rect x="169" y="42" width="22" height="22" fill="#33415c" opacity="0.850" />
-          <path d="M169 71h22M169 76h14" stroke="#33415c" strokeWidth="1.500" />
+          <rect x="161" y="34" width="38" height="50" rx="2" fill="#fff" stroke="#003870" strokeWidth="1.500" />
+          <rect x="169" y="42" width="22" height="22" fill="#003870" opacity="0.850" />
+          <path d="M169 71h22M169 76h14" stroke="#003870" strokeWidth="1.500" />
         </g>
         {taps > 0 && (
           <g key={taps} className="mc-ticket mc-tap">
-            <rect x="161" y="34" width="38" height="50" rx="2" fill="#fff" stroke="#33415c" strokeWidth="1.500" />
-            <rect x="169" y="42" width="22" height="22" fill="#33415c" opacity="0.850" />
-            <path d="M169 71h22M169 76h14" stroke="#33415c" strokeWidth="1.500" />
+            <rect x="161" y="34" width="38" height="50" rx="2" fill="#fff" stroke="#003870" strokeWidth="1.500" />
+            <rect x="169" y="42" width="22" height="22" fill="#003870" opacity="0.850" />
+            <path d="M169 71h22M169 76h14" stroke="#003870" strokeWidth="1.500" />
           </g>
         )}
         {/* The machine */}
         <g className="mc-buttons" onClick={press} role="button" tabIndex={0} onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), press())}>
-          <rect x="90" y="78" width="180" height="84" rx="14" fill="#f7f8fa" stroke="#33415c" strokeWidth="2" />
-          <rect x="150" y="84" width="60" height="7" rx="3.500" fill="#33415c" />
+          <rect x="90" y="78" width="180" height="84" rx="14" fill="#f7f8fa" stroke="#003870" strokeWidth="2" />
+          <rect x="150" y="84" width="60" height="7" rx="3.500" fill="#003870" />
           {values.map((v, j) => (
             <g key={j} className={`mc-btn${v != null ? ' on' : ''}`}>
               <circle cx={140 + j * 80} cy="128" r="20" />
