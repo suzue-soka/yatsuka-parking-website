@@ -100,6 +100,17 @@ export default function RegistryCheck({ p, R }) {
           <SubmitButton className="btn btn-line">{R.recheck}</SubmitButton>
         </div>
       </form>
+      {/* The NTA public sites, to check an applicant by hand while the application ID is not issued (owner, 2026-12-07) */}
+      <p className="small reg-manual">
+        {R.manual}
+        <a href="https://www.houjin-bangou.nta.go.jp/" target="_blank" rel="noopener noreferrer">
+          {R.houjinSite}
+        </a>
+        {' ・ '}
+        <a href="https://www.invoice-kohyo.nta.go.jp/" target="_blank" rel="noopener noreferrer">
+          {R.invoiceSite}
+        </a>
+      </p>
       {/* Wording required by the NTA Web-API terms, Art. 6 */}
       <p className="reg-credit muted">{NTA_CREDIT}</p>
     </div>

@@ -4107,6 +4107,8 @@ p {
 .reg-recheck-row .btn { margin: 0; }
 .reg-recheck-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .reg-recheck-row input { flex: 1 1 160px; max-width: 220px; }
+.reg-manual { margin: 10px 0 0; }
+.reg-manual a { white-space: nowrap; }
 .reg-credit { margin: 10px 0 0; font-size: 11px; line-height: 1.5; }
 .review-reject { margin-top: 26px !important; padding: 14px !important; border: 1px dashed #c0392b !important; border-radius: 12px; background: #fdf5f5; }
 .btn-danger { background: #fff; color: #a3231b; border: 2px solid #a3231b; }
