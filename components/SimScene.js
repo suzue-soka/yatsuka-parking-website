@@ -31,14 +31,21 @@ const DAY = 40;
 const DAWN = 360;
 // Time between two turns of the added pieces (store name, pin, telephone burst, envelope, cars)
 const TURN_MS = 3500;
-// The cars' turn is longer (owner, 2026-12-07): the cars arrive, the customers walk from the cars to the
-// shop's door and back, then the cars depart (keyframes sc-visit, sc-to-door, sc-to-car in globals.css)
-const VISIT_MS = 9000;
+// Cars in the car park (owner, 2026-12-07): each car comes on its own: it parks in a free space chosen at
+// random, its customer walks to the door, stays inside for the visit pattern's time on the drawing's clock,
+// walks back with a ticket and the car leaves. Several cars can come at once, and a car can arrive while
+// another customer is inside. Only in the opening hours: a car comes only if the shop is still open when it
+// leaves. Seconds of each part (the keyframes sc-arrive, sc-depart, sc-path-in, sc-path-out in globals.css):
+const ARRIVE = 0.9;
+const STROLL = 1;
+const DEPART = 0.9;
+// Minutes of the drawing's clock in one second
+const MIN_PER_S = 1440 / DAY;
+const BAYS = 10;
 
 /** 業種: second field of step 1 店舗・事業者の情報, so the shop drawing can match it (owner, 2026-12-07). */
 export function CategoryField({ label, choose, options, required, lang }) {
   const s = useSim();
-  const v = applyValuesText(lang, 'apply').scene;
   return (
     <div className="sim-category form">
       <div className="apply-row">
@@ -56,11 +63,6 @@ export function CategoryField({ label, choose, options, required, lang }) {
           ))}
         </select>
       </div>
-      {s.filled && !s.canSave && (
-        <p className="small simx-warn" role="alert">
-          {v.needCategory}
-        </p>
-      )}
     </div>
   );
 }
@@ -401,6 +403,100 @@ const Mail = () => (
   </g>
 );
 
+// More customers in a month, more cars (1 for a few, up to 3 per visit pattern, 6 in all)
+function carSlots(types) {
+  const slots = [];
+  types.forEach((r) => {
+    const many = Math.min(Math.max(Math.ceil(Math.log10(r.n + 1)), 1), 3);
+    for (let i = 0; i < many && slots.length < 6; i += 1) slots.push({ key: `${r.k}-${i}`, k: r.k, stay: Math.min(r.minutes / MIN_PER_S, 8) });
+  });
+  return slots;
+}
+
+function CarPark({ types, ready, canCome }) {
+  const slots = carSlots(types);
+  const slotsKey = slots.map((x) => `${x.key}:${x.stay.toFixed(2)}`).join(',');
+  // Before the hours are entered there is no clock: one car per pattern stands in its space (the gauge)
+  const [still, setStill] = useState(false);
+  useEffect(() => setStill(window.matchMedia('(prefers-reduced-motion: reduce)').matches), []);
+  // The visits under way: slot key -> { id, bay }
+  const [visits, setVisits] = useState({});
+  useEffect(() => {
+    if (!ready || still) return undefined;
+    const used = new Set();
+    const timers = [];
+    let id = 0;
+    const later = (fn, sec) => timers.push(setTimeout(fn, sec * 1000));
+    const plan = (slot, wait) =>
+      later(() => {
+        const total = ARRIVE + STROLL * 2 + slot.stay + DEPART;
+        const free = Array.from({ length: BAYS }, (_, i) => i).filter((i) => !used.has(i));
+        if (!free.length || !canCome.current(total)) return plan(slot, 0.5 + Math.random());
+        const bay = free[Math.floor(Math.random() * free.length)];
+        used.add(bay);
+        id += 1;
+        setVisits((v) => ({ ...v, [slot.key]: { id, bay } }));
+        later(() => {
+          used.delete(bay);
+          setVisits((v) => {
+            const n = { ...v };
+            delete n[slot.key];
+            return n;
+          });
+          plan(slot, 0.3 + Math.random() * 3);
+        }, total);
+      }, wait);
+    slots.forEach((slot) => plan(slot, Math.random() * 3));
+    return () => {
+      timers.forEach(clearTimeout);
+      setVisits({});
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [slotsKey, ready, still]);
+  if (!ready || still)
+    return types.slice(0, BAYS).map((r, i) => (
+      <g key={`car-${r.k}`} transform={`translate(${i * 36 + 1} 256)`}>
+        <g className="sc-car" style={{ '--from': `${-(i * 36 + 40)}px` }}>
+          <Car color={TYPE_COLORS[r.k % TYPE_COLORS.length]} />
+        </g>
+      </g>
+    ));
+  const on = slots.filter((x) => visits[x.key]);
+  return (
+    <g>
+      {on.map((x) => {
+        const { id, bay } = visits[x.key];
+        const leave = ARRIVE + STROLL * 2 + x.stay;
+        return (
+          <g key={`car-${x.key}-${id}`} transform={`translate(${bay * 36 + 1} 256)`}>
+            <g
+              className="sc-come"
+              style={{ '--from': `${-(bay * 36 + 40)}px`, '--to': `${360 - bay * 36 + 4}px`, animationDelay: `0s, ${leave.toFixed(2)}s` }}
+            >
+              <Car color={TYPE_COLORS[x.k % TYPE_COLORS.length]} />
+            </g>
+          </g>
+        );
+      })}
+      {on.map((x) => {
+        const { id, bay } = visits[x.key];
+        const color = TYPE_COLORS[x.k % TYPE_COLORS.length];
+        const style = (delay) => ({ '--cx': `${bay * 36 + 17}px`, animationDelay: `${delay.toFixed(2)}s` });
+        return (
+          <g key={`walk-${x.key}-${id}`}>
+            <g className="sc-path sc-path-in" style={style(ARRIVE)}>
+              <Person color={color} />
+            </g>
+            <g className="sc-path sc-path-out" style={style(ARRIVE + STROLL + x.stay)}>
+              <Person color={color} ticket />
+            </g>
+          </g>
+        );
+      })}
+    </g>
+  );
+}
+
 export function StoreScene({ lang }) {
   const s = useSim();
   const t = applyValuesText(lang, 'apply');
@@ -418,30 +514,20 @@ export function StoreScene({ lang }) {
     shop.address && 'pin',
     shop.phone && 'ring',
     shop.email && 'mail',
-    types.length > 0 && 'cars',
   ].filter(Boolean);
   const [turn, setTurn] = useState({ n: 0, last: {}, piece: null });
   const piecesKey = pieces.join(',');
-  // Cars arrive and depart only in the opening hours (owner, 2026-12-07): the cars' turn plays only when the
-  // shop is open now and still open when the cars have left; otherwise the next piece plays
-  const openRef = useRef(false);
-  // The turn when the shop last opened: the cars drive in then, not after each visit
-  const [openSince, setOpenSince] = useState(0);
   useEffect(() => {
     if (!piecesKey || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
     const list = piecesKey.split(',');
     const id = setTimeout(
       () =>
         setTurn((t) => {
-          let n = t.n + 1;
-          if (list[n % list.length] === 'cars' && !openRef.current) {
-            if (list.length === 1) return { ...t, piece: null };
-            n += 1;
-          }
+          const n = t.n + 1;
           const piece = list[n % list.length];
           return { n, last: { ...t.last, [piece]: n }, piece };
         }),
-      turn.piece === 'cars' ? VISIT_MS : TURN_MS,
+      TURN_MS,
     );
     return () => clearTimeout(id);
   }, [piecesKey, turn]);
@@ -460,18 +546,9 @@ export function StoreScene({ lang }) {
   const spans = s.periods.filter((x) => x.oh && x.ch).map((x) => [parseTime(`${x.oh}:${x.om}`), parseTime(`${x.ch}:${x.cm}`)]);
   const openNow = s.ready && (minute == null || spans.some(([a, b]) => (a < b ? minute >= a && minute < b : a === b || minute >= a || minute < b)));
   const openAt = (m) => spans.some(([a, b]) => (a < b ? m >= a && m < b : a === b || m >= a || m < b));
-  // The cars have left at 92% of the visit (keyframes sc-visit); the drawing's clock runs 1440 minutes in DAY seconds
-  openRef.current = openNow && (minute == null || openAt((minute + (VISIT_MS / 1000) * 0.92 * (1440 / DAY)) % 1440));
-  // No cars while the shop is closed (owner, 2026-12-07): they drive away at closing time and come back at
-  // opening time. Before the hours are entered there is no closed time, so the cars stay.
-  const carsIn = !s.ready || openNow;
-  useEffect(() => {
-    if (!s.ready || openNow) setOpenSince(turn.n);
-  }, [s.ready, openNow]);
-  // A visit plays on the cars' own turn. Otherwise a car drives into its bay when it first appears or the shop
-  // opens, and stands still in its bay after a visit.
-  const visit = carsIn && turn.piece === 'cars';
-  const back = turn.last.cars > openSince;
+  // Asked by each car before it comes: open now and still open when it would leave
+  const canCome = useRef(() => false);
+  canCome.current = (sec) => openNow && (minute == null || openAt((minute + sec * MIN_PER_S) % 1440));
   const clock = minute == null ? '' : `${String(Math.floor(minute / 60)).padStart(2, '0')}:${String(Math.floor((minute % 60) / 10) * 10).padStart(2, '0')}`;
   const longest = Math.max(...types.map((r) => r.minutes), 1);
   // More customers in a month, more people on the street (1 for a few, up to 5 per type, 9 in all)
@@ -486,7 +563,7 @@ export function StoreScene({ lang }) {
     }
   });
   return (
-    <div className={`sc${s.ready ? ' is-open' : ''}${openNow ? ' is-doors-open' : ''}${visit ? ' is-visit' : ''}`}>
+    <div className={`sc${s.ready ? ' is-open' : ''}${openNow ? ' is-doors-open' : ''}`}>
       <svg viewBox="0 0 360 262" role="img" aria-label={t.scene.alt}>
         <defs>
           <linearGradient id="sc-day" x1="0" y1="0" x2="0" y2="1">
@@ -520,13 +597,6 @@ export function StoreScene({ lang }) {
           {Array.from({ length: 11 }, (_, i) => (
             <path key={i} d={`M${i * 36} 226v30`} stroke="#fff" strokeWidth="2" />
           ))}
-          {types.slice(0, 10).map((r, i) => (
-            <g key={`car-${r.k}-${carsIn}`} transform={`translate(${i * 36 + 1} 256)`}>
-              <g className={!carsIn ? 'sc-leave' : visit ? 'sc-visit' : back ? 'sc-car is-back' : 'sc-car'} style={{ '--from': `${-(i * 36 + 40)}px`, '--to': `${360 - i * 36 + 4}px` }}>
-                <Car color={TYPE_COLORS[r.k % TYPE_COLORS.length]} />
-              </g>
-            </g>
-          ))}
           {/* The shop, shaped by the business type */}
           <Building kind={kind} />
           {(shop.name || shop.logo) && <NameSign key={`${shop.logo ? 'logo' : 'name'}-${k('sign')}`} name={shop.name || ''} logo={shop.logo} />}
@@ -550,18 +620,8 @@ export function StoreScene({ lang }) {
             </g>
           ))}
           </g>
-          {/* On the cars' turn the driver of each car walks to the door and comes back with a ticket */}
-          {visit &&
-            types.slice(0, 10).map((r, i) => (
-              <g key={`visit-${r.k}-${k('cars')}`} style={{ '--cx': `${i * 36 + 17}px` }}>
-                <g className="sc-to-door">
-                  <Person color={TYPE_COLORS[r.k % TYPE_COLORS.length]} />
-                </g>
-                <g className="sc-to-car">
-                  <Person color={TYPE_COLORS[r.k % TYPE_COLORS.length]} ticket />
-                </g>
-              </g>
-            ))}
+          {/* Cars and their customers, drawn over the street so the customers pass in front of the shop */}
+          <CarPark types={types} ready={s.ready} canCome={canCome} />
           {shop.phone && <RingBurst key={k('ring')} />}
           {s.ready && clock && (
             <text className="sc-clock" x="14" y="26">

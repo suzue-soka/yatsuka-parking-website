@@ -4355,25 +4355,18 @@ p {
 .sc-fly { animation: sc-fly 1.2s ease-out 1 both; }
 .sc-car { animation: sc-car 1.4s ease-out 1 both; }
 .sc-ring { transform-box: view-box; animation: sc-ring 2.4s ease-in-out 1 both; }
-/* The cars' turn (owner, 2026-12-07): cars arrive, customers walk from the cars to the door and back
-   with a ticket, cars depart, then each car is back in its bay. 9s, the same as VISIT_MS in SimScene.js. */
-@keyframes sc-visit { 0% { transform: translateX(var(--from)); opacity: 1; } 14%, 80% { transform: translateX(0); opacity: 1; } 92% { transform: translateX(var(--to)); opacity: 1; } 93% { transform: translateX(0); opacity: 0; } 100% { transform: translateX(0); opacity: 1; } }
-@keyframes sc-to-door { 0%, 15% { transform: translate(var(--cx), 250px); opacity: 0; } 17% { transform: translate(var(--cx), 250px); opacity: 1; } 25% { transform: translate(var(--cx), 204px); } 40% { transform: translate(180px, 198px); opacity: 1; } 41%, 100% { transform: translate(180px, 198px); opacity: 0; } }
-@keyframes sc-to-car { 0%, 52% { transform: translate(180px, 198px); opacity: 0; } 53% { transform: translate(180px, 198px); opacity: 1; } 68% { transform: translate(var(--cx), 204px); } 77% { transform: translate(var(--cx), 250px); opacity: 1; } 78%, 100% { transform: translate(var(--cx), 250px); opacity: 0; } }
-.sc-visit { animation: sc-visit 9s ease-in-out 1 both; }
-.sc-car.is-back { animation: none; }
-/* Closing time: the cars drive away and stay away until opening time (owner, 2026-12-07) */
-@keyframes sc-leave { from { transform: translateX(0); } to { transform: translateX(var(--to)); } }
-.sc-leave { animation: sc-leave 1.4s ease-in 1 both; }
-/* While the cars' customers walk, the other passers-by step aside so the visit reads clearly */
-.sc.is-visit .sc-people { opacity: 0; }
-.sc-to-door, .sc-to-car { opacity: 0; }
-.sc-to-door { animation: sc-to-door 9s linear 1 both; }
-.sc-to-car { animation: sc-to-car 9s linear 1 both; }
+/* Each car comes on its own (owner, 2026-12-07): it drives into a free space, its customer walks to the door
+   and back, then it leaves. Lengths as ARRIVE, STROLL and DEPART in SimScene.js; the delays are set there. */
+@keyframes sc-arrive { from { transform: translateX(var(--from)); } to { transform: translateX(0); } }
+@keyframes sc-depart { from { transform: translateX(0); } to { transform: translateX(var(--to)); } }
+.sc-come { animation: sc-arrive .9s ease-out 1 both, sc-depart .9s ease-in 1 forwards; }
+@keyframes sc-path-in { 0% { transform: translate(var(--cx), 250px); visibility: visible; } 40% { transform: translate(var(--cx), 204px); visibility: visible; } 99.9% { transform: translate(180px, 198px); visibility: visible; } 100% { transform: translate(180px, 198px); visibility: hidden; } }
+@keyframes sc-path-out { 0% { transform: translate(180px, 198px); visibility: visible; } 60% { transform: translate(var(--cx), 204px); visibility: visible; } 99.9% { transform: translate(var(--cx), 250px); visibility: visible; } 100% { transform: translate(var(--cx), 250px); visibility: hidden; } }
+.sc-path { visibility: hidden; }
+.sc-path-in { animation: sc-path-in 1s linear 1 forwards; }
+.sc-path-out { animation: sc-path-out 1s linear 1 forwards; }
 @media (prefers-reduced-motion: reduce) {
-  .sc-pop, .sc-drop, .sc-fly, .sc-car, .sc-visit { animation: none; }
-  .sc-leave { animation: none; visibility: hidden; }
-  .sc-to-door, .sc-to-car { animation: none; }
+  .sc-pop, .sc-drop, .sc-fly, .sc-car, .sc-come, .sc-path { animation: none; }
   .sc-ring { animation: none; opacity: 1; }
 }
 /* 概算見積もり just above the apply button (owner, 2026-12-07) */
