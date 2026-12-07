@@ -6,12 +6,13 @@
 //   customer type with a longer visit stays inside longer;
 // - under it the QR discount ticket machine with its two buttons: a button with a value changes colour
 //   and the value floats above it; a ticket comes out from time to time and when the buttons are pressed.
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useSim } from '@/components/PartnerSim';
 import { applyValuesText } from '@/lib/content/apply-values';
 import { getContent } from '@/lib/content';
 import { CATEGORIES } from '@/lib/program-data';
 import { FULL } from '@/lib/value-items';
+import { parseTime } from '@/lib/partner-rate';
 
 // Site palette only (owner, 2026-12-07): navy, orange, their light tints, white
 const NAVY = '#003870';
@@ -25,6 +26,9 @@ const TYPE_COLORS = [NAVY, ORANGE, '#7f9bb8', '#b8470b', '#5b6770'];
 // One loop of the walk, in seconds; the keyframes spend 16% of it walking (see globals.css)
 const LOOP = 12;
 const WALK = LOOP * 0.16;
+// One day of the drawing, in seconds (the same number as the sky animation in globals.css); it starts at 06:00
+const DAY = 60;
+const DAWN = 360;
 
 /** 業種: asked first in step 1, so the shop drawing can match it. */
 export function CategoryField({ label, choose, options, required, lang }) {
@@ -114,9 +118,13 @@ function Emblem({ kind }) {
 // The door every building shares: customers walk in here
 const Door = () => (
   <g>
-    <rect x="166" y="146" width="28" height="44" rx="2" fill="#fff" {...LINE} />
-    <rect x="170" y="150" width="20" height="18" rx="1" {...GLASS} />
-    <circle cx="189" cy="174" r="1.800" fill={NAVY} />
+    <rect x="166" y="146" width="28" height="44" rx="2" fill={NAVY} {...LINE} />
+    {/* The leaf swings aside while the shop is open (see .is-doors-open in globals.css) */}
+    <g className="sc-leaf">
+      <rect x="166" y="146" width="28" height="44" rx="2" fill="#fff" {...LINE} />
+      <rect x="170" y="150" width="20" height="18" rx="1" {...GLASS} />
+      <circle cx="189" cy="174" r="1.800" fill={NAVY} />
+    </g>
   </g>
 );
 const Sign = ({ x = 180, y, w = 44, h = 22, kind, fill = NAVY }) => (
@@ -290,6 +298,22 @@ export function StoreScene({ lang }) {
   const kind = CATEGORIES.includes(s.category) ? s.category : 'other';
   // Customer types with a visit time and a number of customers
   const types = s.rows.map((r, k) => ({ k, minutes: r.minutes, n: r.count })).filter((r) => r.minutes > 0 && Number.isInteger(r.n) && r.n >= 1);
+  // The drawing's clock: one day in DAY seconds, starting at 06:00 when the hours are entered. The doors are
+  // open and customers come only inside the opening hours entered (every block, so a lunch break closes them).
+  const [minute, setMinute] = useState(DAWN);
+  useEffect(() => {
+    if (!s.ready) return undefined;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setMinute(null);
+      return undefined;
+    }
+    const t0 = performance.now();
+    const id = setInterval(() => setMinute((DAWN + ((((performance.now() - t0) / 1000) % DAY) / DAY) * 1440) % 1440), 250);
+    return () => clearInterval(id);
+  }, [s.ready]);
+  const spans = s.periods.filter((x) => x.oh && x.ch).map((x) => [parseTime(`${x.oh}:${x.om}`), parseTime(`${x.ch}:${x.cm}`)]);
+  const openNow = s.ready && (minute == null || spans.some(([a, b]) => (a < b ? minute >= a && minute < b : a === b || minute >= a || minute < b)));
+  const clock = minute == null ? '' : `${String(Math.floor(minute / 60)).padStart(2, '0')}:${String(Math.floor((minute % 60) / 10) * 10).padStart(2, '0')}`;
   const longest = Math.max(...types.map((r) => r.minutes), 1);
   // More customers in a month, more people on the street (1 for a few, up to 5 per type, 9 in all)
   const people = [];
@@ -303,7 +327,7 @@ export function StoreScene({ lang }) {
     }
   });
   return (
-    <div className={`sc${s.ready ? ' is-open' : ''}`}>
+    <div className={`sc${s.ready ? ' is-open' : ''}${openNow ? ' is-doors-open' : ''}`}>
       <svg viewBox="0 0 360 220" role="img" aria-label={t.scene.alt}>
         <defs>
           <linearGradient id="sc-day" x1="0" y1="0" x2="0" y2="1">
@@ -332,7 +356,11 @@ export function StoreScene({ lang }) {
             <circle cx="186" cy="22" r="9" fill="#b8c7da" />
           </g>
           <rect x="0" y="190" width="360" height="30" fill="#e6eaf0" />
-          {/* Customers walking in, behind the door frame */}
+          {/* The shop, shaped by the business type */}
+          <Building kind={kind} />
+          <rect className="sc-plate" x="150" y="194" width="60" height="4" rx="2" />
+          {/* Customers walk to the door and go in; they come out again with their ticket. None while closed. */}
+          <g className="sc-people">
           {people.map((p) => (
             <g key={`in-${p.key}`} className="sc-walk sc-in" style={{ animationDelay: `-${(LOOP - p.start).toFixed(2)}s` }}>
               <g transform={`translate(18 ${196 + (p.k % 2) * 6})`}>
@@ -340,10 +368,6 @@ export function StoreScene({ lang }) {
               </g>
             </g>
           ))}
-          {/* The shop, shaped by the business type */}
-          <Building kind={kind} />
-          <rect className="sc-plate" x="150" y="194" width="60" height="4" rx="2" />
-          {/* Customers leaving with their ticket, in front of the shop */}
           {people.map((p) => (
             <g key={`out-${p.key}`} className="sc-walk sc-out" style={{ animationDelay: `-${(LOOP - p.leave).toFixed(2)}s` }}>
               <g transform={`translate(18 ${196 + (p.k % 2) * 6})`}>
@@ -351,6 +375,12 @@ export function StoreScene({ lang }) {
               </g>
             </g>
           ))}
+          </g>
+          {s.ready && clock && (
+            <text className="sc-clock" x="14" y="26">
+              {clock}
+            </text>
+          )}
         </g>
       </svg>
       {types.length > 1 && (
