@@ -17,6 +17,8 @@ import { SITE } from '@/lib/site';
 const KEEP_KEY = 'apply-form';
 const KEEP_FIELDS = ['company', 'representative', 'address', 'public_phone', 'website', 'contact', 'phone', 'email', 'paper_roll'];
 const SIGN_KEY = 'apply-sign';
+// Numbers of the required steps as the form shows them: step 6 (listing) is optional, the paper roll is step 7
+const STEP_NUMBERS = [1, 2, 3, 4, 5, 7];
 
 // One row: label on the left, field on the right (stacked on phones)
 function Field({ id, label, req, t, children }) {
@@ -190,7 +192,7 @@ export default function ApplyForm({ lang = 'ja' }) {
           <ol>
             {stepsDone.map((ok, i) => (
               <li key={i} className={ok ? 'is-done' : ''}>
-                <span className="num">{ok ? '✓' : i + 1}</span>
+                <span className="num">{ok ? '✓' : STEP_NUMBERS[i]}</span>
                 <span className="sr-only">{ok ? t.progress.done : t.progress.todo}</span>
               </li>
             ))}
