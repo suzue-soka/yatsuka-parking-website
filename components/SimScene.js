@@ -336,28 +336,42 @@ function fitName(name, room) {
   }
   return { lines: [first, rest], size };
 }
-// Store name: a road sign on a pole beside the shop
-function NameSign({ name, logo }) {
-  const { lines, size } = fitName(name, 76);
+// Left wall of each building at the sign's height, so the bracket starts on the wall
+const WALL_X = { retail: 100, food: 108, medical: 96, beauty: 124, service: 100, hotel: 110, leisure: 96, finance: 104 };
+// Store name: a sign hanging from a bracket on the shop's left wall, lit like a neon sign that flickers on
+// at its turn (owner, 2026-12-07: "blinking like a neon", "hanging from the wall")
+function NameSign({ name, logo, kind }) {
+  const { lines, size } = fitName(name, 70);
+  const wall = WALL_X[kind] ?? 112;
+  const bracket = (
+    <g>
+      <path d={`M${wall} 112H12`} stroke={NAVY} strokeWidth="3" strokeLinecap="round" />
+      <path d={`M${wall} 128L${wall - 18} 112`} stroke={NAVY} strokeWidth="2" strokeLinecap="round" />
+      <path d="M22 112v8M82 112v8" stroke={NAVY} strokeWidth="1.500" />
+    </g>
+  );
   // With a logo chosen in step 6 the board shows the logo instead of the name (owner, 2026-12-07)
   if (logo)
     return (
-      <g className="sc-pop" style={{ transformOrigin: '52px 190px' }}>
-        <rect x="49" y="146" width="6" height="44" fill={NAVY} />
-        <rect x="8" y="106" width="88" height="42" rx="5" fill="#fff" stroke={NAVY} strokeWidth="2" />
-        <image href={logo} x="12" y="110" width="80" height="34" preserveAspectRatio="xMidYMid meet" />
+      <g>
+        {bracket}
+        <rect x="10" y="120" width="84" height="40" rx="5" fill="#fff" stroke={NAVY} strokeWidth="2" />
+        <image href={logo} x="15" y="124" width="74" height="32" preserveAspectRatio="xMidYMid meet" />
+        <rect className="sc-neon" x="13" y="123" width="78" height="34" rx="3" fill="none" stroke={ORANGE} strokeWidth="2" filter="url(#sc-glow)" />
       </g>
     );
   return (
-    <g className="sc-pop" style={{ transformOrigin: '52px 190px' }}>
-      <rect x="49" y="146" width="6" height="44" fill={NAVY} />
-      <rect x="8" y="106" width="88" height="42" rx="5" fill="#fff" stroke={NAVY} strokeWidth="2" />
-      <rect x="8" y="106" width="88" height="8" rx="4" fill={ORANGE} />
-      {lines.map((l, i) => (
-        <text key={i} x="52" y={(lines.length === 1 ? 135 : 129 + i * 12) + size / 3} textAnchor="middle" fontSize={size} fontWeight="700" fill={NAVY}>
-          {l}
-        </text>
-      ))}
+    <g>
+      {bracket}
+      <rect x="10" y="120" width="84" height="40" rx="5" fill={NAVY} />
+      <g className="sc-neon" filter="url(#sc-glow)">
+        <rect x="13" y="123" width="78" height="34" rx="3" fill="none" stroke={ORANGE} strokeWidth="1.500" />
+        {lines.map((l, i) => (
+          <text key={i} x="52" y={(lines.length === 1 ? 140 : 134 + i * 12) + size / 3} textAnchor="middle" fontSize={size} fontWeight="700" fill="#fff">
+            {l}
+          </text>
+        ))}
+      </g>
     </g>
   );
 }
@@ -563,6 +577,10 @@ export function StoreScene({ lang }) {
             <stop offset="0" stopColor="#9fb3cd" />
             <stop offset="1" stopColor="#d5deea" />
           </linearGradient>
+          {/* Orange glow of the neon name sign */}
+          <filter id="sc-glow" x="-20%" y="-40%" width="140%" height="180%">
+            <feDropShadow dx="0" dy="0" stdDeviation="1.600" floodColor="#f27420" floodOpacity=".9" />
+          </filter>
           <clipPath id="sc-clip">
             <rect x="0" y="0" width="360" height="262" rx="14" />
           </clipPath>
@@ -588,7 +606,7 @@ export function StoreScene({ lang }) {
           ))}
           {/* The shop, shaped by the business type */}
           <Building kind={kind} />
-          {(shop.name || shop.logo) && <NameSign key={`${shop.logo ? 'logo' : 'name'}-${k('sign')}`} name={shop.name || ''} logo={shop.logo} />}
+          {(shop.name || shop.logo) && <NameSign key={`${shop.logo ? 'logo' : 'name'}-${k('sign')}`} name={shop.name || ''} logo={shop.logo} kind={kind} />}
           {shop.address && <MapPin key={k('pin')} />}
           {shop.email && <Mail key={k('mail')} />}
           <rect className="sc-plate" x="150" y="194" width="60" height="4" rx="2" />
