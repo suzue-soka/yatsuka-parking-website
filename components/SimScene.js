@@ -32,7 +32,8 @@ const DAWN = 360;
 // Time between two turns of the added pieces (store name, pin, telephone burst, envelope, cars)
 const TURN_MS = 3500;
 // Cars in the car park (owner, 2026-12-07): each car comes on its own: it parks in a free space chosen at
-// random, its customer walks to the door, stays inside for the visit pattern's time on the drawing's clock,
+// random, its customer walks to the door, stays inside a random time up to the visit pattern's time on the
+// drawing's clock,
 // walks back with a ticket and the car leaves. Several cars can come at once, and a car can arrive while
 // another customer is inside. Only in the opening hours: a car comes only if the shop is still open when it
 // leaves. Seconds of each part (the keyframes sc-arrive, sc-depart, sc-path-in, sc-path-out in globals.css):
@@ -429,13 +430,15 @@ function CarPark({ types, ready, canCome }) {
     const later = (fn, sec) => timers.push(setTimeout(fn, sec * 1000));
     const plan = (slot, wait) =>
       later(() => {
-        const total = ARRIVE + STROLL * 2 + slot.stay + DEPART;
+        // The customer stays a random time, at most the visit pattern's time (owner, 2026-12-08)
+        const stay = slot.stay * (0.15 + 0.85 * Math.random());
+        const total = ARRIVE + STROLL * 2 + stay + DEPART;
         const free = Array.from({ length: BAYS }, (_, i) => i).filter((i) => !used.has(i));
         if (!free.length || !canCome.current(total)) return plan(slot, 0.5 + Math.random());
         const bay = free[Math.floor(Math.random() * free.length)];
         used.add(bay);
         id += 1;
-        setVisits((v) => ({ ...v, [slot.key]: { id, bay } }));
+        setVisits((v) => ({ ...v, [slot.key]: { id, bay, stay } }));
         later(() => {
           used.delete(bay);
           setVisits((v) => {
@@ -465,8 +468,8 @@ function CarPark({ types, ready, canCome }) {
   return (
     <g>
       {on.map((x) => {
-        const { id, bay } = visits[x.key];
-        const leave = ARRIVE + STROLL * 2 + x.stay;
+        const { id, bay, stay } = visits[x.key];
+        const leave = ARRIVE + STROLL * 2 + stay;
         return (
           <g key={`car-${x.key}-${id}`} transform={`translate(${bay * 36 + 1} 256)`}>
             <g
@@ -479,7 +482,7 @@ function CarPark({ types, ready, canCome }) {
         );
       })}
       {on.map((x) => {
-        const { id, bay } = visits[x.key];
+        const { id, bay, stay } = visits[x.key];
         const color = TYPE_COLORS[x.k % TYPE_COLORS.length];
         const style = (delay) => ({ '--cx': `${bay * 36 + 17}px`, animationDelay: `${delay.toFixed(2)}s` });
         return (
@@ -487,7 +490,7 @@ function CarPark({ types, ready, canCome }) {
             <g className="sc-path sc-path-in" style={style(ARRIVE)}>
               <Person color={color} />
             </g>
-            <g className="sc-path sc-path-out" style={style(ARRIVE + STROLL + x.stay)}>
+            <g className="sc-path sc-path-out" style={style(ARRIVE + STROLL + stay)}>
               <Person color={color} ticket />
             </g>
           </g>
