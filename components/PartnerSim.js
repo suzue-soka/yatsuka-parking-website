@@ -10,6 +10,7 @@ import { FREE_MINUTES } from '@/lib/fees';
 import { valueSteps, FULL, FULL_SUGGEST_ABOVE } from '@/lib/value-items';
 import { applyValuesText } from '@/lib/content/apply-values';
 import { getContent } from '@/lib/content';
+import { partnerProgramText } from '@/lib/content/partner-program';
 import { DAYS, MAX_PERIODS, longestPeriod, cleanSchedule, periodMinutes, dayName } from '@/lib/schedule';
 
 const HOURS = Array.from({ length: 24 }, (_, h) => String(h).padStart(2, '0'));
@@ -204,6 +205,103 @@ function useValueLabel(lang) {
   const s = useSim();
   const start = parseTime(s.open);
   return (v) => (v === FULL ? t.full : t.hoursValue(...hoursForValue(start, v), yen(v)));
+}
+
+// Example played beside the simulator until the shop enters its own hours: open 10:00-20:00, with a
+// 1-hour and a 3-hour customer type
+const DEMO = { open: '10:00', close: '20:00', visits: [1, 3] };
+
+/** Drawing beside the simulator (owner, 2026-12-07): a 24-hour line with the rate bands, the opening hours,
+ *  each customer type's visit from opening and the amount its button gets. Until the shop enters its own
+ *  hours it plays an example in a loop; after that it follows the entries. */
+export function DayDiagram({ lang }) {
+  const t = applyValuesText(lang);
+  const c = t.chart;
+  const d = partnerProgramText(lang).demo;
+  const yen = useYen(lang);
+  const s = useSim();
+  const pct = (m) => `${(m / 1440) * 100}%`;
+  // A span that passes midnight is drawn as two pieces
+  const pieces = (from, len) => {
+    const l = Math.min(len, 1440);
+    return from + l <= 1440 ? [[from, l]] : [[from, 1440 - from], [0, from + l - 1440]];
+  };
+  const bars = (from, len, cls) => pieces(from, len).map(([a, l], i) => <span key={i} className={`ppd-bar ${cls}`} style={{ left: pct(a), width: pct(l) }} />);
+  const clock = (m) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+  const periods = s.periods
+    .map((x, k) => ({ k, a: x.oh ? parseTime(`${x.oh}:${x.om}`) : null, b: x.ch ? parseTime(`${x.ch}:${x.cm}`) : null }))
+    .filter((x) => x.a != null && x.b != null);
+  const start = s.ready ? parseTime(s.open) : null;
+  const visits = s.rows.map((r, k) => ({ ...r, k })).filter((r) => start != null && r.minutes > 0);
+  const demo = !periods.length;
+  const from = parseTime(DEMO.open);
+  return (
+    <div className={`pp-demo${demo ? ' is-demo' : ''}`}>
+      <h3>{demo ? d.title : c.title}</h3>
+      <div className="ppd" aria-hidden="true">
+        <div className="ppd-row">
+          <span className="ppd-label">{c.band}</span>
+          <span className="ppd-track">
+            <span className="ppd-band night" style={{ left: 0, width: pct(480) }}>{c.night}</span>
+            <span className="ppd-band day" style={{ left: pct(480), width: pct(840) }}>{c.day}</span>
+            <span className="ppd-band night" style={{ left: pct(1320), width: pct(120) }} />
+          </span>
+          <span />
+        </div>
+        {demo ? (
+          <>
+            <div className="ppd-row">
+              <span className="ppd-label">{d.open}</span>
+              <span className="ppd-track">{bars(from, parseTime(DEMO.close) - from, 'open')}</span>
+              <span className="ppd-val open num" style={nowrap}>{DEMO.open}-{DEMO.close}</span>
+            </div>
+            {DEMO.visits.map((h, i) => (
+              <div className="ppd-row" key={h}>
+                <span className="ppd-label">{d.visit(h)}</span>
+                <span className="ppd-track">{bars(from, h * 60, `visit v${i + 1}`)}</span>
+                <span className={`ppd-val v${i + 1}`} style={nowrap}>
+                  {d.button(i + 1)} <strong className="num">{yen(stayFee(from, h * 60))}</strong>
+                </span>
+              </div>
+            ))}
+          </>
+        ) : (
+          <>
+            {periods.map((x) => (
+              <div className="ppd-row" key={`p${x.k}`}>
+                <span className="ppd-label">{s.periods.length > 1 ? t.period(x.k + 1) : d.open}</span>
+                <span className="ppd-track">{bars(x.a, (x.b - x.a + 1440) % 1440 || 1440, x.k === s.longestIndex || s.periods.length === 1 ? 'open' : 'open other')}</span>
+                <span className="ppd-val num" style={nowrap}>{clock(x.a)}-{clock(x.b)}</span>
+              </div>
+            ))}
+            {visits.map((r) => (
+              <div className="ppd-row" key={`v${r.k}`}>
+                <span className="ppd-label">{t.type(r.k + 1)}</span>
+                <span className="ppd-track">{bars(start, r.minutes, 'visit')}</span>
+                <span className="ppd-val" style={nowrap}>
+                  {s.filled && !r.free && (
+                    <>
+                      {d.button(s.buttonOf(r.k) + 1)} <strong className="num">{r.value === FULL ? t.full : yen(r.value)}</strong>
+                    </>
+                  )}
+                </span>
+              </div>
+            ))}
+          </>
+        )}
+        <div className="ppd-row ppd-axis">
+          <span />
+          <span className="ppd-track">
+            {[0, 6, 12, 18, 24].map((h) => (
+              <span key={h} className="num" style={{ left: pct(h * 60) }}>{h}</span>
+            ))}
+          </span>
+          <span />
+        </div>
+      </div>
+      <p className="ppd-note">{d.note}</p>
+    </div>
+  );
 }
 
 /** Drawing of one QR discount ticket machine: which button is used for what, and which stays unused. */

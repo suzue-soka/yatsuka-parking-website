@@ -1,5 +1,6 @@
 import { facilityIconSvg } from '@/lib/facility-icons';
 import { partnerIconSvg } from '@/lib/partner-icons';
+import PartnerProgram from '@/components/PartnerProgram';
 import { vehicleLimitIconSvg } from '@/lib/vehicle-limit-icons';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -362,38 +363,9 @@ export default function HomeView({ lang = 'ja' }) {
       <section id="partners" className="wrap section" aria-labelledby="partners-h">
         {/* Placed directly above ACCESS (owner, 2026-12-02). Title moved here from the drivers' partner-store card (owner, 2026-11-30) */}
         <SectionHead kicker="PARTNER STORES" title={c.partnersPage.title} id="partners-h" />
-        <div className="band">
-          {/* Button in the upper right corner of the card (owner, 2026-12-02); on phones it wraps under the text */}
-          <div className="band-head">
-            <div>
-              <h2 id="partner-h" style={{ marginTop: 0 }}>
-                {c.partnerBand.title}
-              </h2>
-              <p>{c.partnerBand.text}</p>
-            </div>
-            <div className="band-ctas">
-              {/* One button, straight to the monthly cost simulator on /partners (owner, 2026-12-02) */}
-              <a className="btn btn-primary band-cta" href={`${href(lang, '/partners')}#simulator`}>
-                {c.partnerBand.cta.split(/(?<=・| · )/).map((part, i) => <span key={part}>{i > 0 && <wbr />}<span className="nowrap">{part}</span></span>)}
-              </a>
-            </div>
-          </div>
-          {/* One icon per benefit, white tile on the navy band (owner, 2026-11-27) */}
-          <div className="grid partner-features">
-            {c.partnerBand.features.map((f, i) => (
-              <div key={f.t} className="partner-feature">
-                <span className="partner-icon" dangerouslySetInnerHTML={{ __html: partnerIconSvg(PARTNER_ICON_KEYS[i]) }} />
-                <div>
-                  <strong>{f.t}</strong>
-                  <p className="small" style={{ margin: 0 }}>
-                    {f.d}
-                  </p>
-                </div>
-              </div>
-            ))}
-          </div>
-          {/* Validation machine card and price shown only on /partners, not here (owner, 2026-11-30) */}
-        </div>
+        {/* The whole program on the front page, as a bento of tiles; the form is the second page
+            (owner, 2026-12-07). Before: a navy card with the headline, four benefits and one button. */}
+        <PartnerProgram lang={lang} icons={PARTNER_ICON_KEYS.map(partnerIconSvg)} />
         {/* Suzue's contact line under the frame, the same pattern as AMS's and Park Direct's (owner, 2026-12-05).
             The logo is a vector trace of the owner's own file, Logo_Suzue2018.psd (owner, 2026-12-06). */}
         <ServiceContact
