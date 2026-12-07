@@ -4110,3 +4110,28 @@ p {
 .sc-people { opacity: 0; transition: opacity .6s ease; }
 .is-doors-open .sc-people { opacity: 1; }
 .sc-clock { font: 700 15px var(--font-num, inherit); fill: var(--navy); }
+/* Request lists and state badges (owner, 2026-12-07): icon and word together, never colour alone */
+.st-badge { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px 2px 4px; border-radius: 999px; border: 1px solid var(--line-2); background: var(--bg); font-size: 13px; font-weight: 700; white-space: nowrap; color: var(--navy); }
+.st-icon { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--navy); color: #fff; font-size: 12px; line-height: 1; }
+.st-ok { background: #e6f3ec; border-color: #9fcdb3; color: #17603a; }
+.st-ok .st-icon { background: #17603a; }
+.st-wait { background: #fff1e6; border-color: var(--orange); color: #8f3708; }
+.st-wait .st-icon { background: var(--orange-text); }
+.st-fix { background: #fff; border-color: var(--orange-text); color: #8f3708; border-style: dashed; }
+.st-fix .st-icon { background: var(--orange-text); }
+.st-no { background: #fdecec; border-color: #e0a3a3; color: #8a1f1f; }
+.st-no .st-icon { background: #8a1f1f; }
+.st-off { color: var(--grey-2); }
+.st-off .st-icon { background: var(--grey-2); }
+.req-list table { width: 100%; border-collapse: collapse; }
+.req-list th { text-align: left; font-size: 13px; color: var(--grey-2); padding: 6px 10px; border-bottom: 1px solid var(--line); }
+.req-list td { padding: 10px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+.req-list tr:last-child td { border-bottom: 0; }
+.req-note { display: block; }
+@media (max-width: 600px) {
+  .req-list thead { position: absolute; left: -9999px; }
+  .req-list tr { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .req-list tr:last-child { border-bottom: 0; }
+  .req-list td { padding: 0; border: 0; }
+  .req-list td:first-child { grid-column: 1 / -1; font-weight: 700; }
+}

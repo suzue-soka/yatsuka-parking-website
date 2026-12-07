@@ -162,10 +162,9 @@ function Building({ kind }) {
           <Door />
         </g>
       );
-    case 'food': // cafe: pitched roof, chimney, round-top window, small awning, table outside
+    case 'food': // cafe: pitched roof (no chimney: owner, 2026-12-07), round-top window, small awning, table outside
       return (
         <g>
-          <rect x="222" y="62" width="14" height="26" fill="#fff" {...LINE} />
           <path d="M98 108L180 60L262 108z" fill={ORANGE_L} {...LINE} />
           <rect x="108" y="108" width="144" height="82" fill="#fff" {...LINE} />
           <Sign y={84} w={40} h={22} kind={kind} fill={ORANGE} />
