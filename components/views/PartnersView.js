@@ -1,7 +1,8 @@
 import ValidatorCard from '@/components/ValidatorCard';
 import ApplyForm, { ServiceGroup } from '@/components/ApplyForm';
 import ServiceContact from '@/components/ServiceContact';
-import { SimProvider, Simulator, MachineFields, DayDiagram } from '@/components/PartnerSim';
+import { SimProvider, Simulator, MachineFields } from '@/components/PartnerSim';
+import { CategoryField, StoreScene, MachineScene } from '@/components/SimScene';
 import { SITE } from '@/lib/site';
 import { getContent } from '@/lib/content';
 import { programText } from '@/lib/content/program';
@@ -44,21 +45,25 @@ export default function PartnersView({ lang = 'ja' }) {
           step 1 ご利用内容 and saved with a button; steps 2-6 follow right below. The title and the machine card
           was where 「提携店舗に申し込む」 lands (owner, 2026-11-30); the machine card moved below the form
           on 2026-12-05. */}
-      <SimProvider persist="apply-sim">
+      <SimProvider persist="apply-sim" withCategory>
       <div id="apply" style={{ marginTop: 32, scrollMarginTop: 80 }}>
         <h2>{t.applyTitle}</h2>
         <p>{t.applyIntro}</p>
         <div className="card apply-steps">
+          <div id="apply-progress-slot" />
           {/* Rule B (owner, 2026-11-29): the shop pays what its QR ticket actually took off the fee.
               Simulator in the billing text's frame (owner, 2026-12-02); simulator left, billing text right
               (owner, 2026-12-05) */}
           <ServiceGroup title={t.sections.service} id="step-service">
+            {/* 業種 first, so the drawing shows the shop's kind of business (owner, 2026-12-07) */}
+            <CategoryField lang={lang} label={t.f.category} choose={t.choose} options={t.categories} required={t.required} />
             <div className="sim-card">
               <Simulator lang={lang} />
-              {/* Beside the simulator: the drawing of the entries (owner, 2026-12-07); the billing text moved
-                  below both columns */}
+              {/* Beside the simulator: the shop and, under it, the QR discount ticket machine, both following
+                  the entries (owner, 2026-12-07); the billing text sits below both columns */}
               <div className="sim-side">
-                <DayDiagram lang={lang} />
+                <StoreScene lang={lang} />
+                <MachineScene lang={lang} />
               </div>
             </div>
             <div className="sim-billing">

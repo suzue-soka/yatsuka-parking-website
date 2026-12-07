@@ -17,6 +17,8 @@ export async function generateMetadata() {
 }
 export const dynamic = 'force-dynamic';
 
+import RequestList from '@/components/RequestList';
+
 export default async function Portal({ searchParams }) {
   const { supabase, claims, partner: me, T, O, lang } = await requirePartner('/portal');
   const t = T.portal;
@@ -37,6 +39,18 @@ export default async function Portal({ searchParams }) {
     supabase.from('payments').select('id, paid_on, method, amount_yen, invoices(invoice_no)').order('paid_on', { ascending: false }),
   ]);
   const B = O.billing;
+  // The shop's own applications and requests with their state (owner, 2026-12-07)
+  const [{ data: machineReqs }, { data: infoReqs }] = await Promise.all([
+    supabase.from('machine_requests').select('id, kind, status, created_at').order('created_at', { ascending: false }),
+    supabase.from('change_requests').select('id, status, created_at').order('created_at', { ascending: false }),
+  ]);
+  const R = O.requests;
+  const requestRows = [
+    ...(machineReqs || []).map((r) => ({ key: `m${r.id}`, name: R.kinds[r.kind] || r.kind, at: r.created_at, status: r.status })),
+    ...(infoReqs || []).map((r) => ({ key: `c${r.id}`, name: R.kinds.info, at: r.created_at, status: r.status })),
+  ]
+    .sort((a, b) => (a.at < b.at ? 1 : -1))
+    .map((r) => ({ ...r, date: jstDate(r.at), statusLabel: R.status[r.status] || r.status }));
   // Flat-fee partners (owner, 2026-12-02): contract card; usage only when the contract shows it.
   const { data: flatContracts } = await supabase.from('flat_fee_contracts').select('*').order('from_month');
   const { data: flatReceipts } = await supabase.from('flat_fee_receipts').select('id, period_month, received_on, amount_yen').order('period_month', { ascending: false });
@@ -187,6 +201,7 @@ export default async function Portal({ searchParams }) {
         </SortableTable>
         </div>
       </div>
+      <RequestList title={R.title} head={R.head} rows={requestRows} none={R.none} />
     </section>
   );
 }

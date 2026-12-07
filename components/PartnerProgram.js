@@ -49,30 +49,8 @@ export default function PartnerProgram({ lang = 'ja', icons = [] }) {
         </div>
       </div>
 
-      {/* 2. What happens after applying, beside the hook (owner, 2026-12-07) */}
-      <div className="pp-tile pp-next pp-next-top" data-reveal>
-        <h3>{p.nextTitle}</h3>
-        <ol>
-          {p.next.map((x) => (
-            <li key={x.n}>
-              <strong className="num nowrap">{x.n}</strong>
-              <span>{x.t}</span>
-            </li>
-          ))}
-        </ol>
-      </div>
-
-      {/* What the shop gets */}
-      <h3 className="pp-row-title">{p.getTitle}</h3>
-      {c.partnerBand.features.map((f, i) => (
-        <div key={f.t} className="pp-tile pp-get" data-reveal style={{ '--i': i }}>
-          {icons[i] && <span className="partner-icon" dangerouslySetInnerHTML={{ __html: icons[i] }} />}
-          <strong>{f.t}</strong>
-          <p>{f.d}</p>
-        </div>
-      ))}
-
-      {/* How it works: five overlapped cards that spread when they come into view */}
+      {/* 2. Beside the summary: the five steps, one card each; a card opens its text under the mouse or on focus
+          (owner, 2026-12-07: value summary on one side, step-by-step on the other) */}
       <div className="pp-tile pp-how" data-reveal>
         <h3>{p.howTitle}</h3>
         <ol className="pp-deck">
@@ -88,6 +66,16 @@ export default function PartnerProgram({ lang = 'ja', icons = [] }) {
           ))}
         </ol>
       </div>
+
+      {/* What the shop gets */}
+      <h3 className="pp-row-title">{p.getTitle}</h3>
+      {c.partnerBand.features.map((f, i) => (
+        <div key={f.t} className="pp-tile pp-get" data-reveal style={{ '--i': i }}>
+          {icons[i] && <span className="partner-icon" dangerouslySetInnerHTML={{ __html: icons[i] }} />}
+          <strong>{f.t}</strong>
+          <p>{f.d}</p>
+        </div>
+      ))}
 
       <h3 className="pp-row-title">{p.costTitle}</h3>
       <div className="pp-tile pp-price pp-price-photo" data-reveal style={{ '--i': 0 }}>
@@ -106,6 +94,18 @@ export default function PartnerProgram({ lang = 'ja', icons = [] }) {
         <p className="pp-price-lead">{p.pay.lead}</p>
         {points(p.pay.points)}
       </div>
+      <div className="pp-tile pp-next" data-reveal style={{ '--i': 2 }}>
+        <h3>{p.nextTitle}</h3>
+        <ol>
+          {p.next.map((x) => (
+            <li key={x.n}>
+              <strong className="num nowrap">{x.n}</strong>
+              <span>{x.t}</span>
+            </li>
+          ))}
+        </ol>
+      </div>
+
       {/* Short answers to common questions */}
       <div className="pp-tile pp-faq" data-reveal>
         <h3>{p.faqTitle}</h3>
