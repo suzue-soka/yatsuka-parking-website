@@ -335,8 +335,6 @@ export function Simulator({ lang = 'ja' }) {
   );
   const periodDone = (x) => x.days.length > 0 && periodMinutes({ open: x.oh ? `${x.oh}:${x.om}` : '', close: x.ch ? `${x.ch}:${x.cm}` : '' }) > 0;
 
-  const longest = Math.max(...s.rows.map((r) => r.minutes), 1);
-  const someCustomerPays = s.rows.some((r) => r.done && r.value !== FULL && r.per < r.cost);
 
   return (
     <div className="sim" id="simulator">
@@ -446,6 +444,46 @@ export function Simulator({ lang = 'ja' }) {
                   {t.badCustomers}
                 </p>
               )}
+              {/* The result sits in the type's own card (owner, 2026-12-07): the separate result card, the fee
+                  sentence and the fee bar repeated the inputs and the value, so they are gone */}
+              {s.filled && s.rows[k] && (() => {
+                const r = s.rows[k];
+                return (
+                  <div className="simx-type-res">
+                    {r.free ? <p className="small sim-note simx-warn">{t.freeVisit(FREE_MINUTES)}</p> : (
+                      <div className="simx-res-line">
+                        <label className="simx-field">
+                          <span className="simx-label">
+                            {t.button((s.buttonOf(k) % 2) + 1)}
+                            {s.needed > 1 ? `（${t.machine.replace('{n}', Math.floor(s.buttonOf(k) / 2) + 1)}）` : ''}
+                            {r.value === r.suggested && <em className="simx-star">★ {t.suggestedBadge}</em>}
+                          </span>
+                          <select aria-label={`${name} ${t.valueIs}`} value={r.value} onChange={(e) => setType(k, { pick: e.target.value === FULL ? FULL : Number(e.target.value) })}>
+                            {(s.allValues ? s.steps : nearSteps(s.steps, r.cover, r.value)).map((v) => (
+                              <option key={v} value={v}>
+                                {v === r.suggested ? '★ ' : ''}
+                                {label(v)}
+                              </option>
+                            ))}
+                            <option value={FULL}>
+                              {r.suggested === FULL ? '★ ' : ''}
+                              {label(FULL)}
+                            </option>
+                          </select>
+                        </label>
+                        <span className="num simx-calc" style={nowrap}>
+                          {t.estCalc(r.count.toLocaleString('ja-JP'), yen(r.per), yen(r.total))}
+                        </span>
+                      </div>
+                    )}
+                    {/* Warnings, never blocking (owner, 2026-12-06) */}
+                    {!r.free && r.minutes > s.windowMin && <p className="small sim-note simx-warn">{t.longVisit}</p>}
+                    {!r.free && r.per < r.cost && <p className="small sim-note simx-warn">{t.underNote(yen(r.cost - r.per))}</p>}
+                    {r.over && <p className="small sim-note simx-warn">{t.overSuggested}</p>}
+                    {r.value === FULL && <p className="small sim-note simx-warn">{t.fullNote}</p>}
+                  </div>
+                );
+              })()}
             </div>
           );
         })}
@@ -460,79 +498,12 @@ export function Simulator({ lang = 'ja' }) {
       {!s.filled && s.ready && s.rows.every((r) => r.done && r.free) && <p className="small sim-note simx-warn">{t.freeVisit(FREE_MINUTES)}</p>}
       {s.filled && (
         <>
-          <p className="sim-step">{t.step3}</p>
-          <div className="simx-machines">
-            {Array.from({ length: s.needed }, (_, i) => (
-              <MachineDiagram key={i} index={i} lang={lang} />
-            ))}
-          </div>
-          {s.buttons.length === 1 && <p className="small sim-note">{t.oneButton}</p>}
-
-          <div className="simx-results">
-            {s.rows.map((r, k) => {
-              const paid = Math.min(r.per, r.cost);
-              const share = r.cost > 0 ? paid / r.cost : 1;
-              return (
-                <div key={k} className="simx-res">
-                  <p className="simx-res-head">
-                    <span className="simx-tag">{t.type(k + 1)}</span>
-                    {!r.free && <span style={nowrap}>{t.costLine(t.dur(r.minutes), yen(r.cost))}</span>}
-                  </p>
-                  {r.free ? <p className="small sim-note simx-warn">{t.freeVisit(FREE_MINUTES)}</p> : <>
-                  {/* The fee of the visit as a bar: the shop's part and, when the value is lower, the customer's */}
-                  <div className="simx-bar" style={{ width: `${Math.max((r.minutes / longest) * 100, 40)}%` }} aria-hidden="true">
-                    <span className="simx-bar-shop" style={{ width: `${share * 100}%` }}>
-                      {yen(paid)}
-                    </span>
-                    {share < 1 && <span className="simx-bar-cust">{yen(r.cost - paid)}</span>}
-                  </div>
-                  <div className="simx-res-line">
-                    <label className="simx-field">
-                      <span className="simx-label">
-                        {t.button((s.buttonOf(k) % 2) + 1)}
-                        {s.needed > 1 ? `（${t.machine.replace('{n}', Math.floor(s.buttonOf(k) / 2) + 1)}）` : ''}
-                        {r.value === r.suggested && <em className="simx-star">★ {t.suggestedBadge}</em>}
-                      </span>
-                      <select aria-label={`${t.type(k + 1)} ${t.valueIs}`} value={r.value} onChange={(e) => setType(k, { pick: e.target.value === FULL ? FULL : Number(e.target.value) })}>
-                        {(s.allValues ? s.steps : nearSteps(s.steps, r.cover, r.value)).map((v) => (
-                          <option key={v} value={v}>
-                            {v === r.suggested ? '★ ' : ''}
-                            {label(v)}
-                          </option>
-                        ))}
-                        <option value={FULL}>
-                          {r.suggested === FULL ? '★ ' : ''}
-                          {label(FULL)}
-                        </option>
-                      </select>
-                    </label>
-                    <span className="num simx-calc" style={nowrap}>
-                      {t.estCalc(r.count.toLocaleString('ja-JP'), yen(r.per), yen(r.total))}
-                    </span>
-                  </div>
-                  </>}
-                  {/* Warnings, never blocking (owner, 2026-12-06) */}
-                  {!r.free && r.minutes > s.windowMin && <p className="small sim-note simx-warn">{t.longVisit}</p>}
-                  {!r.free && share < 1 && <p className="small sim-note simx-warn">{t.underNote(yen(r.cost - paid))}</p>}
-                  {r.over && <p className="small sim-note simx-warn">{t.overSuggested}</p>}
-                  {r.value === FULL && <p className="small sim-note simx-warn">{t.fullNote}</p>}
-                </div>
-              );
-            })}
-          </div>
           {s.steps.length > nearSteps(s.steps).length && (
             <label className="check small simx-all">
               <input type="checkbox" checked={s.allValues} onChange={(e) => s.setAllValues(e.target.checked)} />
               <span>{t.showAll}</span>
             </label>
           )}
-          {someCustomerPays && (
-            <p className="small simx-legend">
-              <span className="simx-key shop" /> {t.exShop}
-              <span className="simx-key cust" /> {t.exCust}
-            </p>
-          )}
-
           <div className="sim-result" role="status" aria-live="polite">
             <p className="sim-result-label">{t.estTitle}</p>
             <p className="sim-result-value num">{t.estAvg(yen(s.estimate))}</p>
@@ -541,6 +512,27 @@ export function Simulator({ lang = 'ja' }) {
         </>
       )}
       <p className="small muted sim-note">{t.rate}</p>
+    </div>
+  );
+}
+
+/**
+ * Step 3 おすすめのボタン設定: the machine drawing sits in the billing text, under its last line
+ * (owner, 2026-12-07).
+ */
+export function SuggestedButtons({ lang = 'ja' }) {
+  const s = useSim();
+  const t = applyValuesText(lang);
+  if (!s.filled) return null;
+  return (
+    <div className="sim-suggested">
+      <p className="sim-step">{t.step3}</p>
+      <div className="simx-machines">
+        {Array.from({ length: s.needed }, (_, i) => (
+          <MachineDiagram key={i} index={i} lang={lang} />
+        ))}
+      </div>
+      {s.buttons.length === 1 && <p className="small sim-note">{t.oneButton}</p>}
     </div>
   );
 }

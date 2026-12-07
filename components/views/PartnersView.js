@@ -1,7 +1,7 @@
 import ValidatorCard from '@/components/ValidatorCard';
 import ApplyForm, { ServiceGroup } from '@/components/ApplyForm';
 import ServiceContact from '@/components/ServiceContact';
-import { SimProvider, Simulator, MachineFields } from '@/components/PartnerSim';
+import { SimProvider, Simulator, MachineFields, SuggestedButtons } from '@/components/PartnerSim';
 import { CategoryField, StoreScene, MachineScene } from '@/components/SimScene';
 import { SITE } from '@/lib/site';
 import { getContent } from '@/lib/content';
@@ -69,6 +69,8 @@ export default function PartnersView({ lang = 'ja' }) {
                   <li key={x}>{x}</li>
                 ))}
               </ul>
+              {/* Step 3 under the 23:59 line, in the same card (owner, 2026-12-07) */}
+              <SuggestedButtons lang={lang} />
             </div>
             <MachineFields lang={lang} />
           </ServiceGroup>
