@@ -385,19 +385,20 @@ const MapPin = () => (
     </g>
   </g>
 );
-// Phone number: a comic "RING!!" burst with a handset that pops up now and then (owner's picture, 2026-12-07)
+// Phone number: a ringing telephone that pops up now and then
 function RingBurst() {
-  const pts = Array.from({ length: 24 }, (_, i) => {
-    const a = (i / 24) * Math.PI * 2;
-    const r = i % 2 ? 22 : 32;
-    return `${(292 + Math.cos(a) * r * 1.55).toFixed(1)},${(64 + Math.sin(a) * r).toFixed(1)}`;
-  }).join(' ');
+  // A desk telephone with "Ring Ring" under it, no speech bubble (owner, 2026-12-07: option 2)
   return (
-    <g className="sc-ring" style={{ transformOrigin: '292px 64px' }}>
-      <polygon points={pts} fill="#fff" stroke={NAVY} strokeWidth="2" strokeLinejoin="round" />
-      <path d="M272 58c0-3 2-5 4-5l3 0 1.500 5-2.500 1.500c1 3 3 5 6 6l1.500-2.500 5 1.500 0 3c0 2-2 4-5 4-8 0-13.500-5.500-13.500-13.500z" fill={ORANGE} stroke={NAVY} strokeWidth="1.200" strokeLinejoin="round" transform="translate(-14 0) scale(0.95)" />
-      <text x="302" y="69" textAnchor="middle" fontSize="13" fontWeight="900" fontStyle="italic" fill={ORANGE} stroke={NAVY} strokeWidth="0.900" paintOrder="stroke">
-        RING!!
+    <g className="sc-ring" style={{ transformOrigin: '312px 72px' }}>
+      <g stroke={NAVY} strokeLinejoin="round">
+        <path d="M292 46c0-6 8-9 20-9s20 3 20 9v3h-9v-3h-22v3h-9z" fill={ORANGE} strokeWidth="2" />
+        <path d="M304 52h16l9 24h-34z" fill={ORANGE} strokeWidth="2" />
+        <circle cx="312" cy="65" r="6.500" fill="#fff" strokeWidth="1.500" />
+        <circle cx="312" cy="65" r="1.800" fill={NAVY} stroke="none" />
+      </g>
+      <path d="M288 54q-4 7 0 14M283 51q-6 10 0 20M336 54q4 7 0 14M341 51q6 10 0 20" fill="none" stroke={NAVY} strokeWidth="1.800" strokeLinecap="round" />
+      <text x="312" y="96" textAnchor="middle" fontSize="14" fontWeight="900" fontStyle="italic" fill={ORANGE} stroke={NAVY} strokeWidth="0.900" paintOrder="stroke">
+        Ring Ring
       </text>
     </g>
   );
