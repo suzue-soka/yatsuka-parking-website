@@ -4347,12 +4347,13 @@ p {
 @keyframes sc-drop { 0% { transform: translateY(-170px); } 70% { transform: translateY(0); } 85% { transform: translateY(-8px); } 100% { transform: translateY(0); } }
 @keyframes sc-fly { 0% { transform: translate(-240px, -110px) rotate(-20deg); opacity: 0; } 15% { opacity: 1; } 100% { transform: translate(0, 0) rotate(0); opacity: 1; } }
 @keyframes sc-car { from { transform: translateX(var(--from)); } to { transform: translateX(0); } }
-@keyframes sc-ring { 0%, 70% { transform: scale(0); opacity: 0; } 74% { transform: scale(1.15); opacity: 1; } 78%, 96% { transform: scale(1) rotate(0); opacity: 1; } 82% { transform: scale(1) rotate(-4deg); } 86% { transform: scale(1) rotate(4deg); } 100% { transform: scale(.6); opacity: 0; } }
+/* The telephone burst rings once when it appears and again on its turn (owner, 2026-12-07) */
+@keyframes sc-ring { 0% { transform: scale(0); opacity: 0; } 12% { transform: scale(1.15); opacity: 1; } 20%, 85% { transform: scale(1) rotate(0); opacity: 1; } 32%, 56% { transform: scale(1) rotate(-4deg); } 44%, 68% { transform: scale(1) rotate(4deg); } 100% { transform: scale(.6); opacity: 0; } }
 .sc-pop { transform-box: view-box; animation: sc-pop .6s ease-out 1 both; }
 .sc-drop { animation: sc-drop .9s ease-out 1 both; }
 .sc-fly { animation: sc-fly 1.2s ease-out 1 both; }
 .sc-car { animation: sc-car 1.4s ease-out 1 both; }
-.sc-ring { transform-box: view-box; animation: sc-ring 7s ease-in-out infinite; animation-delay: -5s; }
+.sc-ring { transform-box: view-box; animation: sc-ring 2.4s ease-in-out 1 both; }
 @media (prefers-reduced-motion: reduce) {
   .sc-pop, .sc-drop, .sc-fly, .sc-car { animation: none; }
   .sc-ring { animation: none; opacity: 1; }
