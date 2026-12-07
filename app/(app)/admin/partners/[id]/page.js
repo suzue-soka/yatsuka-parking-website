@@ -26,6 +26,7 @@ import { dashText } from '@/lib/content/dashboard';
 import { flatText } from '@/lib/content/flat-fee';
 import { logoUrl } from '@/components/PartnerLogoBox';
 import { approveLogo, rejectLogo } from './logo-actions';
+import RegistryCheck from './RegistryCheck';
 import { machinesOf, buttonValue, two } from '@/lib/button-ids';
 
 export const dynamic = 'force-dynamic';
@@ -107,7 +108,7 @@ export default async function AdminPartner({ params, searchParams }) {
       <p className="small">
         <Link href="/admin/partners">{A.back}</Link>
       </p>
-      <Notice sp={sp} o={O} extra={{ invited: A.invited, warnPrefix: A.approvedNoInvite, shippedMailed: A.shippedMailed, shippedNoMail: A.shippedNoMail, storesSaved: A.storesSaved, amanoOrdered: A.amanoOrderedDone, orderCancelled: A.orderCancelledDone, reqDecided: A.reqDecided, reqNoMail: A.reqNoMail, mfaReset: A.mfaResetDone, mfaResetNoMail: A.mfaResetNoMail, rejectNoMail: A.rejectNoMail, fixSent: A.review.fixSent, fixNoMail: A.review.fixNoMail, serviceStarted: A.serviceStarted, ...FT.saved }} />
+      <Notice sp={sp} o={O} extra={{ invited: A.invited, warnPrefix: A.approvedNoInvite, shippedMailed: A.shippedMailed, shippedNoMail: A.shippedNoMail, storesSaved: A.storesSaved, amanoOrdered: A.amanoOrderedDone, orderCancelled: A.orderCancelledDone, reqDecided: A.reqDecided, reqNoMail: A.reqNoMail, mfaReset: A.mfaResetDone, mfaResetNoMail: A.mfaResetNoMail, rejectNoMail: A.rejectNoMail, fixSent: A.review.fixSent, fixNoMail: A.review.fixNoMail, serviceStarted: A.serviceStarted, regChecked: A.reg.checked, regBad: A.reg.bad, ...FT.saved }} />
 
       <AmanoNotice sp={sp} A={A} />
 
@@ -214,6 +215,7 @@ export default async function AdminPartner({ params, searchParams }) {
               <h2>
                 {A.review.title} <StatusBadge status={p.changes_requested_at ? 'changes' : 'applied'} label={p.changes_requested_at ? A.review.fixBadge : O.status.applied} />
               </h2>
+              <RegistryCheck p={p} R={A.reg} />
               <form action={approveApplication} className="form review-approve">
                 <input type="hidden" name="id" value={p.id} />
                 <p className="small" style={{ margin: 0 }}>{A.review.approveHelp}</p>

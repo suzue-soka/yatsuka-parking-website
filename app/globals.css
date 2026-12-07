@@ -4088,6 +4088,19 @@ p {
 .review-panel h2 { margin-top: 0; font-size: 20px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .review-panel h3 { margin: 0 0 6px; font-size: 16px; }
 .review-panel form + form { margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--line); }
+/* National Tax Agency check above 承認 (owner, 2026-12-07) */
+.reg-check { margin-bottom: 18px; padding-bottom: 18px; border-bottom: 1px solid var(--line); }
+.reg-check .reg-table { margin: 6px 0; }
+.reg-check .reg-table + .reg-table { border-top: 1px dashed var(--line); padding-top: 6px; }
+.reg-ok { color: #1d6b3a; font-weight: 700; }
+.reg-bad { color: #b3261e; font-weight: 700; }
+.reg-wait { color: #8f3708; }
+.reg-closed { margin: 6px 0; padding: 10px 12px; border-radius: 10px; background: #fdecea; color: #b3261e; font-weight: 700; }
+.reg-recheck { margin-top: 10px; gap: 4px !important; }
+.reg-recheck-row .btn { margin: 0; }
+.reg-recheck-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.reg-recheck-row input { flex: 1 1 160px; max-width: 220px; }
+.reg-credit { margin: 10px 0 0; font-size: 11px; line-height: 1.5; }
 .review-reject { margin-top: 26px !important; padding: 14px !important; border: 1px dashed #c0392b !important; border-radius: 12px; background: #fdf5f5; }
 .btn-danger { background: #fff; color: #a3231b; border: 2px solid #a3231b; }
 .btn-danger:hover { background: #a3231b; color: #fff; }

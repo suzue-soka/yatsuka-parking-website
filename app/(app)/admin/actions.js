@@ -19,6 +19,7 @@ import { occupancyText } from '@/lib/content/occupancy';
 import { getAppLang } from '@/lib/app-lang';
 import { revalidateHome } from '@/lib/partner-logos';
 import { machinesOf, amanoMachineLine } from '@/lib/button-ids';
+import { parseRegNumber, checkApplicant } from '@/lib/nta';
 
 const back = (id, params) => redirect(`/admin/partners/${id}?${new URLSearchParams(params)}`);
 const s = (fd, k, max = 300) => String(fd.get(k) ?? '').trim().slice(0, max);
@@ -455,4 +456,22 @@ export async function saveOccupancy(fd) {
   revalidatePath('/admin/hourly');
   if (error) fail(error.message);
   redirect('/admin/hourly?ok=occupancySaved');
+}
+
+// Check the applicant again on the National Tax Agency's public data (owner, 2026-12-07): after the
+// application ID is set, or with a number the admin reads off the document (blank = name search).
+export async function recheckRegistry(fd) {
+  await requireAdmin();
+  const id = s(fd, 'id', 40);
+  const admin = createAdminClient();
+  const { data: p, error } = await admin.from('partners').select('name, address, doc_kind').eq('id', id).single();
+  if (error) back(id, { err: error.message });
+  const corporation = p.doc_kind === 'registry';
+  const reg = parseRegNumber(s(fd, 'reg_number', 40), corporation);
+  if (reg?.error) back(id, { warn: ' ', wk: 'regBad' });
+  const check = await checkApplicant({ name: p.name, address: p.address, corporation, reg });
+  const { error: upErr } = await admin.from('partners').update({ reg_number: reg?.number || null, registry_check: check }).eq('id', id);
+  if (upErr) back(id, { err: upErr.message });
+  revalidatePath(`/admin/partners/${id}`);
+  back(id, { ok: 'regChecked' });
 }
