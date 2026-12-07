@@ -4140,12 +4140,6 @@ p {
   border-top: 1px solid var(--line-2);
   padding-top: 12px;
 }
-@media (min-width: 760px) {
-  .sign-wrap {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 360px);
-    align-items: start;
-  }
-}
 .sign-head {
   grid-column: 1 / -1;
   order: -2;
@@ -4155,25 +4149,6 @@ p {
 }
 .sign-title {
   font-weight: 700;
-}
-.sign-edit {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.sign-edit > p {
-  margin: 0;
-}
-.sign-field {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  font-size: 14px;
-  font-weight: 700;
-}
-.sign-field textarea {
-  resize: vertical;
-  min-height: 64px;
 }
 .sign-card {
   background: #fbfbf7;
@@ -4271,16 +4246,28 @@ p {
 .sign-benefit {
   white-space: nowrap;
 }
-/* On a phone the sheet comes first, so it is seen before its lines are changed */
-.sign-card {
-  order: -1;
-}
+/* Lines changed directly on the sheet (owner, 2026-12-08): they look like the sheet's text, a dotted
+   underline shows they can be changed */
+.form .sign-card .sign-in { font: inherit; font-size: inherit; color: inherit; background: transparent; border: 0; border-bottom: 1px dashed #8a94a3; border-radius: 0; padding: 0 2px; min-height: 0; height: auto; min-width: 0; width: 100%; text-align: inherit; box-shadow: none; }
+.form .sign-card .sign-in:focus { outline: none; border-bottom: 2px solid var(--orange); background: #fff; }
+.form .sign-name .sign-in { text-align: center; font-weight: 700; }
+.form .sign-row .sign-in-line { flex: 1 1 10em; width: auto; }
+.sign-phone { display: inline-flex; align-items: baseline; gap: 4px; }
+.form .sign-phone .sign-in { width: 9.5em; }
+.form .sign-card textarea.sign-in.sign-hours { font-size: 20px; display: block; min-height: 0; padding: 0 2px; resize: none; overflow: hidden; text-align: center; font-family: inherit; line-height: 1.4; }
+.sign-closed { display: flex; align-items: baseline; justify-content: center; white-space: nowrap; }
+.form .sign-closed .sign-in { width: auto; flex: 0 1 12em; text-align: left; font-weight: 700; }
+/* The sheet alone fills the width of step 6 (owner, 2026-12-08); larger lettering on a computer */
 @media (min-width: 760px) {
-  .sign-card {
-    order: 0;
-    position: sticky;
-    top: 80px;
-  }
+  .sign-card { padding: 18px; gap: 12px; }
+  .sign-pin { width: 52px; height: 52px; font-size: 20px; }
+  .sign-name { min-height: 72px; font-size: 28px; }
+  .sign-body { padding: 16px 20px; }
+  .sign-qr { width: 84px; height: 84px; font-size: 12px; }
+  .sign-row { font-size: 19px; }
+  .sign-hours, .form .sign-card textarea.sign-in.sign-hours { font-size: 26px; }
+  .sign-closed { font-size: 23px; }
+  .sign-logo { max-height: 84px; }
 }
 .sign-main hr {
   border: 0;

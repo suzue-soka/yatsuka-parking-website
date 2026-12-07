@@ -1,9 +1,10 @@
 'use client';
 
-// Information sheet of a partner shop, posted in the car park (owner, 2026-12-07). The form proposes its
-// text from what the shop entered (hours exactly as entered in the simulator); the shop can change every
-// line except the parking benefit, which comes from the settings saved in step 1, and sees the sheet as it
-// will look next to the consent. The sheet is drawn like the cards posted today and is always in Japanese.
+// Information sheet of a partner shop, posted in the car park (owner, 2026-12-07). Its text comes from what
+// the shop entered (hours exactly as entered in the simulator, the parking benefit from the settings); the
+// shop sees the sheet as it will look next to the consent and changes its lines directly on it, except the
+// parking benefit (owner, 2026-12-08: no separate fields repeating the card; keep the editing). Drawn like
+// the cards posted today and always in Japanese.
 import { useSim } from '@/components/PartnerSim';
 import { programText } from '@/lib/content/program';
 import { scheduleText, closedDaysText } from '@/lib/schedule';
@@ -41,6 +42,10 @@ export default function SignSheet({ lang, entries, edits, setEdits, logo = null 
   const ready = saved && !dirty;
   const proposal = proposedSign(ready ? saved : null, entries);
   const value = (k) => edits[k] ?? proposal[k];
+  // One line of the sheet, written over directly (dotted underline shows it can be changed)
+  const line = (k, max, extra = {}) => (
+    <input className={`sign-in sign-in-${k}`} name={`sign_${k}`} maxLength={max} value={value(k)} aria-label={s[k]} onChange={(e) => setEdits({ ...edits, [k]: e.target.value })} {...extra} />
+  );
   const benefit = ready ? benefitText(saved, s) : '';
 
   return (
@@ -52,21 +57,7 @@ export default function SignSheet({ lang, entries, edits, setEdits, logo = null 
           {s.jaOnly}
         </p>
       </div>
-      <div className="sign-edit">
-        {SIGN_FIELDS.map((k) => (
-          <label key={k} className="sign-field">
-            <span>{s[k]}</span>
-            {k === 'hours' ? (
-              <textarea name={`sign_${k}`} rows={2} maxLength={300} value={value(k)} onChange={(e) => setEdits({ ...edits, [k]: e.target.value })} />
-            ) : (
-              <input name={`sign_${k}`} maxLength={k === 'phone' ? 30 : 100} value={value(k)} onChange={(e) => setEdits({ ...edits, [k]: e.target.value })} />
-            )}
-          </label>
-        ))}
-        <input type="hidden" name="sign_benefit" value={benefit} />
-        {!ready && <p className="small simx-warn">{s.notSaved}</p>}
-      </div>
-
+      <input type="hidden" name="sign_benefit" value={benefit} />
       {/* The sheet as posted: number pin, name (logo) box, details box (lang="ja": always Japanese) */}
       <div className="sign-card" lang="ja" aria-label={s.title}>
         <div className="sign-top">
@@ -74,7 +65,16 @@ export default function SignSheet({ lang, entries, edits, setEdits, logo = null 
             –
           </span>
           {/* The logo when the shop chose one in step 6, otherwise the name (owner, 2026-12-07) */}
-          <span className="sign-name">{logo ? <img className="sign-logo" src={logo} alt={value('name')} /> : value('name') || ' '}</span>
+          <span className="sign-name">
+            {logo ? (
+              <>
+                <img className="sign-logo" src={logo} alt={value('name')} />
+                <input type="hidden" name="sign_name" value={value('name')} />
+              </>
+            ) : (
+              line('name', 100)
+            )}
+          </span>
         </div>
         <div className="sign-body">
           {entries.website && (
@@ -84,19 +84,30 @@ export default function SignSheet({ lang, entries, edits, setEdits, logo = null 
           )}
           <div className="sign-main">
             <p className="sign-row">
-              <span>{value('line')}</span>
-              {value('phone') && <span className="sign-phone">☎ {value('phone')}</span>}
+              {line('line', 100)}
+              <span className="sign-phone">☎ {line('phone', 30, { inputMode: 'tel' })}</span>
             </p>
             <p className="sign-row sign-offer">
               <span>{s.visitors}</span>
               <span className="sign-benefit">{benefit}</span>
             </p>
             <hr />
-            <p className="sign-hours">{value('hours')}</p>
-            {value('closed') && <p className="sign-closed">定休日：{value('closed')}</p>}
+            <textarea
+              className="sign-in sign-hours"
+              name="sign_hours"
+              maxLength={300}
+              rows={Math.max(1, value('hours').split('\n').length)}
+              value={value('hours')}
+              aria-label={s.hours}
+              onChange={(e) => setEdits({ ...edits, hours: e.target.value })}
+            />
+            <p className="sign-closed">
+              定休日：{line('closed', 100, { placeholder: 'なし' })}
+            </p>
           </div>
         </div>
       </div>
+      {!ready && <p className="small simx-warn">{s.notSaved}</p>}
     </div>
   );
 }
