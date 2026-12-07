@@ -4287,3 +4287,19 @@ p {
   color: #c4161c;
   text-align: center;
 }
+
+/* Opening hours: one row per day (owner's reference, 2026-12-07), one line per day where it fits */
+.hrs-rows { display: grid; }
+.hrs-row { display: flex; align-items: flex-start; gap: 6px; padding: 5px 0; border-bottom: 1px solid var(--line); }
+.hrs-times { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; min-height: 36px; }
+.hrs-row .hrs-day { flex: none; min-width: 44px; padding: 4px 6px; margin-top: 4px; }
+.hrs-closed { color: var(--grey); font-size: 14px; }
+.hrs-range { display: inline-flex; align-items: center; gap: 2px; padding: 1px 3px; border: 2px solid transparent; border-radius: 8px; white-space: nowrap; }
+.hrs-range.is-used { border-color: var(--navy); }
+.hrs-time { display: inline-flex; align-items: center; gap: 1px; }
+.sim .hrs-time select { appearance: none; -webkit-appearance: none; width: 40px; padding: 5px 0; text-align: center; text-align-last: center; font-size: 16px; font-family: var(--font-num); border-radius: 6px; }
+.hrs-and { color: var(--grey); }
+.hrs-split, .hrs-x { background: none; border: 0; color: var(--navy); font-size: 13px; font-weight: 700; cursor: pointer; padding: 4px 2px; text-decoration: underline; white-space: nowrap; }
+.hrs-x { text-decoration: none; font-size: 16px; color: var(--grey-2); }
+.hrs-other { display: flex; flex-direction: column; gap: 4px; font-size: 14px; font-weight: 700; margin-top: 6px; }
+.sim .hrs-other input { font: inherit; font-weight: 400; padding: 8px 10px; border: 1px solid var(--line-2); border-radius: 10px; }

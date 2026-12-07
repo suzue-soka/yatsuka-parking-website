@@ -30,7 +30,7 @@ export function proposedSign(saved, entries) {
     line: ja.categories[entries.category] || '',
     phone: entries.public_phone || '',
     hours: saved ? scheduleText('ja', periods) || `${saved.open}〜${saved.close}` : '',
-    closed: saved ? closedDaysText('ja', periods) : '',
+    closed: saved ? [closedDaysText('ja', periods), saved.closedNote].filter(Boolean).join('、') : '',
   };
 }
 
