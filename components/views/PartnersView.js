@@ -22,15 +22,6 @@ export default function PartnersView({ lang = 'ja' }) {
   const loginHref = lang === 'ja' ? '/login' : `/login?lang=${lang}`;
   return (
     <section className="wrap section">
-      <div className="section-head">
-        <p className="kicker">PARTNERS</p>
-        <h1 style={{ margin: '4px 0 0', fontSize: 28 }}>{p.title}</h1>
-        {/* The program paragraph (t.intro) is only on the home page (owner, 2026-12-07); this page keeps
-            when the service starts and how long the machine takes (owner, 2026-12-06) */}
-        <p style={{ margin: '8px 0 0' }}>
-          {t.startNote.map((x, i) => (i % 2 ? <strong key={i} style={{ whiteSpace: 'nowrap' }}>{x}</strong> : x))}
-        </p>
-      </div>
       {/* The note for drivers and the partner store list moved to the home page (owner, 2026-11-30) */}
 
       {/* The flow, the benefits and the costs are on the home page section (owner, 2026-12-07): this page is
@@ -41,8 +32,14 @@ export default function PartnersView({ lang = 'ja' }) {
           was where 「提携店舗に申し込む」 lands (owner, 2026-11-30); the machine card moved below the form
           on 2026-12-05. */}
       <SimProvider persist="apply-sim" withCategory>
-      <div id="apply" style={{ marginTop: 32, scrollMarginTop: 80 }}>
-        <h2>{t.applyTitle}</h2>
+      {/* One heading at the top (owner, 2026-12-07): the PARTNERS label and the 「提携店舗のご案内」 title are gone;
+          the application title is the page heading, then the start note (owner, 2026-12-06; the program
+          paragraph t.intro is only on the home page) and the form intro. */}
+      <div id="apply" style={{ scrollMarginTop: 80 }}>
+        <h1 style={{ margin: 0, fontSize: 28 }}>{t.applyTitle}</h1>
+        <p style={{ margin: '8px 0 0' }}>
+          {t.startNote.map((x, i) => (i % 2 ? <strong key={i} style={{ whiteSpace: 'nowrap' }}>{x}</strong> : x))}
+        </p>
         <p>{t.applyIntro}</p>
         <div className="card apply-steps">
           <div id="apply-progress-slot" />
