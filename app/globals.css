@@ -4005,9 +4005,10 @@ p {
 .sc-day, .sc-night, .sc-sun, .sc-moon { opacity: 0; }
 .sc-sun, .sc-moon { transform-box: view-box; transform-origin: 180px 250px; }
 .is-open .sc-day { opacity: 1; transition: opacity .8s ease; }
-.is-open .sc-night { animation: sc-night 60s ease-in-out infinite; }
-.is-open .sc-sun { animation: sc-sun 60s linear infinite; }
-.is-open .sc-moon { animation: sc-moon 60s linear infinite; }
+/* One drawing day lasts 40 s (owner, 2026-12-07: a little faster than 60 s); the same number as DAY in SimScene.js */
+.is-open .sc-night { animation: sc-night 40s ease-in-out infinite; }
+.is-open .sc-sun { animation: sc-sun 40s linear infinite; }
+.is-open .sc-moon { animation: sc-moon 40s linear infinite; }
 .sc-plate { fill: #c9ced6; transition: fill .4s ease; }
 .is-doors-open .sc-plate { fill: var(--orange); }
 .sc-walk { opacity: 0; }

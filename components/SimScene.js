@@ -27,7 +27,7 @@ const TYPE_COLORS = [NAVY, ORANGE, '#7f9bb8', '#b8470b', '#5b6770'];
 const LOOP = 12;
 const WALK = LOOP * 0.16;
 // One day of the drawing, in seconds (the same number as the sky animation in globals.css); it starts at 06:00
-const DAY = 60;
+const DAY = 40;
 const DAWN = 360;
 
 /** 業種: asked first in step 1, so the shop drawing can match it. */
