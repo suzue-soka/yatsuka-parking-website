@@ -4031,6 +4031,8 @@ p {
 .mc-ticket { opacity: 0; }
 .is-on .mc-ticket { animation: mc-print 8s ease-in-out infinite; }
 .mc .mc-ticket.mc-tap { animation: mc-print-once 1.8s ease-out 1 forwards; }
+/* No tickets while the shop is closed (owner, 2026-12-08): the machines follow the drawing's clock */
+.sc:not(.is-doors-open) ~ .mc .mc-ticket { animation: none; opacity: 0; }
 @keyframes mc-float { from { transform: translateY(0); } to { transform: translateY(-6px); } }
 @keyframes mc-print { 0%, 70% { transform: translateY(52px); opacity: 0; } 74% { transform: translateY(52px); opacity: 1; } 84%, 94% { transform: translateY(0); opacity: 1; } 100% { transform: translateY(-6px); opacity: 0; } }
 @keyframes mc-print-once { 0% { transform: translateY(52px); opacity: 1; } 45%, 80% { transform: translateY(0); opacity: 1; } 100% { transform: translateY(-6px); opacity: 0; } }
