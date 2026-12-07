@@ -247,7 +247,7 @@ export default function ApplyForm({ lang = 'ja', service = null }) {
       {/* 業種 is chosen in step 1 after the store name (owner, 2026-12-07) */}
       <input type="hidden" name="category" value={sim.category} />
       <div aria-hidden="true" style={{ position: 'absolute', left: '-9999px' }}>
-        <input name="company_url" tabIndex={-1} autoComplete="off" />
+        <input name="hp_x7" tabIndex={-1} autoComplete="new-password" aria-hidden="true" />
       </div>
 
       <Group title={t.sections.business} step="business" done={done.business}>
