@@ -398,13 +398,22 @@ export function StoreScene({ lang }) {
   );
 }
 
+// One animated machine per machine needed; each button shows its value and the customer types that use it.
+// These replaced the simulator's step 3 おすすめのボタン設定 on /partners (owner, 2026-12-07).
 export function MachineScene({ lang }) {
+  const s = useSim();
+  const n = s.filled ? s.needed : 1;
+  return Array.from({ length: n }, (_, i) => <OneMachine key={i} index={i} last={i === n - 1} many={n > 1} lang={lang} />);
+}
+
+function OneMachine({ index, last, many, lang }) {
   const s = useSim();
   const t = applyValuesText(lang);
   const c = getContent(lang);
   const yen = (n) => c.yen(n.toLocaleString('ja-JP'));
-  // Buttons of machine 1: a value once the settings are complete
-  const values = [0, 1].map((j) => (s.filled && (j === 0 || s.hasSecond(0)) ? s.machineValue(0, j) : null));
+  // Buttons of this machine: a value once the settings are complete
+  const values = [0, 1].map((j) => (s.filled && (j === 0 || s.hasSecond(index)) ? s.machineValue(index, j) : null));
+  const types = [0, 1].map((j) => (s.filled && s.buttons[index * 2 + j] ? s.buttons[index * 2 + j].types : []));
   const [taps, setTaps] = useState(0);
   const press = () => setTaps((n) => n + 1);
   const on = values.some((v) => v != null);
@@ -424,9 +433,11 @@ export function MachineScene({ lang }) {
   ];
   return (
     <div className={`mc${on ? ' is-on' : ''}`}>
-      <svg viewBox="0 0 360 220" role="img" aria-label={t.machine.replace('{n}', 1)}>
+      {many && <p className="mc-name">{t.machine.replace('{n}', index + 1)}</p>}
+      <div className="mc-draw">
+      <svg viewBox="0 0 360 220" role="img" aria-label={t.machine.replace('{n}', index + 1)}>
         <defs>
-          <clipPath id="mc-slot">
+          <clipPath id={`mc-slot-${index}`}>
             <polygon points="165.2,0 209.8,0 209.8,112.9 165.2,93.5" />
           </clipPath>
         </defs>
@@ -457,7 +468,7 @@ export function MachineScene({ lang }) {
           ))}
         </g>
         {/* Ticket from time to time, and one more each time the machine is pressed */}
-        <g clipPath="url(#mc-slot)">
+        <g clipPath={`url(#mc-slot-${index})`}>
           <g className="mc-ticket">{ticket}</g>
           {taps > 0 && (
             <g key={taps} className="mc-ticket mc-tap">
@@ -481,7 +492,20 @@ export function MachineScene({ lang }) {
           ),
         )}
       </svg>
-      <p className="small muted sc-hint">{t.scene.tap}</p>
+      {/* The customer types that use each button, under its value */}
+      {BUTTONS.map((b, j) =>
+        types[j].length ? (
+          <span key={j} className="mc-types" style={{ left: `${(b.lx / 360) * 100}%`, top: `${(44 / 220) * 100}%` }}>
+            {types[j].map((k) => (
+              <span key={k} className="simx-tag">
+                {t.type(k + 1)}
+              </span>
+            ))}
+          </span>
+        ) : null,
+      )}
+      </div>
+      {last && <p className="small muted sc-hint">{t.scene.tap}</p>}
     </div>
   );
 }

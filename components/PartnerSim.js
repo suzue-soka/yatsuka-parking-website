@@ -262,7 +262,7 @@ function MachineDiagram({ index, lang }) {
   );
 }
 
-export function Simulator({ lang = 'ja' }) {
+export function Simulator({ lang = 'ja', machines = true }) {
   const t = applyValuesText(lang);
   const yen = useYen(lang);
   const s = useSim();
@@ -498,12 +498,18 @@ export function Simulator({ lang = 'ja' }) {
       {!s.filled && s.ready && s.rows.every((r) => r.done && r.free) && <p className="small sim-note simx-warn">{t.freeVisit(FREE_MINUTES)}</p>}
       {s.filled && (
         <>
-          <p className="sim-step">{t.step3}</p>
-          <div className="simx-machines">
-            {Array.from({ length: s.needed }, (_, i) => (
-              <MachineDiagram key={i} index={i} lang={lang} />
-            ))}
-          </div>
+          {/* Step 3 is drawn by the machine animations beside the simulator on /partners (owner, 2026-12-07);
+              the portal settings change has no animation and keeps it */}
+          {machines && (
+            <>
+              <p className="sim-step">{t.step3}</p>
+              <div className="simx-machines">
+                {Array.from({ length: s.needed }, (_, i) => (
+                  <MachineDiagram key={i} index={i} lang={lang} />
+                ))}
+              </div>
+            </>
+          )}
           {s.buttons.length === 1 && <p className="small sim-note">{t.oneButton}</p>}
 
           {s.steps.length > nearSteps(s.steps).length && (

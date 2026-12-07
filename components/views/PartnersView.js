@@ -54,7 +54,7 @@ export default function PartnersView({ lang = 'ja' }) {
             {/* 業種 first, so the drawing shows the shop's kind of business (owner, 2026-12-07) */}
             <CategoryField lang={lang} label={t.f.category} choose={t.choose} options={t.categories} required={t.required} />
             <div className="sim-card">
-              <Simulator lang={lang} />
+              <Simulator lang={lang} machines={false} />
               {/* Beside the simulator: the shop and, under it, the QR discount ticket machine, both following
                   the entries (owner, 2026-12-07); the billing text sits below both columns */}
               <div className="sim-side">
