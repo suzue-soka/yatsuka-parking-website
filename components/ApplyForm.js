@@ -13,6 +13,27 @@ import { FULL } from '@/lib/value-items';
 import SignSheet from '@/components/SignSheet';
 import { SITE } from '@/lib/site';
 
+// Logos up to 2 MB, as in the portal (lib/partner-logos.js)
+const LOGO_MAX_BYTES = 2 * 1024 * 1024;
+const LOGO_SIDE = 800;
+// A logo larger than 800 px or 300 KB is redrawn at most 800 px wide or high (PNG keeps transparency)
+async function shrinkLogo(file) {
+  try {
+    const bmp = await createImageBitmap(file);
+    const scale = Math.min(1, LOGO_SIDE / Math.max(bmp.width, bmp.height));
+    if (scale === 1 && file.size <= 300 * 1024) return file;
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(bmp.width * scale);
+    canvas.height = Math.round(bmp.height * scale);
+    canvas.getContext('2d').drawImage(bmp, 0, 0, canvas.width, canvas.height);
+    const blob = await new Promise((r) => canvas.toBlob(r, 'image/png'));
+    if (!blob || blob.size >= file.size) return file;
+    return new File([blob], file.name.replace(/\.[^.]+$/, '') + '.png', { type: 'image/png' });
+  } catch {
+    return file;
+  }
+}
+
 // Entries kept in the tab until the application is sent (see the effect below)
 const KEEP_KEY = 'apply-form';
 const KEEP_FIELDS = ['company', 'representative', 'address', 'public_phone', 'website', 'contact', 'phone', 'email', 'paper_roll'];
@@ -69,6 +90,11 @@ export default function ApplyForm({ lang = 'ja' }) {
   const [done, setDone] = useState({});
   const [fileName, setFileName] = useState('');
   const [fileTooBig, setFileTooBig] = useState(false);
+  // Optional logo in step 6 (owner, 2026-12-07): shown on the sheet preview and in the drawing
+  const [logo, setLogo] = useState(null);
+  const [logoName, setLogoName] = useState('');
+  const [logoBad, setLogoBad] = useState(false);
+  const logoRef = useRef(null);
   // The order preview sits just above the apply button, where the shop details are already typed
   // (owner, 2026-12-06; it was in step 1 and showed them as "—")
   const [order, setOrder] = useState(null);
@@ -90,7 +116,7 @@ export default function ApplyForm({ lang = 'ja' }) {
       return Boolean(el && 'value' in el && el.value.trim() && el.checkValidity());
     };
     const phoneOk = (k) => ok(k) && form.elements.namedItem(k).value.replace(/\D/g, '').length >= 10;
-    const shop = { name: String(fd.get('company') || '').trim(), address: ok('address'), phone: phoneOk('public_phone') || phoneOk('phone'), email: ok('email') };
+    const shop = { name: String(fd.get('company') || '').trim(), address: ok('address'), phone: phoneOk('public_phone') || phoneOk('phone'), email: ok('email'), logo: logoRef.current };
     setShop((prev) => (JSON.stringify(prev) === JSON.stringify(shop) ? prev : shop));
   }, [setShop]);
   // Where the progress strip is drawn: a placeholder above step 1
@@ -352,7 +378,60 @@ export default function ApplyForm({ lang = 'ja' }) {
           <input type="checkbox" name="permission_b" />
           <span>{t.permissionB}</span>
         </label>
-        <SignSheet lang={lang} entries={{ ...entries, category: sim.category }} edits={signEdits} setEdits={setSignEdits} />
+        <Field id="logo" label={t.f.logo} t={t}>
+          <div>
+            <div className="file-pick">
+              <input
+                id="logo"
+                name="logo"
+                type="file"
+                accept="image/png,image/jpeg,image/webp"
+                onChange={async (e) => {
+                  const input = e.target;
+                  const f = input.files?.[0];
+                  if (logoRef.current) URL.revokeObjectURL(logoRef.current);
+                  logoRef.current = null;
+                  const bad = Boolean(f) && (f.size > LOGO_MAX_BYTES || !['image/png', 'image/jpeg', 'image/webp'].includes(f.type));
+                  if (!f || bad) {
+                    if (bad) input.value = '';
+                    setLogoBad(bad);
+                    setLogo(null);
+                    setLogoName('');
+                    readEntries();
+                    return;
+                  }
+                  // A large image is made smaller here, so the logo and the document fit in one sending
+                  const small = await shrinkLogo(f);
+                  if (small !== f && typeof DataTransfer !== 'undefined') {
+                    const dt = new DataTransfer();
+                    dt.items.add(small);
+                    input.files = dt.files;
+                  }
+                  logoRef.current = URL.createObjectURL(small);
+                  setLogoBad(false);
+                  setLogo(logoRef.current);
+                  setLogoName(f.name);
+                  readEntries();
+                }}
+              />
+              <span className="file-btn" aria-hidden="true">
+                {t.f.fileChoose}
+              </span>
+              <span className="file-name" aria-hidden="true">
+                {logoName || t.f.fileNone}
+              </span>
+            </div>
+            <p className="small muted" style={{ margin: '6px 0 0' }}>
+              {t.f.logoNote}
+            </p>
+            {logoBad && (
+              <p className="small simx-warn" role="alert">
+                {t.errors.logo}
+              </p>
+            )}
+          </div>
+        </Field>
+        <SignSheet lang={lang} entries={{ ...entries, category: sim.category }} edits={signEdits} setEdits={setSignEdits} logo={logo} />
         <p className="small muted">{t.listingNote}</p>
       </Group>
 

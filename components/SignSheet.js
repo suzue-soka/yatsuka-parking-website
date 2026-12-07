@@ -34,7 +34,7 @@ export function proposedSign(saved, entries) {
   };
 }
 
-export default function SignSheet({ lang, entries, edits, setEdits }) {
+export default function SignSheet({ lang, entries, edits, setEdits, logo = null }) {
   const t = programText(lang);
   const s = t.sign;
   const { saved, dirty } = useSim();
@@ -73,7 +73,8 @@ export default function SignSheet({ lang, entries, edits, setEdits }) {
           <span className="sign-pin" aria-hidden="true">
             –
           </span>
-          <span className="sign-name">{value('name') || ' '}</span>
+          {/* The logo when the shop chose one in step 6, otherwise the name (owner, 2026-12-07) */}
+          <span className="sign-name">{logo ? <img className="sign-logo" src={logo} alt={value('name')} /> : value('name') || ' '}</span>
         </div>
         <div className="sign-body">
           {entries.website && (

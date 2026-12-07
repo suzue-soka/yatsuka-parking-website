@@ -331,8 +331,17 @@ function fitName(name, room) {
   return { lines: [first, rest], size };
 }
 // Store name: a road sign on a pole beside the shop
-function NameSign({ name }) {
+function NameSign({ name, logo }) {
   const { lines, size } = fitName(name, 76);
+  // With a logo chosen in step 6 the board shows the logo instead of the name (owner, 2026-12-07)
+  if (logo)
+    return (
+      <g className="sc-pop" style={{ transformOrigin: '52px 190px' }}>
+        <rect x="49" y="146" width="6" height="44" fill={NAVY} />
+        <rect x="8" y="106" width="88" height="42" rx="5" fill="#fff" stroke={NAVY} strokeWidth="2" />
+        <image href={logo} x="12" y="110" width="80" height="34" preserveAspectRatio="xMidYMid meet" />
+      </g>
+    );
   return (
     <g className="sc-pop" style={{ transformOrigin: '52px 190px' }}>
       <rect x="49" y="146" width="6" height="44" fill={NAVY} />
@@ -466,7 +475,7 @@ export function StoreScene({ lang }) {
           ))}
           {/* The shop, shaped by the business type */}
           <Building kind={kind} />
-          {shop.name && <NameSign key="name" name={shop.name} />}
+          {(shop.name || shop.logo) && <NameSign key={shop.logo ? 'logo' : 'name'} name={shop.name || ''} logo={shop.logo} />}
           {shop.address && <MapPin key="pin" />}
           {shop.email && <Mail key="mail" />}
           <rect className="sc-plate" x="150" y="194" width="60" height="4" rx="2" />
