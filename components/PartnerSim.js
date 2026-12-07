@@ -10,7 +10,7 @@ import { FREE_MINUTES } from '@/lib/fees';
 import { valueSteps, FULL, FULL_SUGGEST_ABOVE } from '@/lib/value-items';
 import { applyValuesText } from '@/lib/content/apply-values';
 import { getContent } from '@/lib/content';
-import { DAYS, MAX_PERIODS, longestPeriod, cleanSchedule, periodMinutes, dayName } from '@/lib/schedule';
+import { DAYS, longestPeriod, cleanSchedule, periodMinutes, dayName } from '@/lib/schedule';
 
 const HOURS = Array.from({ length: 24 }, (_, h) => String(h).padStart(2, '0'));
 const MINUTES = Array.from({ length: 12 }, (_, k) => String(k * 5).padStart(2, '0'));
@@ -68,6 +68,8 @@ export function SimProvider({ children, initial, persist, withCategory = false }
   const longest = longestPeriod(periods.map(asTimes));
   const longestIndex = longest ? periods.findIndex((x) => { const y = asTimes(x); return y.open === longest.open && y.close === longest.close; }) : -1;
   const time = longest ? { oh: longest.open.slice(0, 2), om: longest.open.slice(3), ch: longest.close.slice(0, 2), cm: longest.close.slice(3) } : { oh: '', om: '00', ch: '', cm: '00' };
+  // Closed days the day rows cannot say (元日, 毎月第3水曜日), as text (owner, 2026-12-07)
+  const [closedNote, setClosedNote] = useState('');
   const [types, setTypes] = useState(() => {
     const list = (Array.isArray(initial?.types) ? initial.types : [])
       .filter((ty) => ty && /^\d{1,3}$/.test(String(ty.h)) && /^\d{1,5}$/.test(String(ty.n)))
@@ -141,6 +143,7 @@ export function SimProvider({ children, initial, persist, withCategory = false }
         open,
         close,
         periods: schedule,
+        closedNote: closedNote.trim(),
         customers,
         count,
         machines: Array.from({ length: count }, (_, i) => [machineValue(i, 0), hasSecond(i) ? machineValue(i, 1) : null]),
@@ -163,6 +166,7 @@ export function SimProvider({ children, initial, persist, withCategory = false }
       if (v && typeof v === 'object') {
         if (Array.isArray(v.periods) && v.periods.length) setPeriods(v.periods);
         else if (v.time) setPeriods([{ days: [...DAYS], ...v.time }]);
+        if (typeof v.closedNote === 'string') setClosedNote(v.closedNote);
         if (Array.isArray(v.types) && v.types.length) setTypes(v.types);
         if (Number.isInteger(v.extra)) setExtra(v.extra);
         if (Array.isArray(v.values)) setValues(v.values);
@@ -180,11 +184,11 @@ export function SimProvider({ children, initial, persist, withCategory = false }
   useEffect(() => {
     if (!persist || !restored) return;
     try {
-      window.sessionStorage.setItem(persist, JSON.stringify({ periods, types, extra, values, second, confirmed, saved, category }));
+      window.sessionStorage.setItem(persist, JSON.stringify({ periods, closedNote, types, extra, values, second, confirmed, saved, category }));
     } catch {
       // Storage full or blocked: the form still works
     }
-  }, [persist, restored, periods, types, extra, values, second, confirmed, saved, category]);
+  }, [persist, restored, periods, closedNote, types, extra, values, second, confirmed, saved, category]);
   const forget = () => {
     try {
       if (persist) window.sessionStorage.removeItem(persist);
@@ -193,7 +197,7 @@ export function SimProvider({ children, initial, persist, withCategory = false }
     }
   };
   return (
-    <Sim.Provider value={{ category, setCategory, canSave, time, periods, setPeriods, schedule, longestIndex, types, setTypes, rows, buttons, buttonOf, needed, windowMin, needConfirm, confirmed, setConfirmed, allValues, setAllValues, forget, open, close, total, steps, max, ready, estimate, count, setCount: setExtra, values, setValues, second, setSecond, bound, hasSecond, machineValue, filled, current, saved, save, dirty }}>
+    <Sim.Provider value={{ closedNote, setClosedNote, category, setCategory, canSave, time, periods, setPeriods, schedule, longestIndex, types, setTypes, rows, buttons, buttonOf, needed, windowMin, needConfirm, confirmed, setConfirmed, allValues, setAllValues, forget, open, close, total, steps, max, ready, estimate, count, setCount: setExtra, values, setValues, second, setSecond, bound, hasSecond, machineValue, filled, current, saved, save, dirty }}>
       {children}
     </Sim.Provider>
   );
@@ -289,6 +293,46 @@ export function Simulator({ lang = 'ja' }) {
       </span>
     </fieldset>
   );
+  // Day rows from the periods and back: a period is one time range with the days it applies to
+  const blankRange = () => ({ oh: '', om: '00', ch: '', cm: '00' });
+  const dayRows = DAYS.map((d) => ({ day: d, ranges: s.periods.filter((x) => x.days.includes(d)).map(({ oh, om, ch, cm }) => ({ oh, om, ch, cm })) }));
+  const toPeriods = (rows) => {
+    const out = [];
+    for (const row of rows)
+      for (const r of row.ranges) {
+        const key = `${r.oh}:${r.om}-${r.ch}:${r.cm}`;
+        let p = out.find((x) => x.key === key);
+        if (!p) out.push((p = { key, days: [], ...r }));
+        p.days.push(row.day);
+      }
+    return out.map(({ key, ...p }) => p);
+  };
+  const setRow = (k, ranges) => s.setPeriods(toPeriods(dayRows.map((row, i) => (i === k ? { ...row, ranges } : row))));
+  const setRange = (k, j, patch) => setRow(k, dayRows[k].ranges.map((r, i) => (i === j ? { ...r, ...patch } : r)));
+  const firstOpen = dayRows.findIndex((r) => r.ranges.length > 0);
+  const copyToAll = () => s.setPeriods(toPeriods(dayRows.map((row) => ({ ...row, ranges: dayRows[firstOpen].ranges.map((r) => ({ ...r })) }))));
+  const longestRange = s.periods[s.longestIndex];
+  const isUsed = (r) => Boolean(longestRange) && dayRows.some((x) => x.ranges.length > 1) && ['oh', 'om', 'ch', 'cm'].every((f) => r[f] === longestRange[f]);
+  const rangeSelect = (k, j, prefix, legend) => (
+    <span className="hrs-time">
+      <select aria-label={`${legend} ${t.hour}`} value={dayRows[k].ranges[j][`${prefix}h`]} onChange={(e) => setRange(k, j, { [`${prefix}h`]: e.target.value })}>
+        <option value="">--</option>
+        {HOURS.map((h) => (
+          <option key={h} value={h}>
+            {h}
+          </option>
+        ))}
+      </select>
+      :
+      <select aria-label={`${legend} ${t.minute}`} value={dayRows[k].ranges[j][`${prefix}m`]} onChange={(e) => setRange(k, j, { [`${prefix}m`]: e.target.value })}>
+        {MINUTES.map((m) => (
+          <option key={m} value={m}>
+            {m}
+          </option>
+        ))}
+      </select>
+    </span>
+  );
   const periodDone = (x) => x.days.length > 0 && periodMinutes({ open: x.oh ? `${x.oh}:${x.om}` : '', close: x.ch ? `${x.ch}:${x.cm}` : '' }) > 0;
 
   const longest = Math.max(...s.rows.map((r) => r.minutes), 1);
@@ -299,42 +343,51 @@ export function Simulator({ lang = 'ja' }) {
       <p className="sim-title">{t.simTitle}</p>
 
       <p className="sim-step">{t.step1}</p>
-      {/* One block for each period: the days it applies to, opening and closing time (owner, 2026-12-06) */}
-      <div className="simx-periods">
-        {s.periods.map((x, k) => (
-          <div key={k} className={`simx-period${s.periods.length > 1 && k === s.longestIndex ? ' is-used' : ''}`} role="group" aria-label={t.period(k + 1)}>
-            <div className="simx-days" role="group" aria-label={t.days}>
-              {DAYS.map((d) => (
-                <label key={d} className={`simx-day${x.days.includes(d) ? ' is-on' : ''}`}>
-                  <input
-                    type="checkbox"
-                    checked={x.days.includes(d)}
-                    onChange={(e) => setPeriod(k, { days: e.target.checked ? DAYS.filter((y) => y === d || x.days.includes(y)) : x.days.filter((y) => y !== d) })}
-                  />
-                  {dayName(lang, d)}
-                </label>
-              ))}
-            </div>
-            <div className="sim-times">
-              {timeSelect(k, 'o', t.open)}
-              {timeSelect(k, 'c', t.close)}
-              {s.periods.length > 1 && (
-                <button type="button" className="simx-remove" aria-label={`${t.period(k + 1)} ${t.removeType}`} onClick={() => s.setPeriods(s.periods.filter((_, i) => i !== k))}>
-                  ×
-                </button>
-              )}
-            </div>
-            {s.periods.length > 1 && k === s.longestIndex && <p className="small simx-used">{t.usedPeriod}</p>}
+      {/* One row per day (owner's reference, 2026-12-07): open or closed, opening and closing time, and a
+          second time on the same day for a lunch break. Stored as periods, so the calculation is unchanged. */}
+      <div className="hrs-rows">
+        {dayRows.map((row, k) => (
+          <div key={row.day} className={`hrs-row${row.ranges.length ? '' : ' is-closed'}`}>
+            <label className={`simx-day hrs-day${row.ranges.length ? ' is-on' : ''}`}>
+              <input type="checkbox" checked={row.ranges.length > 0} onChange={(e) => setRow(k, e.target.checked ? [blankRange()] : [])} />
+              {row.day === 'hol' ? t.holidayRow : dayName(lang, row.day)}
+            </label>
+            <span className="hrs-times">
+            {row.ranges.length === 0 && <span className="hrs-closed">{t.closedDay}</span>}
+            {row.ranges.map((r, j) => (
+              <span key={j} className={`hrs-range${isUsed(r) ? ' is-used' : ''}`}>
+                {j > 0 && <span className="hrs-and" aria-hidden="true">／</span>}
+                {rangeSelect(k, j, 'o', t.open)}
+                <span aria-hidden="true">〜</span>
+                {rangeSelect(k, j, 'c', t.close)}
+                {j > 0 && (
+                  <button type="button" className="hrs-x" aria-label={t.removeSplit} onClick={() => setRow(k, row.ranges.slice(0, 1))}>
+                    ×
+                  </button>
+                )}
+              </span>
+            ))}
+            {row.ranges.length === 1 && (
+              <button type="button" className="hrs-split" onClick={() => setRow(k, [...row.ranges, blankRange()])}>
+                {t.split}
+              </button>
+            )}
+            </span>
           </div>
         ))}
       </div>
-      {s.periods.length < MAX_PERIODS && (
-        <button type="button" className="simx-add" onClick={() => s.setPeriods([...s.periods, { days: [], oh: '', om: '00', ch: '', cm: '00' }])}>
-          {t.addPeriod}
+      {firstOpen >= 0 && (
+        <button type="button" className="simx-add" onClick={copyToAll}>
+          {t.copyAll(dayRows[firstOpen].day === 'hol' ? t.holidayRow : dayName(lang, dayRows[firstOpen].day))}
         </button>
       )}
-      {s.periods.length > 1 && !s.periods.every(periodDone) && <p className="small simx-warn">{t.periodIncomplete}</p>}
-      <p className="small muted sim-note">{t.periodsHelp}</p>
+      <label className="hrs-other">
+        <span>{t.otherClosed}</span>
+        <input maxLength={100} placeholder={t.otherClosedPh} value={s.closedNote} onChange={(e) => s.setClosedNote(e.target.value)} />
+      </label>
+      {dayRows.some((r) => r.ranges.length > 1) && longestRange && <p className="small simx-used">{t.usedRange}</p>}
+      {/* Only once a time has been chosen somewhere, not on the empty form */}
+      {s.periods.some(periodDone) && !s.periods.every(periodDone) && <p className="small simx-warn">{t.periodIncomplete}</p>}
       <p className="small muted sim-note">{t.overnight}</p>
 
       <p className="sim-step">{t.step2}</p>
@@ -619,6 +672,7 @@ export function SavedFields() {
       <input type="hidden" name="open_time" value={saved.open} />
       <input type="hidden" name="close_time" value={saved.close} />
       <input type="hidden" name="schedule" value={JSON.stringify(saved.periods || [])} />
+      <input type="hidden" name="closed_note" value={saved.closedNote || ''} />
       <input type="hidden" name="monthly_customers" value={saved.customers} />
       <input type="hidden" name="count" value={saved.count} />
       <input type="hidden" name="sim_types" value={JSON.stringify(saved.types || [])} />
