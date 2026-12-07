@@ -4368,3 +4368,9 @@ p {
 .apply-est-month { margin: 0 0 6px; font-size: 22px; font-weight: 800; color: var(--navy); }
 /* Logo chosen in step 6, on the information sheet preview (owner, 2026-12-07) */
 .sign-logo { display: block; max-width: 100%; max-height: 64px; object-fit: contain; }
+
+/* Step 3 business phone with its "same as the phone for customers" tick on the right (owner, 2026-12-07) */
+.phone-same { display: flex; flex-wrap: wrap; align-items: center; column-gap: 16px; row-gap: 4px; }
+.phone-same input[type='tel'] { flex: 1 1 200px; }
+.form .phone-same label.check { margin-top: 0; align-items: center; }
+.form .phone-same label.check input { margin-top: 0; }
