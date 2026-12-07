@@ -38,6 +38,47 @@ function WebsiteQr({ url }) {
   );
 }
 
+/** Number on the map pin: the numeric part of the Partner ID without leading zeros (P001 -> 1); "–" before
+ * approval, when there is no Partner ID yet (owner, 2026-12-08). */
+export function pinNumber(code) {
+  const digits = String(code || '').replace(/\D/g, '');
+  return digits ? String(Number(digits)) : '–';
+}
+
+/** The sheet as the shop left it under its consent, read-only, for the admin partner page (owner, 2026-12-08). */
+export function SignCard({ sheet, code, logo = null, website = '' }) {
+  const s = programText('ja').sign;
+  const url = websiteUrl(website);
+  return (
+    <div className="sign-card sign-card-print" lang="ja">
+      <div className="sign-top">
+        <span className="sign-pin">{pinNumber(code)}</span>
+        <span className="sign-name">{logo ? <img className="sign-logo" src={logo} alt={sheet.name || ''} /> : <span className="sign-text">{sheet.name}</span>}</span>
+      </div>
+      <div className="sign-body">
+        {url && (
+          <span className="sign-qr">
+            <WebsiteQr url={url} />
+          </span>
+        )}
+        <div className="sign-main">
+          <p className="sign-row">
+            <span className="sign-text">{sheet.line}</span>
+            {sheet.phone && <span className="sign-phone">☎ {sheet.phone}</span>}
+          </p>
+          <p className="sign-row sign-offer">
+            <span>{s.visitors}</span>
+            <span className="sign-benefit">{sheet.benefit}</span>
+          </p>
+          <hr />
+          <p className="sign-hours sign-text">{sheet.hours}</p>
+          <p className="sign-closed">定休日：{sheet.closed || 'なし'}</p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export const SIGN_FIELDS = ['name', 'line', 'phone', 'hours', 'closed'];
 
 /** Parking benefit line from the saved values: 「1時間割引」, 「駐車料金無料」, several joined with ／. */

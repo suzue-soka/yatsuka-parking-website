@@ -27,6 +27,7 @@ import { flatText } from '@/lib/content/flat-fee';
 import { logoUrl } from '@/components/PartnerLogoBox';
 import { approveLogo, rejectLogo } from './logo-actions';
 import RegistryCheck from './RegistryCheck';
+import { SignCard } from '@/components/SignSheet';
 import { machinesOf, buttonValue, two } from '@/lib/button-ids';
 
 export const dynamic = 'force-dynamic';
@@ -205,6 +206,14 @@ export default async function AdminPartner({ params, searchParams }) {
             </tbody>
           </table>
         </div>
+        {/* The car park information sheet the shop consented to, with its Partner ID on the map pin, for printing
+            (owner, 2026-12-08: the number is shown here after approval) */}
+        {p.sign_sheet && (
+          <div className="card">
+            <h2 style={{ marginTop: 0, fontSize: 20 }}>{A.signSheet}</h2>
+            <SignCard sheet={p.sign_sheet} code={p.partner_code} logo={p.logo_path ? logoUrl(p.logo_path) : p.logo_pending_path ? logoUrl(p.logo_pending_path) : null} website={p.website} />
+          </div>
+        )}
 
         <div>
           {p.status === 'applied' && (
