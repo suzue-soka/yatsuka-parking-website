@@ -109,18 +109,8 @@ export default function PartnersView({ lang = 'ja' }) {
         </a>
       </div>
 
-      {/* Moved here from the home page (owner, 2026-11-27): the two items that concern partners.
-          Below the form since step 1 is the simulator (owner, 2026-12-04). */}
-      <div className="card" style={{ marginTop: 16 }}>
-        <h2 style={{ marginTop: 0, fontSize: 20 }}>{c.security.title}</h2>
-        <ul style={{ marginBottom: 0 }}>
-          {c.security.items.map((x) => (
-            <li key={x.t}>
-              <strong>{x.t}</strong>：{x.d}
-            </li>
-          ))}
-        </ul>
-      </div>
+      {/* No Security card (owner, 2026-12-07): two-step verification is explained in the invitation email
+          (lib/content/mail.js INV); the privacy policy is linked in step 5. */}
       </SimProvider>
     </section>
   );
