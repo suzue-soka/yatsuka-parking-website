@@ -4214,16 +4214,9 @@ p {
   flex: none;
   width: 60px;
   height: 60px;
-  border: 1px solid #333;
-  border-radius: 4px;
-  font-size: 10px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  line-height: 1.2;
-  background: repeating-linear-gradient(45deg, #fff 0 4px, #eee 4px 8px);
+  background: #fff;
 }
+.sign-qr svg { display: block; width: 100%; height: 100%; }
 .sign-main {
   flex: 1;
   min-width: 0;
@@ -4263,7 +4256,7 @@ p {
   .sign-pin { width: 52px; height: 52px; font-size: 20px; }
   .sign-name { min-height: 72px; font-size: 28px; }
   .sign-body { padding: 16px 20px; }
-  .sign-qr { width: 84px; height: 84px; font-size: 12px; }
+  .sign-qr { width: 84px; height: 84px; }
   .sign-row { font-size: 19px; }
   .sign-hours, .form .sign-card textarea.sign-in.sign-hours { font-size: 26px; }
   .sign-closed { font-size: 23px; }
