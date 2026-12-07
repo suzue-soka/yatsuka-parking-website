@@ -36,7 +36,11 @@ export default function PartnersView({ lang = 'ja' }) {
           the application title is the page heading, then the start note (owner, 2026-12-06; the program
           paragraph t.intro is only on the home page) and the form intro. */}
       <div id="apply" style={{ scrollMarginTop: 80 }}>
-        <h1 style={{ margin: 0, fontSize: 28 }}>{t.applyTitle}</h1>
+        {/* Orange label above the title like the other section titles (owner, 2026-12-07); labels are English in every language */}
+        <div className="section-head" style={{ marginBottom: 0 }}>
+          <p className="kicker">APPLICATION FORM</p>
+          <h1 style={{ margin: '4px 0 0', fontSize: 28 }}>{t.applyTitle}</h1>
+        </div>
         <p style={{ margin: '8px 0 0' }}>
           {t.startNote.map((x, i) => (i % 2 ? <strong key={i} style={{ whiteSpace: 'nowrap' }}>{x}</strong> : x))}
         </p>
