@@ -50,6 +50,7 @@ export default function PartnersView({ lang = 'ja' }) {
         <h2>{t.applyTitle}</h2>
         <p>{t.applyIntro}</p>
         <div className="card apply-steps">
+          <div id="apply-progress-slot" />
           {/* Rule B (owner, 2026-11-29): the shop pays what its QR ticket actually took off the fee.
               Simulator in the billing text's frame (owner, 2026-12-02); simulator left, billing text right
               (owner, 2026-12-05) */}

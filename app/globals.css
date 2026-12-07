@@ -4009,15 +4009,10 @@ p {
   .sim-side { position: sticky; top: 84px; }
 }
 .pp-price-photo { display: block; }
-.pp-machine { float: right; width: 150px; height: 150px; margin: 0 0 8px 16px; border-radius: 12px; object-fit: cover; }
+.pp-machine { float: right; width: 104px; height: 104px; margin: 0 0 8px 16px; border-radius: 12px; object-fit: cover; }
 .pp-price-photo .pp-points { clear: none; }
 @media (max-width: 600px) { .pp-machine { width: 104px; height: 104px; margin-left: 10px; } }
 .pp-price-photo .pp-label { width: fit-content; }
-/* Home partner section (owner, 2026-12-07): the timeline sits beside the hook; two cost cards share the row */
-.pp-next-top { grid-column: span 5; border: 3px solid var(--orange); background: #fff8f2; display: flex; flex-direction: column; justify-content: center; }
-.pp-next-top strong { font-size: 24px; }
-.pp-price { grid-column: span 6; }
-@media (max-width: 1000px) { .pp-next-top, .pp-price { grid-column: 1 / -1; } }
 /* /partners step 1: billing text below the simulator and its drawing (owner, 2026-12-07) */
 .sim-billing { margin-top: 20px; }
 .sim-billing h3 { margin: 0 0 8px; font-size: 18px; }
@@ -4071,3 +4066,33 @@ p {
 .apply-done dd { margin: 0; font-weight: 700; overflow-wrap: anywhere; }
 .apply-done p { margin-bottom: 0; }
 .mc-buttons:focus:not(:focus-visible) { outline: none; }
+/* Home partner section (owner, 2026-12-07): the five steps sit beside the summary as a column of cards;
+   on a computer one card shows its text at a time (the first, or the one under the mouse or focus) */
+.pp-how { grid-column: span 5; background: #fff8f2; border: 3px solid var(--orange); padding: 22px; }
+.pp-how h3 { color: var(--navy); margin-bottom: 12px; }
+.pp-deck { grid-template-columns: 1fr; gap: 8px; }
+.pp-step { display: grid; grid-template-columns: 36px max-content 1fr; column-gap: 10px; align-items: center; padding: 8px 12px; border: 1px solid var(--line); box-shadow: none; }
+.pp-step-n { width: 36px; height: 36px; font-size: 18px; margin: 0; }
+.pp-step strong { margin: 0; }
+.pp-step p { grid-column: 2 / -1; }
+.pp-step:hover, .pp-step:focus-visible { transform: none; box-shadow: 0 4px 14px rgba(0, 20, 50, 0.16); border-color: var(--orange); }
+.reveal-on .pp-how .pp-step { transform: translateY(calc(var(--i) * (-100% - 8px) + var(--i) * 10px)); }
+.reveal-on .pp-how.is-in .pp-step, .reveal-on .pp-how.is-in .pp-step:hover, .reveal-on .pp-how.is-in .pp-step:focus-visible { transform: none; }
+.pp-hook { display: flex; flex-direction: column; justify-content: center; }
+@media (min-width: 1001px) {
+  .pp-step p { max-height: 0; overflow: hidden; transition: max-height 0.3s ease, margin 0.3s ease; }
+  .pp-step:first-child p, .pp-step:hover p, .pp-step:focus-visible p { max-height: 72px; margin-top: 4px; }
+  .pp-deck:hover .pp-step:first-child:not(:hover) p, .pp-deck:focus-within .pp-step:first-child:not(:focus-visible):not(:hover) p { max-height: 0; margin-top: 0; }
+}
+@media (max-width: 1000px) {
+  .pp-how { grid-column: 1 / -1; }
+  .pp-step { grid-template-columns: 36px max-content 1fr; }
+  .pp-step-n { grid-row: auto; }
+  .pp-step p { margin-top: 4px; }
+}
+/* Application form: progress over the required steps (owner, 2026-12-07) */
+.apply-progress { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--white); }
+.apply-progress-label { font-weight: 700; color: var(--navy); }
+.apply-progress ol { display: flex; gap: 6px; list-style: none; margin: 0; padding: 0; }
+.apply-progress li span.num { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--line-2, #b8c0cc); background: var(--white); color: var(--grey-2); font-weight: 700; font-size: 14px; }
+.apply-progress li.is-done span.num { border-color: var(--orange); background: var(--orange); color: #fff; }

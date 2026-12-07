@@ -1,6 +1,7 @@
 'use client';
 
 import { startTransition, useActionState, useCallback, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { submitApplication } from '@/lib/actions/apply';
 import { programText } from '@/lib/content/program';
 import { DOC_KINDS, MAX_DOC_BYTES } from '@/lib/program-data';
@@ -67,6 +68,9 @@ export default function ApplyForm({ lang = 'ja' }) {
   const [order, setOrder] = useState(null);
   // What the confirmation shows after sending: time, shop name, email
   const [sent, setSent] = useState(null);
+  // Where the progress strip is drawn: a placeholder above step 1
+  const [slot, setSlot] = useState(null);
+  useEffect(() => setSlot(document.getElementById('apply-progress-slot')), []);
   const yen = (n) => c.yen(n.toLocaleString('ja-JP'));
   const showOrder = () => {
     const fd = new FormData(formRef.current);
@@ -140,6 +144,28 @@ export default function ApplyForm({ lang = 'ja' }) {
     );
   }
 
+  // Progress over the five required steps, shown at the top of the form card (owner, 2026-12-07).
+  // Each step shows its number with a check mark or not, and the count is written out: not colour alone.
+  const stepsDone = [Boolean(sim.saved) && !sim.dirty && sim.canSave, done.business, done.contact, done.document, done.consent].map(Boolean);
+  const progress = slot
+    ? createPortal(
+        <div className="apply-progress" role="status">
+          <span className="apply-progress-label">
+            {t.progress.label} <strong className="num">{stepsDone.filter(Boolean).length} / {stepsDone.length}</strong> {t.progress.done}
+          </span>
+          <ol>
+            {stepsDone.map((ok, i) => (
+              <li key={i} className={ok ? 'is-done' : ''}>
+                <span className="num">{ok ? '✓' : i + 1}</span>
+                <span className="sr-only">{ok ? t.progress.done : t.progress.todo}</span>
+              </li>
+            ))}
+          </ol>
+        </div>,
+        slot,
+      )
+    : null;
+
   const terms = t.agreeTerms(t.termsLink);
   const privacy = t.agreePrivacy(t.privacyLink);
 
@@ -158,6 +184,7 @@ export default function ApplyForm({ lang = 'ja' }) {
         startTransition(() => action(fd));
       }}
     >
+      {progress}
       <input type="hidden" name="started" value={started} />
       <SavedFields />
       {/* 業種 is chosen in step 1, above the simulator (owner, 2026-12-07) */}
