@@ -13,14 +13,19 @@ function cutSentence(text) {
   return i < 0 ? [text, ''] : [text.slice(0, i + 1), text.slice(i + 1).trimStart()];
 }
 
-const pic = { viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round' };
-// Returning customer, ticket printer, receipt with a tick, tick
-const HOOK_PICS = [
-  <svg key="a" {...pic}><path d="M20 12a8 8 0 1 1-2.6-5.9" /><path d="M20 4v4.5h-4.5" /><path d="M12 15.5s-3-1.8-3-3.9a1.7 1.7 0 0 1 3-1 1.7 1.7 0 0 1 3 1c0 2.1-3 3.9-3 3.9z" /></svg>,
-  <svg key="b" {...pic}><path d="M7 9V4h10v5" /><rect x="3" y="9" width="18" height="8" rx="2" /><path d="M7 14h10v6H7z" /><path d="M17 12h.01" /></svg>,
-  <svg key="c" {...pic}><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z" /><path d="M9 11.5l2.2 2.2L15.2 9.5" /></svg>,
-  <svg key="d" {...pic} strokeWidth={3}><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>,
-];
+// The words of `text` listed in `marks` in bold (the highlight of the hook rows)
+function mark(text, marks) {
+  const hit = marks.find((m) => text.includes(m));
+  if (!hit) return text;
+  const [before, after] = text.split(hit);
+  return (
+    <>
+      {before}
+      <strong>{hit}</strong>
+      {after}
+    </>
+  );
+}
 
 // Home page: the partner program explained in one bento section (owner, 2026-12-07): value and who can
 // apply, what the shop gets, what it costs, the five steps, what happens after applying, common
@@ -57,30 +62,18 @@ export default function PartnerProgram({ lang = 'ja', icons = [] }) {
       {/* 1. Value and who can apply */}
       <div className="pp-tile pp-hook" data-reveal>
         <h2 id="partner-h">{c.partnerBand.title}</h2>
-        {/* The same words as before, one sentence group per row with a picture: why, what to buy, how it is
-            billed; then who can apply (owner, 2026-12-07: a block of plain text is difficult to read) */}
+        {/* The same words as before, one sentence group per row with its key words in bold: why, what to buy,
+            how it is billed; then who can apply (owner, 2026-12-07: a block of plain text is difficult to read) */}
         <ul className="pp-facts">
+          <li>{mark(why, p.marks)}</li>
           <li>
-            <span className="pp-fact-pic" aria-hidden="true">{HOOK_PICS[0]}</span>
-            <p>{why}</p>
+            {needA}
+            <strong>{t.intro[1]}</strong>
+            {needB}
           </li>
-          <li>
-            <span className="pp-fact-pic" aria-hidden="true">{HOOK_PICS[1]}</span>
-            <p>
-              {needA}
-              <strong>{t.intro[1]}</strong>
-              {needB}
-            </p>
-          </li>
-          <li>
-            <span className="pp-fact-pic" aria-hidden="true">{HOOK_PICS[2]}</span>
-            <p>{billed}</p>
-          </li>
+          <li>{mark(billed, p.marks)}</li>
         </ul>
-        <p className="pp-who">
-          <span aria-hidden="true">{HOOK_PICS[3]}</span>
-          {p.who}
-        </p>
+        <p className="pp-who">{p.who}</p>
         <div className="pp-hook-actions">
           {cta}
           <span className="pp-member">

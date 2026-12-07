@@ -4141,18 +4141,8 @@ p {
 .review-reject { margin-top: 26px !important; padding: 14px !important; border: 1px dashed #c0392b !important; border-radius: 12px; background: #fdf5f5; }
 .btn-danger { background: #fff; color: #a3231b; border: 2px solid #a3231b; }
 .btn-danger:hover { background: #a3231b; color: #fff; }
-/* Home partner hook (owner, 2026-12-07): the text block as three rows with a picture each, and a ticked line for who can apply */
+/* Home partner hook (owner, 2026-12-07): the text block as three rows with the key words in bold, and a line for who can apply */
 .pp-facts { list-style: none; margin: 4px 0 14px; padding: 0; display: grid; gap: 10px; }
-.pp-facts li { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 14px; align-items: center; padding: 12px 16px 12px 12px; border-radius: 14px; background: rgba(255, 255, 255, 0.1); border-left: 4px solid var(--orange); }
-.pp-fact-pic { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--orange); color: var(--white); }
-.pp-fact-pic svg { width: 24px; height: 24px; }
-.pp-hook .pp-facts p { margin: 0; font-size: 16px; line-height: 1.65; color: var(--white); }
+.pp-facts li { padding: 12px 16px; border-radius: 14px; background: rgba(255, 255, 255, 0.1); border-left: 4px solid var(--orange); font-size: 16px; line-height: 1.65; color: var(--white); }
 .pp-facts strong { color: #ffd2ad; }
-.pp-hook .pp-who { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 10px; align-items: start; margin: 0; padding-top: 12px; border-top: 1px solid rgba(255, 255, 255, 0.25); font-size: 15px; }
-.pp-who span { display: grid; place-items: center; width: 20px; height: 20px; margin-top: 3px; border-radius: 50%; background: var(--white); color: var(--navy); }
-.pp-who svg { width: 12px; height: 12px; }
-@media (max-width: 600px) {
-  .pp-facts li { grid-template-columns: 36px minmax(0, 1fr); gap: 10px; padding: 10px 12px 10px 10px; align-items: start; }
-  .pp-fact-pic { width: 36px; height: 36px; }
-  .pp-fact-pic svg { width: 20px; height: 20px; }
-}
+.pp-hook .pp-who { margin: 0; padding-top: 12px; border-top: 1px solid rgba(255, 255, 255, 0.25); font-size: 15px; }
