@@ -4011,17 +4011,12 @@ p {
 .is-open .sc-moon { animation: sc-moon 40s linear infinite; }
 .sc-plate { fill: #c9ced6; transition: fill .4s ease; }
 .is-doors-open .sc-plate { fill: var(--orange); }
-.sc-walk { opacity: 0; }
-.sc-in { animation: sc-in 12s linear infinite; }
-.sc-out { animation: sc-out 12s linear infinite; }
 .sc-legs { animation: sc-step .5s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: center top; }
 .sc-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 8px 4px 2px; }
 .sc-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; vertical-align: baseline; }
 @keyframes sc-night { 0%, 40% { opacity: 0; } 50%, 90% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes sc-sun { 0% { transform: rotate(-62deg); opacity: 1; } 46% { transform: rotate(62deg); opacity: 1; } 47%, 100% { transform: rotate(62deg); opacity: 0; } }
 @keyframes sc-moon { 0%, 49% { transform: rotate(-62deg); opacity: 0; } 50% { transform: rotate(-62deg); opacity: 1; } 96% { transform: rotate(62deg); opacity: 1; } 97%, 100% { transform: rotate(62deg); opacity: 0; } }
-@keyframes sc-in { 0% { transform: translateX(0); opacity: 1; } 16% { transform: translateX(162px); opacity: 1; } 17%, 100% { transform: translateX(162px); opacity: 0; } }
-@keyframes sc-out { 0% { transform: translateX(170px); opacity: 1; } 16% { transform: translateX(330px); opacity: 1; } 17%, 100% { transform: translateX(330px); opacity: 0; } }
 @keyframes sc-step { from { transform: skewX(-12deg); } to { transform: skewX(12deg); } }
 .mc-buttons { cursor: pointer; outline-offset: 4px; }
 .mc-btn polygon { fill: #7f9bb8; stroke: #fff; stroke-width: 1; transition: fill .4s ease; }
@@ -4042,7 +4037,6 @@ p {
 @media (prefers-reduced-motion: reduce) {
   .is-open .sc-night, .is-open .sc-sun, .is-open .sc-moon, .sc-legs, .mc-value, .is-on .mc-ticket { animation: none; }
   .is-open .sc-sun { opacity: 1; }
-  .sc-in, .sc-out { animation: none; }
 }
 /* Application sent: confirmation with reference details (owner, 2026-12-07) */
 .apply-done { border: 2px solid #1a7f4b; }
@@ -4059,8 +4053,6 @@ p {
 /* Shop drawing: doors and customers follow the opening hours; small clock of the drawing's day */
 .sc-leaf { transform-box: fill-box; transform-origin: left center; transition: transform .6s ease; }
 .is-doors-open .sc-leaf { transform: scaleX(0.18); }
-.sc-people { opacity: 0; transition: opacity .6s ease; }
-.is-doors-open .sc-people { opacity: 1; }
 .sc-clock { font: 700 15px var(--font-num, inherit); fill: var(--navy); }
 /* Request lists and state badges (owner, 2026-12-07): icon and word together, never colour alone */
 .st-badge { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px 2px 4px; border-radius: 999px; border: 1px solid var(--line-2); background: var(--bg); font-size: 13px; font-weight: 700; white-space: nowrap; color: var(--navy); }
