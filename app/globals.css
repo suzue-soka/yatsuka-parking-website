@@ -3998,7 +3998,6 @@ p {
 .mc { margin-top: 12px; }
 .mc-draw { position: relative; }
 .mc-name { margin: 0 0 4px; font-size: 13px; font-weight: 700; color: var(--navy); }
-.mc-types { position: absolute; transform: translateX(-50%); display: flex; gap: 4px; white-space: nowrap; }
 .check.simx-all { display: flex; margin-top: 10px; }
 .sc svg, .mc svg { display: block; width: 100%; height: auto; }
 .sc-hint { margin: 8px 4px 2px; }
@@ -4029,6 +4028,7 @@ p {
 .mc-btn text { font: 700 16px var(--font-num, inherit); fill: #fff; pointer-events: none; }
 .mc-value-n { fill: var(--orange) !important; }
 .mc-value text.mc-value-nt { font-size: 13px; }
+.mc-value text.mc-value-title { font-size: 13px; }
 .mc-value { animation: mc-float 2.4s ease-in-out infinite alternate; }
 .mc-value rect { fill: var(--navy); }
 .mc-value text { font: 700 15px var(--font-num, inherit); fill: #fff; }
@@ -4341,7 +4341,7 @@ p {
   .apply-scene .sc, .apply-scene .mc { padding: 4px; border-radius: 10px; }
   .apply-scene .sc svg { max-height: 118px; }
   .apply-scene .mc svg { max-height: 104px; }
-  .apply-scene .mc:not(:nth-child(2)), .apply-scene .sc-hint, .apply-scene .sc-legend, .apply-scene .mc-name, .apply-scene .mc-types { display: none; }
+  .apply-scene .mc:not(:nth-child(2)), .apply-scene .sc-hint, .apply-scene .sc-legend, .apply-scene .mc-name { display: none; }
 }
 @keyframes sc-pop { 0% { transform: scale(0); } 70% { transform: scale(1.12); } 100% { transform: scale(1); } }
 @keyframes sc-drop { 0% { transform: translateY(-170px); } 70% { transform: translateY(0); } 85% { transform: translateY(-8px); } 100% { transform: translateY(0); } }
@@ -4354,8 +4354,25 @@ p {
 .sc-fly { animation: sc-fly 1.2s ease-out 1 both; }
 .sc-car { animation: sc-car 1.4s ease-out 1 both; }
 .sc-ring { transform-box: view-box; animation: sc-ring 2.4s ease-in-out 1 both; }
+/* The cars' turn (owner, 2026-12-07): cars arrive, customers walk from the cars to the door and back
+   with a ticket, cars depart, then each car is back in its bay. 9s, the same as VISIT_MS in SimScene.js. */
+@keyframes sc-visit { 0% { transform: translateX(var(--from)); opacity: 1; } 14%, 80% { transform: translateX(0); opacity: 1; } 92% { transform: translateX(var(--to)); opacity: 1; } 93% { transform: translateX(0); opacity: 0; } 100% { transform: translateX(0); opacity: 1; } }
+@keyframes sc-to-door { 0%, 15% { transform: translate(var(--cx), 250px); opacity: 0; } 17% { transform: translate(var(--cx), 250px); opacity: 1; } 25% { transform: translate(var(--cx), 204px); } 40% { transform: translate(180px, 198px); opacity: 1; } 41%, 100% { transform: translate(180px, 198px); opacity: 0; } }
+@keyframes sc-to-car { 0%, 52% { transform: translate(180px, 198px); opacity: 0; } 53% { transform: translate(180px, 198px); opacity: 1; } 68% { transform: translate(var(--cx), 204px); } 77% { transform: translate(var(--cx), 250px); opacity: 1; } 78%, 100% { transform: translate(var(--cx), 250px); opacity: 0; } }
+.sc-visit { animation: sc-visit 9s ease-in-out 1 both; }
+.sc-car.is-back { animation: none; }
+/* Closing time: the cars drive away and stay away until opening time (owner, 2026-12-07) */
+@keyframes sc-leave { from { transform: translateX(0); } to { transform: translateX(var(--to)); } }
+.sc-leave { animation: sc-leave 1.4s ease-in 1 both; }
+/* While the cars' customers walk, the other passers-by step aside so the visit reads clearly */
+.sc.is-visit .sc-people { opacity: 0; }
+.sc-to-door, .sc-to-car { opacity: 0; }
+.sc-to-door { animation: sc-to-door 9s linear 1 both; }
+.sc-to-car { animation: sc-to-car 9s linear 1 both; }
 @media (prefers-reduced-motion: reduce) {
-  .sc-pop, .sc-drop, .sc-fly, .sc-car { animation: none; }
+  .sc-pop, .sc-drop, .sc-fly, .sc-car, .sc-visit { animation: none; }
+  .sc-leave { animation: none; visibility: hidden; }
+  .sc-to-door, .sc-to-car { animation: none; }
   .sc-ring { animation: none; opacity: 1; }
 }
 /* 概算見積もり just above the apply button (owner, 2026-12-07) */
