@@ -35,7 +35,7 @@ const TURN_MS = 3500;
 // shop's door and back, then the cars depart (keyframes sc-visit, sc-to-door, sc-to-car in globals.css)
 const VISIT_MS = 9000;
 
-/** 業種: asked first in step 1, so the shop drawing can match it. */
+/** 業種: second field of step 1 店舗・事業者の情報, so the shop drawing can match it (owner, 2026-12-07). */
 export function CategoryField({ label, choose, options, required, lang }) {
   const s = useSim();
   const v = applyValuesText(lang, 'apply').scene;
@@ -45,7 +45,7 @@ export function CategoryField({ label, choose, options, required, lang }) {
         <label htmlFor="category">
           {label} <span className="small muted">（{required}）</span>
         </label>
-        <select id="category" value={s.category} onChange={(e) => s.setCategory(e.target.value)}>
+        <select id="category" required value={s.category} onChange={(e) => s.setCategory(e.target.value)}>
           <option value="" disabled>
             {choose}
           </option>
@@ -662,23 +662,22 @@ function OneMachine({ index, last, many, lang }) {
             </g>
           )}
         </g>
-        {/* One tag per button (owner, 2026-12-07): the visit pattern's number in orange, the title on the first
-            line and the discount value under it */}
+        {/* One tag per button (owner, 2026-12-07): the button's number in orange, the visit pattern(s) with
+            their numbers on the first line and the discount value under it */}
         {BUTTONS.map((b, j) => {
           if (values[j] == null) return null;
-          const nums = types[j].map((k) => k + 1).join(lang === 'en' ? ',' : '・') || String(j + 1);
-          const nw = 18 + 7 * (nums.length - 1);
+          const title = types[j].length ? t.type(types[j].map((k) => k + 1).join(lang === 'en' ? ',' : '・')) : '';
           return (
             <g key={`${j}-${values[j]}`} className="mc-value" style={{ animationDelay: `${j * 0.600}s` }}>
               <rect x={b.lx - 66} y="4" width="132" height="46" rx="12" />
-              <rect className="mc-value-n" x={b.lx - 60} y="18" width={nw} height="18" rx="3" />
-              <text className="mc-value-nt" x={b.lx - 60 + nw / 2} y="32" textAnchor="middle">
-                {nums}
+              <rect className="mc-value-n" x={b.lx - 60} y="18" width="18" height="18" rx="3" />
+              <text className="mc-value-nt" x={b.lx - 51} y="32" textAnchor="middle">
+                {j + 1}
               </text>
-              <text className="mc-value-title" x={b.lx + 2 + nw / 2} y="23" textAnchor="middle">
-                {t.type('').trim()}
+              <text className="mc-value-title" x={b.lx + 11} y="23" textAnchor="middle" textLength={textWidth(title, 13) > 102 ? 102 : undefined} lengthAdjust="spacingAndGlyphs">
+                {title}
               </text>
-              <text x={b.lx + 2 + nw / 2} y="43" textAnchor="middle">
+              <text x={b.lx + 11} y="43" textAnchor="middle">
                 {values[j] === FULL ? t.full : yen(values[j])}
               </text>
             </g>

@@ -2,7 +2,7 @@ import ValidatorCard from '@/components/ValidatorCard';
 import ApplyForm, { ServiceGroup } from '@/components/ApplyForm';
 import ServiceContact from '@/components/ServiceContact';
 import { SimProvider, Simulator, MachineFields } from '@/components/PartnerSim';
-import { CategoryField, StoreScene, MachineScene } from '@/components/SimScene';
+import { StoreScene, MachineScene } from '@/components/SimScene';
 import { SITE } from '@/lib/site';
 import { getContent } from '@/lib/content';
 import { programText } from '@/lib/content/program';
@@ -54,24 +54,27 @@ export default function PartnersView({ lang = 'ja' }) {
         </aside>
         <div className="card apply-steps">
           <div id="apply-progress-slot" />
-          {/* Rule B (owner, 2026-11-29): the shop pays what its QR ticket actually took off the fee.
-              Simulator in the billing text's frame (owner, 2026-12-02); simulator left, billing text right
-              (owner, 2026-12-05) */}
-          <ServiceGroup title={t.sections.service} id="step-service">
-            {/* 業種 first, so the drawing shows the shop's kind of business (owner, 2026-12-07) */}
-            <CategoryField lang={lang} label={t.f.category} choose={t.choose} options={t.categories} required={t.required} />
-            <Simulator lang={lang} machines={false} apply />
-            <div className="sim-billing">
-              <h3>{t.billing.title}</h3>
-              <ul>
-                {t.billing.items.map((x) => (
-                  <li key={x}>{x}</li>
-                ))}
-              </ul>
-            </div>
-            <MachineFields lang={lang} apply />
-          </ServiceGroup>
-          <ApplyForm lang={lang} />
+          {/* Step 1 店舗・事業者の情報 with 業種, step 2 ご利用内容 (owner, 2026-12-07); ApplyForm places the
+              service group after step 1. Rule B (owner, 2026-11-29): the shop pays what its QR ticket actually
+              took off the fee. Simulator in the billing text's frame (owner, 2026-12-02); simulator left,
+              billing text right (owner, 2026-12-05) */}
+          <ApplyForm
+            lang={lang}
+            service={
+              <ServiceGroup title={t.sections.service} id="step-service">
+                <Simulator lang={lang} machines={false} apply />
+                <div className="sim-billing">
+                  <h3>{t.billing.title}</h3>
+                  <ul>
+                    {t.billing.items.map((x) => (
+                      <li key={x}>{x}</li>
+                    ))}
+                  </ul>
+                </div>
+                <MachineFields lang={lang} apply />
+              </ServiceGroup>
+            }
+          />
         </div>
         </div>
         {/* The machine card sits below the form, so the first field follows the title (owner, 2026-12-05) */}

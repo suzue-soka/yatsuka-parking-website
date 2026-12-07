@@ -3993,6 +3993,7 @@ p {
 @media (min-width: 900px) { .sim-billing ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 40px; } }
 /* /partners step 1: business type first; shop and QR machine drawings beside the simulator (owner, 2026-12-07) */
 .sim-category { margin-bottom: 16px; }
+.apply-group .sim-category { margin-bottom: 0; }
 .sim-category .simx-warn { margin: 6px 0 0; }
 .sc, .mc { border: 1px solid var(--line); border-radius: 16px; background: var(--white); padding: 10px; }
 .mc { margin-top: 12px; }
