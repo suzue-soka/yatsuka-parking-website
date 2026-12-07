@@ -169,8 +169,9 @@ function Building({ kind }) {
           <rect x="108" y="108" width="144" height="82" fill="#fff" {...LINE} />
           <Sign y={84} w={40} h={22} kind={kind} fill={ORANGE} />
           <path d="M116 180v-24a18 18 0 0 1 36 0v24z" {...GLASS} />
-          <Awning x1={202} x2={248} y={134} />
-          <rect x="206" y="150" width="38" height="28" {...GLASS} />
+          {/* The awning sits above the window, same width; the window is level with the round-top one */}
+          <rect x="200" y="154" width="46" height="26" {...GLASS} />
+          <Awning x1={200} x2={246} y={134.300} />
           <path d="M268 190v-16M258 174h20" stroke={NAVY} strokeWidth="2.500" strokeLinecap="round" />
           <Door />
         </g>
@@ -223,8 +224,9 @@ function Building({ kind }) {
           <rect x="110" y="44" width="140" height="146" fill="#fff" {...LINE} />
           <Sign y={22} w={36} h={22} kind={kind} />
           {[58, 86, 114].map((y) => [122, 152, 188, 218].map((x) => <rect key={`${x}-${y}`} x={x} y={y} width="20" height="18" {...GLASS} />))}
-          <path d="M146 140h68l8 10h-84z" fill={ORANGE} {...LINE} strokeWidth="1.500" />
           <Door />
+          {/* The canopy ends at the top of the door and is drawn over it */}
+          <path d="M146 136h68l8 10h-84z" fill={ORANGE} {...LINE} strokeWidth="1.500" />
         </g>
       );
     case 'leisure': // leisure: stepped front with a marquee and a row of lights
