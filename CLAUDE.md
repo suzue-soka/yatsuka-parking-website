@@ -100,6 +100,12 @@ The aim is to follow the rules that exist, not to add new ones.
   simulated rate, with no cap applied (at 200円 per 30 minutes: 1 hour 400円, 3 hours 1,200円). Check
   that the rule gives today's values at today's rate (300円, 900円, 1,200円) before using it
   (owner, 2026-11-28).
+- Invoice layout (owner, 2026-12-08): every invoice puts each element at the same height, set once in
+  `INVOICE_LAYOUT` (`lib/pdf/base.js`, same in the 鈴江 real estate repo): parties, ご請求金額, お振込先,
+  期間 bar, table. A missing element leaves its space empty; a longer block pushes the rest down.
+- Document numbers (owner, 2026-12-08): <branch>-<code>-<YYYYMM>-<6 digits>, e.g. PKY-PS-202612-000001; one
+  counter per branch + code, restarting 1 April. PKY: PS partner store, AC accident, DR unpaid fees. SZE: GN
+  general, CN cancellation, EN energy (utilities, 鈴江 site), NH 納品書. No EQ code (Suzue sells no equipment).
 - E-money brands accepted from 2027-02-02 (Amano's e-payment application): 交通系, nanaco, 楽天Edy,
   WAON, iD, QUICPay. PiTaPa was excluded by AMS on 2026-12-01 and removed from the site.
 - Partner billing: the old formula (count × validation value, volume tiers 10/20/30%) is NOT the
