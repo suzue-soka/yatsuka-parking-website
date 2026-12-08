@@ -12,6 +12,7 @@ import { getContent } from '@/lib/content';
 import { FULL } from '@/lib/value-items';
 import SignSheet from '@/components/SignSheet';
 import { SITE } from '@/lib/site';
+import { parseRegNumber } from '@/lib/nta';
 
 // Logos up to 2 MB, as in the portal (lib/partner-logos.js)
 const LOGO_MAX_BYTES = 2 * 1024 * 1024;
@@ -40,6 +41,10 @@ const KEEP_FIELDS = ['company', 'representative', 'address', 'public_phone', 'we
 const SIGN_KEY = 'apply-sign';
 // Numbers of the required steps as the form shows them: step 6 (listing) is optional, the paper roll is step 7
 const STEP_NUMBERS = [1, 2, 3, 4, 5, 7];
+// Document types the server accepts (lib/actions/apply.js sniffs the file's first bytes for these)
+const DOC_TYPES = ['application/pdf', 'image/jpeg', 'image/png'];
+// The email check the server makes (lib/actions/apply.js), so an address it would refuse leaves the step open
+const EMAIL_PATTERN = '[^\\s@]+@[^\\s@]+\\.[^\\s@]+';
 
 // One row: label on the left, field on the right (stacked on phones)
 function Field({ id, label, req, t, children }) {
@@ -91,6 +96,13 @@ export default function ApplyForm({ lang = 'ja', service = null }) {
   const [fileTooBig, setFileTooBig] = useState(false);
   // The number field asks for the 法人番号 or the invoice number, after the kind of document (owner, 2026-12-07)
   const [docKind, setDocKind] = useState('');
+  // The number is checked as the server checks it (digits and check digit); a wrong one leaves step 4 open
+  const [regBad, setRegBad] = useState(false);
+  const checkReg = (el) => {
+    const bad = Boolean(parseRegNumber(el.value, docKind === 'registry')?.error);
+    el.setCustomValidity(bad ? t.errors.regNumber : '');
+    setRegBad(bad);
+  };
   // Optional logo in step 6 (owner, 2026-12-07): shown on the sheet preview and in the drawing
   const [logo, setLogo] = useState(null);
   const [logoName, setLogoName] = useState('');
@@ -112,6 +124,7 @@ export default function ApplyForm({ lang = 'ja', service = null }) {
   };
   // What the confirmation shows after sending: time, shop name, email
   const [sent, setSent] = useState(null);
+  const doneRef = useRef(null);
   // Entries the information sheet is proposed from, and the shop's own changes to its text (owner, 2026-12-07)
   const [entries, setEntries] = useState({});
   const [signEdits, setSignEdits] = useState({});
@@ -140,11 +153,17 @@ export default function ApplyForm({ lang = 'ja', service = null }) {
   const check = useCallback(() => {
     const next = {};
     formRef.current?.querySelectorAll('.apply-group[data-step]').forEach((g) => {
+      // Every field of the step must be valid, the optional ones too (an optional number typed wrong is refused
+      // by the server, owner 2026-12-08), and a step needs at least one required field
       const req = [...g.querySelectorAll('[required]')];
-      next[g.dataset.step] = req.length > 0 && req.every((el) => el.checkValidity());
+      const all = [...g.querySelectorAll('input, select, textarea')];
+      next[g.dataset.step] = req.length > 0 && all.every((el) => el.checkValidity());
     });
     setDone((prev) => (JSON.stringify(prev) === JSON.stringify(next) ? prev : next));
   }, []);
+
+  // The kind of document decides how the number is checked: check the step again after it changed
+  useEffect(() => check(), [docKind, check]);
 
   // The typed entries stay in this tab, so a reload does not empty the form (owner, 2026-12-06).
   // Not kept: the document file (a browser cannot) and the agreement ticks (given again on purpose).
@@ -191,13 +210,16 @@ export default function ApplyForm({ lang = 'ja', service = null }) {
       // nothing to forget
     }
     sim.forget();
+    // The page shows the confirmation, not the place where the long form ended (owner, 2026-12-08);
+    // centred, so the drawing strip that stays at the top on phones does not cover it
+    doneRef.current?.scrollIntoView({ block: 'center' });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state?.ok]);
 
   if (state?.ok) {
     // Confirmation with what was received and what happens next (owner, 2026-12-07)
     return (
-      <div className="card apply-done" role="status">
+      <div className="card apply-done" role="status" ref={doneRef}>
         <h2>
           <span className="apply-done-mark" aria-hidden="true">✓</span> {t.doneTitle}
         </h2>
@@ -223,6 +245,7 @@ export default function ApplyForm({ lang = 'ja', service = null }) {
   const STEP_IDS = ['step-business', 'step-service', 'step-contact', 'step-document', 'step-consent', 'step-paper'];
   const STEP_TITLES = [t.sections.business, t.sections.service, t.sections.contact, t.sections.document, t.sections.consent, v.paperTitle];
   const firstOpen = stepsDone.indexOf(false);
+  const blocked = !started || firstOpen >= 0;
 
   const terms = t.agreeTerms(t.termsLink);
   const privacy = t.agreePrivacy(t.privacyLink);
@@ -299,7 +322,7 @@ export default function ApplyForm({ lang = 'ja', service = null }) {
           </div>
         </Field>
         <Field id="email" label={t.f.email} req t={t}>
-          <input id="email" name="email" type="email" required maxLength={200} autoComplete="email" />
+          <input id="email" name="email" type="email" required pattern={EMAIL_PATTERN} maxLength={200} autoComplete="email" />
         </Field>
       </Group>
 
@@ -321,7 +344,17 @@ export default function ApplyForm({ lang = 'ja', service = null }) {
         {docKind && (
           <Field id="reg_number" label={docKind === 'registry' ? t.f.houjinNo : t.f.invoiceNo} t={t}>
             <div>
-              <input id="reg_number" name="reg_number" inputMode="text" autoComplete="off" maxLength={20} style={{ maxWidth: 260 }} placeholder={docKind === 'registry' ? '1234567890123' : 'T1234567890123'} />
+              <input
+                id="reg_number"
+                name="reg_number"
+                onInput={(e) => checkReg(e.target)}
+                ref={(el) => el && checkReg(el)}
+                inputMode="text"
+                autoComplete="off"
+                maxLength={20}
+                style={{ maxWidth: 260 }}
+                placeholder={docKind === 'registry' ? '1234567890123' : 'T1234567890123'}
+              />
               <p className="small muted" style={{ margin: '4px 0 0' }}>{docKind === 'registry' ? t.f.houjinNoHint : t.f.invoiceNoHint}</p>
             </div>
           </Field>
@@ -339,7 +372,7 @@ export default function ApplyForm({ lang = 'ja', service = null }) {
               onChange={(e) => {
                 // Over the limit: say so now, not after sending (owner, 2026-12-06)
                 const f = e.target.files?.[0];
-                const tooBig = Boolean(f) && f.size > MAX_DOC_BYTES;
+                const tooBig = Boolean(f) && (f.size > MAX_DOC_BYTES || !DOC_TYPES.includes(f.type));
                 if (tooBig) e.target.value = '';
                 setFileTooBig(tooBig);
                 setFileName(tooBig ? '' : f?.name || '');
@@ -559,10 +592,16 @@ export default function ApplyForm({ lang = 'ja', service = null }) {
       })()}
       {firstOpen >= 0 && (
         <p className="alert" style={{ margin: 0 }}>
-          <a href={`#${STEP_IDS[firstOpen]}`}>{t.missing(STEP_NUMBERS[firstOpen], STEP_TITLES[firstOpen])}</a>
+          {/* A number typed wrong in step 4 is named with the server's own message (owner, 2026-12-08) */}
+          {regBad ? (
+            <a href="#reg_number">{t.errors.regNumber}</a>
+          ) : (
+            <a href={`#${STEP_IDS[firstOpen]}`}>{t.missing(STEP_NUMBERS[firstOpen], STEP_TITLES[firstOpen])}</a>
+          )}
         </p>
       )}
-      <button className="btn btn-primary" type="submit" disabled={pending || !started || firstOpen >= 0}>
+      {/* Grey whenever the application cannot be sent (owner, 2026-12-08); orange while sending */}
+      <button className={`btn btn-primary${blocked && !pending ? ' is-off' : ''}`} type="submit" disabled={pending || blocked}>
         {pending ? t.sending : t.submit}
       </button>
     </form>
