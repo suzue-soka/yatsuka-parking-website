@@ -232,7 +232,10 @@ export default function ApplyForm({ lang = 'ja', service = null }) {
       id="apply-form"
       className="form apply-form"
       ref={formRef}
-      onInput={(e) => { syncPhone(e); check(); keep(); readEntries(); setOrder(null); }}
+      // A menu (select) is handled on change only: redrawing on its input event, before React has read the
+      // new choice, put a controlled menu back to its old value (業種 could not be chosen when it completed
+      // step 1; found 2026-12-08)
+      onInput={(e) => { if (e.target.tagName === 'SELECT') return; syncPhone(e); check(); keep(); readEntries(); setOrder(null); }}
       onChange={() => { check(); keep(); readEntries(); setOrder(null); }}
       onSubmit={(e) => {
         // Submitted by hand (not the form action prop) so the entries stay if there is an error.
