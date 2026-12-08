@@ -34,23 +34,6 @@ $$;
 revoke all on function public.next_doc_no(text, date) from public, anon, authenticated;
 grant execute on function public.next_doc_no(text, date) to service_role;
 
--- Energy invoices of the 鈴江 real estate site (estate schema): SZE-EN. Admin only.
-create or replace function public.next_energy_invoice_no(p_date date) returns text
-language plpgsql security definer set search_path = '' as $$
-declare
-  v int;
-  v_date date := coalesce(p_date, (now() at time zone 'Asia/Tokyo')::date);
-  v_key text := 'SZE-EN-FY' || extract(year from (v_date - interval '3 months'))::int;
-begin
-  if not private.is_admin() then raise exception 'admin only'; end if;
-  insert into public.invoice_counters (prefix) values (v_key) on conflict do nothing;
-  update public.invoice_counters set last_no = last_no + 1 where prefix = v_key returning last_no into v;
-  return 'SZE-EN-' || to_char(v_date, 'YYYYMM') || '-' || lpad(v::text, 6, '0');
-end;
-$$;
-revoke all on function public.next_energy_invoice_no(date) from public, anon;
-grant execute on function public.next_energy_invoice_no(date) to authenticated;
-
 -- Callers: new codes; driver invoices get AC for an accident case, DR for unpaid fees (owner, 2026-12-08).
 do $$
 declare
