@@ -3103,6 +3103,8 @@ p {
 
 /* Main action */
 .apply-form > button[type='submit'] { min-height: 64px; font-size: 20px; border-radius: 14px; letter-spacing: 0.04em; }
+/* Grey while the application cannot be sent (owner, 2026-12-08) */
+.apply-form > .btn-primary.is-off { background: #d5dae1; color: #6b7480; opacity: 1; cursor: not-allowed; }
 .apply-form > .alert { text-align: center; }
 
 @media (max-width: 700px) {
