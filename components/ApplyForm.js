@@ -109,6 +109,9 @@ export default function ApplyForm({ lang = 'ja', service = null, resubmit = null
   const [state, action, pending] = useActionState(resubmit ? resubmitApplication.bind(null, lang, resubmit.token) : submitApplication.bind(null, lang), null);
   const [started, setStarted] = useState(0);
   useEffect(() => setStarted(Date.now()), []);
+  // One token per opened form: the server saves at most one application per token (owner, 2026-12-09)
+  const [formToken, setFormToken] = useState('');
+  useEffect(() => setFormToken(crypto.randomUUID()), []);
   // A step is complete when every required field in it is valid; the optional step 6 gets no mark
   const formRef = useRef(null);
   const [done, setDone] = useState({});
@@ -300,6 +303,7 @@ export default function ApplyForm({ lang = 'ja', service = null, resubmit = null
       }}
     >
       <input type="hidden" name="started" value={started} />
+      <input type="hidden" name="form_token" value={formToken} />
       <SavedFields />
       {/* 業種 is chosen in step 1 after the store name (owner, 2026-12-07) */}
       <input type="hidden" name="category" value={sim.category} />
