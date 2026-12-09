@@ -4408,3 +4408,4 @@ p {
 .review-fix .apply-group > h2 { position: static; display: inline-block; max-width: 100%; white-space: normal; font-size: 15px; margin: 0 0 12px; }
 .review-fix label, .review-fix span { overflow-wrap: anywhere; }
 .review-fix .check { max-width: 100%; white-space: normal; } .review-fix .check span { min-width: 0; }
+.card.card-warn { border-color: var(--orange); box-shadow: inset 4px 0 0 var(--orange); }

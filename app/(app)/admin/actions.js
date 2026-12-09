@@ -72,10 +72,24 @@ async function invite(partner) {
 // 鈴江's own mailbox. Returns 'sent', 'unset' (no Amano address yet) or the error text; never throws.
 // Without a request id it sends the latest approved request (the application, or the last extra machines).
 const addressList = (v) => String(v || '').split(',').map((a) => a.trim()).filter(Boolean);
+// Each attempt is recorded with its result and time (owner, 2026-12-09): admin is warned until it is sent.
 async function notifyAmano(supabase, partnerId, requestId = null) {
+  const r = await amanoMail(supabase, partnerId, requestId);
+  try {
+    const { data: { user } } = await supabase.auth.getUser();
+    const result = r.result === 'sent' || r.result === 'unset' ? r.result : 'failed';
+    await createAdminClient().from('amano_mails').insert({ partner_id: partnerId, request_id: r.reqId || requestId, result, error: result === 'failed' ? String(r.result).slice(0, 500) : null, sent_by: user?.id || null });
+  } catch (e) {
+    console.error('amano mail not recorded', e);
+  }
+  return r.result;
+}
+async function amanoMail(supabase, partnerId, requestId) {
+  let reqId = null;
+  const done = (result) => ({ result, reqId });
   try {
     const to = addressList(SITE.amanoOrderEmail);
-    if (!to.length) return 'unset';
+    if (!to.length) return done('unset');
     const cc = [...new Set([...addressList(SITE.amanoOrderCc), ownAddress()].filter(Boolean))];
     const { data: p } = await supabase
       .from('partners')
@@ -91,6 +105,7 @@ async function notifyAmano(supabase, partnerId, requestId = null) {
     let { data: reqs, error: reqErr } = await reqQuery('id, kind, items, open_time, close_time, start_on, target, paper_roll');
     if (reqErr) ({ data: reqs } = await reqQuery('id, kind, items, open_time, close_time, start_on, target'));
     const req = (reqs || [])[0];
+    reqId = req?.id || null;
     const items = req?.items || [];
     if (!p || !items.length) throw new Error('no approved machine request');
     const T = appText('ja');
@@ -124,9 +139,9 @@ async function notifyAmano(supabase, partnerId, requestId = null) {
       additional: req.kind === 'additional',
     });
     await sendMail({ to: to.join(', '), cc: cc.length ? cc.join(', ') : undefined, ...mail });
-    return 'sent';
+    return done('sent');
   } catch (e) {
-    return e.message || 'error';
+    return done(e.message || 'error');
   }
 }
 // Old-style discount code as price first, discount in brackets: 300円（1時間無料）.
@@ -466,4 +481,13 @@ export async function recheckRegistry(fd) {
   if (upErr) back(id, { err: upErr.message });
   revalidatePath(`/admin/partners/${id}`);
   back(id, { ok: 'regChecked' });
+}
+
+// No usage for 3 months (owner, 2026-12-09): admin clears the flag by hand, which restarts the 3 months.
+export async function resetUsageCheck(fd) {
+  const { supabase } = await requireAdmin();
+  const id = s(fd, 'id', 40);
+  const { error } = await supabase.rpc('reset_usage_check', { p_partner: id });
+  revalidatePath('/admin');
+  back(id, error ? { err: error.message } : { ok: 'usageReset' });
 }

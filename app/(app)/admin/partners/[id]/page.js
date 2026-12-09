@@ -17,7 +17,7 @@ import { adminLinks } from '@/lib/admin-links';
 import { discountText } from '@/lib/price-label';
 import { jstDateTime, jstToday, yen, monthParam, shiftMonth } from '@/lib/dates';
 import { contractFor } from '@/lib/flat-fee';
-import { approveApplication, rejectApplication, addApplicationCall, resendInvite, putInService, confirmPayment, decideMachineRequest, resetPartnerMfa, sendAmanoOrder } from '../../actions';
+import { approveApplication, rejectApplication, addApplicationCall, resendInvite, putInService, confirmPayment, decideMachineRequest, resetPartnerMfa, sendAmanoOrder, resetUsageCheck } from '../../actions';
 import { loanerText } from '@/lib/content/loaners';
 import PaySubmitButton from '@/components/PaySubmitButton';
 import FlatContractCard from './FlatContractCard';
@@ -101,6 +101,18 @@ export default async function AdminPartner({ params, searchParams }) {
     };
   }
   const snapshot = p.status === 'applied' ? applicationSnapshot(p, appRequest) : null;
+  // After approval (owner, 2026-12-09): emails to Amano with their result, 3 months without usage, value check.
+  // Each read gives nothing until the SQL of 2026-12-09 is run.
+  const W = A.watch;
+  const after = ['approved', 'active'].includes(p.status);
+  const [{ data: amanoLog }, { data: usageRows }, { data: valueRows }] = await Promise.all([
+    supabase.from('amano_mails').select('id, result, error, at').eq('partner_id', id).order('at', { ascending: false }).limit(5),
+    after ? supabase.rpc('partner_usage_watch') : Promise.resolve({ data: null }),
+    after ? supabase.rpc('button_value_issues') : Promise.resolve({ data: null }),
+  ]);
+  const usage = (usageRows || []).find((r) => r.partner_id === id) || null;
+  const valueIssues = (valueRows || []).filter((r) => r.partner_id === id);
+  const amanoResult = (r) => (r.result === 'sent' ? W.amanoSent : r.result === 'unset' ? W.amanoUnset : `${W.amanoFailed}：${r.error || ''}`);
   const yenText = (v) => (v === 'full' ? A.btnFull : T.yen(Number(v).toLocaleString('ja-JP')));
   // Machines with their two Btn. IDs (given at approval; owner, 2026-12-06), and the numbers from before.
   const btnMachines = machinesOf(stores);
@@ -122,7 +134,7 @@ export default async function AdminPartner({ params, searchParams }) {
       <p className="small">
         <Link href="/admin/partners">{A.back}</Link>
       </p>
-      <Notice sp={sp} o={O} extra={{ invited: A.invited, warnPrefix: A.approvedNoInvite, storesSaved: A.storesSaved, reqDecided: A.reqDecided, reqNoMail: A.reqNoMail, mfaReset: A.mfaResetDone, mfaResetNoMail: A.mfaResetNoMail, rejectNoMail: A.rejectNoMail, fixSent: A.review.fixSent, fixNoMail: A.review.fixNoMail, resubSent: RT.sent, resubNoMail: RT.noMail, callSaved: A.calls.saved, serviceStarted: A.serviceStarted, regChecked: A.reg.checked, regBad: A.reg.bad, ...FT.saved }} />
+      <Notice sp={sp} o={O} extra={{ invited: A.invited, warnPrefix: A.approvedNoInvite, storesSaved: A.storesSaved, reqDecided: A.reqDecided, reqNoMail: A.reqNoMail, mfaReset: A.mfaResetDone, mfaResetNoMail: A.mfaResetNoMail, rejectNoMail: A.rejectNoMail, fixSent: A.review.fixSent, fixNoMail: A.review.fixNoMail, resubSent: RT.sent, resubNoMail: RT.noMail, callSaved: A.calls.saved, serviceStarted: A.serviceStarted, usageReset: W.resetDone, regChecked: A.reg.checked, regBad: A.reg.bad, ...FT.saved }} />
 
       <AmanoNotice sp={sp} A={A} />
 
@@ -332,7 +344,7 @@ export default async function AdminPartner({ params, searchParams }) {
           {p.status === 'approved' && (
             <div className="card" style={{ marginBottom: 16 }}>
               <h2 style={{ marginTop: 0, fontSize: 20 }}>{A.serviceTitle}</h2>
-              <p className="small muted" style={{ marginTop: 0 }}>{A.serviceHint}</p>
+              <p className="small muted" style={{ marginTop: 0 }}>{W.serviceAuto} {A.serviceHint}</p>
               <form action={putInService} className="form">
                 <input type="hidden" name="id" value={p.id} />
                 <label htmlFor="service_from">{A.serviceFrom}</label>
@@ -376,6 +388,18 @@ export default async function AdminPartner({ params, searchParams }) {
             <div className="card" style={{ marginBottom: 16 }}>
               <h2 style={{ marginTop: 0, fontSize: 20 }}>{A.amanoTitle2}</h2>
               <p className="small muted">{A.amanoResendHint}</p>
+              <h3 style={{ fontSize: 15, margin: '8px 0 4px' }}>{W.amanoLog}</h3>
+              {(amanoLog || []).length ? (
+                <ul className="small" style={{ paddingLeft: 20, margin: '0 0 12px' }}>
+                  {amanoLog.map((r) => (
+                    <li key={r.id} className={r.result === 'sent' ? '' : 'warn'}>
+                      <span style={{ whiteSpace: 'nowrap' }}>{jstDateTime(r.at)}</span>　{amanoResult(r)}
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="small muted">{W.amanoNone}</p>
+              )}
               <form action={sendAmanoOrder} className="form" style={{ marginBottom: 0 }}>
                 <input type="hidden" name="id" value={p.id} />
                 <ConfirmButton className="btn btn-line" message={A.amanoResendConfirm}>
@@ -472,6 +496,48 @@ export default async function AdminPartner({ params, searchParams }) {
                   <PaySubmitButton rest={inv.rest}>{A.confirmPay}</PaySubmitButton>
                 </form>
               ))}
+            </div>
+          )}
+
+          {usage && (
+            <div className={`card${usage.no_usage ? ' card-warn' : ''}`} style={{ marginBottom: 16 }}>
+              <h2 style={{ marginTop: 0, fontSize: 20 }}>{W.usageTitle}</h2>
+              <p style={{ margin: '0 0 4px' }}><strong className={usage.no_usage ? 'warn' : ''}>{usage.no_usage ? `⚠ ${W.noUsage}` : W.usageOk}</strong></p>
+              <p className="small" style={{ margin: 0 }}>
+                {W.lastUsed}：<span style={{ whiteSpace: 'nowrap' }}>{usage.last_used || W.never}</span>　{W.countedFrom}：<span style={{ whiteSpace: 'nowrap' }}>{usage.counted_from}</span>
+              </p>
+              <p className="small muted">{W.usageHint}</p>
+              {usage.no_usage && (
+                <form action={resetUsageCheck} className="form" style={{ marginBottom: 0 }}>
+                  <input type="hidden" name="id" value={p.id} />
+                  <ConfirmButton className="btn btn-line" message={W.resetConfirm}>
+                    {W.reset}
+                  </ConfirmButton>
+                </form>
+              )}
+            </div>
+          )}
+
+          {valueIssues.length > 0 && (
+            <div className="card card-warn table-wrap" style={{ marginBottom: 16 }}>
+              <h2 style={{ marginTop: 0, fontSize: 20 }}>⚠ {W.valueTitle}</h2>
+              <p className="small muted" style={{ marginTop: 0 }}>{W.valueHint}</p>
+              <table className="small">
+                <thead>
+                  <tr><th>{W.btn}</th><th>{W.ordered}</th><th>{W.seen}</th><th>{W.times}</th><th>{W.lastAt}</th></tr>
+                </thead>
+                <tbody>
+                  {valueIssues.map((r) => (
+                    <tr key={r.store_no}>
+                      <td className="num">{two(r.store_no)}</td>
+                      <td className="num" style={{ whiteSpace: 'nowrap' }}>{yenText(String(r.ordered_yen))}</td>
+                      <td className="num warn" style={{ whiteSpace: 'nowrap' }}>{yenText(String(r.max_discount_yen))}</td>
+                      <td className="num">{r.times}</td>
+                      <td style={{ whiteSpace: 'nowrap' }}>{r.last_at}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
           )}
 

@@ -11,6 +11,7 @@ import { billingText } from '@/lib/content/billing';
 import { loadOccupancy, occupancy } from '@/lib/occupancy';
 import { summarize } from '@/lib/monthly-cars';
 import { loadPartnerUsage } from '@/lib/partner-usage';
+import { loadPartnerWatch } from '@/lib/partner-watch';
 import Notice from '@/components/Notice';
 import { amsText } from '@/lib/content/ams';
 import { canInvoice } from '@/lib/ams-report';
@@ -52,11 +53,17 @@ export default async function AdminHome({ searchParams }) {
     // Logos sent by stores and not checked yet (owner, 2026-12-06)
     supabase.from('partners').select('id', { count: 'exact', head: true }).not('logo_pending_path', 'is', null),
   ]);
+  // After approval (owner, 2026-12-09): an email to Amano whose last attempt was not sent, shops without
+  // usage for 3 months, and discounts above the value ordered. Empty until the SQL of 2026-12-09 is run.
+  const watch = await loadPartnerWatch(supabase);
   const byStatus = (st) => usage.all.filter((p) => p.status === st).length;
   const partnerTodo = [
     { label: o.counts.applied, n: byStatus('applied'), href: '/admin/partners?status=applied' },
     { label: billingText(lang).todoDrafts, n: draftCount ?? 0, href: '/admin/billing' },
     { label: onbText(lang).status.logo_check, n: logosWaiting ?? 0, href: '/admin/partners?status=logo_check' },
+    { label: o.watch.amanoTodo, n: watch.amano.length, href: '/admin/partners?status=amano_unsent' },
+    { label: o.watch.noUsageTodo, n: watch.noUsage.length, href: '/admin/partners?status=no_usage' },
+    { label: o.watch.valueTodo, n: watch.value.length, href: '/admin/partners?status=value_check' },
     { label: o.counts.machineRequests, n: new Set((pendingRequests || []).map((r) => r.partner_id)).size, href: '/admin/partners?status=machine_request' },
     { label: o.counts.inquiries, n: openInquiries ?? 0, href: '/admin/requests' },
     { label: o.counts.changes, n: pendingChanges ?? 0, href: '/admin/requests' },

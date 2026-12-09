@@ -9,6 +9,9 @@ import { requirePartner } from '@/lib/portal-guard';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { discountType } from '@/lib/program-data';
 import { randomUUID } from 'node:crypto';
+import { sendMail, ownAddress, mailConfigured } from '@/lib/mail';
+import { machineRequestNotice } from '@/lib/content/mail';
+import { SITE } from '@/lib/site';
 import { LOGO_BUCKET, LOGO_MAX_BYTES, sniffLogo, revalidateHome } from '@/lib/partner-logos';
 
 const s = (fd, k, max = 300) => String(fd.get(k) ?? '').trim().slice(0, max);
@@ -66,6 +69,14 @@ export async function requestMachines(fd) {
   const admin = createAdminClient();
   const { data: row, error } = await admin.from('machine_requests').insert({ partner_id: partner.id, kind: 'additional', items }).select('id').single();
   if (!error) await admin.from('audit_log').insert({ actor: claims.sub, action: 'request_machines', entity: 'machine_request', entity_id: String(row.id), detail: { items } });
+  // Notice to 鈴江's mailbox (owner, 2026-12-09); the request is saved even if the email fails.
+  if (!error && mailConfigured()) {
+    try {
+      await sendMail({ to: ownAddress(), ...machineRequestNotice({ name: partner.name, code: partner.partner_code, items, url: `${SITE.url}/admin/partners/${partner.id}` }) });
+    } catch (e) {
+      console.error('machine request notice not sent', e);
+    }
+  }
   revalidatePath('/portal');
   go('/portal/billing', error ? { err: error.message } : { ok: 'requested' });
 }
