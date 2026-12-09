@@ -17,10 +17,10 @@ export async function generateMetadata() {
   return { title: onbText(await getAppLang()).admin.partners, robots: { index: false, follow: false } };
 }
 
-const FILTERS = ['applied', 'machine_request', 'logo_check', 'amano_unsent', 'no_usage', 'value_check', 'approved', 'active', 'rejected'];
+const FILTERS = ['applied', 'machine_request', 'logo_check', 'amano_unsent', 'no_usage', 'value_check', 'after_end', 'approved', 'active', 'terminated', 'rejected'];
 // Sortable columns, in the same order as O.admin.th. Status sorts by workflow order, not alphabetically.
 const COLS = ['partner_code', 'name', 'category', 'status', 'created_at'];
-const STATUS_ORDER = ['applied', 'approved', 'active', 'rejected'];
+const STATUS_ORDER = ['applied', 'approved', 'active', 'terminated', 'rejected'];
 
 export default async function AdminPartners({ searchParams }) {
   const { supabase, claims } = await requireAdmin();
@@ -39,10 +39,10 @@ export default async function AdminPartners({ searchParams }) {
   } else if (status === 'logo_check') {
     // Logos the stores sent from the portal, waiting for 鈴江's check (owner, 2026-12-06)
     q = q.not('logo_pending_path', 'is', null);
-  } else if (['amano_unsent', 'no_usage', 'value_check'].includes(status)) {
+  } else if (['amano_unsent', 'no_usage', 'value_check', 'after_end'].includes(status)) {
     // After approval (owner, 2026-12-09), see lib/partner-watch.js
     const w = await loadPartnerWatch(supabase);
-    q = q.in('id', w[{ amano_unsent: 'amano', no_usage: 'noUsage', value_check: 'value' }[status]]);
+    q = q.in('id', w[{ amano_unsent: 'amano', no_usage: 'noUsage', value_check: 'value', after_end: 'after' }[status]]);
   } else if (status) q = q.eq('status', status);
   const { data: list } = await q;
 

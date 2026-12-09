@@ -26,6 +26,8 @@ import { applyValuesText } from '@/lib/content/apply-values';
 import { getContent } from '@/lib/content';
 import { addWorkingDays } from '@/lib/holidays';
 import { jstToday } from '@/lib/dates';
+import { dueDate } from '@/lib/holidays';
+import { sendDisableMail } from '@/lib/termination';
 
 const back = (id, params) => redirect(`/admin/partners/${id}?${new URLSearchParams(params)}`);
 const s = (fd, k, max = 300) => String(fd.get(k) ?? '').trim().slice(0, max);
@@ -490,4 +492,62 @@ export async function resetUsageCheck(fd) {
   const { error } = await supabase.rpc('reset_usage_check', { p_partner: id });
   revalidatePath('/admin');
   back(id, error ? { err: error.message } : { ok: 'usageReset' });
+}
+
+// Termination (owner, 2026-12-09): notice date, end date and who asked. Amano is emailed on the end date by
+// the daily job; after Amano has disabled the machine, admin sets 解約 (terminated).
+const isDate = (v) => /^\d{4}-\d{2}-\d{2}$/.test(v);
+export async function scheduleTermination(fd) {
+  const { supabase } = await requireAdmin();
+  const id = s(fd, 'id', 40);
+  const notice = s(fd, 'notice', 10), end = s(fd, 'end', 10), by = s(fd, 'by', 10);
+  if (!isDate(notice) || !isDate(end) || !['shop', 'suzue'].includes(by)) back(id, { err: 'date' });
+  const { error } = await supabase.rpc('schedule_termination', { p_partner: id, p_notice: notice, p_end: end, p_by: by, p_note: s(fd, 'note', 1000) });
+  back(id, error ? { err: error.message } : { ok: 'termSaved' });
+}
+
+export async function cancelTermination(fd) {
+  const { supabase } = await requireAdmin();
+  const id = s(fd, 'id', 40);
+  const { error } = await supabase.rpc('cancel_termination', { p_partner: id });
+  back(id, error ? { err: error.message } : { ok: 'termCancelled' });
+}
+
+// Sends the disable request now, when the daily job could not (only from the end date on).
+export async function sendAmanoDisable(fd) {
+  const { claims } = await requireAdmin();
+  const id = s(fd, 'id', 40);
+  const admin = createAdminClient();
+  const { data: p } = await admin.from('partners').select('termination_on').eq('id', id).single();
+  if (!p?.termination_on || p.termination_on > jstToday()) back(id, { err: 'before the end date' });
+  const r = await sendDisableMail(admin, id, claims.sub);
+  revalidatePath('/admin');
+  back(id, amanoParams(r));
+}
+
+export async function terminatePartner(fd) {
+  const { supabase } = await requireAdmin();
+  const id = s(fd, 'id', 40);
+  const day = s(fd, 'disabled_on', 10);
+  if (!isDate(day)) back(id, { err: 'date' });
+  const { error } = await supabase.rpc('terminate_partner', { p_partner: id, p_disabled_on: day });
+  if (error) back(id, { err: error.message });
+  // The job cost already typed goes on the last invoice once that month's drafts exist
+  const today = jstToday();
+  await supabase.rpc('apply_termination_jobs', { p_issued: today, p_due: dueDate(today) });
+  revalidatePath('/admin');
+  revalidatePath('/admin/partners');
+  revalidateHome();
+  back(id, { ok: 'terminated' });
+}
+
+export async function setTerminationJob(fd) {
+  const { supabase } = await requireAdmin();
+  const id = s(fd, 'id', 40);
+  const yen = Number(String(fd.get('yen') || '').replace(/[,，円\s]/g, ''));
+  if (!Number.isInteger(yen) || yen <= 0) back(id, { err: 'amount' });
+  const today = jstToday();
+  const { data, error } = await supabase.rpc('set_termination_job', { p_partner: id, p_yen: yen, p_issued: today, p_due: dueDate(today) });
+  revalidatePath('/admin/billing');
+  back(id, error ? { err: error.message } : { ok: data === 'applied' ? 'jobApplied' : 'jobSaved' });
 }

@@ -17,7 +17,7 @@ import { adminLinks } from '@/lib/admin-links';
 import { discountText } from '@/lib/price-label';
 import { jstDateTime, jstToday, yen, monthParam, shiftMonth } from '@/lib/dates';
 import { contractFor } from '@/lib/flat-fee';
-import { approveApplication, rejectApplication, addApplicationCall, resendInvite, putInService, confirmPayment, decideMachineRequest, resetPartnerMfa, sendAmanoOrder, resetUsageCheck } from '../../actions';
+import { approveApplication, rejectApplication, addApplicationCall, resendInvite, putInService, confirmPayment, decideMachineRequest, resetPartnerMfa, sendAmanoOrder, resetUsageCheck, scheduleTermination, cancelTermination, sendAmanoDisable, terminatePartner, setTerminationJob } from '../../actions';
 import { loanerText } from '@/lib/content/loaners';
 import PaySubmitButton from '@/components/PaySubmitButton';
 import FlatContractCard from './FlatContractCard';
@@ -106,11 +106,16 @@ export default async function AdminPartner({ params, searchParams }) {
   const W = A.watch;
   const after = ['approved', 'active'].includes(p.status);
   const [{ data: amanoLog }, { data: usageRows }, { data: valueRows }] = await Promise.all([
-    supabase.from('amano_mails').select('id, result, error, at').eq('partner_id', id).order('at', { ascending: false }).limit(5),
+    supabase.from('amano_mails').select('id, kind, result, error, at').eq('partner_id', id).order('at', { ascending: false }).limit(5),
     after ? supabase.rpc('partner_usage_watch') : Promise.resolve({ data: null }),
     after ? supabase.rpc('button_value_issues') : Promise.resolve({ data: null }),
   ]);
   const usage = (usageRows || []).find((r) => r.partner_id === id) || null;
+  // Termination (owner, 2026-12-09)
+  const TM = A.term;
+  const { data: afterRows } = p.status === 'terminated' ? await supabase.rpc('terminated_usage') : { data: null };
+  const afterUse = (afterRows || []).filter((r) => r.partner_id === id);
+  const { data: jobInv } = p.termination_job_invoice ? await supabase.from('invoices').select('id, invoice_no, status').eq('id', p.termination_job_invoice).maybeSingle() : { data: null };
   const valueIssues = (valueRows || []).filter((r) => r.partner_id === id);
   const amanoResult = (r) => (r.result === 'sent' ? W.amanoSent : r.result === 'unset' ? W.amanoUnset : `${W.amanoFailed}：${r.error || ''}`);
   const yenText = (v) => (v === 'full' ? A.btnFull : T.yen(Number(v).toLocaleString('ja-JP')));
@@ -134,7 +139,7 @@ export default async function AdminPartner({ params, searchParams }) {
       <p className="small">
         <Link href="/admin/partners">{A.back}</Link>
       </p>
-      <Notice sp={sp} o={O} extra={{ invited: A.invited, warnPrefix: A.approvedNoInvite, storesSaved: A.storesSaved, reqDecided: A.reqDecided, reqNoMail: A.reqNoMail, mfaReset: A.mfaResetDone, mfaResetNoMail: A.mfaResetNoMail, rejectNoMail: A.rejectNoMail, fixSent: A.review.fixSent, fixNoMail: A.review.fixNoMail, resubSent: RT.sent, resubNoMail: RT.noMail, callSaved: A.calls.saved, serviceStarted: A.serviceStarted, usageReset: W.resetDone, regChecked: A.reg.checked, regBad: A.reg.bad, ...FT.saved }} />
+      <Notice sp={sp} o={O} extra={{ invited: A.invited, warnPrefix: A.approvedNoInvite, storesSaved: A.storesSaved, reqDecided: A.reqDecided, reqNoMail: A.reqNoMail, mfaReset: A.mfaResetDone, mfaResetNoMail: A.mfaResetNoMail, rejectNoMail: A.rejectNoMail, fixSent: A.review.fixSent, fixNoMail: A.review.fixNoMail, resubSent: RT.sent, resubNoMail: RT.noMail, callSaved: A.calls.saved, serviceStarted: A.serviceStarted, usageReset: W.resetDone, termSaved: TM.saved, termCancelled: TM.cancelled, terminated: TM.done, jobSaved: TM.jobSaved, jobApplied: TM.jobApplied, regChecked: A.reg.checked, regBad: A.reg.bad, ...FT.saved }} />
 
       <AmanoNotice sp={sp} A={A} />
 
@@ -393,7 +398,7 @@ export default async function AdminPartner({ params, searchParams }) {
                 <ul className="small" style={{ paddingLeft: 20, margin: '0 0 12px' }}>
                   {amanoLog.map((r) => (
                     <li key={r.id} className={r.result === 'sent' ? '' : 'warn'}>
-                      <span style={{ whiteSpace: 'nowrap' }}>{jstDateTime(r.at)}</span>　{amanoResult(r)}
+                      <span style={{ whiteSpace: 'nowrap' }}>{jstDateTime(r.at)}</span>　{r.kind === 'disable' ? TM.kindDisable : TM.kindOrder}：{amanoResult(r)}
                     </li>
                   ))}
                 </ul>
@@ -496,6 +501,108 @@ export default async function AdminPartner({ params, searchParams }) {
                   <PaySubmitButton rest={inv.rest}>{A.confirmPay}</PaySubmitButton>
                 </form>
               ))}
+            </div>
+          )}
+
+          {/* Termination (owner, 2026-12-09) */}
+          {(['approved', 'active'].includes(p.status) || p.termination_on) && (
+            <div className={`card${p.termination_on && p.status !== 'terminated' ? ' card-warn' : ''}`} style={{ marginBottom: 16 }}>
+              <h2 style={{ marginTop: 0, fontSize: 20 }}>{p.status === 'terminated' ? TM.endedTitle : TM.title}</h2>
+              {p.termination_on && (
+                <p className="small" style={{ margin: '0 0 8px' }}>
+                  {TM.notice}：<span style={{ whiteSpace: 'nowrap' }}>{p.termination_notice_on}</span>　{TM.end}：<strong style={{ whiteSpace: 'nowrap' }}>{p.termination_on}</strong>　{TM.by}：{p.termination_by === 'shop' ? TM.byShop : TM.bySuzue}
+                  {p.termination_note ? <><br />{p.termination_note}</> : null}
+                </p>
+              )}
+              {p.status === 'terminated' ? (
+                <p className="small" style={{ margin: 0 }}>{TM.ended(p.disabled_on)}</p>
+              ) : !p.amano_disable_mailed_at ? (
+                <>
+                  <p className="small muted" style={{ marginTop: 0 }}>{p.termination_on ? TM.mailWait(p.termination_on) : TM.hint}</p>
+                  <form action={scheduleTermination} className="form">
+                    <input type="hidden" name="id" value={p.id} />
+                    <label htmlFor="term_notice">{TM.notice}</label>
+                    <input id="term_notice" name="notice" type="date" required defaultValue={p.termination_notice_on || jstToday()} style={{ maxWidth: 220 }} />
+                    <label htmlFor="term_end">{TM.end}</label>
+                    <input id="term_end" name="end" type="date" required defaultValue={p.termination_on || ''} style={{ maxWidth: 220 }} />
+                    <fieldset style={{ border: 0, padding: 0, margin: '8px 0' }}>
+                      <legend style={{ fontWeight: 700 }}>{TM.by}</legend>
+                      <label className="check"><input type="radio" name="by" value="shop" required defaultChecked={p.termination_by === 'shop'} /> <span>{TM.byShop}</span></label>
+                      <label className="check"><input type="radio" name="by" value="suzue" defaultChecked={p.termination_by === 'suzue'} /> <span>{TM.bySuzue}</span></label>
+                    </fieldset>
+                    <label htmlFor="term_note">{TM.note}</label>
+                    <input id="term_note" name="note" type="text" maxLength={1000} defaultValue={p.termination_note || ''} />
+                    <SubmitButton className="btn btn-line" confirm={TM.saveConfirm}>{TM.save}</SubmitButton>
+                  </form>
+                  {p.termination_on && p.termination_on <= jstToday() && (
+                    <form action={sendAmanoDisable} className="form" style={{ marginTop: 8 }}>
+                      <input type="hidden" name="id" value={p.id} />
+                      <ConfirmButton className="btn btn-line" message={TM.mailNowConfirm}>{TM.mailNow}</ConfirmButton>
+                    </form>
+                  )}
+                  {p.termination_on && (
+                    <form action={cancelTermination} className="form" style={{ marginTop: 8 }}>
+                      <input type="hidden" name="id" value={p.id} />
+                      <ConfirmButton className="btn btn-line" message={TM.cancelConfirm}>{TM.cancel}</ConfirmButton>
+                    </form>
+                  )}
+                </>
+              ) : (
+                <>
+                  <p className="small" style={{ marginTop: 0 }}>{TM.mailed}：<span style={{ whiteSpace: 'nowrap' }}>{jstDateTime(p.amano_disable_mailed_at)}</span></p>
+                  <form action={terminatePartner} className="form">
+                    <input type="hidden" name="id" value={p.id} />
+                    <p className="small muted" style={{ margin: 0 }}>{TM.terminateHint}</p>
+                    <label htmlFor="term_disabled">{TM.disabledOn}</label>
+                    <input id="term_disabled" name="disabled_on" type="date" required min={p.termination_on} max={jstToday()} defaultValue={jstToday()} style={{ maxWidth: 220 }} />
+                    <SubmitButton className="btn btn-primary" confirm={TM.terminateConfirm}>{TM.terminate}</SubmitButton>
+                  </form>
+                </>
+              )}
+              {p.termination_by === 'shop' && (
+                <div style={{ borderTop: '1px solid var(--line, #e3e7ed)', marginTop: 12, paddingTop: 12 }}>
+                  <h3 style={{ fontSize: 16, margin: '0 0 4px' }}>{TM.jobTitle}</h3>
+                  {p.termination_job_invoice ? (
+                    <p className="small" style={{ margin: 0 }}>
+                      {TM.jobOn(T.yen(yen(p.termination_job_yen)))} {TM.jobInvoice}：
+                      {jobInv && !jobInv.invoice_no?.startsWith('DRAFT-') ? <Link href={`/portal/invoices/${jobInv.id}`}>{jobInv.invoice_no}</Link> : <Link href="/admin/billing">{O.billing.invStatus.draft}</Link>}
+                    </p>
+                  ) : (
+                    <>
+                      <p className={`small${p.termination_job_yen ? '' : ' warn'}`} style={{ margin: '0 0 4px' }}>{p.termination_job_yen ? `${TM.jobOn(T.yen(yen(p.termination_job_yen)))} ${TM.jobPending}` : TM.jobWaiting}</p>
+                      <p className="small muted" style={{ marginTop: 0 }}>{TM.jobHint}</p>
+                      <form action={setTerminationJob} className="form" style={{ marginBottom: 0 }}>
+                        <input type="hidden" name="id" value={p.id} />
+                        <label htmlFor="term_job">{TM.jobYen}</label>
+                        <input id="term_job" name="yen" type="text" inputMode="numeric" required defaultValue={p.termination_job_yen || ''} style={{ maxWidth: 220 }} />
+                        <SubmitButton className="btn btn-line">{TM.jobSave}</SubmitButton>
+                      </form>
+                    </>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+
+          {afterUse.length > 0 && (
+            <div className="card card-warn table-wrap" style={{ marginBottom: 16 }}>
+              <h2 style={{ marginTop: 0, fontSize: 20 }}>⚠ {TM.afterTitle}</h2>
+              <p className="small muted" style={{ marginTop: 0 }}>{TM.afterHint}</p>
+              <table className="small">
+                <thead>
+                  <tr><th>{W.btn}</th><th>{TM.times}</th><th>{TM.first}</th><th>{TM.last}</th></tr>
+                </thead>
+                <tbody>
+                  {afterUse.map((r) => (
+                    <tr key={r.store_no}>
+                      <td className="num">{two(r.store_no)}</td>
+                      <td className="num">{r.times}</td>
+                      <td style={{ whiteSpace: 'nowrap' }}>{r.first_at}</td>
+                      <td style={{ whiteSpace: 'nowrap' }}>{r.last_at}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
           )}
 
