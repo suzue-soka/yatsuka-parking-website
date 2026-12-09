@@ -27,6 +27,7 @@ import { getContent } from '@/lib/content';
 import { addWorkingDays } from '@/lib/holidays';
 import { jstToday } from '@/lib/dates';
 import { sendDisableMail } from '@/lib/termination';
+import { untilText } from '@/lib/resubmit-dates';
 
 const back = (id, params) => redirect(`/admin/partners/${id}?${new URLSearchParams(params)}`);
 const s = (fd, k, max = 300) => String(fd.get(k) ?? '').trim().slice(0, max);
@@ -260,9 +261,7 @@ export async function requestResubmission(fd) {
   let mailError = null;
   try {
     const path = lang === 'ja' ? '' : `/${lang}`;
-    const [y, m, d] = until.split('-').map(Number);
-    const untilText = lang === 'en' ? new Date(Date.UTC(y, m - 1, d)).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }) : `${y}年${m}月${d}日`;
-    await sendMail({ to: p.email, ...applicationChangesMail(lang, { name: p.name, note, changes, needDoc, url: `${SITE.url}${path}/partners/resubmit/${token}`, until: untilText }) });
+    await sendMail({ to: p.email, ...applicationChangesMail(lang, { name: p.name, note, changes, needDoc, url: `${SITE.url}${path}/partners/resubmit/${token}`, until: untilText(lang, until) }) });
   } catch (e) {
     mailError = e.message || 'error';
   }
