@@ -1,9 +1,10 @@
-// Daily at 09:00 JST (vercel.json): overdue invoices, then expired re-submission links, then Amano emails on
+// Daily at 09:00 JST (vercel.json): overdue invoices, then expired re-submission links, reminders for links ending soon, then Amano emails on
 // partners' end dates, then proof documents past retention (owner, 2026-12-09). Vercel sends "Authorization: Bearer <CRON_SECRET>";
 // CRON_SECRET is a Vercel environment variable added by the owner. Without it the job refuses to run.
 import { createAdminClient } from '@/lib/supabase/admin';
 import { runOverdueJob } from '@/lib/reminders';
 import { runResubmitExpiry } from '@/lib/resubmit-expiry';
+import { runResubmitReminders } from '@/lib/resubmit-reminder';
 import { runTerminationMails } from '@/lib/termination';
 import { runDocumentRetention } from '@/lib/document-retention';
 import { jstToday } from '@/lib/dates';
@@ -29,6 +30,15 @@ export async function GET(request) {
       console.error('resubmit expiry failed', e);
       expiry = { error: e.message };
     }
+    // Same daily run: one reminder 5 working days before a re-submission link ends (owner, 2026-12-09)
+    let reminders;
+    try {
+      reminders = await runResubmitReminders(admin, jstToday());
+      console.log('resubmit reminders', JSON.stringify(reminders));
+    } catch (e) {
+      console.error('resubmit reminders failed', e);
+      reminders = { error: e.message };
+    }
     // Same daily run: shops whose end date has come; Amano is asked to disable their machines (owner, 2026-12-09)
     let termination;
     try {
@@ -47,7 +57,7 @@ export async function GET(request) {
       console.error('document retention failed', e);
       documents = { error: e.message };
     }
-    return Response.json({ ...result, resubmitExpiry: expiry, termination, documents });
+    return Response.json({ ...result, resubmitExpiry: expiry, resubmitReminders: reminders, termination, documents });
   } catch (e) {
     console.error('overdue job failed', e);
     return Response.json({ error: e.message }, { status: 500 });
