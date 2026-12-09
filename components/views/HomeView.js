@@ -12,6 +12,7 @@ import { getContent } from '@/lib/content';
 import { href } from '@/lib/i18n';
 import { sortedNews, formatNewsDate } from '@/lib/news';
 import { programText } from '@/lib/content/program';
+import { AMANO_PLATE_NOT_READ_CONFIRMED } from '@/lib/content/pending';
 import { markDate } from '@/lib/mark-date';
 
 // Payment-method cards: shown in RATES on PC, in FACILITY on phones and tablets.
@@ -102,8 +103,9 @@ function jsonLd(c, lang) {
   return JSON.stringify(data).replace(/</g, '\\u003c');
 }
 
-// Phone numbers and the site number never break across lines (project rule).
-const PHONE_KEEP = /(0\d{1,3}-\d{2,4}-\d{3,4}|(?:事業地番号|site number|场地编号) ?\d+)/;
+// Amounts in FAQ questions and answers never break across lines (project rule).
+const FAQ_KEEP = /([\d,]+(?:円札|円|日元|-yen))/;
+const faqText = (t) => t.split(FAQ_KEEP).map((part, j) => (j % 2 ? <span key={j} style={{ whiteSpace: 'nowrap' }}>{part}</span> : <span key={j}>{markDate(part)}</span>));
 const NOTE_KEEP = /(\d+分\d+円|¥[\d,]+ per \d+ min|每\d+分钟[\d,]+日元|[\d,]+円|[\d,]+日元|\d+ minutes|\d+分钟|\d+分|\d{1,2}:\d{2}[〜–]\d{1,2}:\d{2})/;
 
 export default function HomeView({ lang = 'ja' }) {
@@ -221,7 +223,7 @@ export default function HomeView({ lang = 'ja' }) {
         {/* PC: payment methods live here in one headed card, one row per method: name and status, then the accepted brands or notes (owner, 2026-11-27)
             (option A, owner 2026-11-27); the card stretches to the bottom of the simulator frame, instead of in FACILITY. Cash first: the only method in
             use until 2027-02-02. Phones and tablets keep them in FACILITY. */}
-        <div className="pc-only pay-block">
+        <div id="pay" className="pc-only pay-block">
           <p className="rates-sub rates-sub-row pay-head">
             <strong>{c.rates.payTitle}</strong>
             <span className="rates-tax">{[c.rates.payAt, ...c.rates.payFoot].join(lang === 'en' ? ' · ' : '・')}</span>
@@ -357,7 +359,7 @@ export default function HomeView({ lang = 'ja' }) {
       </section>
 
       {/* FACILITY placed above ACCESS (owner, 2026-11-30) */}
-      <section className="wrap section" aria-labelledby="facility-h">
+      <section id="facility" className="wrap section" aria-labelledby="facility-h">
         <SectionHead kicker="FACILITY" title={c.facility.title} id="facility-h" />
         <FacilityGrid
           items={c.facility.items.map((a) => ({ ...a, svg: facilityIconSvg(a.icon) }))}
@@ -419,15 +421,35 @@ export default function HomeView({ lang = 'ja' }) {
 
       <section className="wrap section faq" aria-labelledby="faq-h">
         <SectionHead kicker="FAQ" title={c.faq.title} id="faq-h" />
-        {c.faq.items.map((f) => (
-          <details key={f.q}>
-            <summary>
-              {/* One span: summary is a flex row, so loose text and date spans would become separate columns */}
-              <span>{markDate(f.q)}</span>
-            </summary>
-            <p>{f.a.split(PHONE_KEEP).map((part, j) => (j % 2 ? <span key={j} style={{ whiteSpace: 'nowrap' }}>{part}</span> : <span key={j}>{markDate(part)}</span>))}</p>
-          </details>
-        ))}
+        {/* Grouped by what the visitor is doing; each answer is short and links to the section that holds the facts (owner, 2026-12-10) */}
+        <div className="faq-groups">
+          {c.faq.groups.map((g) => (
+            <div key={g.title} className="faq-group">
+              <h3 className="faq-group-title">{g.title}</h3>
+              {g.items.map((f) => (
+                <details key={f.q}>
+                  <summary>
+                    {/* One span: summary is a flex row, so loose text and date spans would become separate columns */}
+                    <span>{faqText(f.q)}</span>
+                  </summary>
+                  <p>
+                    {faqText(f.a)}
+                    {AMANO_PLATE_NOT_READ_CONFIRMED && f.aPending && <> {faqText(f.aPending)}</>}
+                    {f.link && (
+                      <>
+                        {' '}
+                        <a className="faq-link" href={f.link.href}>
+                          {f.link.label}
+                          <span aria-hidden="true"> →</span>
+                        </a>
+                      </>
+                    )}
+                  </p>
+                </details>
+              ))}
+            </div>
+          ))}
+        </div>
       </section>
     </div>
   );

@@ -668,8 +668,33 @@ tbody tr {
   cursor: pointer;
   font-weight: 700;
   min-height: 56px;
+  padding: 12px 0;
   display: flex;
   align-items: center;
+}
+.faq-groups {
+  display: grid;
+  gap: 8px 28px;
+}
+@media (min-width: 900px) {
+  .faq-groups {
+    grid-template-columns: 1fr 1fr;
+    align-items: start;
+  }
+}
+.faq-group-title {
+  font-size: 15px;
+  color: var(--navy-2);
+  margin: 0 0 10px;
+  padding-left: 10px;
+  border-left: 4px solid var(--navy-2);
+}
+.faq details p {
+  margin: 0 0 16px;
+}
+.faq-link {
+  font-weight: 700;
+  white-space: nowrap;
 }
 
 /* Footer */
