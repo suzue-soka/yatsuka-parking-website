@@ -64,6 +64,7 @@ export default async function AdminHome({ searchParams }) {
     { label: o.watch.amanoTodo, n: watch.amano.length, href: '/admin/partners?status=amano_unsent' },
     { label: o.watch.noUsageTodo, n: watch.noUsage.length, href: '/admin/partners?status=no_usage' },
     { label: o.watch.valueTodo, n: watch.value.length, href: '/admin/partners?status=value_check' },
+    { label: o.term.afterTodo, n: watch.after.length, href: '/admin/partners?status=after_end' },
     { label: o.counts.machineRequests, n: new Set((pendingRequests || []).map((r) => r.partner_id)).size, href: '/admin/partners?status=machine_request' },
     { label: o.counts.inquiries, n: openInquiries ?? 0, href: '/admin/requests' },
     { label: o.counts.changes, n: pendingChanges ?? 0, href: '/admin/requests' },

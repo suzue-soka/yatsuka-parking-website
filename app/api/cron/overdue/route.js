@@ -1,8 +1,10 @@
-// Daily at 09:00 JST (vercel.json): overdue invoices, then expired re-submission links (owner, 2026-12-09). Vercel sends "Authorization: Bearer <CRON_SECRET>";
+// Daily at 09:00 JST (vercel.json): overdue invoices, then expired re-submission links, then Amano emails on
+// partners' end dates (owner, 2026-12-09). Vercel sends "Authorization: Bearer <CRON_SECRET>";
 // CRON_SECRET is a Vercel environment variable added by the owner. Without it the job refuses to run.
 import { createAdminClient } from '@/lib/supabase/admin';
 import { runOverdueJob } from '@/lib/reminders';
 import { runResubmitExpiry } from '@/lib/resubmit-expiry';
+import { runTerminationMails } from '@/lib/termination';
 import { jstToday } from '@/lib/dates';
 
 export const dynamic = 'force-dynamic';
@@ -26,7 +28,16 @@ export async function GET(request) {
       console.error('resubmit expiry failed', e);
       expiry = { error: e.message };
     }
-    return Response.json({ ...result, resubmitExpiry: expiry });
+    // Same daily run: shops whose end date has come; Amano is asked to disable their machines (owner, 2026-12-09)
+    let termination;
+    try {
+      termination = await runTerminationMails(admin, jstToday());
+      console.log('termination mails', JSON.stringify(termination));
+    } catch (e) {
+      console.error('termination mails failed', e);
+      termination = { error: e.message };
+    }
+    return Response.json({ ...result, resubmitExpiry: expiry, termination });
   } catch (e) {
     console.error('overdue job failed', e);
     return Response.json({ error: e.message }, { status: 500 });
