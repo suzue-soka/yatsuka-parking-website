@@ -17,7 +17,7 @@ import { adminLinks } from '@/lib/admin-links';
 import { discountText } from '@/lib/price-label';
 import { jstDateTime, jstToday, yen, monthParam, shiftMonth } from '@/lib/dates';
 import { contractFor } from '@/lib/flat-fee';
-import { approveApplication, rejectApplication, requestApplicationChanges, resendInvite, putInService, confirmPayment, decideMachineRequest, resetPartnerMfa, sendAmanoOrder } from '../../actions';
+import { approveApplication, rejectApplication, addApplicationCall, resendInvite, putInService, confirmPayment, decideMachineRequest, resetPartnerMfa, sendAmanoOrder } from '../../actions';
 import { loanerText } from '@/lib/content/loaners';
 import PaySubmitButton from '@/components/PaySubmitButton';
 import FlatContractCard from './FlatContractCard';
@@ -26,6 +26,9 @@ import { flatText } from '@/lib/content/flat-fee';
 import { logoUrl } from '@/components/PartnerLogoBox';
 import { approveLogo, rejectLogo } from './logo-actions';
 import RegistryCheck from './RegistryCheck';
+import ApplicationEdit from './ApplicationEdit';
+import { applicationSnapshot } from '@/lib/application-form';
+import { duplicates, settingsFlags } from '@/lib/precheck';
 import { SignCard } from '@/components/SignSheet';
 import { machinesOf, buttonValue, two } from '@/lib/button-ids';
 
@@ -80,6 +83,25 @@ export default async function AdminPartner({ params, searchParams }) {
   );
   const { data: requests } = await supabase.from('machine_requests').select('*').eq('partner_id', id).order('id', { ascending: false });
   const appRequest = (requests || []).find((r) => r.kind === 'application');
+  // Review aids (owner, 2026-12-09): automatic pre-check, phone calls, correction and re-submission
+  const RT = A.resub;
+  const PC = A.pre;
+  let pre = null;
+  let calls = [];
+  if (p.status === 'applied') {
+    const [{ data: others }, { data: callRows }] = await Promise.all([
+      supabase.from('partners').select('id, name, email, phone, public_phone, partner_code, status'),
+      supabase.from('application_calls').select('*').eq('partner_id', id).order('called_on', { ascending: false }).order('id', { ascending: false }),
+    ]);
+    calls = callRows || [];
+    const st = appRequest?.sim_state;
+    pre = {
+      dups: duplicates(p, others),
+      flags: appRequest ? settingsFlags(st?.open || p.open_time, st?.close || p.close_time, st?.types || appRequest.sim_types, appRequest.items) : null,
+    };
+  }
+  const snapshot = p.status === 'applied' ? applicationSnapshot(p, appRequest) : null;
+  const yenText = (v) => (v === 'full' ? A.btnFull : T.yen(Number(v).toLocaleString('ja-JP')));
   // Machines with their two Btn. IDs (given at approval; owner, 2026-12-06), and the numbers from before.
   const btnMachines = machinesOf(stores);
   const oldStores = (stores || []).filter((s) => s.machine_no == null);
@@ -100,7 +122,7 @@ export default async function AdminPartner({ params, searchParams }) {
       <p className="small">
         <Link href="/admin/partners">{A.back}</Link>
       </p>
-      <Notice sp={sp} o={O} extra={{ invited: A.invited, warnPrefix: A.approvedNoInvite, storesSaved: A.storesSaved, reqDecided: A.reqDecided, reqNoMail: A.reqNoMail, mfaReset: A.mfaResetDone, mfaResetNoMail: A.mfaResetNoMail, rejectNoMail: A.rejectNoMail, fixSent: A.review.fixSent, fixNoMail: A.review.fixNoMail, serviceStarted: A.serviceStarted, regChecked: A.reg.checked, regBad: A.reg.bad, ...FT.saved }} />
+      <Notice sp={sp} o={O} extra={{ invited: A.invited, warnPrefix: A.approvedNoInvite, storesSaved: A.storesSaved, reqDecided: A.reqDecided, reqNoMail: A.reqNoMail, mfaReset: A.mfaResetDone, mfaResetNoMail: A.mfaResetNoMail, rejectNoMail: A.rejectNoMail, fixSent: A.review.fixSent, fixNoMail: A.review.fixNoMail, resubSent: RT.sent, resubNoMail: RT.noMail, callSaved: A.calls.saved, serviceStarted: A.serviceStarted, regChecked: A.reg.checked, regBad: A.reg.bad, ...FT.saved }} />
 
       <AmanoNotice sp={sp} A={A} />
 
@@ -194,6 +216,11 @@ export default async function AdminPartner({ params, searchParams }) {
               {p.review_note && <Row label={A.rejectNote}>{p.review_note}</Row>}
               {p.changes_requested_at && <Row label={A.review.fixAt}>{jstDateTime(p.changes_requested_at)}</Row>}
               {p.changes_note && <Row label={A.review.fixNote}>{p.changes_note}</Row>}
+              {p.resubmit_until && p.resubmit_token_hash && <Row label={RT.until}>{p.resubmit_until}</Row>}
+              {p.revision?.changed?.length > 0 && p.resubmit_token_hash && (
+                <Row label={RT.changed}>{p.revision.changed.map((k) => (k === 'service' ? RT.service : k === 'paper_roll' ? applyValuesText(lang, 'apply').paperLabel : P.f[k === 'public_phone' ? 'publicPhone' : k] || k)).join('、')}</Row>
+              )}
+              {p.resubmitted_at && <Row label={RT.resubmitted}>{jstDateTime(p.resubmitted_at)}</Row>}
             </tbody>
           </table>
         </div>
@@ -213,8 +240,33 @@ export default async function AdminPartner({ params, searchParams }) {
             // and reject, set apart because it cannot be undone. Each asks for confirmation.
             <div className="card review-panel">
               <h2>
-                {A.review.title} <StatusBadge status={p.changes_requested_at ? 'changes' : 'applied'} label={p.changes_requested_at ? A.review.fixBadge : O.status.applied} />
+                {A.review.title} <StatusBadge status={p.resubmit_token_hash ? 'changes' : 'applied'} label={p.resubmit_token_hash ? RT.waiting : O.status.applied} />
               </h2>
+              {/* Automatic pre-check (owner, 2026-12-09): duplicates and settings that do not follow from the
+                  customer types; warnings only, the decision stays with Suzue */}
+              {pre && (
+                <div className="precheck">
+                  <h3>{PC.title}</h3>
+                  <ul className="small">
+                    {pre.dups.length === 0 ? <li>{PC.dupNone}</li> : pre.dups.map((d) => (
+                      <li key={d.id}>
+                        <Link href={`/admin/partners/${d.id}`}>{PC.dup(d.name, d.code, d.match.map((m) => PC.match[m]).join('・'))}</Link>
+                      </li>
+                    ))}
+                    {!pre.flags ? (
+                      <li>{PC.noTypes}</li>
+                    ) : pre.flags.above.length === 0 && !pre.flags.full && !pre.flags.machines ? (
+                      <li>{PC.setOk}</li>
+                    ) : (
+                      <>
+                        {pre.flags.above.length > 0 && <li>{PC.above(pre.flags.above.map(yenText).join('・'))}</li>}
+                        {pre.flags.full && <li>{PC.full}</li>}
+                        {pre.flags.machines && <li>{PC.machines(pre.flags.machines.have, pre.flags.machines.need)}</li>}
+                      </>
+                    )}
+                  </ul>
+                </div>
+              )}
               <RegistryCheck p={p} R={A.reg} />
               <form action={approveApplication} className="form review-approve">
                 <input type="hidden" name="id" value={p.id} />
@@ -223,15 +275,47 @@ export default async function AdminPartner({ params, searchParams }) {
                   ✓ {A.approve}
                 </ConfirmButton>
               </form>
-              <form action={requestApplicationChanges} className="form review-fix">
-                <input type="hidden" name="id" value={p.id} />
-                <h3>{A.review.fixTitle}</h3>
-                <label htmlFor="fix_note">{A.review.fixLabel}</label>
-                <textarea id="fix_note" name="fix_note" required maxLength={1000} style={{ minHeight: 90 }} />
-                <SubmitButton className="btn btn-outline-navy" confirm={A.review.fixConfirm}>
-                  {A.review.fix}
-                </SubmitButton>
-              </form>
+              {/* Phone calls with the applicant (owner, 2026-12-09) */}
+              <div className="review-calls">
+                <h3>{A.calls.title}</h3>
+                {calls.length === 0 ? (
+                  <p className="small muted">{A.calls.none}</p>
+                ) : (
+                  <ul className="small">
+                    {calls.map((c) => (
+                      <li key={c.id}>
+                        <span className="num nowrap">{c.called_on}</span>
+                        {c.person ? `（${c.person}）` : ''} {c.note}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                <form action={addApplicationCall} className="form">
+                  <input type="hidden" name="id" value={p.id} />
+                  <label htmlFor="called_on">{A.calls.on}</label>
+                  <input id="called_on" name="called_on" type="date" required defaultValue={jstToday()} max={jstToday()} style={{ maxWidth: 220 }} />
+                  <label htmlFor="call_person">{A.calls.person}</label>
+                  <input id="call_person" name="person" maxLength={100} />
+                  <label htmlFor="call_note">{A.calls.note}</label>
+                  <textarea id="call_note" name="note" required maxLength={1000} style={{ minHeight: 60 }} />
+                  <SubmitButton className="btn btn-line">{A.calls.add}</SubmitButton>
+                </form>
+              </div>
+              {/* Correction and re-submission (owner, 2026-12-09) */}
+              <details className="review-fix">
+                <summary>
+                  <h3 style={{ display: 'inline' }}>{RT.title}</h3>
+                </summary>
+                <p className="small muted">{RT.help}</p>
+                {/* A correction already sent opens again as sent, so it can be changed and sent once more */}
+                <ApplicationEdit
+                  id={p.id}
+                  lang={lang}
+                  fields={p.resubmit_token_hash && p.revision?.fields ? { ...snapshot.fields, ...p.revision.fields } : snapshot.fields}
+                  sim={p.resubmit_token_hash && p.revision?.sim ? p.revision.sim : snapshot.sim}
+                  R={RT}
+                />
+              </details>
               <form action={rejectApplication} className="form review-reject">
                 <input type="hidden" name="id" value={p.id} />
                 <h3>{A.review.rejectTitle}</h3>

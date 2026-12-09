@@ -43,13 +43,15 @@ const MIN_PER_S = 1440 / DAY;
 const BAYS = 10;
 
 /** 業種: second field of step 1 店舗・事業者の情報, so the shop drawing can match it (owner, 2026-12-07). */
-export function CategoryField({ label, choose, options, required, lang }) {
+// `changed` (the tag text, re-submission form, owner 2026-12-09) marks a business type Suzue corrected
+export function CategoryField({ label, choose, options, required, lang, changed = null }) {
   const s = useSim();
   return (
     <div className="sim-category form">
-      <div className="apply-row">
+      <div className={`apply-row${changed ? ' is-changed' : ''}`}>
         <label htmlFor="category">
           {label} <span className="small muted">（{required}）</span>
+          {changed && <span className="changed-tag">{changed}</span>}
         </label>
         <select id="category" required value={s.category} onChange={(e) => s.setCategory(e.target.value)}>
           <option value="" disabled>

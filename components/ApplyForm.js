@@ -1,7 +1,7 @@
 'use client';
 
 import { startTransition, useActionState, useCallback, useEffect, useRef, useState } from 'react';
-import { submitApplication } from '@/lib/actions/apply';
+import { submitApplication, resubmitApplication } from '@/lib/actions/apply';
 import { programText } from '@/lib/content/program';
 import { DOC_KINDS, MAX_DOC_BYTES } from '@/lib/program-data';
 import { href } from '@/lib/i18n';
@@ -46,12 +46,14 @@ const DOC_TYPES = ['application/pdf', 'image/jpeg', 'image/png'];
 // The email check the server makes (lib/actions/apply.js), so an address it would refuse leaves the step open
 const EMAIL_PATTERN = '[^\\s@]+@[^\\s@]+\\.[^\\s@]+';
 
-// One row: label on the left, field on the right (stacked on phones)
-function Field({ id, label, req, t, children }) {
+// One row: label on the left, field on the right (stacked on phones). `changed` marks a value Suzue
+// corrected, on the re-submission form (owner, 2026-12-09)
+function Field({ id, label, req, t, changed, children }) {
   return (
-    <div className="apply-row">
+    <div className={`apply-row${changed ? ' is-changed' : ''}`}>
       <label htmlFor={id}>
         {label} <span className="small muted">（{req ? t.required : t.optional}）</span>
+        {changed && <span className="changed-tag">{t.resub.changed}</span>}
       </label>
       {children}
     </div>
@@ -60,33 +62,51 @@ function Field({ id, label, req, t, children }) {
 
 // A numbered group of related fields (owner, 2026-12-03: groups with a reason, at most 5-6 items)
 // `done` puts a check mark on the step's number (owner, 2026-12-05)
-export function Group({ title, id, step, done, children }) {
+export function Group({ title, id, step, done, changed, children }) {
   return (
-    <section className={`apply-group${done ? ' is-done' : ''}`} id={id || (step ? `step-${step}` : undefined)} data-step={step}>
+    <section className={`apply-group${done ? ' is-done' : ''}${changed ? ' is-changed' : ''}`} id={id || (step ? `step-${step}` : undefined)} data-step={step}>
       <h2>{title}</h2>
       {children}
     </section>
   );
 }
 
-// Step 2 ご利用内容 is complete once its settings are saved and unchanged since
-export function ServiceGroup({ title, id, children }) {
+// Step 2 ご利用内容 is complete once its settings are saved and unchanged since. `changed` (re-submission,
+// owner 2026-12-09) marks settings Suzue corrected
+export function ServiceGroup({ title, id, changed, changedLabel, children }) {
   const sim = useSim();
   return (
-    <Group title={title} id={id} done={Boolean(sim.saved) && !sim.dirty && sim.canSave}>
+    <Group
+      title={
+        changed ? (
+          <>
+            {title} <span className="changed-tag">{changedLabel}</span>
+          </>
+        ) : (
+          title
+        )
+      }
+      id={id}
+      done={Boolean(sim.saved) && !sim.dirty && sim.canSave}
+      changed={changed}
+    >
       {children}
     </Group>
   );
 }
 
-export default function ApplyForm({ lang = 'ja', service = null }) {
+// `resubmit` (owner, 2026-12-09): the shop's own application opened from Suzue's link, filled in with Suzue's
+// corrections: { token, fields, changed: [field names], needDoc, hasDoc }. Nothing is kept in the tab then.
+export default function ApplyForm({ lang = 'ja', service = null, resubmit = null }) {
+  const pre = resubmit?.fields || {};
+  const ch = (k) => Boolean(resubmit?.changed?.includes(k));
   const t = programText(lang);
   const c = getContent(lang);
   const v = applyValuesText(lang, 'apply');
   const sim = useSim();
   const { setShop } = sim;
   // Step 2 ご利用内容 holds the simulator; the form sends what was saved there (owner, 2026-12-04)
-  const [state, action, pending] = useActionState(submitApplication.bind(null, lang), null);
+  const [state, action, pending] = useActionState(resubmit ? resubmitApplication.bind(null, lang, resubmit.token) : submitApplication.bind(null, lang), null);
   const [started, setStarted] = useState(0);
   useEffect(() => setStarted(Date.now()), []);
   // A step is complete when every required field in it is valid; the optional step 6 gets no mark
@@ -95,7 +115,9 @@ export default function ApplyForm({ lang = 'ja', service = null }) {
   const [fileName, setFileName] = useState('');
   const [fileTooBig, setFileTooBig] = useState(false);
   // The number field asks for the 法人番号 or the invoice number, after the kind of document (owner, 2026-12-07)
-  const [docKind, setDocKind] = useState('');
+  const [docKind, setDocKind] = useState(pre.doc_kind || '');
+  // The proof document is required, except on a re-submission that keeps the one already sent
+  const docRequired = !resubmit || Boolean(resubmit.needDoc) || !resubmit.hasDoc;
   // The number is checked as the server checks it (digits and check digit); a wrong one leaves step 4 open
   const [regBad, setRegBad] = useState(false);
   const checkReg = (el) => {
@@ -113,7 +135,7 @@ export default function ApplyForm({ lang = 'ja', service = null }) {
   const [order, setOrder] = useState(null);
   // Step 3 business phone: ticked by default, it mirrors the step 2 phone for customers; typing a
   // different number unticks it (owner, 2026-12-07)
-  const [samePhone, setSamePhone] = useState(true);
+  const [samePhone, setSamePhone] = useState(!resubmit || !pre.phone || pre.phone === pre.public_phone);
   const syncPhone = (e) => {
     const form = formRef.current;
     if (!form) return;
@@ -168,6 +190,11 @@ export default function ApplyForm({ lang = 'ja', service = null }) {
   // The typed entries stay in this tab, so a reload does not empty the form (owner, 2026-12-06).
   // Not kept: the document file (a browser cannot) and the agreement ticks (given again on purpose).
   useEffect(() => {
+    if (resubmit) {
+      check();
+      readEntries();
+      return;
+    }
     try {
       const kept = JSON.parse(window.sessionStorage.getItem(KEEP_KEY) || 'null');
       const form = formRef.current;
@@ -185,15 +212,19 @@ export default function ApplyForm({ lang = 'ja', service = null }) {
       // Unreadable or blocked storage: start empty
     }
     readEntries();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [check, readEntries]);
   useEffect(() => {
+    if (resubmit) return;
     try {
       window.sessionStorage.setItem(SIGN_KEY, JSON.stringify(signEdits));
     } catch {
       // Storage full or blocked: the form still works
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [signEdits]);
   const keep = () => {
+    if (resubmit) return;
     try {
       const fd = new FormData(formRef.current);
       window.sessionStorage.setItem(KEEP_KEY, JSON.stringify(Object.fromEntries(KEEP_FIELDS.map((k) => [k, String(fd.get(k) || '')]))));
@@ -221,7 +252,7 @@ export default function ApplyForm({ lang = 'ja', service = null }) {
     return (
       <div className="card apply-done" role="status" ref={doneRef}>
         <h2>
-          <span className="apply-done-mark" aria-hidden="true">✓</span> {t.doneTitle}
+          <span className="apply-done-mark" aria-hidden="true">✓</span> {resubmit ? t.resub.doneTitle : t.doneTitle}
         </h2>
         {sent && (
           <dl>
@@ -233,7 +264,7 @@ export default function ApplyForm({ lang = 'ja', service = null }) {
             <dd>{sent.email}</dd>
           </dl>
         )}
-        <p>{t.doneBody}</p>
+        <p>{resubmit ? t.resub.doneBody : t.doneBody}</p>
       </div>
     );
   }
@@ -277,35 +308,35 @@ export default function ApplyForm({ lang = 'ja', service = null }) {
       </div>
 
       <Group title={t.sections.business} step="business" done={done.business}>
-        <Field id="company" label={t.f.company} req t={t}>
-          <input id="company" name="company" required maxLength={200} autoComplete="organization" />
+        <Field id="company" label={t.f.company} req t={t} changed={ch('company')}>
+          <input id="company" name="company" required maxLength={200} autoComplete="organization" defaultValue={pre.company} />
         </Field>
         {/* 業種 second, so the drawing shows the shop's kind of business early (owner, 2026-12-07) */}
-        <CategoryField lang={lang} label={t.f.category} choose={t.choose} options={t.categories} required={t.required} />
-        <Field id="representative" label={t.f.representative} req t={t}>
-          <input id="representative" name="representative" required maxLength={200} />
+        <CategoryField lang={lang} label={t.f.category} choose={t.choose} options={t.categories} required={t.required} changed={ch('category') ? t.resub.changed : null} />
+        <Field id="representative" label={t.f.representative} req t={t} changed={ch('representative')}>
+          <input id="representative" name="representative" required maxLength={200} defaultValue={pre.representative} />
         </Field>
-        <Field id="address" label={t.f.address} req t={t}>
-          <input id="address" name="address" required maxLength={300} autoComplete="street-address" />
+        <Field id="address" label={t.f.address} req t={t} changed={ch('address')}>
+          <input id="address" name="address" required maxLength={300} autoComplete="street-address" defaultValue={pre.address} />
         </Field>
         {/* The number for the public, shown on the information sheet; the business number only if different (owner, 2026-12-07) */}
-        <Field id="public_phone" label={t.f.publicPhone} req t={t}>
-          <input id="public_phone" name="public_phone" type="tel" required maxLength={30} autoComplete="tel" />
+        <Field id="public_phone" label={t.f.publicPhone} req t={t} changed={ch('public_phone')}>
+          <input id="public_phone" name="public_phone" type="tel" required maxLength={30} autoComplete="tel" defaultValue={pre.public_phone} />
         </Field>
-        <Field id="website" label={t.f.website} t={t}>
-          <input id="website" name="website" type="text" inputMode="url" autoCapitalize="off" maxLength={300} placeholder="https://" />
+        <Field id="website" label={t.f.website} t={t} changed={ch('website')}>
+          <input id="website" name="website" type="text" inputMode="url" autoCapitalize="off" maxLength={300} placeholder="https://" defaultValue={pre.website} />
         </Field>
       </Group>
 
       {service}
 
       <Group title={t.sections.contact} step="contact" done={done.contact}>
-        <Field id="contact" label={t.f.contact} req t={t}>
-          <input id="contact" name="contact" required maxLength={200} autoComplete="name" />
+        <Field id="contact" label={t.f.contact} req t={t} changed={ch('contact')}>
+          <input id="contact" name="contact" required maxLength={200} autoComplete="name" defaultValue={pre.contact} />
         </Field>
-        <Field id="phone" label={t.f.phone} t={t}>
+        <Field id="phone" label={t.f.phone} t={t} changed={ch('phone')}>
           <div className="phone-same">
-            <input id="phone" name="phone" type="tel" maxLength={30} />
+            <input id="phone" name="phone" type="tel" maxLength={30} defaultValue={pre.phone} />
             <label className="check">
               <input
                 type="checkbox"
@@ -321,8 +352,8 @@ export default function ApplyForm({ lang = 'ja', service = null }) {
             </label>
           </div>
         </Field>
-        <Field id="email" label={t.f.email} req t={t}>
-          <input id="email" name="email" type="email" required pattern={EMAIL_PATTERN} maxLength={200} autoComplete="email" />
+        <Field id="email" label={t.f.email} req t={t} changed={ch('email')}>
+          <input id="email" name="email" type="email" required pattern={EMAIL_PATTERN} maxLength={200} autoComplete="email" defaultValue={pre.email} />
         </Field>
       </Group>
 
@@ -334,7 +365,7 @@ export default function ApplyForm({ lang = 'ja', service = null }) {
           <div>
             {DOC_KINDS.map((k) => (
               <label key={k} className="check">
-                <input type="radio" name="doc_kind" value={k} required onChange={() => setDocKind(k)} />
+                <input type="radio" name="doc_kind" value={k} required defaultChecked={pre.doc_kind === k} onChange={() => setDocKind(k)} />
                 <span>{t.docKinds[k]}</span>
               </label>
             ))}
@@ -352,6 +383,7 @@ export default function ApplyForm({ lang = 'ja', service = null }) {
                 inputMode="text"
                 autoComplete="off"
                 maxLength={20}
+                defaultValue={pre.reg_number}
                 style={{ maxWidth: 260 }}
                 placeholder={docKind === 'registry' ? '1234567890123' : 'T1234567890123'}
               />
@@ -359,7 +391,7 @@ export default function ApplyForm({ lang = 'ja', service = null }) {
             </div>
           </Field>
         )}
-        <Field id="document" label={t.f.docFile} req t={t}>
+        <Field id="document" label={t.f.docFile} req={docRequired} t={t} changed={Boolean(resubmit?.needDoc)}>
           {/* Our own button, so it reads in the page's language and not the browser's (owner, 2026-12-05).
               The real input stays in place (required, keyboard focus), drawn invisible over the button. */}
           <div className="file-pick">
@@ -368,7 +400,7 @@ export default function ApplyForm({ lang = 'ja', service = null }) {
               name="document"
               type="file"
               accept="application/pdf,image/jpeg,image/png"
-              required
+              required={docRequired}
               onChange={(e) => {
                 // Over the limit: say so now, not after sending (owner, 2026-12-06)
                 const f = e.target.files?.[0];
@@ -388,6 +420,12 @@ export default function ApplyForm({ lang = 'ja', service = null }) {
           {fileTooBig && (
             <p className="small simx-warn" role="alert">
               {t.errors.file}
+            </p>
+          )}
+          {/* Re-submission: the document already sent stays unless Suzue asked for a new one (owner, 2026-12-09) */}
+          {resubmit && (
+            <p className="small muted" style={{ margin: '4px 0 0' }}>
+              {resubmit.needDoc ? t.resub.docNeeded : docRequired ? null : t.resub.docKept}
             </p>
           )}
         </Field>
@@ -430,11 +468,11 @@ export default function ApplyForm({ lang = 'ja', service = null }) {
 
       <Group title={t.sections.listing}>
         <label className="check">
-          <input type="checkbox" name="permission_a" />
+          <input type="checkbox" name="permission_a" defaultChecked={Boolean(pre.permission_a)} />
           <span>{t.permissionA}</span>
         </label>
         <label className="check">
-          <input type="checkbox" name="permission_b" />
+          <input type="checkbox" name="permission_b" defaultChecked={Boolean(pre.permission_b)} />
           <span>{t.permissionB}</span>
         </label>
         <Field id="logo" label={t.f.logo} t={t}>
@@ -496,8 +534,8 @@ export default function ApplyForm({ lang = 'ja', service = null }) {
 
       {/* The paper roll is chosen by the shop, required, as the last step (owner, 2026-12-07); no default */}
       <Group step="paper" done={done.paper} title={v.paperTitle}>
-        <Field id="paper_roll" label={v.paperLabel} req t={t}>
-          <select id="paper_roll" name="paper_roll" required defaultValue="">
+        <Field id="paper_roll" label={v.paperLabel} req t={t} changed={ch('paper_roll')}>
+          <select id="paper_roll" name="paper_roll" required defaultValue={pre.paper_roll ?? ''}>
             <option value="" disabled>
               {v.paperChoose}
             </option>
@@ -602,7 +640,7 @@ export default function ApplyForm({ lang = 'ja', service = null }) {
       )}
       {/* Grey whenever the application cannot be sent (owner, 2026-12-08); orange while sending */}
       <button className={`btn btn-primary${blocked && !pending ? ' is-off' : ''}`} type="submit" disabled={pending || blocked}>
-        {pending ? t.sending : t.submit}
+        {pending ? t.sending : resubmit ? t.resub.submit : t.submit}
       </button>
     </form>
   );

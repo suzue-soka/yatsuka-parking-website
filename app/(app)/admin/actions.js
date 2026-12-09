@@ -7,7 +7,7 @@ import { revalidatePath } from 'next/cache';
 import { requireAdmin } from '@/lib/admin-guard';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { sendMail, ownAddress } from '@/lib/mail';
-import { requestApprovedMail, mfaResetMail, amanoOrderMail, applicationRejectedMail, applicationChangesMail, partnerInviteMail } from '@/lib/content/mail';
+import { requestApprovedMail, mfaResetMail, amanoOrderMail, applicationRejectedMail, applicationChangesMail, partnerInviteMail, machineLines } from '@/lib/content/mail';
 import { SITE } from '@/lib/site';
 import { appText } from '@/lib/content/app';
 import { onbText } from '@/lib/content/onboarding';
@@ -19,6 +19,13 @@ import { getAppLang } from '@/lib/app-lang';
 import { revalidateHome, promotePendingLogo, LOGO_BUCKET } from '@/lib/partner-logos';
 import { machinesOf, amanoMachineLine } from '@/lib/button-ids';
 import { parseRegNumber, checkApplicant } from '@/lib/nta';
+import { randomBytes } from 'node:crypto';
+import { applicationSnapshot, EDIT_FIELDS, readService, tokenHash } from '@/lib/application-form';
+import { programText } from '@/lib/content/program';
+import { applyValuesText } from '@/lib/content/apply-values';
+import { getContent } from '@/lib/content';
+import { addWorkingDays } from '@/lib/holidays';
+import { jstToday } from '@/lib/dates';
 
 const back = (id, params) => redirect(`/admin/partners/${id}?${new URLSearchParams(params)}`);
 const s = (fd, k, max = 300) => String(fd.get(k) ?? '').trim().slice(0, max);
@@ -177,25 +184,82 @@ export async function resendInvite(fd) {
   back(id, { ok: 'invited' });
 }
 
-// Ask the applicant to check or correct something (owner, 2026-12-07): the application stays 'applied',
-// the text is kept on the record and emailed to the shop, which answers by replying to that email.
-export async function requestApplicationChanges(fd) {
+// Suzue's correction of an application and the request to re-submit it (owner, 2026-12-09; replaces the
+// 2026-12-07 email that asked the shop to reply). The corrected application waits in `revision`; the shop
+// gets the corrections and a personal link to its own application form, valid 15 working days. The
+// application itself changes only when the shop re-submits (lib/actions/apply.js resubmitApplication).
+export async function requestResubmission(fd) {
   const { supabase } = await requireAdmin();
   const id = s(fd, 'id', 40);
-  const note = s(fd, 'fix_note', 1000);
-  const { error } = await supabase.rpc('request_application_changes', { p_partner: id, p_note: note });
+  const RT = onbText(await getAppLang()).admin.resub;
+  const { data: p } = await supabase.from('partners').select('*').eq('id', id).single();
+  if (!p || p.status !== 'applied') back(id, { err: 'application not found or already reviewed' });
+  const { data: req } = await supabase.from('machine_requests').select('*').eq('partner_id', id).eq('kind', 'application').eq('status', 'pending').order('id', { ascending: false }).limit(1).maybeSingle();
+  const base = applicationSnapshot(p, req);
+  // The corrected entries, read and checked like the application form
+  const fields = Object.fromEntries(EDIT_FIELDS.map((k) => [k, s(fd, k, k === 'address' || k === 'website' ? 300 : 200)]));
+  for (const k of ['company', 'category', 'representative', 'address', 'public_phone', 'contact', 'email', 'paper_roll']) {
+    if (!fields[k]) back(id, { err: `${k}: required` });
+  }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(fields.email)) back(id, { err: 'email' });
+  const service = readService(fd);
+  if (service.error) back(id, { err: service.error });
+  const sim = { ...service.simState, category: fields.category };
+  const same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+  const changed = EDIT_FIELDS.filter((k) => String(base.fields[k] ?? '') !== fields[k]);
+  const baseItems = (req?.items || []).map((m) => m?.values || []);
+  const serviceChanged =
+    !same(baseItems, service.simState.machines) || base.sim.open !== service.simState.open || base.sim.close !== service.simState.close ||
+    (base.sim.periods && !same(base.sim.periods, service.simState.periods)) || (base.sim.closedNote || '') !== service.simState.closedNote;
+  if (serviceChanged) changed.push('service');
+  const note = s(fd, 'note', 1000);
+  const needDoc = fd.get('need_doc') === 'on';
+  if (!changed.length && !note && !needDoc) back(id, { err: RT.nothing });
+
+  // The changes as the shop reads them, in its language: label, before, after
+  const lang = p.applied_lang || 'ja';
+  const PT = programText(lang);
+  const AV = applyValuesText(lang, 'apply');
+  const paperName = (i) => getContent(lang).validator.paper.items[Number(i)]?.name || '';
+  const shown = (k, v) => (k === 'category' ? PT.categories[v] || v : k === 'paper_roll' ? paperName(v) : v);
+  const label = { company: PT.f.company, category: PT.f.category, representative: PT.f.representative, address: PT.f.address, public_phone: PT.f.publicPhone, website: PT.f.website, contact: PT.f.contact, phone: PT.f.phone, email: PT.f.email, paper_roll: AV.paperLabel };
+  const changes = changed.filter((k) => k !== 'service').map((k) => [label[k], shown(k, base.fields[k]), shown(k, fields[k])]);
+  if (serviceChanged) {
+    const hours = (x) => (x.open && x.close ? `${x.open}〜${x.close}` : '');
+    if (hours(base.sim) !== hours(service.simState)) changes.push([AV.hours, hours(base.sim), hours(service.simState)]);
+    const before = machineLines(lang, (req?.items || []));
+    const after = machineLines(lang, service.items);
+    for (let i = 0; i < Math.max(before.length, after.length); i += 1) {
+      if (before[i] !== after[i]) changes.push([AV.machine.replace('{n}', i + 1), before[i] || '', after[i] || '']);
+    }
+  }
+
+  const token = randomBytes(24).toString('base64url');
+  const until = addWorkingDays(jstToday(), 15);
+  const revision = { fields, sim, changed, needDoc };
+  const { error } = await supabase.rpc('request_application_resubmission', { p_partner: id, p_note: note || null, p_revision: revision, p_token_hash: tokenHash(token), p_until: until });
   revalidatePath('/admin');
   revalidatePath('/admin/partners');
   if (error) back(id, { err: error.message });
   let mailError = null;
   try {
-    const { data: p } = await supabase.from('partners').select('name, email, applied_lang').eq('id', id).single();
-    await sendMail({ to: p.email, ...applicationChangesMail(p.applied_lang || 'ja', { name: p.name, note }) });
+    const path = lang === 'ja' ? '' : `/${lang}`;
+    const [y, m, d] = until.split('-').map(Number);
+    const untilText = lang === 'en' ? new Date(Date.UTC(y, m - 1, d)).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }) : `${y}年${m}月${d}日`;
+    await sendMail({ to: p.email, ...applicationChangesMail(lang, { name: p.name, note, changes, needDoc, url: `${SITE.url}${path}/partners/resubmit/${token}`, until: untilText }) });
   } catch (e) {
     mailError = e.message || 'error';
   }
-  if (mailError) back(id, { warn: mailError, wk: 'fixNoMail' });
-  back(id, { ok: 'fixSent' });
+  if (mailError) back(id, { warn: mailError, wk: 'resubNoMail' });
+  back(id, { ok: 'resubSent' });
+}
+
+// A phone call with the applicant during the review (owner, 2026-12-09)
+export async function addApplicationCall(fd) {
+  const { supabase } = await requireAdmin();
+  const id = s(fd, 'id', 40);
+  const { error } = await supabase.rpc('add_application_call', { p_partner: id, p_on: s(fd, 'called_on', 10), p_person: s(fd, 'person', 100) || null, p_note: s(fd, 'note', 1000) });
+  back(id, error ? { err: error.message } : { ok: 'callSaved' });
 }
 
 export async function rejectApplication(fd) {

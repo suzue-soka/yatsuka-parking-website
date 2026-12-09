@@ -50,7 +50,7 @@ function useYen(lang) {
 export function SimProvider({ children, initial, persist, withCategory = false, autoSave = false }) {
   const [shop, setShop] = useState({});
   // The shop's business type, asked first on the application so the drawing can match it (owner, 2026-12-07)
-  const [category, setCategory] = useState('');
+  const [category, setCategory] = useState(initial?.category || '');
   const canSave = !withCategory || Boolean(category);
   const hm = (v) => (/^\d{1,2}:\d{2}$/.test(v || '') ? v.padStart(5, '0').split(':') : ['', '00']);
   // Opening hours are a list of periods (owner, 2026-12-06): lunch breaks, other hours by weekday or on
@@ -72,7 +72,7 @@ export function SimProvider({ children, initial, persist, withCategory = false, 
   const longestIndex = longest ? periods.findIndex((x) => { const y = asTimes(x); return y.open === longest.open && y.close === longest.close; }) : -1;
   const time = longest ? { oh: longest.open.slice(0, 2), om: longest.open.slice(3), ch: longest.close.slice(0, 2), cm: longest.close.slice(3) } : { oh: '', om: '00', ch: '', cm: '00' };
   // Closed days the day rows cannot say (元日, 毎月第3水曜日), as text (owner, 2026-12-07)
-  const [closedNote, setClosedNote] = useState('');
+  const [closedNote, setClosedNote] = useState(typeof initial?.closedNote === 'string' ? initial.closedNote : '');
   const [types, setTypes] = useState(() => {
     const list = (Array.isArray(initial?.types) ? initial.types : [])
       .filter((ty) => ty && /^\d{1,3}$/.test(String(ty.h)) && /^\d{1,5}$/.test(String(ty.n)))
@@ -128,12 +128,15 @@ export function SimProvider({ children, initial, persist, withCategory = false, 
   const estimate = filled ? rows.reduce((a, r) => a + r.total, 0) : null;
 
   // Machines and buttons (step 4), kept here so the saved settings can include them
-  const [extra, setExtra] = useState(1);
+  // `initial.machines` ([[400, 'full'], …], owner 2026-12-09) fills the machines of an application that is
+  // corrected by Suzue or re-submitted by the shop; those settings were confirmed when they were sent
+  const initMachines = Array.isArray(initial?.machines) ? initial.machines.filter(Array.isArray).slice(0, 5) : [];
+  const [extra, setExtra] = useState(initMachines.length || 1);
   // Extra machines, or buttons without a customer type, must be confirmed before saving (owner, 2026-12-06)
-  const [confirmed, setConfirmed] = useState(false);
+  const [confirmed, setConfirmed] = useState(initMachines.length > 0);
   const count = Math.min(Math.max(extra, needed), 5);
-  const [values, setValues] = useState(() => Array.from({ length: 5 }, () => [null, null]));
-  const [second, setSecond] = useState(() => Array.from({ length: 5 }, () => false));
+  const [values, setValues] = useState(() => Array.from({ length: 5 }, (_, i) => [initMachines[i]?.[0] ?? null, initMachines[i]?.[1] ?? null]));
+  const [second, setSecond] = useState(() => Array.from({ length: 5 }, (_, i) => initMachines[i]?.[1] != null));
   const first = buttons[0]?.value ?? 0;
   const clamp = (v) => (v === FULL || (v != null && steps.includes(v)) ? v : first);
   // A button that the simulator set shows its value; the others are the shop's own choice

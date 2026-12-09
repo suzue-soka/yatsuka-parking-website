@@ -1,7 +1,9 @@
-// Daily at 09:00 JST (vercel.json). Vercel sends "Authorization: Bearer <CRON_SECRET>";
+// Daily at 09:00 JST (vercel.json): overdue invoices, then expired re-submission links (owner, 2026-12-09). Vercel sends "Authorization: Bearer <CRON_SECRET>";
 // CRON_SECRET is a Vercel environment variable added by the owner. Without it the job refuses to run.
 import { createAdminClient } from '@/lib/supabase/admin';
 import { runOverdueJob } from '@/lib/reminders';
+import { runResubmitExpiry } from '@/lib/resubmit-expiry';
+import { jstToday } from '@/lib/dates';
 
 export const dynamic = 'force-dynamic';
 
@@ -12,9 +14,19 @@ export async function GET(request) {
   }
   try {
     const origin = (process.env.NEXT_PUBLIC_SITE_URL || 'https://www.yatsuka-parking.jp').replace(/\/$/, '');
-    const result = await runOverdueJob(createAdminClient(), { origin });
+    const admin = createAdminClient();
+    const result = await runOverdueJob(admin, { origin });
     console.log('overdue job', JSON.stringify(result));
-    return Response.json(result);
+    // Same daily run: applications whose re-submission link expired are rejected (owner, 2026-12-09)
+    let expiry;
+    try {
+      expiry = await runResubmitExpiry(admin, jstToday());
+      console.log('resubmit expiry', JSON.stringify(expiry));
+    } catch (e) {
+      console.error('resubmit expiry failed', e);
+      expiry = { error: e.message };
+    }
+    return Response.json({ ...result, resubmitExpiry: expiry });
   } catch (e) {
     console.error('overdue job failed', e);
     return Response.json({ error: e.message }, { status: 500 });

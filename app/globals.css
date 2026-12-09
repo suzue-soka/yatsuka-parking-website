@@ -1198,6 +1198,7 @@ tbody tr {
 /* ---------- Admin detail page: wide information column + action column ---------- */
 .detail-layout {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
   align-items: start;
 }
@@ -4392,3 +4393,18 @@ p {
 .phone-same input[type='tel'] { flex: 1 1 200px; }
 .form .phone-same label.check { margin-top: 0; align-items: center; }
 .form .phone-same label.check input { margin-top: 0; }
+
+/* Re-submission form (owner, 2026-12-09): values Suzue corrected are tinted, with a tag by the label */
+.apply-row.is-changed { background: #fff3e6; border-radius: 10px; box-shadow: 0 0 0 6px #fff3e6; }
+.apply-group.is-changed { border-color: var(--orange); }
+.changed-tag { display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: 999px; background: var(--orange); color: var(--white); font-size: 12px; font-weight: 700; line-height: 1.6; white-space: nowrap; vertical-align: middle; }
+.apply-group > h2 .changed-tag { color: var(--white); }
+/* Review aids (owner, 2026-12-09): pre-check, phone calls, correction */
+.review-panel .precheck { margin: 0 0 14px; padding: 10px 14px; border-radius: 12px; background: var(--bg-soft, #f4f6f9); }
+.review-panel .precheck ul, .review-calls ul { margin: 0; padding-left: 18px; }
+.review-panel .precheck li + li, .review-calls li + li { margin-top: 4px; }
+.review-calls, .review-panel details.review-fix { margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--line); }
+.review-panel details.review-fix summary { cursor: pointer; }
+.review-fix .apply-group > h2 { position: static; display: inline-block; max-width: 100%; white-space: normal; font-size: 15px; margin: 0 0 12px; }
+.review-fix label, .review-fix span { overflow-wrap: anywhere; }
+.review-fix .check { max-width: 100%; white-space: normal; } .review-fix .check span { min-width: 0; }

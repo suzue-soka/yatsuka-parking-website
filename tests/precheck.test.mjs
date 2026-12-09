@@ -1,0 +1,37 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { duplicates, nameKey, neededValues, settingsFlags } from '../lib/precheck.js';
+import { addWorkingDays } from '../lib/holidays.js';
+
+test('15 working days skip weekends and national holidays', () => {
+  // 2026-12-09 (Wed) + 15 working days: 12/10-12/11, 12/14-12/18, 12/21-12/25, 12/28-12/30 → 12/30
+  assert.equal(addWorkingDays('2026-12-09', 15), '2026-12-30');
+  // 2027-01-01 (元日) and 01-11 (成人の日) are skipped
+  assert.equal(addWorkingDays('2026-12-31', 1), '2027-01-04');
+  assert.equal(addWorkingDays('2027-01-08', 1), '2027-01-12');
+});
+
+test('duplicates by email, phone digits and name without company form', () => {
+  const p = { id: 'a', name: '株式会社 ABC', email: 'x@y.jp', phone: '048-111-2222', public_phone: '' };
+  const others = [
+    { id: 'a', name: 'ABC', email: 'x@y.jp' },
+    { id: 'b', name: 'ABC株式会社', email: 'other@y.jp', phone: '0481112222', status: 'active', partner_code: 'P002' },
+    { id: 'c', name: 'XYZ', email: 'X@Y.JP', status: 'approved' },
+    { id: 'd', name: 'ABC', email: 'x@y.jp', status: 'rejected' },
+  ];
+  const d = duplicates(p, others);
+  assert.deepEqual(d.map((x) => [x.id, x.match]), [['b', ['phone', 'name']], ['c', ['email']]]);
+  assert.equal(nameKey('（株）ＡＢＣ'), 'abc');
+});
+
+test('settings flags follow the simulator suggestion', () => {
+  // 10:00-20:00, a 1-hour visit needs 400円 and a 3-hour visit 1,200円
+  const types = [{ h: '1', n: '50' }, { h: '3', n: '20' }];
+  assert.deepEqual(neededValues('10:00', '20:00', types), [400, 1200]);
+  assert.deepEqual(settingsFlags('10:00', '20:00', types, [{ values: [400, 1200] }]), { above: [], full: false, machines: null });
+  const odd = settingsFlags('10:00', '20:00', types, [{ values: [400, 1600] }, { values: ['full'] }]);
+  assert.deepEqual(odd.above, [1600]);
+  assert.equal(odd.full, true);
+  assert.deepEqual(odd.machines, { have: 2, need: 1 });
+  assert.equal(settingsFlags('10:00', '20:00', null, [{ values: [400] }]), null);
+});
