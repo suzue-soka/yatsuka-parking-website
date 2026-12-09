@@ -31,7 +31,7 @@ export default function FacilityGrid({ items, labels }) {
                   a.t
                 )}
               </strong>
-              {a.d && <div className="small muted">{a.d}</div>}
+              <div className="small muted">{a.d}</div>
               {a.note && <div className="small facility-note">{markDate(a.note)}</div>}
             </div>
           </div>
