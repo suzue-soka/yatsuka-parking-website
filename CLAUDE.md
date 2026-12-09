@@ -86,6 +86,10 @@ The aim is to follow the rules that exist, not to add new ones.
   month; admin confirms each transfer). Any new version of `create_monthly_drafts` or `my_validations`
   must keep the flat-fee checks (`private.flat_fee_yen` / `private.flat_fee_for`); PR 34's loaner SQL
   replaced both functions and dropped them until `20261202000600_flat_fee_receipts.sql` restored them.
+- Free time (owner, 2026-12-10, asked twice): never advertise the free minutes after entry (5 min now,
+  20 min from 2027-02-02) on the website, in rates, notes, FAQ, news or marketing text. It is stated only
+  in the 駐車場利用規約 (terms) and on the signs; the simulator may show its conditional result line, and the
+  partner form may explain that a visit inside the free time needs no button. Do not list it as a review gap.
 - Price and discount together: price first, discount in brackets — 300円（1時間無料）, never
   1時間無料（300円）. Use `priceLabel()` from `lib/price-label.js` (owner, 2026-11-16).
 - Japanese documents (letters, FAX cover sheets, contracts, notices, generated PDFs) follow the
