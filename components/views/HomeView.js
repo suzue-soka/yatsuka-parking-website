@@ -12,6 +12,7 @@ import { getContent } from '@/lib/content';
 import { href } from '@/lib/i18n';
 import { sortedNews, formatNewsDate } from '@/lib/news';
 import { programText } from '@/lib/content/program';
+import { AMANO_PLATE_NOT_READ_CONFIRMED } from '@/lib/content/pending';
 import { markDate } from '@/lib/mark-date';
 
 // Payment-method cards: shown in RATES on PC, in FACILITY on phones and tablets.
@@ -433,6 +434,7 @@ export default function HomeView({ lang = 'ja' }) {
                   </summary>
                   <p>
                     {faqText(f.a)}
+                    {AMANO_PLATE_NOT_READ_CONFIRMED && f.aPending && <> {faqText(f.aPending)}</>}
                     {f.link && (
                       <>
                         {' '}
