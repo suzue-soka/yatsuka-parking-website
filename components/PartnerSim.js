@@ -11,6 +11,7 @@ import { valueSteps, FULL, FULL_SUGGEST_ABOVE } from '@/lib/value-items';
 import { applyValuesText } from '@/lib/content/apply-values';
 import { getContent } from '@/lib/content';
 import { DAYS, longestPeriod, cleanSchedule, periodMinutes, dayName } from '@/lib/schedule';
+import { markDate } from '@/lib/mark-date';
 
 const HOURS = Array.from({ length: 24 }, (_, h) => String(h).padStart(2, '0'));
 const MINUTES = Array.from({ length: 12 }, (_, k) => String(k * 5).padStart(2, '0'));
@@ -536,7 +537,7 @@ export function Simulator({ lang = 'ja', machines = true, apply = false }) {
           )}
         </>
       )}
-      <p className="small muted sim-note">{t.rate}</p>
+      <p className="small muted sim-note">{markDate(t.rate)}</p>
     </div>
   );
 }

@@ -1,4 +1,5 @@
 import { PRIVACY_POLICY } from '@/lib/content/privacy-policy';
+import { markDate } from '@/lib/mark-date';
 
 // プライバシーポリシー (lawyer-reviewed text, owner 2026-12-07). Japanese is the official text; the English
 // and Chinese pages are reference translations and say so at the top.
@@ -12,7 +13,7 @@ const nb = (text) =>
         {part}
       </span>
     ) : (
-      part
+      <span key={i}>{markDate(part)}</span>
     )
   );
 

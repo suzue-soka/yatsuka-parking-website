@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { markDate } from '@/lib/mark-date';
 
 // Two tiers on every screen size (owner, 2026-11-27): the seven facts that decide a visit stay
 // visible, the rest open with one button.
@@ -31,7 +32,7 @@ export default function FacilityGrid({ items, labels }) {
                 )}
               </strong>
               <div className="small muted">{a.d}</div>
-              {a.note && <div className="small facility-note">{a.note}</div>}
+              {a.note && <div className="small facility-note">{markDate(a.note)}</div>}
             </div>
           </div>
         ))}

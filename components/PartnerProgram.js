@@ -5,6 +5,7 @@ import { getContent } from '@/lib/content';
 import { programText } from '@/lib/content/program';
 import { partnerProgramText } from '@/lib/content/partner-program';
 import { href } from '@/lib/i18n';
+import { markDate } from '@/lib/mark-date';
 
 
 // First sentence end (。 or .) included in the first piece
@@ -145,7 +146,7 @@ export default function PartnerProgram({ lang = 'ja' }) {
         <ol>
           {p.next.map((x) => (
             <li key={x.n}>
-              <strong className="num nowrap">{x.n}</strong>
+              <strong className="num nowrap">{markDate(x.n)}</strong>
               <span>{x.t}</span>
             </li>
           ))}

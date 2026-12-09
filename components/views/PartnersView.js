@@ -9,6 +9,7 @@ import { programText } from '@/lib/content/program';
 import { DISCOUNT_TYPES, VOLUME_TIERS } from '@/lib/program-data';
 import { href } from '@/lib/i18n';
 import { priceLabel } from '@/lib/price-label';
+import { markDate } from '@/lib/mark-date';
 
 const yenNum = (n) => n.toLocaleString('ja-JP');
 
@@ -48,7 +49,7 @@ export default function PartnersView({ lang = 'ja', resubmit = null }) {
         ) : (
           <>
             <p style={{ margin: '8px 0 0' }}>
-              {t.startNote.map((x, i) => (i % 2 ? <strong key={i} style={{ whiteSpace: 'nowrap' }}>{x}</strong> : x))}
+              {t.startNote.map((x, i) => (i % 2 ? <strong key={i} style={{ whiteSpace: 'nowrap' }}>{markDate(x)}</strong> : x))}
             </p>
             <p>{t.applyIntro}</p>
           </>

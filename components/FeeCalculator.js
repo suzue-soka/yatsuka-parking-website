@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { calculateFee, toMinutes, fromMinutes, formatDateTime, formatTime, formatDuration, yen, REPORT_HOURS } from '@/lib/fees';
 import { getContent } from '@/lib/content';
+import { markDate } from '@/lib/mark-date';
 
 const HOURS = Array.from({ length: 24 }, (_, i) => String(i).padStart(2, '0'));
 const MINUTES = Array.from({ length: 60 }, (_, i) => String(i).padStart(2, '0'));
@@ -177,7 +178,7 @@ export default function FeeCalculator({ lang = 'ja' }) {
 
       <ul className="small muted">
         {t.notes.map((n) => (
-          <li key={n} className="calc-note">{n}</li>
+          <li key={n} className="calc-note">{markDate(n)}</li>
         ))}
         <li>
           {t.monthlyNote[0]}
