@@ -101,6 +101,7 @@ function jsonLd(c, lang) {
   return JSON.stringify(data).replace(/</g, '\\u003c');
 }
 
+const START_DATE = /(2027年2月2日から|from 2 Feb 2027|2027年2月2日起)/;
 const NOTE_KEEP = /(\d+分\d+円|¥[\d,]+ per \d+ min|每\d+分钟[\d,]+日元|[\d,]+円|[\d,]+日元|\d+ minutes|\d+分钟|\d+分|\d{1,2}:\d{2}[〜–]\d{1,2}:\d{2})/;
 
 export default function HomeView({ lang = 'ja' }) {
@@ -390,7 +391,10 @@ export default function HomeView({ lang = 'ja' }) {
             </p>
             <ul>
               {c.access.items.map((i) => (
-                <li key={i} className={i.includes('2.10') ? 'rates-mobile' : undefined}>{i}</li>
+                <li key={i} className={i.includes('2.10') ? 'rates-mobile' : undefined}>
+                  {/* The start date of the rear entrance in orange (owner, 2026-12-10) */}
+                  {i.split(START_DATE).map((part, j) => (j % 2 ? <span key={j} className="start-date">{part}</span> : part))}
+                </li>
               ))}
             </ul>
             {c.access.navNote && (
