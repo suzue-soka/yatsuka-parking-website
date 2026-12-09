@@ -12,6 +12,7 @@ import { getContent } from '@/lib/content';
 import { href } from '@/lib/i18n';
 import { sortedNews, formatNewsDate } from '@/lib/news';
 import { programText } from '@/lib/content/program';
+import { markDate } from '@/lib/mark-date';
 
 // Payment-method cards: shown in RATES on PC, in FACILITY on phones and tablets.
 const PAY_ICONS = ['card', 'emoney', 'cash'];
@@ -101,6 +102,8 @@ function jsonLd(c, lang) {
   return JSON.stringify(data).replace(/</g, '\\u003c');
 }
 
+const NOTE_KEEP = /(\d+分\d+円|¥[\d,]+ per \d+ min|每\d+分钟[\d,]+日元|[\d,]+円|[\d,]+日元|\d+ minutes|\d+分钟|\d+分|\d{1,2}:\d{2}[〜–]\d{1,2}:\d{2})/;
+
 export default function HomeView({ lang = 'ja' }) {
   const c = getContent(lang);
   const news = sortedNews(lang).slice(0, 3);
@@ -119,7 +122,7 @@ export default function HomeView({ lang = 'ja' }) {
                 <Link href={href(lang, `/news/${n.slug}`)}>
                   <span className="num small muted">{formatNewsDate(n.date)}</span>
                   <span className={`badge ${n.category}`}>{c.news.categories[n.category] || n.category}</span>
-                  <span>{n.title}</span>
+                  <span>{markDate(n.title)}</span>
                 </Link>
               </li>
             ))}
@@ -207,7 +210,10 @@ export default function HomeView({ lang = 'ja' }) {
         </div>
         <div className="notes">
           {c.rates.notes.map((n, i) => (
-            <span key={n} className={i === 1 ? 'note-pay' : i === 0 ? 'note-tax' : undefined}>{n}</span>
+            <span key={n} className={i === 1 ? 'note-pay' : i === 0 ? 'note-tax' : undefined}>
+              {/* Amounts and times never break across lines (project rule). */}
+              {n.split(NOTE_KEEP).map((part, j) => (j % 2 ? <span key={j} style={{ whiteSpace: 'nowrap' }}>{part}</span> : <span key={j}>{markDate(part)}</span>))}
+            </span>
           ))}
         </div>
         {/* PC: payment methods live here in one headed card, one row per method: name and status, then the accepted brands or notes (owner, 2026-11-27)
@@ -228,7 +234,7 @@ export default function HomeView({ lang = 'ja' }) {
                   <span className="facility-icon" dangerouslySetInnerHTML={{ __html: facilityIconSvg(a.icon) }} />
                   <div className="pay-name">
                     <strong>{a.t}</strong>
-                    {a.note && <div className="small facility-note">{a.note}</div>}
+                    {a.note && <div className="small facility-note">{markDate(a.note)}</div>}
                   </div>
                   <div className="pay-brands">
                     {/* Cash has no start date: one sentence, "1,000円札と硬貨がご利用いただけます。" (owner, 2026-11-27; のみ changed to が 2026-12-05) */}
@@ -385,7 +391,9 @@ export default function HomeView({ lang = 'ja' }) {
             </p>
             <ul>
               {c.access.items.map((i) => (
-                <li key={i} className={i.includes('2.10') ? 'rates-mobile' : undefined}>{i}</li>
+                <li key={i} className={i.includes('2.10') ? 'rates-mobile' : undefined}>
+                  {markDate(i)}
+                </li>
               ))}
             </ul>
             {c.access.navNote && (
@@ -411,8 +419,8 @@ export default function HomeView({ lang = 'ja' }) {
         <SectionHead kicker="FAQ" title={c.faq.title} id="faq-h" />
         {c.faq.items.map((f) => (
           <details key={f.q}>
-            <summary>{f.q}</summary>
-            <p>{f.a}</p>
+            <summary>{markDate(f.q)}</summary>
+            <p>{markDate(f.a)}</p>
           </details>
         ))}
       </section>

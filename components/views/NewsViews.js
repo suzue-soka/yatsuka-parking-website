@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import { getContent } from '@/lib/content';
 import { href } from '@/lib/i18n';
 import { sortedNews, findNews, formatNewsDate } from '@/lib/news';
+import { markDate } from '@/lib/mark-date';
 
 export function NewsIndexView({ lang = 'ja' }) {
   const c = getContent(lang);
@@ -19,7 +20,7 @@ export function NewsIndexView({ lang = 'ja' }) {
             <Link href={href(lang, `/news/${n.slug}`)}>
               <span className="num small muted">{formatNewsDate(n.date)}</span>
               <span className={`badge ${n.category}`}>{c.news.categories[n.category] || n.category}</span>
-              <span>{n.title}</span>
+              <span>{markDate(n.title)}</span>
             </Link>
           </li>
         ))}
@@ -43,9 +44,9 @@ export function NewsArticleView({ lang = 'ja', slug }) {
         <span className="num muted">{formatNewsDate(item.date)}</span>{' '}
         <span className={`badge ${item.category}`}>{c.news.categories[item.category] || item.category}</span>
       </p>
-      <h1 style={{ fontSize: 26 }}>{item.title}</h1>
+      <h1 style={{ fontSize: 26 }}>{markDate(item.title)}</h1>
       {item.body.map((p, i) => (
-        <p key={i}>{p}</p>
+        <p key={i}>{markDate(p)}</p>
       ))}
       {c.news.translationNote && <p className="small muted">{c.news.translationNote}</p>}
       </div>

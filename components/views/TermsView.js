@@ -1,4 +1,5 @@
 import { TERMS, TERMS_NOTICE } from '@/lib/content/terms';
+import { markDate } from '@/lib/mark-date';
 
 // 駐車場利用規約 (hourly parking terms), Japanese only: the Japanese text is the official one.
 
@@ -11,7 +12,7 @@ const nb = (text) =>
         {part}
       </span>
     ) : (
-      part
+      <span key={i}>{markDate(part)}</span>
     )
   );
 const Item = ({ it }) =>
@@ -36,7 +37,7 @@ export default function TermsView({ terms = TERMS, notice = TERMS_NOTICE, langNo
       {langNote && <p className="small">{langNote}</p>}
       <p className="small">{t.facility}</p>
       <h1 style={{ fontSize: 28 }}>{t.title}</h1>
-      <p className="small">{t.effective}</p>
+      <p className="small">{markDate(t.effective)}</p>
       {notice && <p className="terms-notice">{notice}</p>}
       <p>{t.intro}</p>
       {t.chapters.map((ch) => (
@@ -89,7 +90,7 @@ export default function TermsView({ terms = TERMS, notice = TERMS_NOTICE, langNo
         </div>
       ))}
       <h3>附則</h3>
-      <p>{t.supplement}</p>
+      <p>{nb(t.supplement)}</p>
       <p>{nb(t.manager)}</p>
     </section>
   );

@@ -31,6 +31,7 @@ import { applicationSnapshot } from '@/lib/application-form';
 import { duplicates, settingsFlags } from '@/lib/precheck';
 import { SignCard } from '@/components/SignSheet';
 import { machinesOf, buttonValue, two } from '@/lib/button-ids';
+import { markDate } from '@/lib/mark-date';
 
 export const dynamic = 'force-dynamic';
 export async function generateMetadata() {
@@ -591,7 +592,7 @@ export default async function AdminPartner({ params, searchParams }) {
               <p className="small" style={{ margin: 0 }}>
                 {W.lastUsed}：<span style={{ whiteSpace: 'nowrap' }}>{usage.last_used || W.never}</span>　{W.countedFrom}：<span style={{ whiteSpace: 'nowrap' }}>{usage.counted_from}</span>
               </p>
-              <p className="small muted">{W.usageHint}</p>
+              <p className="small muted">{markDate(W.usageHint)}</p>
               {usage.no_usage && (
                 <form action={resetUsageCheck} className="form" style={{ marginBottom: 0 }}>
                   <input type="hidden" name="id" value={p.id} />
