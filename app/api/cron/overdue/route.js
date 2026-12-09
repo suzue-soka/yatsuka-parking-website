@@ -1,10 +1,11 @@
 // Daily at 09:00 JST (vercel.json): overdue invoices, then expired re-submission links, then Amano emails on
-// partners' end dates (owner, 2026-12-09). Vercel sends "Authorization: Bearer <CRON_SECRET>";
+// partners' end dates, then proof documents past retention (owner, 2026-12-09). Vercel sends "Authorization: Bearer <CRON_SECRET>";
 // CRON_SECRET is a Vercel environment variable added by the owner. Without it the job refuses to run.
 import { createAdminClient } from '@/lib/supabase/admin';
 import { runOverdueJob } from '@/lib/reminders';
 import { runResubmitExpiry } from '@/lib/resubmit-expiry';
 import { runTerminationMails } from '@/lib/termination';
+import { runDocumentRetention } from '@/lib/document-retention';
 import { jstToday } from '@/lib/dates';
 
 export const dynamic = 'force-dynamic';
@@ -37,7 +38,16 @@ export async function GET(request) {
       console.error('termination mails failed', e);
       termination = { error: e.message };
     }
-    return Response.json({ ...result, resubmitExpiry: expiry, termination });
+    // Same daily run: proof documents past the privacy policy's retention are deleted (owner, 2026-12-09)
+    let documents;
+    try {
+      documents = await runDocumentRetention(admin);
+      console.log('document retention', JSON.stringify(documents));
+    } catch (e) {
+      console.error('document retention failed', e);
+      documents = { error: e.message };
+    }
+    return Response.json({ ...result, resubmitExpiry: expiry, termination, documents });
   } catch (e) {
     console.error('overdue job failed', e);
     return Response.json({ error: e.message }, { status: 500 });
