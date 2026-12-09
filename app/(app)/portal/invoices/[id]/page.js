@@ -115,7 +115,8 @@ export default async function Invoice({ params }) {
         </div>
         {inv.period_month && (
           <p className="doc-period">
-            {I.periodLine(inv.period_month, periodRange(inv.period_month))}
+            {/* Dates never break across lines (project rule) */}
+            {I.periodLine(inv.period_month, periodRange(inv.period_month)).split(/(\d{4}-\d{2}-\d{2})/).map((x, i) => (i % 2 ? <span key={i} className="nowrap">{x}</span> : x))}
           </p>
         )}
 
