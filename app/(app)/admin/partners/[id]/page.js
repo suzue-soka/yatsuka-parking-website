@@ -17,7 +17,7 @@ import { adminLinks } from '@/lib/admin-links';
 import { discountText } from '@/lib/price-label';
 import { jstDateTime, jstToday, yen, monthParam, shiftMonth } from '@/lib/dates';
 import { contractFor } from '@/lib/flat-fee';
-import { approveApplication, rejectApplication, addApplicationCall, resendInvite, putInService, confirmPayment, decideMachineRequest, resetPartnerMfa, sendAmanoOrder, resetUsageCheck, scheduleTermination, cancelTermination, sendAmanoDisable, terminatePartner, setTerminationJob } from '../../actions';
+import { approveApplication, rejectApplication, addApplicationCall, resendInvite, putInService, confirmPayment, decideMachineRequest, resetPartnerMfa, sendAmanoOrder, resetUsageCheck, scheduleTermination, cancelTermination, sendAmanoDisable, terminatePartner } from '../../actions';
 import { loanerText } from '@/lib/content/loaners';
 import PaySubmitButton from '@/components/PaySubmitButton';
 import FlatContractCard from './FlatContractCard';
@@ -115,7 +115,6 @@ export default async function AdminPartner({ params, searchParams }) {
   const TM = A.term;
   const { data: afterRows } = p.status === 'terminated' ? await supabase.rpc('terminated_usage') : { data: null };
   const afterUse = (afterRows || []).filter((r) => r.partner_id === id);
-  const { data: jobInv } = p.termination_job_invoice ? await supabase.from('invoices').select('id, invoice_no, status').eq('id', p.termination_job_invoice).maybeSingle() : { data: null };
   const valueIssues = (valueRows || []).filter((r) => r.partner_id === id);
   const amanoResult = (r) => (r.result === 'sent' ? W.amanoSent : r.result === 'unset' ? W.amanoUnset : `${W.amanoFailed}：${r.error || ''}`);
   const yenText = (v) => (v === 'full' ? A.btnFull : T.yen(Number(v).toLocaleString('ja-JP')));
@@ -139,7 +138,7 @@ export default async function AdminPartner({ params, searchParams }) {
       <p className="small">
         <Link href="/admin/partners">{A.back}</Link>
       </p>
-      <Notice sp={sp} o={O} extra={{ invited: A.invited, warnPrefix: A.approvedNoInvite, storesSaved: A.storesSaved, reqDecided: A.reqDecided, reqNoMail: A.reqNoMail, mfaReset: A.mfaResetDone, mfaResetNoMail: A.mfaResetNoMail, rejectNoMail: A.rejectNoMail, fixSent: A.review.fixSent, fixNoMail: A.review.fixNoMail, resubSent: RT.sent, resubNoMail: RT.noMail, callSaved: A.calls.saved, serviceStarted: A.serviceStarted, usageReset: W.resetDone, termSaved: TM.saved, termCancelled: TM.cancelled, terminated: TM.done, jobSaved: TM.jobSaved, jobApplied: TM.jobApplied, regChecked: A.reg.checked, regBad: A.reg.bad, ...FT.saved }} />
+      <Notice sp={sp} o={O} extra={{ invited: A.invited, warnPrefix: A.approvedNoInvite, storesSaved: A.storesSaved, reqDecided: A.reqDecided, reqNoMail: A.reqNoMail, mfaReset: A.mfaResetDone, mfaResetNoMail: A.mfaResetNoMail, rejectNoMail: A.rejectNoMail, fixSent: A.review.fixSent, fixNoMail: A.review.fixNoMail, resubSent: RT.sent, resubNoMail: RT.noMail, callSaved: A.calls.saved, serviceStarted: A.serviceStarted, usageReset: W.resetDone, termSaved: TM.saved, termCancelled: TM.cancelled, terminated: TM.done, regChecked: A.reg.checked, regBad: A.reg.bad, ...FT.saved }} />
 
       <AmanoNotice sp={sp} A={A} />
 
@@ -558,28 +557,6 @@ export default async function AdminPartner({ params, searchParams }) {
                     <SubmitButton className="btn btn-primary" confirm={TM.terminateConfirm}>{TM.terminate}</SubmitButton>
                   </form>
                 </>
-              )}
-              {p.termination_by === 'shop' && (
-                <div style={{ borderTop: '1px solid var(--line, #e3e7ed)', marginTop: 12, paddingTop: 12 }}>
-                  <h3 style={{ fontSize: 16, margin: '0 0 4px' }}>{TM.jobTitle}</h3>
-                  {p.termination_job_invoice ? (
-                    <p className="small" style={{ margin: 0 }}>
-                      {TM.jobOn(T.yen(yen(p.termination_job_yen)))} {TM.jobInvoice}：
-                      {jobInv && !jobInv.invoice_no?.startsWith('DRAFT-') ? <Link href={`/portal/invoices/${jobInv.id}`}>{jobInv.invoice_no}</Link> : <Link href="/admin/billing">{O.billing.invStatus.draft}</Link>}
-                    </p>
-                  ) : (
-                    <>
-                      <p className={`small${p.termination_job_yen ? '' : ' warn'}`} style={{ margin: '0 0 4px' }}>{p.termination_job_yen ? `${TM.jobOn(T.yen(yen(p.termination_job_yen)))} ${TM.jobPending}` : TM.jobWaiting}</p>
-                      <p className="small muted" style={{ marginTop: 0 }}>{TM.jobHint}</p>
-                      <form action={setTerminationJob} className="form" style={{ marginBottom: 0 }}>
-                        <input type="hidden" name="id" value={p.id} />
-                        <label htmlFor="term_job">{TM.jobYen}</label>
-                        <input id="term_job" name="yen" type="text" inputMode="numeric" required defaultValue={p.termination_job_yen || ''} style={{ maxWidth: 220 }} />
-                        <SubmitButton className="btn btn-line">{TM.jobSave}</SubmitButton>
-                      </form>
-                    </>
-                  )}
-                </div>
               )}
             </div>
           )}
