@@ -7,13 +7,12 @@ import { revalidatePath } from 'next/cache';
 import { requireAdmin } from '@/lib/admin-guard';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { sendMail, ownAddress } from '@/lib/mail';
-import { shippedMail, requestApprovedMail, mfaResetMail, amanoOrderMail, applicationRejectedMail, applicationChangesMail, partnerInviteMail } from '@/lib/content/mail';
+import { requestApprovedMail, mfaResetMail, amanoOrderMail, applicationRejectedMail, applicationChangesMail, partnerInviteMail } from '@/lib/content/mail';
 import { SITE } from '@/lib/site';
 import { appText } from '@/lib/content/app';
 import { onbText } from '@/lib/content/onboarding';
 import { discountText, priceLabel } from '@/lib/price-label';
 import { discountType } from '@/lib/program-data';
-import { carrierFor } from '@/lib/carriers';
 import { parseCount } from '@/lib/occupancy';
 import { occupancyText } from '@/lib/content/occupancy';
 import { getAppLang } from '@/lib/app-lang';
@@ -238,32 +237,6 @@ export async function confirmPayment(fd) {
   back(id, error ? { err: error.message } : { ok: 'saved' });
 }
 
-// Dashboard: the combined setup request (all partners) was sent to Amano.
-export async function markAllAmanoOrdered(fd) {
-  const { supabase } = await requireAdmin();
-  const ids = fd.getAll('ids').map((v) => Number(v)).filter((n) => Number.isInteger(n) && n > 0);
-  const { error } = await supabase.rpc('mark_machines_amano_ordered', { p_machine_ids: ids, p_date: s(fd, 'date', 10) || null });
-  revalidatePath('/admin');
-  redirect(`/admin/partners?${new URLSearchParams(error ? { err: error.message } : { ok: 'amanoOrdered' })}`);
-}
-
-export async function markAmanoOrdered(fd) {
-  const { supabase } = await requireAdmin();
-  const id = s(fd, 'id', 40);
-  const { error } = await supabase.rpc('mark_amano_ordered', { p_partner: id, p_date: s(fd, 'date', 10) || null });
-  revalidatePath('/admin');
-  back(id, error ? { err: error.message } : { ok: 'amanoOrdered' });
-}
-
-// Cancel an unpaid machine order (e.g. long overdue). Paid orders are final.
-export async function cancelMachineOrder(fd) {
-  const { supabase } = await requireAdmin();
-  const id = s(fd, 'id', 40);
-  const { error } = await supabase.rpc('cancel_unpaid_machine_order', { p_invoice: s(fd, 'invoice', 40) });
-  revalidatePath('/admin');
-  back(id, error ? { err: error.message } : { ok: 'orderCancelled' });
-}
-
 // Approve or reject a partner's request for extra machines; on approval the partner is emailed.
 export async function decideMachineRequest(fd) {
   const { supabase } = await requireAdmin();
@@ -336,68 +309,6 @@ export async function resetPartnerMfa(fd) {
   }
   if (mailError) back(id, { warn: mailError, wk: 'mfaResetNoMail' });
   back(id, { ok: 'mfaReset' });
-}
-
-export async function recordShipment(fd) {
-  const { supabase } = await requireAdmin();
-  const id = s(fd, 'id', 40);
-  const serials = {};
-  for (const [k, v] of fd.entries()) {
-    const m = /^serial_(\d+)$/.exec(k);
-    if (m) serials[m[1]] = String(v).trim().slice(0, 100);
-  }
-  const { error } = await supabase.rpc('record_shipment', {
-    p_partner: id,
-    p_serials: serials,
-    p_carrier: s(fd, 'carrier', 100),
-    p_tracking: s(fd, 'tracking', 100),
-    p_shipped_on: s(fd, 'shipped_on', 10),
-    p_received_on: s(fd, 'received_on', 10) || null,
-  });
-  revalidatePath('/admin');
-  if (error) back(id, { err: error.message });
-
-  // Tell the partner by email, in their language. The shipment stays recorded even if the email fails.
-  let mailError = null;
-  try {
-    const [{ data: p }, { data: last }, { data: prof }] = await Promise.all([
-      supabase.from('partners').select('name, partner_code, email, applied_lang').eq('id', id).single(),
-      supabase.from('machines').select('id, delivery_note_no').eq('partner_id', id).not('shipped_on', 'is', null).order('id', { ascending: false }).limit(1).single(),
-      supabase.from('profiles').select('preferred_lang').eq('partner_id', id).limit(1).maybeSingle(),
-    ]);
-    const { data: shipped } = await supabase.from('machines').select('*').eq('delivery_note_no', last.delivery_note_no).order('machine_no');
-    if (!p?.email) throw new Error('no email address');
-    const lang = prof?.preferred_lang || p.applied_lang || 'ja';
-    const m = shipped[0];
-    const carrier = carrierFor(m?.carrier);
-    const mail = shippedMail(lang, {
-      name: p.name,
-      code: p.partner_code,
-      machines: shipped.map((x) => ({ code: x.machine_code, model: x.model, serial: x.serial_no })),
-      shippedOn: m?.shipped_on,
-      carrierName: carrier ? carrier[lang] || carrier.ja : m?.carrier,
-      carrierUrl: carrier?.url || null,
-      tracking: m?.tracking_no,
-      portalUrl: `${await origin()}/portal/billing`,
-      deliveryNoteUrl: `${await origin()}/portal/machines/${m.id}/delivery-note?download=1`,
-    });
-    await sendMail({ to: p.email, ...mail });
-  } catch (e) {
-    mailError = e.message;
-  }
-  if (mailError) back(id, { warn: mailError, wk: 'shippedNoMail' });
-  back(id, { ok: 'shippedMailed' });
-}
-
-export async function startService(fd) {
-  const { supabase } = await requireAdmin();
-  const id = s(fd, 'id', 40);
-  const stores = [0, 1]
-    .map((i) => ({ store_no: Number(s(fd, `store_no_${i}`, 6)), discount_code: s(fd, `discount_${i}`, 10) }))
-    .filter((x) => x.store_no > 0 && x.discount_code);
-  const { error } = await supabase.rpc('start_service', { p_partner: id, p_from: s(fd, 'from', 10), p_stores: stores });
-  revalidatePath('/admin');
-  back(id, error ? { err: error.message } : { ok: 'saved' });
 }
 
 // The shop's machine has arrived from Amano and is in use (owner, 2026-12-06): approved → 利用中.

@@ -49,11 +49,11 @@ export async function requestChange(fd) {
 // Amano and the shop orders from Amano directly (owner, 2026-11-30); the site issues no machine invoice.
 // A shop can ask again after an earlier request was approved; the new machine uses the same store ID (owner,
 // 2026-11-30). The database function request_more_machines still refuses that, so the same checks are made here
-// and the row is written with the service key: one request under review at a time, no unpaid machine order.
+// and the row is written with the service key: one request under review at a time.
 export async function requestMachines(fd) {
   const { supabase, claims, partner } = await requirePartner('/portal/billing');
   const fail = (err) => go('/portal/billing', { err });
-  if (!partner || !['approved', 'preparing', 'shipped', 'active'].includes(partner.status)) fail('machines cannot be requested now');
+  if (!partner || !['approved', 'active'].includes(partner.status)) fail('machines cannot be requested now');
   // A shop with opening hours on record sends validation values in yen (v_<machine>_<button>), checked
   // against its own hours; the others send the older discount codes (owner, 2026-12-06).
   const withHours = { get: (k) => (k === 'open_time' ? partner.open_time : k === 'close_time' ? partner.close_time : fd.get(k)) };
@@ -61,12 +61,8 @@ export async function requestMachines(fd) {
   const items = picked ? picked.items : machineItems(fd);
   if (fd.get('v_0_0') !== null && !picked) fail('choose 1 or 2 values for each machine');
   if (!picked && items.some((m) => m.discounts.length < 1 || m.discounts.some((c) => !discountType(c)))) fail('choose 1 or 2 discount values for each machine');
-  const [{ data: pending }, { data: unpaid }] = await Promise.all([
-    supabase.from('machine_requests').select('id').eq('status', 'pending').limit(1),
-    supabase.from('invoices').select('id').eq('kind', 'equipment').eq('status', 'published').limit(1),
-  ]);
+  const { data: pending } = await supabase.from('machine_requests').select('id').eq('status', 'pending').limit(1);
   if (pending?.length) fail('there is already a machine request under review');
-  if (unpaid?.length) fail('there is already an unpaid machine order');
   const admin = createAdminClient();
   const { data: row, error } = await admin.from('machine_requests').insert({ partner_id: partner.id, kind: 'additional', items }).select('id').single();
   if (!error) await admin.from('audit_log').insert({ actor: claims.sub, action: 'request_machines', entity: 'machine_request', entity_id: String(row.id), detail: { items } });
@@ -80,7 +76,7 @@ export async function requestMachines(fd) {
 export async function requestSettingsChange(fd) {
   const { supabase, claims, partner } = await requirePartner('/portal/settings');
   const fail = (err) => go('/portal/settings', { err });
-  if (!partner || !['approved', 'preparing', 'shipped', 'active'].includes(partner.status)) fail('settings cannot be changed now');
+  if (!partner || !['approved', 'active'].includes(partner.status)) fail('settings cannot be changed now');
   const picked = valueItems(fd);
   if (!picked) fail('save the settings in the simulator first');
   const start = s(fd, 'start_on', 10);
@@ -108,16 +104,6 @@ export async function withdrawRequest(fd) {
   const { error } = await supabase.rpc('withdraw_machine_request', { p_id: Number(fd.get('request')) || 0 });
   revalidatePath('/portal');
   go('/portal/billing', error ? { err: error.message } : { ok: 'withdrawn' });
-}
-
-// Cancel an unpaid machine order (the partner's own). Paid orders are final.
-export async function cancelMyOrder(fd) {
-  const { supabase, O } = await requirePartner('/portal/billing');
-  const { error } = await supabase.rpc('cancel_my_machine_order', { p_invoice: s(fd, 'invoice', 40) });
-  revalidatePath('/portal');
-  // The page may have been opened before 鈴江 confirmed the payment: explain instead of showing the database message.
-  const paid = error && /only unpaid/.test(error.message);
-  go('/portal/billing', error ? { err: paid ? O.billing.alreadyPaid : error.message } : { ok: 'orderCancelled' });
 }
 
 export async function sendInquiry(fd) {
