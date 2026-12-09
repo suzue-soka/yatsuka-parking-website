@@ -14,7 +14,9 @@ const yenNum = (n) => n.toLocaleString('ja-JP');
 
 // The partner directory is filled from the partner system once each shop has
 // agreed to be listed on the website (permission_a). Until then no shop names are published.
-export default function PartnersView({ lang = 'ja' }) {
+// `resubmit` (owner, 2026-12-09): the shop's own application opened from Suzue's link, with the simulator
+// filled in (`resubmit.sim`) and Suzue's corrections marked; see ApplyForm. `until` is the link's last day.
+export default function PartnersView({ lang = 'ja', resubmit = null }) {
   const c = getContent(lang);
   const p = c.partnersPage;
   const t = programText(lang);
@@ -31,7 +33,7 @@ export default function PartnersView({ lang = 'ja' }) {
           step 1 ご利用内容 and saved with a button; steps 2-6 follow right below. The title and the machine card
           was where 「提携店舗に申し込む」 lands (owner, 2026-11-30); the machine card moved below the form
           on 2026-12-05. */}
-      <SimProvider persist="apply-sim" withCategory autoSave>
+      <SimProvider persist={resubmit ? undefined : 'apply-sim'} initial={resubmit?.sim} withCategory autoSave>
       {/* One heading at the top (owner, 2026-12-07): the PARTNERS label and the 「提携店舗のご案内」 title are gone;
           the application title is the page heading, then the start note (owner, 2026-12-06; the program
           paragraph t.intro is only on the home page) and the form intro. */}
@@ -39,12 +41,18 @@ export default function PartnersView({ lang = 'ja' }) {
         {/* Orange label above the title like the other section titles (owner, 2026-12-07); labels are English in every language */}
         <div className="section-head" style={{ marginBottom: 0 }}>
           <p className="kicker">APPLICATION FORM</p>
-          <h1 style={{ margin: '4px 0 0', fontSize: 28 }}>{t.applyTitle}</h1>
+          <h1 style={{ margin: '4px 0 0', fontSize: 28 }}>{resubmit ? t.resub.title : t.applyTitle}</h1>
         </div>
-        <p style={{ margin: '8px 0 0' }}>
-          {t.startNote.map((x, i) => (i % 2 ? <strong key={i} style={{ whiteSpace: 'nowrap' }}>{x}</strong> : x))}
-        </p>
-        <p>{t.applyIntro}</p>
+        {resubmit ? (
+          <p style={{ margin: '8px 0 16px' }}>{t.resub.intro(resubmit.untilText)}</p>
+        ) : (
+          <>
+            <p style={{ margin: '8px 0 0' }}>
+              {t.startNote.map((x, i) => (i % 2 ? <strong key={i} style={{ whiteSpace: 'nowrap' }}>{x}</strong> : x))}
+            </p>
+            <p>{t.applyIntro}</p>
+          </>
+        )}
         {/* The drawing is the progress gauge (owner, 2026-12-07): it stays in view while the shop scrolls
             through the form and grows with each entry; beside the form on computers, a slim strip on phones */}
         <div className="apply-layout">
@@ -59,8 +67,9 @@ export default function PartnersView({ lang = 'ja' }) {
               billing text right (owner, 2026-12-05) */}
           <ApplyForm
             lang={lang}
+            resubmit={resubmit ? { token: resubmit.token, fields: resubmit.fields, changed: resubmit.changed, needDoc: resubmit.needDoc, hasDoc: resubmit.hasDoc } : null}
             service={
-              <ServiceGroup title={t.sections.service} id="step-service">
+              <ServiceGroup title={t.sections.service} id="step-service" changed={Boolean(resubmit?.changed?.includes('service'))} changedLabel={t.resub.changed}>
                 <Simulator lang={lang} machines={false} apply />
                 <div className="sim-billing">
                   <h3>{t.billing.title}</h3>
@@ -95,6 +104,7 @@ export default function PartnersView({ lang = 'ja' }) {
 
       {/* For shops that are partners already: below the form, so a new shop reads the program first
           (owner, 2026-12-06; the header carries the login button on every page) */}
+      {!resubmit && (
       <div className="card" style={{ marginTop: 16, display: 'flex', flexWrap: 'wrap', gap: 16, alignItems: 'center', justifyContent: 'space-between' }}>
         <p style={{ margin: 0 }}>
           <strong>{p.loginTitle}</strong>
@@ -106,6 +116,7 @@ export default function PartnersView({ lang = 'ja' }) {
           {c.nav.login}
         </a>
       </div>
+      )}
 
       {/* No Security card (owner, 2026-12-07): two-step verification is explained in the invitation email
           (lib/content/mail.js INV); the privacy policy is linked in step 5. */}
