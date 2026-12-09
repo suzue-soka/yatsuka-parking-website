@@ -2995,7 +2995,7 @@ p {
 #rates .rate .cap strong { font-size: 28px; }
 #rates .notes { margin-top: 16px; }
 /* The dated rate change, as a notice box */
-#rates .notes > span:last-child { display: block; width: 100%; background: #fff4ea; border: 1.5px solid var(--orange); border-radius: 12px; padding: 8px 14px; color: var(--navy); font-weight: 700; font-size: 15px; }
+#rates .notes > span:last-child { white-space: pre-line; display: block; width: 100%; background: #fff4ea; border: 1.5px solid var(--orange); border-radius: 12px; padding: 8px 14px; color: var(--navy); font-weight: 700; font-size: 15px; }
 
 /* MONTHLY: outlined price panel, STEP boxes with a line drawing, full-width button */
 #monthly .m-price { position: relative; border: 2px solid var(--navy); border-radius: 18px; padding: 24px 20px 14px; margin-top: 14px; background: var(--white); }
