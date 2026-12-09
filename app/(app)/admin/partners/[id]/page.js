@@ -267,6 +267,7 @@ export default async function AdminPartner({ params, searchParams }) {
                     {pre.dups.length === 0 ? <li>{PC.dupNone}</li> : pre.dups.map((d) => (
                       <li key={d.id}>
                         <Link href={`/admin/partners/${d.id}`}>{PC.dup(d.name, d.code, d.match.map((m) => PC.match[m]).join('・'))}</Link>
+                        {d.status === 'rejected' && <> {O.status.rejected}</>}
                       </li>
                     ))}
                     {!pre.flags ? (

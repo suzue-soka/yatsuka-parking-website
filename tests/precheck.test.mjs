@@ -20,7 +20,7 @@ test('duplicates by email, phone digits and name without company form', () => {
     { id: 'd', name: 'ABC', email: 'x@y.jp', status: 'rejected' },
   ];
   const d = duplicates(p, others);
-  assert.deepEqual(d.map((x) => [x.id, x.match]), [['b', ['phone', 'name']], ['c', ['email']]]);
+  assert.deepEqual(d.map((x) => [x.id, x.match]), [['b', ['phone', 'name']], ['c', ['email']], ['d', ['email', 'name']]]);
   assert.equal(nameKey('（株）ＡＢＣ'), 'abc');
 });
 
