@@ -101,6 +101,8 @@ function jsonLd(c, lang) {
   return JSON.stringify(data).replace(/</g, '\\u003c');
 }
 
+const NOTE_KEEP = /(\d+分\d+円|¥[\d,]+ per \d+ min|每\d+分钟[\d,]+日元|[\d,]+円|[\d,]+日元|\d+ minutes|\d+分钟|\d+分|\d{1,2}:\d{2}[〜–]\d{1,2}:\d{2})/;
+
 export default function HomeView({ lang = 'ja' }) {
   const c = getContent(lang);
   const news = sortedNews(lang).slice(0, 3);
@@ -207,7 +209,10 @@ export default function HomeView({ lang = 'ja' }) {
         </div>
         <div className="notes">
           {c.rates.notes.map((n, i) => (
-            <span key={n} className={i === 1 ? 'note-pay' : i === 0 ? 'note-tax' : undefined}>{n}</span>
+            <span key={n} className={i === 1 ? 'note-pay' : i === 0 ? 'note-tax' : undefined}>
+              {/* Amounts and times never break across lines (project rule). */}
+              {n.split(NOTE_KEEP).map((part, j) => (j % 2 ? <span key={j} style={{ whiteSpace: 'nowrap' }}>{part}</span> : part))}
+            </span>
           ))}
         </div>
         {/* PC: payment methods live here in one headed card, one row per method: name and status, then the accepted brands or notes (owner, 2026-11-27)
