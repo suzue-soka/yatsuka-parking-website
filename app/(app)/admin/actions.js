@@ -26,7 +26,6 @@ import { applyValuesText } from '@/lib/content/apply-values';
 import { getContent } from '@/lib/content';
 import { addWorkingDays } from '@/lib/holidays';
 import { jstToday } from '@/lib/dates';
-import { dueDate } from '@/lib/holidays';
 import { sendDisableMail } from '@/lib/termination';
 
 const back = (id, params) => redirect(`/admin/partners/${id}?${new URLSearchParams(params)}`);
@@ -532,22 +531,8 @@ export async function terminatePartner(fd) {
   if (!isDate(day)) back(id, { err: 'date' });
   const { error } = await supabase.rpc('terminate_partner', { p_partner: id, p_disabled_on: day });
   if (error) back(id, { err: error.message });
-  // The job cost already typed goes on the last invoice once that month's drafts exist
-  const today = jstToday();
-  await supabase.rpc('apply_termination_jobs', { p_issued: today, p_due: dueDate(today) });
   revalidatePath('/admin');
   revalidatePath('/admin/partners');
   revalidateHome();
   back(id, { ok: 'terminated' });
-}
-
-export async function setTerminationJob(fd) {
-  const { supabase } = await requireAdmin();
-  const id = s(fd, 'id', 40);
-  const yen = Number(String(fd.get('yen') || '').replace(/[,，円\s]/g, ''));
-  if (!Number.isInteger(yen) || yen <= 0) back(id, { err: 'amount' });
-  const today = jstToday();
-  const { data, error } = await supabase.rpc('set_termination_job', { p_partner: id, p_yen: yen, p_issued: today, p_due: dueDate(today) });
-  revalidatePath('/admin/billing');
-  back(id, error ? { err: error.message } : { ok: data === 'applied' ? 'jobApplied' : 'jobSaved' });
 }
