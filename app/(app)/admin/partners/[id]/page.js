@@ -17,8 +17,7 @@ import { adminLinks } from '@/lib/admin-links';
 import { discountText } from '@/lib/price-label';
 import { jstDateTime, jstToday, yen, monthParam, shiftMonth } from '@/lib/dates';
 import { contractFor } from '@/lib/flat-fee';
-import { approveApplication, rejectApplication, requestApplicationChanges, resendInvite, putInService, confirmPayment, recordShipment, markAmanoOrdered, cancelMachineOrder, decideMachineRequest, resetPartnerMfa, sendAmanoOrder } from '../../actions';
-import { CARRIERS } from '@/lib/carriers';
+import { approveApplication, rejectApplication, requestApplicationChanges, resendInvite, putInService, confirmPayment, decideMachineRequest, resetPartnerMfa, sendAmanoOrder } from '../../actions';
 import { loanerText } from '@/lib/content/loaners';
 import PaySubmitButton from '@/components/PaySubmitButton';
 import FlatContractCard from './FlatContractCard';
@@ -57,12 +56,10 @@ export default async function AdminPartner({ params, searchParams }) {
 
   const { data: p } = await supabase.from('partners').select('*').eq('id', id).maybeSingle();
   if (!p) notFound();
-  const [{ data: accounts }, { data: stores }, { data: machines }, { data: invoices }, { data: firstUse }] = await Promise.all([
+  const [{ data: accounts }, { data: stores }, { data: invoices }] = await Promise.all([
     supabase.from('profiles').select('id').eq('partner_id', id),
     supabase.from('store_numbers').select('store_no, discount_code, valid_from, valid_to, note, machine_no, button, value').eq('partner_id', id).order('store_no'),
-    supabase.from('machines').select('*').eq('partner_id', id).order('id'),
     supabase.from('invoices').select('id, invoice_no, kind, status, total_yen, issued_on, due_on, payments(amount_yen, paid_on, method)').eq('partner_id', id).order('created_at', { ascending: false }),
-    supabase.rpc('first_use_date', { p_partner: id }),
   ]);
   // Suzue's loaner machines this store has had (owner, 2026-12-02). Empty until the loaner SQL is run.
   const { data: loans } = await supabase.from('machine_loans').select('id, store_no, lent_on, returned_on').eq('partner_id', id).order('lent_on', { ascending: false });
@@ -90,18 +87,12 @@ export default async function AdminPartner({ params, searchParams }) {
   const itemsText = (items) =>
     (items || []).map((m, i) => `${B.orderForm.machine.replace('{n}', i + 1)}：${itemLabel(m, (v) => T.yen(v.toLocaleString('ja-JP')), label)}`);
   const label = (code) => discountText(T, code);
-  // Every invoice waiting for payment (machine and monthly), oldest first.
+  // Every invoice waiting for payment, oldest first.
   const unpaidList = (invoices || [])
-    .filter((i) => i.status === 'published' && ['equipment', 'monthly', 'balance'].includes(i.kind))
+    .filter((i) => i.status === 'published' && ['monthly', 'balance'].includes(i.kind))
     .map((i) => ({ ...i, rest: i.total_yen - (i.payments || []).reduce((a, p) => a + p.amount_yen, 0) }))
     .reverse();
   const B = O.billing;
-  // Paid, numbered machines not shipped yet: shown to Amano (setup request) and in the shipment form.
-  const toShip = (machines || []).filter((m) => m.machine_code && !m.shipped_on && !m.cancelled_at);
-  const notSentToAmano = toShip.filter((m) => !m.amano_ordered_on);
-  // Only unpaid machine orders can be cancelled; paid orders are final (owner, 2026-11-16).
-  const cancellable = (invoices || []).filter((i) => i.kind === 'equipment' && i.status === 'published');
-
   return (
     <section className="wrap section app-page svc-partners">
       <PortalHeader title={`${p.name}${p.partner_code ? `（${p.partner_code}）` : ''}`} email={claims.email} links={adminLinks(lang)} />
@@ -109,7 +100,7 @@ export default async function AdminPartner({ params, searchParams }) {
       <p className="small">
         <Link href="/admin/partners">{A.back}</Link>
       </p>
-      <Notice sp={sp} o={O} extra={{ invited: A.invited, warnPrefix: A.approvedNoInvite, shippedMailed: A.shippedMailed, shippedNoMail: A.shippedNoMail, storesSaved: A.storesSaved, amanoOrdered: A.amanoOrderedDone, orderCancelled: A.orderCancelledDone, reqDecided: A.reqDecided, reqNoMail: A.reqNoMail, mfaReset: A.mfaResetDone, mfaResetNoMail: A.mfaResetNoMail, rejectNoMail: A.rejectNoMail, fixSent: A.review.fixSent, fixNoMail: A.review.fixNoMail, serviceStarted: A.serviceStarted, regChecked: A.reg.checked, regBad: A.reg.bad, ...FT.saved }} />
+      <Notice sp={sp} o={O} extra={{ invited: A.invited, warnPrefix: A.approvedNoInvite, storesSaved: A.storesSaved, reqDecided: A.reqDecided, reqNoMail: A.reqNoMail, mfaReset: A.mfaResetDone, mfaResetNoMail: A.mfaResetNoMail, rejectNoMail: A.rejectNoMail, fixSent: A.review.fixSent, fixNoMail: A.review.fixNoMail, serviceStarted: A.serviceStarted, regChecked: A.reg.checked, regBad: A.reg.bad, ...FT.saved }} />
 
       <AmanoNotice sp={sp} A={A} />
 
@@ -400,105 +391,6 @@ export default async function AdminPartner({ params, searchParams }) {
             </div>
           )}
 
-          {toShip.length > 0 && (
-            <div className="card" style={{ marginBottom: 16 }}>
-              <h2 style={{ marginTop: 0, fontSize: 20 }}>{A.amanoTitle}</h2>
-              <p className="small muted">{A.amanoHint}</p>
-              <table className="kv">
-                <thead>
-                  <tr>
-                    <th scope="col">{A.machineId}</th>
-                    <th scope="col">{A.storeNo}・{A.discount}</th>
-                    <th scope="col">{A.amanoOrderedOn}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {toShip.map((m) => (
-                    <tr key={m.id}>
-                      <td className="num">{m.machine_code}</td>
-                      <td>
-                        {(m.discount_codes || []).map((code, i) => (
-                          <div key={code}>
-                            {A.btn((m.store_nos || [])[i] ?? '—')}：{label(code)}
-                          </div>
-                        ))}
-                      </td>
-                      <td className="num">{m.amano_ordered_on || '—'}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-              <p>
-                <a className="btn btn-line" href={`/admin/partners/${p.id}/setup-request`} target="_blank" rel="noopener">
-                  {A.setupRequest}
-                </a>
-              </p>
-              {notSentToAmano.length > 0 && (
-                <form action={markAmanoOrdered} className="form" style={{ marginBottom: 0 }}>
-                  <input type="hidden" name="id" value={p.id} />
-                  <label htmlFor="amano_date">{A.amanoOrderedOn}</label>
-                  <input id="amano_date" name="date" type="date" required defaultValue={jstToday()} max={jstToday()} />
-                  <p className="small muted" style={{ margin: 0 }}>{A.amanoOrderedHint}</p>
-                  <ConfirmButton className="btn btn-primary" message={A.amanoOrderedConfirm}>
-                    {A.amanoOrdered}
-                  </ConfirmButton>
-                </form>
-              )}
-            </div>
-          )}
-
-          {cancellable.length > 0 && (
-            <div className="card" style={{ marginBottom: 16 }}>
-              <h2 style={{ marginTop: 0, fontSize: 20 }}>{A.cancelTitle}</h2>
-              <p className="small muted">{A.cancelHint}</p>
-              {cancellable.map((i) => (
-                <form key={i.id} action={cancelMachineOrder} className="form" style={{ borderTop: '1px solid var(--line)', paddingTop: 10 }}>
-                  <input type="hidden" name="id" value={p.id} />
-                  <input type="hidden" name="invoice" value={i.id} />
-                  <p style={{ margin: 0 }}>
-                    <strong className="num">{i.invoice_no}</strong> · {T.yen(yen(i.total_yen))} · {B.invStatus[i.status]}
-                  </p>
-                  <ConfirmButton className="btn btn-line" message={A.cancelConfirm}>
-                    {A.cancelOrder}
-                  </ConfirmButton>
-                </form>
-              ))}
-            </div>
-          )}
-
-          {toShip.length > 0 && (
-            <div className="card" style={{ marginBottom: 16 }}>
-              <h2 style={{ marginTop: 0, fontSize: 20 }}>{A.shipTitle}</h2>
-              <form action={recordShipment} className="form">
-                <input type="hidden" name="id" value={p.id} />
-                {toShip.map((m) => (
-                  <div key={m.id} className="form">
-                    <label htmlFor={`serial_${m.id}`}>
-                      {A.serial}（{m.machine_code}）
-                    </label>
-                    <input id={`serial_${m.id}`} name={`serial_${m.id}`} type="text" maxLength={100} />
-                  </div>
-                ))}
-                <label htmlFor="carrier">{A.carrier}</label>
-                <select id="carrier" name="carrier" defaultValue="">
-                  <option value="">{A.carrierChoose}</option>
-                  {CARRIERS.map((c) => (
-                    <option key={c.ja} value={c.ja}>
-                      {c.ja}
-                    </option>
-                  ))}
-                </select>
-                <label htmlFor="tracking">{A.tracking}</label>
-                <input id="tracking" name="tracking" type="text" maxLength={100} />
-                <label htmlFor="received_on">{A.receivedOn}</label>
-                <input id="received_on" name="received_on" type="date" required max={jstToday()} />
-                <label htmlFor="shipped_on">{A.shippedOn}</label>
-                <input id="shipped_on" name="shipped_on" type="date" required defaultValue={jstToday()} />
-                <SubmitButton className="btn btn-primary">{A.ship}</SubmitButton>
-              </form>
-            </div>
-          )}
-
           {(stores || []).length > 0 && (
             <div className="card" style={{ marginBottom: 16 }}>
               <h2 style={{ marginTop: 0, fontSize: 20 }}>{A.stores}</h2>
@@ -524,34 +416,6 @@ export default async function AdminPartner({ params, searchParams }) {
                 {loans.map((l) => (
                   <li key={l.id}>
                     <Link href="/admin/partners/loaners">{LT.shopLoan(l.store_no, l.lent_on, l.returned_on)}</Link>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-
-          {(machines || []).length > 0 && (
-            <div className="card" style={{ marginBottom: 16 }}>
-              <h2 style={{ marginTop: 0, fontSize: 20 }}>{A.machines}</h2>
-              <p className="small" style={{ marginTop: 0 }}>
-                {B.machine.firstUse}：{firstUse || B.machine.notUsedYet}
-              </p>
-              <ul className="small" style={{ paddingLeft: 20, margin: 0 }}>
-                {machines.map((m) => (
-                  <li key={m.id}>
-                    <strong className="num">{m.machine_code || A.notNumbered}</strong>
-                    {m.cancelled_at ? ` （${A.cancelled}）` : ''} ·{' '}
-                    {(m.discount_codes || []).map((code, i) => `${A.btn((m.store_nos || [])[i] ?? '—')} ${label(code)}`).join('、')} · {B.machine.serial}{' '}
-                    {m.serial_no || '—'} · {B.machine.shipped} {m.shipped_on || '—'} · {m.carrier || ''} {m.tracking_no || ''}
-                    {m.warranty_until ? ` · ${B.machine.warranty} ${m.warranty_until}` : ''}
-                    {m.delivery_note_no && (
-                      <>
-                        {' · '}
-                        <a href={`/portal/machines/${m.id}/delivery-note`} target="_blank" rel="noopener">
-                          {A.deliveryNote} {m.delivery_note_no}
-                        </a>
-                      </>
-                    )}
                   </li>
                 ))}
               </ul>

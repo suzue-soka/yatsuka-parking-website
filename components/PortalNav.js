@@ -7,9 +7,8 @@ import { usePathname } from 'next/navigation';
  *  The longest matching link wins, so /admin/partners/… highlights "Partners", not "Admin". */
 export default function PortalNav({ links }) {
   let path = usePathname() || '';
-  // 納品書 pages belong to QR割引発券機; invoice pages to the dashboard (請求書 is shown there).
-  if (/^\/portal\/machines(\/|$)/.test(path)) path = '/portal/billing';
-  else if (/^\/portal\/invoices(\/|$)/.test(path)) path = '/portal';
+  // Invoice pages belong to the dashboard (請求書 is shown there).
+  if (/^\/portal\/invoices(\/|$)/.test(path)) path = '/portal';
   const match = (h) => path === h || path.startsWith(`${h}/`);
   // A link may also own other paths (`also`), e.g. the partner store button on the invoice screen.
   const score = (l) => Math.max(...[l.href, ...(l.also || [])].map((h) => (match(h) ? h.length : -1)));

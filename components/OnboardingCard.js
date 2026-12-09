@@ -1,9 +1,8 @@
 import Link from 'next/link';
 
-// Owner's flow (2026-11-30): after approval the shop deals with Amano directly (order form, payment,
-// delivery), so an approved shop is waiting for Amano's order form (step 2). The older statuses
-// awaiting_payment and preparing are kept for records made before that.
-const STEP = { approved: 1, awaiting_payment: 2, preparing: 3 };
+// Owner's flow (2026-11-30, 2026-12-09): after approval the shop deals with Amano directly (order form,
+// payment, delivery), so an approved shop is waiting for Amano's order form (step 2).
+const STEP = { approved: 1 };
 
 // Progress from approval to the start of service, with the partner's next step: numbered steps on
 // one line, the current one in orange, and one button (owner, 2026-12-06).

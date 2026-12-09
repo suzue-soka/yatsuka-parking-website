@@ -11,8 +11,7 @@ import { getAppLang } from '@/lib/app-lang';
 import { onbText } from '@/lib/content/onboarding';
 import { requirePartner, portalLinks } from '@/lib/portal-guard';
 import { yen } from '@/lib/dates';
-import ShipmentTable from '@/components/ShipmentTable';
-import { requestMachines, withdrawRequest, cancelMyOrder } from '../actions';
+import { requestMachines, withdrawRequest } from '../actions';
 import { discountText } from '@/lib/price-label';
 import ConfirmButton from '@/components/ConfirmButton';
 
@@ -26,47 +25,19 @@ export default async function Billing({ searchParams }) {
   if (!p) return <p className="wrap section app-page">{T.portal.noPartner}</p>;
   const B = O.billing;
   const sp = await searchParams;
-  const [{ data: invoices }, { data: machines }] = await Promise.all([
-    supabase.from('invoices').select('id, invoice_no, kind, status, total_yen, issued_on, due_on').order('created_at', { ascending: false }),
-    supabase.from('machines').select('*').order('id'),
-  ]);
-  const [{ data: requests }, { data: firstUse }, { data: storeRows }] = await Promise.all([
-    supabase.from('machine_requests').select('*').order('id', { ascending: false }),
-    supabase.rpc('first_use_date', { p_partner: p.id }),
-    supabase.from('store_numbers').select('store_no, note'),
-  ]);
-  // Notes registered for a 店No. (e.g. 透析用), shown next to the discount.
-  const storeNotes = Object.fromEntries((storeRows || []).filter((r) => r.note).map((r) => [r.store_no, r.note]));
-  // Paid machines (numbered), shipped or not yet, in machine-number order.
-  const shippedList = (machines || []).filter((m) => m.machine_code && !m.cancelled_at).sort((a, b) => (a.machine_no ?? 0) - (b.machine_no ?? 0));
+  const { data: requests } = await supabase.from('machine_requests').select('*').order('id', { ascending: false });
   // Only a request still under review blocks a new one; approved requests are listed and the shop can ask again
   // (owner, 2026-11-30).
   const pending = (requests || []).find((r) => r.status === 'pending');
   const approved = (requests || []).filter((r) => r.status === 'approved');
   const openList = [...(pending ? [pending] : []), ...approved];
   const lastRejected = !pending && requests?.[0]?.status === 'rejected' && ['additional', 'change'].includes(requests[0].kind) ? requests[0] : null;
-  const unpaidEquipment = (invoices || []).some((i) => i.kind === 'equipment' && i.status === 'published');
-  // Machine orders not completely shipped yet (unpaid ones can be cancelled; paid ones are final).
-  const openOrders = (invoices || []).filter(
-    (i) =>
-      i.kind === 'equipment' &&
-      ['published', 'paid'].includes(i.status) &&
-      (machines || []).some((m) => m.equipment_invoice_id === i.id && !m.shipped_on && !m.cancelled_at),
-  );
 
   return (
     <section className="wrap section app-page">
       <PortalHeader title={B.title} email={claims.email} links={portalLinks(O)} />
-      <Notice sp={sp} o={O} extra={{ orderCancelled: B.orderCancelled, requested: B.requested, changeRequested: B.change.requested, withdrawn: B.withdrawn }} />
+      <Notice sp={sp} o={O} extra={{ requested: B.requested, changeRequested: B.change.requested, withdrawn: B.withdrawn }} />
 
-      {shippedList.length > 0 && (
-        <div className="card" style={{ marginBottom: 16 }}>
-          <ShipmentTable machines={shippedList} storeNotes={storeNotes} lang={lang} />
-          <p className="small" style={{ marginBottom: 0 }}>
-            {B.machine.firstUse}：{firstUse || B.machine.notUsedYet}
-          </p>
-        </div>
-      )}
       <div>
         <div className="card">
           <h2 style={{ marginTop: 0, fontSize: 20 }}>{B.machineTitle}</h2>
@@ -99,7 +70,7 @@ export default async function Billing({ searchParams }) {
               )}
             </div>
           ))}
-          {!pending && ['approved', 'preparing', 'shipped', 'active'].includes(p.status) && !unpaidEquipment && (
+          {!pending && ['approved', 'active'].includes(p.status) && (
             <>
               {lastRejected && <p className="small warn">{(lastRejected.kind === 'change' ? B.change.lastRejected : B.lastRejected)(lastRejected.note)}</p>}
               {/* Settings change with the simulator (owner, 2026-12-06) */}
@@ -137,39 +108,6 @@ export default async function Billing({ searchParams }) {
             </>
           )}
           {p.status === 'applied' && <p className="muted">{B.notYet}</p>}
-          {['awaiting_payment', 'preparing', 'shipped'].includes(p.status) && (
-            <p>
-              <strong>{O.status[p.status]}</strong>：{O.onboarding.next[p.status]}
-            </p>
-          )}
-          {openOrders.length > 0 && (
-            <div className="open-orders">
-              <h3 className="shipment-title">{B.openOrders}</h3>
-              {openOrders.map((i) => {
-                const ms = (machines || []).filter((m) => m.equipment_invoice_id === i.id);
-                return (
-                  <div key={i.id} className="open-order">
-                    <p style={{ margin: 0 }}>
-                      <Link href={`/portal/invoices/${i.id}`} className="num">
-                        {i.invoice_no}
-                      </Link>{' '}
-                      · {B.machineCount(ms.length)} · {T.yen(yen(i.total_yen))} · {B.invStatus[i.status]}
-                    </p>
-                    {i.status === 'published' && (
-                      <form action={cancelMyOrder}>
-                        <p className="small muted" style={{ margin: '4px 0' }}>{B.unpaidHint}</p>
-                        <input type="hidden" name="invoice" value={i.id} />
-                        <ConfirmButton className="btn btn-line" message={B.cancelOrderConfirm}>
-                          {B.cancelOrder}
-                        </ConfirmButton>
-                      </form>
-                    )}
-                    {i.status === 'paid' && <p className="small muted" style={{ margin: '4px 0 0' }}>{B.paidFinal}</p>}
-                  </div>
-                );
-              })}
-            </div>
-          )}
         </div>
 
       </div>
