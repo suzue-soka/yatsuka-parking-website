@@ -14,7 +14,7 @@ export async function generateMetadata() {
 
 // ご利用ガイド (約款 第3条).
 // Phone numbers, amounts and IDs never break across lines (project rule, 2026-11-27).
-const KEEP = /(0\d{1,3}-\d{2,4}-\d{3,4}|¥[\d,]+|[\d,]+(?:円|日元)|(?:事業地番号|site number|场地编号|店舗ID|store ID|店铺ID) ?\d+|P\d{3})/g;
+const KEEP = /(\+81-\d{1,3}-\d{2,4}-\d{3,4}|0\d{1,3}-\d{2,4}-\d{3,4}|¥[\d,]+|[\d,]+(?:円|日元)|(?:事業地番号|site number|场地编号|店舗ID|store ID|店铺ID) ?\d+|P\d{3})/g;
 const noBreak = (text) =>
   text.split(KEEP).map((part, i) =>
     i % 2 ? (
@@ -56,7 +56,7 @@ export default async function Guide({ searchParams }) {
               </div>
             );
           })}
-          <p className="small">{G.contact}</p>
+          <p className="small">{noBreak(G.contact)}</p>
         </div>
         {/* The report form was removed (owner, 2026-11-30): repairs go through the AMS support centre. Reports sent
             before that stay visible to the shop that sent them. */}

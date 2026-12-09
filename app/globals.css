@@ -1576,6 +1576,7 @@ html {
 /* Monthly invoices: the period box follows the total box closely */
 .doc-total:has(+ .doc-period) { margin-bottom: 8px; }
 .doc-total strong {
+  white-space: nowrap;
   font-size: 29px;
   line-height: 1.2;
 }
@@ -1646,6 +1647,22 @@ html {
   .doc-from {
     text-align: left;
     margin-left: 0;
+    /* Phones: the seal sits at the right edge of the issuer block, clear of the address and TEL */
+    position: relative;
+    width: 100%;
+  }
+  .doc-from-name {
+    position: static;
+  }
+  .doc-seal {
+    right: 0;
+    top: -10px;
+  }
+  .doc-total span {
+    white-space: nowrap;
+  }
+  .doc-total strong {
+    font-size: 24px;
   }
   .doc-meta {
     text-align: left;

@@ -102,6 +102,8 @@ function jsonLd(c, lang) {
   return JSON.stringify(data).replace(/</g, '\\u003c');
 }
 
+// Phone numbers and the site number never break across lines (project rule).
+const PHONE_KEEP = /(0\d{1,3}-\d{2,4}-\d{3,4}|(?:事業地番号|site number|场地编号) ?\d+)/;
 const NOTE_KEEP = /(\d+分\d+円|¥[\d,]+ per \d+ min|每\d+分钟[\d,]+日元|[\d,]+円|[\d,]+日元|\d+ minutes|\d+分钟|\d+分|\d{1,2}:\d{2}[〜–]\d{1,2}:\d{2})/;
 
 export default function HomeView({ lang = 'ja' }) {
@@ -419,8 +421,11 @@ export default function HomeView({ lang = 'ja' }) {
         <SectionHead kicker="FAQ" title={c.faq.title} id="faq-h" />
         {c.faq.items.map((f) => (
           <details key={f.q}>
-            <summary>{markDate(f.q)}</summary>
-            <p>{markDate(f.a)}</p>
+            <summary>
+              {/* One span: summary is a flex row, so loose text and date spans would become separate columns */}
+              <span>{markDate(f.q)}</span>
+            </summary>
+            <p>{f.a.split(PHONE_KEEP).map((part, j) => (j % 2 ? <span key={j} style={{ whiteSpace: 'nowrap' }}>{part}</span> : <span key={j}>{markDate(part)}</span>))}</p>
           </details>
         ))}
       </section>
