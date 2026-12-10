@@ -2,14 +2,14 @@ import Link from 'next/link';
 import { itemLabel } from '@/lib/value-items';
 import { applyValuesText } from '@/lib/content/apply-values';
 import SortableTable from '@/components/SortableTable';
-import PortalHeader from '@/components/PortalHeader';
+import PageTitle from '@/components/portal/PageTitle';
 import Notice from '@/components/Notice';
 import MachineOrderForm from '@/components/MachineOrderForm';
 import ExtraMachinesForm from '@/components/ExtraMachinesForm';
 import { valueSteps } from '@/lib/value-items';
 import { getAppLang } from '@/lib/app-lang';
 import { onbText } from '@/lib/content/onboarding';
-import { requirePartner, portalLinks } from '@/lib/portal-guard';
+import { requirePartner } from '@/lib/portal-guard';
 import { yen } from '@/lib/dates';
 import { requestMachines, withdrawRequest } from '../actions';
 import { discountText } from '@/lib/price-label';
@@ -22,7 +22,7 @@ export async function generateMetadata() {
 
 export default async function Billing({ searchParams }) {
   const { supabase, claims, partner: p, T, O, lang } = await requirePartner('/portal/billing');
-  if (!p) return <p className="wrap section app-page">{T.portal.noPartner}</p>;
+  if (!p) return <p className="section app-page">{T.portal.noPartner}</p>;
   const B = O.billing;
   const sp = await searchParams;
   const { data: requests } = await supabase.from('machine_requests').select('*').order('id', { ascending: false });
@@ -34,8 +34,8 @@ export default async function Billing({ searchParams }) {
   const lastRejected = !pending && requests?.[0]?.status === 'rejected' && ['additional', 'change'].includes(requests[0].kind) ? requests[0] : null;
 
   return (
-    <section className="wrap section app-page">
-      <PortalHeader title={B.title} email={claims.email} links={portalLinks(O)} />
+    <section className="section app-page pd-page">
+      <PageTitle title={B.title} />
       <Notice sp={sp} o={O} extra={{ requested: B.requested, changeRequested: B.change.requested, withdrawn: B.withdrawn }} />
 
       <div>

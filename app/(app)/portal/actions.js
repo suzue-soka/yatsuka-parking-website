@@ -157,3 +157,10 @@ export async function uploadLogo(fd) {
   // Back at the logo box, where the message shows (owner, 2026-12-06: on a phone it was out of view at the top)
   redirect('/portal/company?ok=logoSent#logo');
 }
+
+/** The shop opened the bell: everything up to now counts as read (owner, 2026-12-10). */
+export async function markNoticesSeen() {
+  const { supabase, partner } = await requirePartner('/portal');
+  if (!partner) return;
+  await supabase.rpc('mark_notices_seen');
+}

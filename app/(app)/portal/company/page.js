@@ -1,10 +1,13 @@
 import SubmitButton from '@/components/SubmitButton';
-import PortalHeader from '@/components/PortalHeader';
+import PageTitle from '@/components/portal/PageTitle';
+import StoreTabs from '@/components/portal/StoreTabs';
+import RequestList from '@/components/RequestList';
+import { jstDate } from '@/lib/dates';
 import Notice from '@/components/Notice';
 import { getAppLang } from '@/lib/app-lang';
 import { onbText } from '@/lib/content/onboarding';
 import { programText } from '@/lib/content/program';
-import { requirePartner, portalLinks } from '@/lib/portal-guard';
+import { requirePartner } from '@/lib/portal-guard';
 import { jstDateTime } from '@/lib/dates';
 import { saveContact, requestChange, uploadLogo } from '../actions';
 import { logoUrl } from '@/components/PartnerLogoBox';
@@ -18,18 +21,31 @@ export async function generateMetadata() {
 
 export default async function Company({ searchParams }) {
   const { supabase, claims, partner: p, lang, T, O } = await requirePartner('/portal/company');
-  if (!p) return <p className="wrap section app-page">{T.portal.noPartner}</p>;
+  if (!p) return <p className="section app-page">{T.portal.noPartner}</p>;
   const C = O.company;
   const F = C.fields;
   const P = programText(lang);
   const sp = await searchParams;
   const D = dashText(lang);
   const { data: history } = await supabase.from('change_requests').select('id, changes, status, review_note, created_at').order('created_at', { ascending: false }).limit(20);
+  // The shop's applications and requests with their state (owner, 2026-12-07); moved here from the
+  // dashboard, whose "Requests in progress" card now shows the ones still open (owner, 2026-12-10).
+  // Registration changes are not listed again here: 変更申請の履歴 on this page already shows them.
+  const [{ data: machineReqs }] = await Promise.all([
+    supabase.from('machine_requests').select('id, kind, status, created_at').order('created_at', { ascending: false }),
+  ]);
+  const R = O.requests;
+  const requestRows = [
+    ...(machineReqs || []).map((r) => ({ key: `m${r.id}`, name: R.kinds[r.kind] || r.kind, at: r.created_at, status: r.status })),
+  ]
+    .sort((a, b) => (a.at < b.at ? 1 : -1))
+    .map((r) => ({ ...r, date: jstDate(r.at), statusLabel: R.status[r.status] || r.status }));
   const billingFields = ['name', 'name_kana', 'representative', 'address', 'billing_name', 'billing_address'];
 
   return (
-    <section className="wrap section app-page">
-      <PortalHeader title={C.title} email={claims.email} links={portalLinks(O)} />
+    <section className="section app-page pd-page">
+      <StoreTabs store={O.nav.company} account={O.nav.account} />
+      <PageTitle title={C.title} />
       {sp?.ok !== 'logoSent' && <Notice sp={sp} o={O} extra={{ sent: O.sent }} />}
       {sp?.logoErr && C.logoErr[sp.logoErr] && <p className="alert" role="alert">{C.logoErr[sp.logoErr]}</p>}
       <div className="grid" style={{ alignItems: 'start' }}>
@@ -128,6 +144,7 @@ export default async function Company({ searchParams }) {
           </div>
         </div>
       </div>
+      <RequestList title={R.title} head={R.head} rows={requestRows} none={R.none} />
     </section>
   );
 }
