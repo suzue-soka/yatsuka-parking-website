@@ -14,7 +14,9 @@ import { monthToDate, series, lastDays, byWeekday, byTwoHours, byDuration, peak,
 import { sortedNews, formatNewsDate } from '@/lib/news';
 import { ratesFor, toMinutes } from '@/lib/fees';
 import UsageChart from '@/components/portal/UsageChart';
-import { priceLabel } from '@/lib/price-label';
+import { priceLabel, discountText } from '@/lib/price-label';
+import { itemLabel } from '@/lib/value-items';
+import { applyValuesText } from '@/lib/content/apply-values';
 import InvoiceTable from '@/components/portal/InvoiceTable';
 
 export async function generateMetadata() {
@@ -64,7 +66,7 @@ export default async function Portal() {
   const from = `${addMonths(ym, -12)}-01`;
   const tomorrow = new Date(Date.parse(`${today}T00:00:00Z`) + 86400000).toISOString().slice(0, 10);
 
-  const [rows, { data: invoices }, { data: machineReqs }, { data: infoReqs }, { data: openInquiries }, { data: flatContracts }, { data: flatReceipts }] = await Promise.all([
+  const [rows, { data: invoices }, { data: machineReqs }, { data: infoReqs }, { data: openInquiries }, { data: flatContracts }, { data: flatReceipts }, { data: approvedReqs }] = await Promise.all([
     fetchValidations(supabase, from, tomorrow),
     supabase.from('invoices').select('id, invoice_no, kind, period_month, status, total_yen, due_on, issued_on').order('created_at', { ascending: false }).limit(6),
     supabase.from('machine_requests').select('id, kind, status, created_at').eq('status', 'pending').order('created_at', { ascending: false }),
@@ -72,7 +74,20 @@ export default async function Portal() {
     supabase.from('inquiries').select('id, subject, status, created_at').eq('status', 'open').order('created_at', { ascending: false }),
     supabase.from('flat_fee_contracts').select('*').order('from_month'),
     supabase.from('flat_fee_receipts').select('id, period_month, received_on, amount_yen').order('period_month', { ascending: false }),
+    supabase.from('machine_requests').select('kind, items, target, created_at').eq('status', 'approved').order('created_at', { ascending: true }),
   ]);
+
+  // The shop's button values as approved (owner, 2026-12-11): shown before the first ticket is used. Application and
+  // extra-machine requests add machines; an approved change for all machines replaces them.
+  let settings = [];
+  for (const r of approvedReqs || []) {
+    const items = Array.isArray(r.items) ? r.items : [];
+    if (r.kind === 'change') {
+      if (!r.target) settings = items;
+    } else {
+      settings = [...settings, ...items];
+    }
+  }
 
   // Flat-fee partners (owner, 2026-12-02): contract card; usage only when the contract shows it.
   const FP = flatText(lang).portal;
@@ -176,8 +191,14 @@ export default async function Portal() {
 
       <div className="pd-row">
         <div className="pd-stack">
-        {showUsage && <UsageChart series={chart} lang={lang} />}
-      {showUsage && (
+        {/* Before the first QR ticket: one line instead of six empty boxes (owner, 2026-12-11) */}
+        {showUsage && rows.length === 0 && (
+          <div className="pd-card">
+            <p className="pd-empty" style={{ margin: 0 }}>{L.firstTicket}</p>
+          </div>
+        )}
+        {showUsage && rows.length > 0 && <UsageChart series={chart} lang={lang} />}
+      {showUsage && rows.length > 0 && (
           <>
             <div className="pd-section-head">
               <h2>{P.title}</h2>
@@ -231,7 +252,18 @@ export default async function Portal() {
         <div className="pd-card pd-rates">
           <h2>{L.buttons.title}</h2>
           {showUsage && (buttons.length === 0 ? (
-            <p className="pd-empty">{L.buttons.none}</p>
+            settings.length > 0 ? (
+              <ul className="pd-kv">
+                {settings.map((m, i) => (
+                  <li key={i}>
+                    <span>{B.orderForm.machine.replace('{n}', i + 1)}</span>
+                    <span className="num">{itemLabel(m, (v) => T.yen(yen(v)), (c) => discountText(T, c), applyValuesText(lang).full)}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="pd-empty">{L.buttons.none}</p>
+            )
           ) : (
             <>
               <div className="pd-split" aria-hidden="true">

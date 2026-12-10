@@ -4,7 +4,6 @@ import { applyValuesText } from '@/lib/content/apply-values';
 import SortableTable from '@/components/SortableTable';
 import PageTitle from '@/components/portal/PageTitle';
 import Notice from '@/components/Notice';
-import MachineOrderForm from '@/components/MachineOrderForm';
 import ExtraMachinesForm from '@/components/ExtraMachinesForm';
 import { valueSteps } from '@/lib/value-items';
 import { getAppLang } from '@/lib/app-lang';
@@ -81,9 +80,10 @@ export default async function Billing({ searchParams }) {
               </p>
               <h3 className="shipment-title">{B.requestTitle}</h3>
               <p className="small">{B.requestText}</p>
-              {/* Shops with opening hours on record choose the simulator's values, starting from their
-                  current machine's buttons (owner, 2026-12-06); the others keep the older list. */}
-              {valueSteps(p.open_time, p.close_time).length > 0 ? (
+              {/* Shops choose the simulator's values from their opening hours, starting from their current
+                  machine's buttons (owner, 2026-12-06). Every partner is created by the application form, which
+                  saves the hours, so the older fixed value list is gone (owner, 2026-12-11). */}
+              {valueSteps(p.open_time, p.close_time).length > 0 && (
                 <ExtraMachinesForm
                   action={requestMachines}
                   lang={lang}
@@ -92,18 +92,6 @@ export default async function Billing({ searchParams }) {
                   defaults={(approved.find((r) => Array.isArray(r.items?.[0]?.values)) || {}).items?.[0]?.values || []}
                   labels={{ machine: B.orderForm.machine, none: B.orderForm.none, confirm: B.requestConfirm, submit: B.requestSubmit }}
                 />
-              ) : (
-              <MachineOrderForm
-                action={requestMachines}
-                labels={{
-                  ...B.orderForm,
-                  choose: B.choose,
-                  discount: T.discount('{h}'),
-                  yenFormat: T.yen('{n}'),
-                  confirm: B.requestConfirm,
-                  submit: B.requestSubmit,
-                }}
-              />
               )}
             </>
           )}

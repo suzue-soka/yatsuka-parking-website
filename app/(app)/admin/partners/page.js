@@ -58,6 +58,8 @@ export default async function AdminPartners({ searchParams }) {
     if (c) return dir === 'asc' ? c : -c;
     return String(a.partner_code || '~').localeCompare(String(b.partner_code || '~'), 'ja', { numeric: true }); // ties: by partner ID
   });
+  // Default order (owner, 2026-12-11): applications waiting for review first; they have no Partner ID yet
+  if (!sp?.sort) rows.sort((a, b) => (b.status === 'applied') - (a.status === 'applied'));
   const sortHref = (col) => {
     const qs = new URLSearchParams();
     if (status) qs.set('status', status);

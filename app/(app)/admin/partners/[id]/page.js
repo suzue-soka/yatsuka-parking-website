@@ -32,6 +32,10 @@ import { duplicates, settingsFlags } from '@/lib/precheck';
 import { SignCard } from '@/components/SignSheet';
 import { machinesOf, buttonValue, two } from '@/lib/button-ids';
 import { markDate } from '@/lib/mark-date';
+import { parsePaperQty, paperText, paperQtyOf } from '@/lib/paper-order';
+import { getContent } from '@/lib/content';
+
+const paperNames = (l) => getContent(l).validator.paper.items.map((x) => x.name);
 
 export const dynamic = 'force-dynamic';
 export async function generateMetadata() {
@@ -143,7 +147,8 @@ export default async function AdminPartner({ params, searchParams }) {
 
       <AmanoNotice sp={sp} A={A} />
 
-      <div className="detail-layout">
+      {/* An applied shop opens on the review panel (owner, 2026-12-11): first on phones, right column on computers */}
+      <div className={p.status === 'applied' ? 'detail-layout review-first' : 'detail-layout'}>
         <div className="card">
           <h2 style={{ marginTop: 0, fontSize: 20 }}>{A.application}</h2>
           <table className="kv">
@@ -173,6 +178,12 @@ export default async function AdminPartner({ params, searchParams }) {
                   ? itemsText(appRequest.items).map((t) => <div key={t}>{t}</div>)
                   : (p.requested_discounts || []).map(label).join(' / ') || null}
               </Row>
+              {/* Paper rolls ordered with the application (owner, 2026-12-11); stored in Japanese for Amano */}
+              {appRequest?.paper_roll && (
+                <Row label={applyValuesText(lang, 'apply').paperLabel}>
+                  {lang === 'ja' ? appRequest.paper_roll : paperText(parsePaperQty(paperQtyOf(appRequest.paper_roll, paperNames('ja'))), paperNames(lang), lang === 'en' ? ', ' : '、') || appRequest.paper_roll}
+                </Row>
+              )}
               <Row label={P.f.docKind}>
                 {p.doc_path ? (
                   <a href={`/admin/partners/${p.id}/document`} target="_blank" rel="noopener">
@@ -250,7 +261,7 @@ export default async function AdminPartner({ params, searchParams }) {
           </div>
         )}
 
-        <div>
+        <div className="detail-actions">
           {p.status === 'applied' && (
             // Review panel (owner, 2026-12-07): the application's details are beside it; three actions that
             // look different: approve (primary), request changes (outline, with the message that is emailed),

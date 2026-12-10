@@ -65,6 +65,8 @@ export default async function RevenuePage() {
         <div className="tile"><span className="tile-label">{R.tiles.yoy}</span><span className="tile-value">{pct(cur.total, rev.lastYear)}</span></div>
         <div className="tile"><span className="tile-label">{R.tiles.fy}</span><span className="tile-value">{Y(rev.fiscalTotal)}</span></div>
       </div>
+      {/* No hourly sales source yet (lib/revenue.js): say so under the headline figures (owner, 2026-12-11) */}
+      <p className="small muted" style={{ margin: '-8px 0 16px' }}>{R.hourlyNote}</p>
 
       <div className="panel">
         <div className="panel-bar rv-bar"><h2>{R.byMonth}</h2><span className="panel-bar-side">{R.taxNote}</span></div>
