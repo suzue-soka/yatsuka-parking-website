@@ -1,11 +1,10 @@
 import { requireAdmin } from '@/lib/admin-guard';
-import PortalHeader from '@/components/PortalHeader';
+import PageTitle from '@/components/portal/PageTitle';
 import SubmitButton from '@/components/SubmitButton';
 import SpaceFileForm from './SpaceFileForm';
 import CustomerListForm from './CustomerListForm';
 import { setCarStatus, applyCount } from './actions';
 import { getAppLang } from '@/lib/app-lang';
-import { adminLinks } from '@/lib/admin-links';
 import { parkDirectText } from '@/lib/content/parkdirect';
 import { summarize, plateText } from '@/lib/monthly-cars';
 
@@ -52,8 +51,8 @@ export default async function MonthlyPage({ searchParams }) {
   );
 
   return (
-    <section className="wrap section app-page svc-monthly">
-      <PortalHeader title={t.title} email={claims.email} links={adminLinks(lang)} />
+    <section className="wrap section app-page pd-page svc-monthly">
+      <PageTitle title={t.title} />
 
       {sp?.ok === 'release' && <p className="alert" role="alert">{L.release}</p>}
       {sp?.ok === 'status' && <p className="ok">{L.statusSaved}</p>}

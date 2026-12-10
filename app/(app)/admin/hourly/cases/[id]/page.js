@@ -1,12 +1,11 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { requireAdmin } from '@/lib/admin-guard';
-import PortalHeader from '@/components/PortalHeader';
+import PageTitle from '@/components/portal/PageTitle';
 import SubmitButton from '@/components/SubmitButton';
 import ConfirmButton from '@/components/ConfirmButton';
 import { getAppLang } from '@/lib/app-lang';
 import { amsText, invLabels } from '@/lib/content/ams';
-import { adminLinks } from '@/lib/admin-links';
 import { jstDateTime, jstToday, yen } from '@/lib/dates';
 import { balanceDueDate } from '@/lib/holidays';
 import { canInvoice } from '@/lib/ams-report';
@@ -50,8 +49,8 @@ export default async function AmsCase({ params, searchParams }) {
   );
 
   return (
-    <section className="wrap section app-page svc-hourly">
-      <PortalHeader title={A.caseTitle(c.reception_no)} email={claims.email} links={adminLinks(lang)} />
+    <section className="wrap section app-page pd-page svc-hourly">
+      <PageTitle title={A.caseTitle(c.reception_no)} />
       <p><Link href="/admin/hourly">{A.back}</Link></p>
       {okMsg && <p className="ok">{okMsg}</p>}
       {errMsg && <p className="alert" role="alert">{errMsg}</p>}

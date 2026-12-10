@@ -1,10 +1,9 @@
 import { requireAdmin } from '@/lib/admin-guard';
-import PortalHeader from '@/components/PortalHeader';
+import PageTitle from '@/components/portal/PageTitle';
 import ConfirmButton from '@/components/ConfirmButton';
 import InvoiceLines from '@/components/InvoiceLines';
 import { getAppLang } from '@/lib/app-lang';
 import { amsText, invLabels } from '@/lib/content/ams';
-import { adminLinks } from '@/lib/admin-links';
 import { jstToday, yen } from '@/lib/dates';
 import { balanceDueDate } from '@/lib/holidays';
 import { issueGeneralInvoice, cancelGeneralInvoice, markGeneralInvoicePaid } from './actions';
@@ -32,8 +31,8 @@ export default async function GeneralInvoices({ searchParams }) {
   const errMsg = sp?.err ? A.errors[sp.err] || A.errors.save(sp.err) : null;
 
   return (
-    <section className="wrap section app-page">
-      <PortalHeader title={A.genTitle} email={claims.email} links={adminLinks(lang)} />
+    <section className="wrap section app-page pd-page">
+      <PageTitle title={A.genTitle} />
       {okMsg && <p className="ok">{okMsg}</p>}
       {errMsg && <p className="alert" role="alert">{errMsg}</p>}
 

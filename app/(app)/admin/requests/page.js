@@ -1,13 +1,11 @@
 import SubmitButton from '@/components/SubmitButton';
 import Link from 'next/link';
 import { requireAdmin } from '@/lib/admin-guard';
-import PortalHeader from '@/components/PortalHeader';
-import PartnerTabs from '@/components/PartnerTabs';
+import PageTitle from '@/components/portal/PageTitle';
 import Notice from '@/components/Notice';
 import { getAppLang } from '@/lib/app-lang';
 import { appText } from '@/lib/content/app';
 import { onbText } from '@/lib/content/onboarding';
-import { adminLinks } from '@/lib/admin-links';
 import { jstDateTime } from '@/lib/dates';
 import { closeInquiry, reviewChange, confirmMachineReport } from '../actions';
 import { guideText } from '@/lib/content/guide';
@@ -43,9 +41,8 @@ export default async function AdminRequests({ searchParams }) {
   ]);
 
   return (
-    <section className="wrap section app-page svc-partners">
-      <PortalHeader title={A.requests} email={claims.email} links={adminLinks(lang)} />
-      <PartnerTabs lang={lang} />
+    <section className="wrap section app-page pd-page svc-partners">
+      <PageTitle title={A.requests} />
       <Notice sp={sp} o={O} />
 
       <h2 style={{ fontSize: 20 }}>{A.inquiries}</h2>

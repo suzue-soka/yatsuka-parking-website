@@ -1,14 +1,12 @@
 import StatusBadge from '@/components/StatusBadge';
 import Link from 'next/link';
 import { requireAdmin } from '@/lib/admin-guard';
-import PortalHeader from '@/components/PortalHeader';
-import PartnerTabs from '@/components/PartnerTabs';
+import PageTitle from '@/components/portal/PageTitle';
 import Notice, { AmanoNotice } from '@/components/Notice';
 import { getAppLang } from '@/lib/app-lang';
 import { appText } from '@/lib/content/app';
 import { onbText } from '@/lib/content/onboarding';
 import { programText } from '@/lib/content/program';
-import { adminLinks } from '@/lib/admin-links';
 import { jstDate } from '@/lib/dates';
 import { loadPartnerWatch } from '@/lib/partner-watch';
 
@@ -76,9 +74,8 @@ export default async function AdminPartners({ searchParams }) {
   };
 
   return (
-    <section className="wrap section app-page svc-partners">
-      <PortalHeader title={O.admin.partners} email={claims.email} links={adminLinks(lang)} />
-      <PartnerTabs lang={lang} />
+    <section className="wrap section app-page pd-page svc-partners">
+      <PageTitle title={O.admin.partners} />
       <Notice sp={sp} o={O} extra={{ invited: `${sp?.name ? `${sp.name}：` : ''}${O.admin.invited}`, rejected: O.admin.rejectedDone }} />
       <AmanoNotice sp={sp} A={O.admin} />
       <div className="chips" style={{ marginBottom: 12 }}>
