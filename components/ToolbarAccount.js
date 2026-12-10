@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { usePathname } from 'next/navigation';
 
 /**
  * Shop items of the toolbar on the public site (owner, 2026-12-10).
@@ -13,6 +14,7 @@ export default function ToolbarAccount({ lang, shopLinks = [], labels }) {
   const loginHref = lang === 'ja' ? '/login' : `/login?lang=${lang}`;
   const [state, setState] = useState(null); // null = signed out, 'partner' | 'admin'
   const [leaving, setLeaving] = useState(false);
+  const path = usePathname() || '';
 
   useEffect(() => {
     if (!/(^|;\s*)sb-[^=]*-auth-token/.test(document.cookie)) return;
@@ -39,9 +41,12 @@ export default function ToolbarAccount({ lang, shopLinks = [], labels }) {
   if (state) {
     return (
       <span className="toolbar-account">
-        <a className="toolbar-login" href={state === 'admin' ? '/admin' : '/portal'}>
-          {state === 'admin' ? labels.admin : labels.myPage}
-        </a>
+        {/* Not shown on the page it leads to (owner, 2026-12-11): inside the portal or admin it pointed to itself */}
+        {!path.startsWith(state === 'admin' ? '/admin' : '/portal') && (
+          <a className="toolbar-login" href={state === 'admin' ? '/admin' : '/portal'}>
+            {state === 'admin' ? labels.admin : labels.myPage}
+          </a>
+        )}
         <form action="/auth/signout" method="post" onSubmit={() => setLeaving(true)}>
           <button type="submit" className="toolbar-logout" disabled={leaving} aria-busy={leaving}>
             {labels.logout}

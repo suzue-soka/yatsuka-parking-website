@@ -1178,6 +1178,11 @@ tbody tr {
     grid-template-columns: minmax(0, 3fr) minmax(320px, 2fr);
   }
 }
+/* An applied shop: the review panel comes first on phones and stays in the right column on computers */
+.detail-layout.review-first > .detail-actions { order: -1; }
+@media (min-width: 1000px) {
+  .detail-layout.review-first > .detail-actions { order: 0; grid-column: 2; grid-row: 1 / span 2; }
+}
 table.kv {
   font-size: 15px;
 }
