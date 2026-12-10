@@ -60,12 +60,7 @@ export default async function Guide({ searchParams }) {
                   <ul className="cart-rows shop-rows">
                     {C.validator.paper.items.map((x, i) => (
                       <li key={x.name} className="cart-row">
-                        <svg className="supply-pic" viewBox="0 0 48 48" aria-hidden="true">
-                          <rect x="1" y="1" width="46" height="46" rx="10" className="supply-pic-bg" />
-                          <path d="M27 13h9a2 2 0 0 1 2 2v18l-3-2-3 2-3-2-2 1.3" />
-                          <circle cx="20" cy="24" r="11" />
-                          <circle cx="20" cy="24" r="3.5" />
-                        </svg>
+                        <img className="cart-photo" src={`/images/sp7-${i ? 60 : 10}.jpg`} alt="" width={192} height={192} />
                         <div className="supply-info">
                           <span className="supply-name">SP-7 {x.name}</span>
                           <span className="supply-price nowrap">
