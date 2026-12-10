@@ -181,7 +181,8 @@ export default async function AdminPartner({ params, searchParams }) {
               {/* Paper rolls ordered with the application (owner, 2026-12-11); stored in Japanese for Amano */}
               {appRequest?.paper_roll && (
                 <Row label={applyValuesText(lang, 'apply').paperLabel}>
-                  {lang === 'ja' ? appRequest.paper_roll : paperText(parsePaperQty(paperQtyOf(appRequest.paper_roll, paperNames('ja'))), paperNames(lang), lang === 'en' ? ', ' : '、') || appRequest.paper_roll}
+                  {/* The label already says SP-7, so the value lists only the sets and their numbers */}
+                  {(paperText(parsePaperQty(paperQtyOf(appRequest.paper_roll, paperNames('ja'))), paperNames(lang), lang === 'en' ? ', ' : '、') || appRequest.paper_roll).replace(/SP-7 /g, '')}
                 </Row>
               )}
               <Row label={P.f.docKind}>
