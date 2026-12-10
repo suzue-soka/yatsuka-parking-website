@@ -2,6 +2,8 @@ import PortalHeader from '@/components/PortalHeader';
 import Notice from '@/components/Notice';
 import { getAppLang } from '@/lib/app-lang';
 import { guideText } from '@/lib/content/guide';
+import { getContent } from '@/lib/content';
+import { SITE } from '@/lib/site';
 import { requirePartner, portalLinks } from '@/lib/portal-guard';
 
 export const dynamic = 'force-dynamic';
@@ -30,6 +32,7 @@ export default async function Guide({ searchParams }) {
   const { supabase, claims, partner: p, lang, T, O } = await requirePartner('/portal/guide');
   if (!p) return <p className="wrap section app-page">{T.portal.noPartner}</p>;
   const G = guideText(lang);
+  const C = getContent(lang);
   const R = G.report;
   const sp = await searchParams;
   const { data: reports } = await supabase.from('machine_reports').select('*, machines(machine_code)').order('created_at', { ascending: false }).limit(50);
@@ -53,6 +56,29 @@ export default async function Guide({ searchParams }) {
                     <li key={x}>{noBreak(x)}</li>
                   ))}
                 </List>
+                {s.shop && (
+                  <ul className="cart-rows shop-rows">
+                    {C.validator.paper.items.map((x, i) => (
+                      <li key={x.name} className="cart-row">
+                        <svg className="supply-pic" viewBox="0 0 48 48" aria-hidden="true">
+                          <rect x="1" y="1" width="46" height="46" rx="10" className="supply-pic-bg" />
+                          <path d="M27 13h9a2 2 0 0 1 2 2v18l-3-2-3 2-3-2-2 1.3" />
+                          <circle cx="20" cy="24" r="11" />
+                          <circle cx="20" cy="24" r="3.5" />
+                        </svg>
+                        <div className="supply-info">
+                          <span className="supply-name">SP-7 {x.name}</span>
+                          <span className="supply-price nowrap">
+                            <strong className="num">{x.price}</strong> <span className="small">{C.validator.priceNote}</span>
+                          </span>
+                        </div>
+                        <a className="btn btn-primary shop-btn" href={SITE.paperRollUrls[i]} target="_blank" rel="noopener noreferrer" aria-label={`SP-7 ${x.name} ${s.shop}`}>
+                          {s.shop}
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </div>
             );
           })}

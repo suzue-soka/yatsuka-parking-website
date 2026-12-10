@@ -7,7 +7,7 @@
 import { useState } from 'react';
 import SubmitButton from '@/components/SubmitButton';
 import { nearSteps } from '@/components/PartnerSim';
-import { valueSteps, FULL } from '@/lib/value-items';
+import { valueSteps, FULL, MAX_MACHINES } from '@/lib/value-items';
 import { parseTime, hoursForValue } from '@/lib/partner-rate';
 import { applyValuesText } from '@/lib/content/apply-values';
 import { getContent } from '@/lib/content';
@@ -20,7 +20,7 @@ export default function ExtraMachinesForm({ action, lang = 'ja', open, close, de
   const first = ok(defaults[0]) ? defaults[0] : steps[0];
   const second = ok(defaults[1]) ? defaults[1] : '';
   const [count, setCount] = useState(1);
-  const [items, setItems] = useState(() => Array.from({ length: 5 }, () => [first, second]));
+  const [items, setItems] = useState(() => Array.from({ length: MAX_MACHINES }, () => [first, second]));
   const [all, setAll] = useState(false);
   const start = parseTime(open);
   const label = (v) => (v === FULL ? t.full : t.hoursValue(...hoursForValue(start, v), c.yen(v.toLocaleString('ja-JP'))));
@@ -33,13 +33,8 @@ export default function ExtraMachinesForm({ action, lang = 'ja', open, close, de
   return (
     <form action={action} className="form">
       <label htmlFor="count">{t.count}</label>
-      <select id="count" name="count" value={count} onChange={(e) => setCount(Number(e.target.value))}>
-        {[1, 2, 3, 4, 5].map((n) => (
-          <option key={n} value={n}>
-            {n}
-          </option>
-        ))}
-      </select>
+      {/* No 1–5 limit (owner, 2026-12-10) */}
+      <input id="count" name="count" type="number" min={1} max={MAX_MACHINES} step={1} value={count} onChange={(e) => setCount(Math.min(Math.max(Number(e.target.value) || 1, 1), MAX_MACHINES))} style={{ maxWidth: 120 }} />
       {Array.from({ length: count }, (_, i) => (
         <fieldset key={i} className="order-machine">
           <legend>{labels.machine.replace('{n}', i + 1)}</legend>

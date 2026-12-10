@@ -19,11 +19,12 @@ import { getAppLang } from '@/lib/app-lang';
 import { revalidateHome, promotePendingLogo, LOGO_BUCKET } from '@/lib/partner-logos';
 import { machinesOf, amanoMachineLine } from '@/lib/button-ids';
 import { parseRegNumber, checkApplicant } from '@/lib/nta';
+import { parsePaperQty, paperText } from '@/lib/paper-order';
+import { getContent } from '@/lib/content';
 import { randomBytes } from 'node:crypto';
 import { applicationSnapshot, EDIT_FIELDS, readService, tokenHash } from '@/lib/application-form';
 import { programText } from '@/lib/content/program';
 import { applyValuesText } from '@/lib/content/apply-values';
-import { getContent } from '@/lib/content';
 import { addWorkingDays } from '@/lib/holidays';
 import { jstToday } from '@/lib/dates';
 import { sendDisableMail } from '@/lib/termination';
@@ -237,8 +238,7 @@ export async function requestResubmission(fd) {
   const lang = p.applied_lang || 'ja';
   const PT = programText(lang);
   const AV = applyValuesText(lang, 'apply');
-  const paperName = (i) => getContent(lang).validator.paper.items[Number(i)]?.name || '';
-  const shown = (k, v) => (k === 'category' ? PT.categories[v] || v : k === 'paper_roll' ? paperName(v) : v);
+  const shown = (k, v) => (k === 'category' ? PT.categories[v] || v : k === 'paper_roll' ? paperText(parsePaperQty(v), getContent(lang).validator.paper.items.map((x) => x.name), lang === 'en' ? ', ' : '、') : v);
   const label = { company: PT.f.company, category: PT.f.category, representative: PT.f.representative, address: PT.f.address, public_phone: PT.f.publicPhone, website: PT.f.website, contact: PT.f.contact, phone: PT.f.phone, email: PT.f.email, paper_roll: AV.paperLabel };
   const changes = changed.filter((k) => k !== 'service').map((k) => [label[k], shown(k, base.fields[k]), shown(k, fields[k])]);
   if (serviceChanged) {

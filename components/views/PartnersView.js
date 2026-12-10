@@ -1,4 +1,3 @@
-import ValidatorCard from '@/components/ValidatorCard';
 import ApplyForm, { ServiceGroup } from '@/components/ApplyForm';
 import ServiceContact from '@/components/ServiceContact';
 import { SimProvider, Simulator, MachineFields } from '@/components/PartnerSim';
@@ -70,17 +69,13 @@ export default function PartnersView({ lang = 'ja', resubmit = null }) {
             lang={lang}
             resubmit={resubmit ? { token: resubmit.token, fields: resubmit.fields, changed: resubmit.changed, needDoc: resubmit.needDoc, hasDoc: resubmit.hasDoc } : null}
             service={
-              <ServiceGroup title={t.sections.service} id="step-service" changed={Boolean(resubmit?.changed?.includes('service'))} changedLabel={t.resub.changed}>
+              <ServiceGroup title={t.sections.service} id="step-service" changed={Boolean(resubmit?.changed?.some((k) => k === 'service' || k === 'paper_roll'))} changedLabel={t.resub.changed}>
                 <Simulator lang={lang} machines={false} apply />
                 <MachineFields lang={lang} apply />
               </ServiceGroup>
             }
           />
         </div>
-        </div>
-        {/* The machine card sits below the form, so the first field follows the title (owner, 2026-12-05) */}
-        <div id="machine-card" style={{ marginTop: 24, scrollMarginTop: 80 }}>
-          <ValidatorCard lang={lang} />
         </div>
         {/* Same contact line as the home page */}
         <div id="partner-contact" style={{ scrollMarginTop: 80 }}>

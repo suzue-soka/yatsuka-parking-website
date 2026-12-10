@@ -37,10 +37,11 @@ async function shrinkLogo(file) {
 
 // Entries kept in the tab until the application is sent (see the effect below)
 const KEEP_KEY = 'apply-form';
-const KEEP_FIELDS = ['company', 'representative', 'address', 'public_phone', 'website', 'contact', 'phone', 'email', 'paper_roll'];
+const KEEP_FIELDS = ['company', 'representative', 'address', 'public_phone', 'website', 'contact', 'phone', 'email'];
 const SIGN_KEY = 'apply-sign';
-// Numbers of the required steps as the form shows them: step 6 (listing) is optional, the paper roll is step 7
-const STEP_NUMBERS = [1, 2, 3, 4, 5, 7];
+// Numbers of the required steps as the form shows them: step 6 (listing) is optional; the paper rolls are
+// part of step 1 since the equipment cart (owner, 2026-12-10)
+const STEP_NUMBERS = [1, 2, 3, 4, 5];
 // Document types the server accepts (lib/actions/apply.js sniffs the file's first bytes for these)
 const DOC_TYPES = ['application/pdf', 'image/jpeg', 'image/png'];
 // The email check the server makes (lib/actions/apply.js), so an address it would refuse leaves the step open
@@ -154,7 +155,7 @@ export default function ApplyForm({ lang = 'ja', service = null, resubmit = null
     const form = formRef.current;
     if (!form) return;
     const fd = new FormData(form);
-    const next = Object.fromEntries(['company', 'public_phone', 'website', 'paper_roll'].map((k) => [k, String(fd.get(k) || '').trim()]));
+    const next = Object.fromEntries(['company', 'public_phone', 'website'].map((k) => [k, String(fd.get(k) || '').trim()]));
     setEntries((prev) => (JSON.stringify(prev) === JSON.stringify(next) ? prev : next));
     // What the drawing shows from these steps (owner, 2026-12-07): the name on the sign, a pin for the address,
     // the telephone burst once a phone number is valid, the envelope once the email address is valid
@@ -265,11 +266,11 @@ export default function ApplyForm({ lang = 'ja', service = null, resubmit = null
   }
 
   // Required steps in order; each title gets its ✓ when done (owner, 2026-12-05)
-  const stepsDone = [done.business, Boolean(sim.saved) && !sim.dirty && sim.canSave, done.contact, done.document, done.consent, done.paper].map(Boolean);
+  const stepsDone = [done.business, Boolean(sim.saved) && !sim.dirty && sim.canSave && sim.paper.some((q) => q > 0), done.contact, done.document, done.consent].map(Boolean);
   // One notice by the apply button names the first unfinished required step, with a link to it; the button
   // stays grey until every required step is done (owner, 2026-12-08: no progress strip at the top)
-  const STEP_IDS = ['step-business', 'step-service', 'step-contact', 'step-document', 'step-consent', 'step-paper'];
-  const STEP_TITLES = [t.sections.business, t.sections.service, t.sections.contact, t.sections.document, t.sections.consent, v.paperTitle];
+  const STEP_IDS = ['step-business', 'step-service', 'step-contact', 'step-document', 'step-consent'];
+  const STEP_TITLES = [t.sections.business, t.sections.service, t.sections.contact, t.sections.document, t.sections.consent];
   const firstOpen = stepsDone.indexOf(false);
   const blocked = !started || firstOpen >= 0;
 
@@ -528,23 +529,6 @@ export default function ApplyForm({ lang = 'ja', service = null, resubmit = null
         <p className="small muted">{t.listingNote}</p>
       </Group>
 
-      {/* The paper roll is chosen by the shop, required, as the last step (owner, 2026-12-07); no default */}
-      <Group step="paper" done={done.paper} title={v.paperTitle}>
-        <Field id="paper_roll" label={v.paperLabel} req t={t} changed={ch('paper_roll')}>
-          <select id="paper_roll" name="paper_roll" required defaultValue={pre.paper_roll ?? ''}>
-            <option value="" disabled>
-              {v.paperChoose}
-            </option>
-            {c.validator.paper.items.map((x, i) => (
-              <option key={x.name} value={i}>
-                {x.name} {x.price}
-                {lang === 'ja' ? '' : ' '}
-                {c.validator.priceNote}
-              </option>
-            ))}
-          </select>
-        </Field>
-      </Group>
 
       {state?.error && (
         <p className="alert" role="alert">
@@ -576,8 +560,9 @@ export default function ApplyForm({ lang = 'ja', service = null, resubmit = null
       {sim.saved && (() => {
         const n = sim.saved.count;
         const machine = Number(SITE.validatorPrice.replace(/\D/g, ''));
-        const paper = c.validator.paper.items[Number(entries.paper_roll)];
-        const paperYen = paper ? Number(paper.price.replace(/\D/g, '')) : null;
+        // One line per paper roll set in the cart (owner, 2026-12-10); − / + update the totals
+        const papers = c.validator.paper.items.map((x, i) => ({ name: x.name, qty: sim.paper[i], yen: Number(x.price.replace(/\D/g, '')) * sim.paper[i] })).filter((x) => x.qty > 0);
+        const paperYen = papers.reduce((a, x) => a + x.yen, 0);
         return (
           <div className="apply-est" role="status" aria-live="polite">
             <h3>{v.est.title}</h3>
@@ -585,10 +570,21 @@ export default function ApplyForm({ lang = 'ja', service = null, resubmit = null
             <dl>
               <dt>{v.est.machines(n)}</dt>
               <dd className="num nowrap">{yen(machine * n)}</dd>
-              <dt>{paper ? v.est.paper(paper.name) : v.est.paperNone}</dt>
-              <dd className="num nowrap">{paper ? yen(paperYen) : '—'}</dd>
+              {papers.length ? (
+                papers.map((x) => (
+                  <div key={x.name} style={{ display: 'contents' }}>
+                    <dt>{v.est.paper(x.name, x.qty)}</dt>
+                    <dd className="num nowrap">{yen(x.yen)}</dd>
+                  </div>
+                ))
+              ) : (
+                <>
+                  <dt>{v.est.paperNone}</dt>
+                  <dd className="num nowrap">—</dd>
+                </>
+              )}
               <dt className="apply-est-sum">{v.est.onceTotal}</dt>
-              <dd className="apply-est-sum num nowrap">{paper ? yen(machine * n + paperYen) : '—'}</dd>
+              <dd className="apply-est-sum num nowrap">{papers.length ? yen(machine * n + paperYen) : '—'}</dd>
             </dl>
             <p className="apply-est-head">{v.est.monthly}</p>
             <p className="apply-est-month num nowrap">{v.est.perMonth(yen(sim.estimate))}</p>

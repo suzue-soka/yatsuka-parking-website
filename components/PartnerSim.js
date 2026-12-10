@@ -7,7 +7,9 @@
 import { createContext, useContext, useEffect, useState } from 'react';
 import { stayFee, parseTime, windowFee, hoursForValue } from '@/lib/partner-rate';
 import { FREE_MINUTES } from '@/lib/fees';
-import { valueSteps, FULL, FULL_SUGGEST_ABOVE } from '@/lib/value-items';
+import { valueSteps, FULL, FULL_SUGGEST_ABOVE, MAX_MACHINES } from '@/lib/value-items';
+import { parsePaperQty } from '@/lib/paper-order';
+import { SITE } from '@/lib/site';
 import { applyValuesText } from '@/lib/content/apply-values';
 import { getContent } from '@/lib/content';
 import { DAYS, longestPeriod, cleanSchedule, periodMinutes, dayName } from '@/lib/schedule';
@@ -15,7 +17,7 @@ import { markDate } from '@/lib/mark-date';
 
 const HOURS = Array.from({ length: 24 }, (_, h) => String(h).padStart(2, '0'));
 const MINUTES = Array.from({ length: 12 }, (_, k) => String(k * 5).padStart(2, '0'));
-// Two buttons on each machine, up to five machines
+// Two buttons on each machine
 const MAX_TYPES = 10;
 const nowrap = { whiteSpace: 'nowrap' };
 // A customer type (owner, 2026-12-06): the visit is a whole number of hours from 1 hour, or the whole
@@ -131,13 +133,16 @@ export function SimProvider({ children, initial, persist, withCategory = false, 
   // Machines and buttons (step 4), kept here so the saved settings can include them
   // `initial.machines` ([[400, 'full'], …], owner 2026-12-09) fills the machines of an application that is
   // corrected by Suzue or re-submitted by the shop; those settings were confirmed when they were sent
-  const initMachines = Array.isArray(initial?.machines) ? initial.machines.filter(Array.isArray).slice(0, 5) : [];
+  const initMachines = Array.isArray(initial?.machines) ? initial.machines.filter(Array.isArray).slice(0, MAX_MACHINES) : [];
   const [extra, setExtra] = useState(initMachines.length || 1);
   // Extra machines, or buttons without a customer type, must be confirmed before saving (owner, 2026-12-06)
   const [confirmed, setConfirmed] = useState(initMachines.length > 0);
-  const count = Math.min(Math.max(extra, needed), 5);
-  const [values, setValues] = useState(() => Array.from({ length: 5 }, (_, i) => [initMachines[i]?.[0] ?? null, initMachines[i]?.[1] ?? null]));
-  const [second, setSecond] = useState(() => Array.from({ length: 5 }, (_, i) => initMachines[i]?.[1] != null));
+  // No 1–5 limit (owner, 2026-12-10): at least the machines the visit patterns need
+  const count = Math.min(Math.max(extra, needed), MAX_MACHINES);
+  const [values, setValues] = useState(() => Array.from({ length: MAX_MACHINES }, (_, i) => [initMachines[i]?.[0] ?? null, initMachines[i]?.[1] ?? null]));
+  const [second, setSecond] = useState(() => Array.from({ length: MAX_MACHINES }, (_, i) => initMachines[i]?.[1] != null));
+  // Paper roll sets ordered with the machines (owner, 2026-12-10): a quantity per set, each starting at 0
+  const [paper, setPaper] = useState(() => (parsePaperQty(initial?.paper) || [0, 0]));
   const first = buttons[0]?.value ?? 0;
   const clamp = (v) => (v === FULL || (v != null && steps.includes(v)) ? v : first);
   // A button that the simulator set shows its value; the others are the shop's own choice
@@ -182,6 +187,7 @@ export function SimProvider({ children, initial, persist, withCategory = false, 
         if (v.confirmed) setConfirmed(true);
         if (typeof v.category === 'string') setCategory(v.category);
         if (v.saved) setSaved(v.saved);
+        if (Array.isArray(v.paper) && v.paper.length === 2) setPaper(v.paper);
       }
     } catch {
       // Unreadable or blocked storage: start empty
@@ -192,11 +198,11 @@ export function SimProvider({ children, initial, persist, withCategory = false, 
   useEffect(() => {
     if (!persist || !restored) return;
     try {
-      window.sessionStorage.setItem(persist, JSON.stringify({ periods, closedNote, types, extra, values, second, confirmed, saved, category }));
+      window.sessionStorage.setItem(persist, JSON.stringify({ periods, closedNote, types, extra, values, second, confirmed, saved, category, paper }));
     } catch {
       // Storage full or blocked: the form still works
     }
-  }, [persist, restored, periods, closedNote, types, extra, values, second, confirmed, saved, category]);
+  }, [persist, restored, periods, closedNote, types, extra, values, second, confirmed, saved, category, paper]);
   const forget = () => {
     try {
       if (persist) window.sessionStorage.removeItem(persist);
@@ -205,7 +211,7 @@ export function SimProvider({ children, initial, persist, withCategory = false, 
     }
   };
   return (
-    <Sim.Provider value={{ shop, setShop, closedNote, setClosedNote, category, setCategory, canSave, time, periods, setPeriods, schedule, longestIndex, types, setTypes, rows, buttons, buttonOf, needed, windowMin, needConfirm, confirmed, setConfirmed, allValues, setAllValues, forget, open, close, total, steps, max, ready, estimate, count, setCount: setExtra, values, setValues, second, setSecond, bound, hasSecond, machineValue, filled, current, saved, save, dirty }}>
+    <Sim.Provider value={{ shop, setShop, closedNote, setClosedNote, category, setCategory, canSave, time, periods, setPeriods, schedule, longestIndex, types, setTypes, rows, buttons, buttonOf, needed, windowMin, needConfirm, confirmed, setConfirmed, allValues, setAllValues, forget, open, close, total, steps, max, ready, estimate, count, setCount: setExtra, values, setValues, second, setSecond, bound, hasSecond, machineValue, filled, current, saved, save, dirty, paper, setPaper }}>
       {children}
     </Sim.Provider>
   );
@@ -548,13 +554,75 @@ export function Simulator({ lang = 'ja', machines = true, apply = false }) {
  */
 // `mode="change"` (settings change in the portal): no order preview and no first-order conditions.
 // `apply`: the application page, where the entries need no save button (owner, 2026-12-07)
+function Qty({ value, min, onChange, label, t }) {
+  return (
+    <div className="qty" role="group" aria-label={label}>
+      <button type="button" className="qty-btn" onClick={() => onChange(value - 1)} disabled={value <= min} aria-label={t.cart.less}>
+        −
+      </button>
+      <output className="qty-n num" aria-live="polite">{value}</output>
+      <button type="button" className="qty-btn" onClick={() => onChange(value + 1)} aria-label={t.cart.more}>
+        +
+      </button>
+    </div>
+  );
+}
+
+const ROLL_PIC = (
+  <svg className="supply-pic" viewBox="0 0 48 48" aria-hidden="true">
+    <rect x="1" y="1" width="46" height="46" rx="10" className="supply-pic-bg" />
+    <path d="M27 13h9a2 2 0 0 1 2 2v18l-3-2-3 2-3-2-2 1.3" />
+    <circle cx="20" cy="24" r="11" />
+    <circle cx="20" cy="24" r="3.5" />
+  </svg>
+);
+
+function Cart({ lang, withPaper }) {
+  const t = applyValuesText(lang, 'apply');
+  const c = getContent(lang);
+  const v = c.validator;
+  const s = useSim();
+  const rows = [
+    { key: 'machine', pic: <img className="cart-photo" src="/images/qr-validator-cut.png" alt="" width={212} height={193} />, name: t.cart.machine, price: c.yen(SITE.validatorPrice), value: s.count, min: s.needed, set: (n) => { s.setCount(Math.min(n, MAX_MACHINES)); s.setConfirmed(false); } },
+    ...(withPaper
+      ? v.paper.items.map((x, i) => ({ key: `paper${i}`, pic: ROLL_PIC, name: `${t.paperLabel} ${x.name}`, price: x.price, value: s.paper[i], min: 0, set: (n) => s.setPaper(s.paper.map((q, k) => (k === i ? Math.max(0, Math.min(n, 999)) : q))) }))
+      : []),
+  ];
+  const noPaper = withPaper && !s.paper.some((q) => q > 0);
+  return (
+    <div className="cart">
+      <ul className="cart-rows">
+        {rows.map((r) => (
+          <li key={r.key} className="cart-row">
+            {r.pic}
+            <div className="supply-info">
+              <span className="supply-name">{r.name}</span>
+              <span className="supply-price nowrap">
+                <strong className="num">{r.price}</strong> <span className="small">{v.priceNote}</span>
+              </span>
+            </div>
+            <Qty value={r.value} min={r.min} onChange={r.set} label={r.name} t={t} />
+          </li>
+        ))}
+      </ul>
+      {withPaper && (
+        <>
+          <p className="small muted" style={{ margin: '8px 0 0' }}>{v.paper.text}</p>
+          {/* At least one set of either kind (owner, 2026-12-10); sent as "10-roll sets,60-roll sets" */}
+          <input type="hidden" name="paper_roll" value={noPaper ? '' : s.paper.join(',')} />
+          {noPaper && <p className="small simx-warn" style={{ margin: '6px 0 0' }}>{t.cart.needPaper}</p>}
+        </>
+      )}
+    </div>
+  );
+}
+
 export function MachineFields({ lang = 'ja', mode = 'order', apply = false }) {
   const t = applyValuesText(lang, apply ? 'apply' : undefined);
   const yen = useYen(lang);
   const label = useValueLabel(lang);
   const s = useSim();
   const { count, second, machineValue: value } = s;
-  const from = s.needed;
   const setValue = (i, j, v) => {
     s.setValues(s.values.map((row, k) => (k === i ? (j === 0 ? [v, row[1]] : [row[0], v]) : row)));
     s.setConfirmed(false);
@@ -584,16 +652,9 @@ export function MachineFields({ lang = 'ja', mode = 'order', apply = false }) {
         </p>
       ) : (
         <>
-          <div className="apply-row">
-            <label htmlFor="count">{t.count}</label>
-            <select id="count" value={count} onChange={(e) => { s.setCount(Number(e.target.value)); s.setConfirmed(false); }}>
-              {[1, 2, 3, 4, 5].filter((k) => k >= from).map((k) => (
-                <option key={k} value={k}>
-                  {k}
-                </option>
-              ))}
-            </select>
-          </div>
+          {/* Equipment cart (owner, 2026-12-10): the machine and, on the application, the two paper roll sets,
+              each with − / +; the machine never goes below what the visit patterns need, the rolls start at 0 */}
+          <Cart lang={lang} withPaper={apply} />
           {Array.from({ length: count }, (_, i) => (
             <fieldset key={i} className="order-machine">
               <legend>{t.machine.replace('{n}', i + 1)}</legend>
@@ -637,12 +698,10 @@ export function MachineFields({ lang = 'ja', mode = 'order', apply = false }) {
               </label>
             </div>
           )}
-          {/* The price itself is on the machine card below the form; the word links to it (owner, 2026-12-06) */}
+          {/* The price is in the cart above (owner, 2026-12-10: machine card below the form removed) */}
           {mode === 'order' && (
             <p className="small muted" style={{ margin: 0 }}>
-              {t.orderTerms[0]}
-              <a href="#machine-card">{t.orderTerms[1]}</a>
-              {t.orderTerms[2]}
+              {t.orderTerms.join('')}
             </p>
           )}
         </>
