@@ -154,7 +154,7 @@ export default function PartnerProgram({ lang = 'ja' }) {
         </ol>
       </div>
 
-      {/* Short answers to common questions */}
+      {/* Key points: conditions with a label each (owner, 2026-12-10: was a second よくあるご質問 on the page) */}
       <div className="pp-tile pp-faq" data-reveal>
         <h3>{p.faqTitle}</h3>
         <dl>
