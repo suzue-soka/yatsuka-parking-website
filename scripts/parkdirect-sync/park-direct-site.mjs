@@ -11,6 +11,21 @@
 const BASE = 'https://mgt.park-direct.jp';
 
 /**
+ * Visible text of one contract page (/manage/detail_contract?contract_id=N, title 顧客情報), for a
+ * 「新着の既契約の切替がありました」 email (owner, 2026-12-10). The website reads it
+ * (lib/parkdirect-switch.js). Only links to this site are opened.
+ */
+export async function contractPageText(page, url) {
+  if (!/^https:\/\/mgt\.park-direct\.jp\/manage\/detail_contract\?contract_id=\d+$/.test(url || '')) {
+    throw new Error(`Park Direct: not a contract page link: ${url}`);
+  }
+  await page.goto(url);
+  // The page draws its content after loading; 車情報 (car section) is near the end.
+  await page.getByText('車情報', { exact: true }).first().waitFor({ timeout: 60_000 });
+  return page.evaluate(() => document.body.innerText);
+}
+
+/**
  * pd: { loginId, password, loginUrl }. loginUrl is the company's own login page,
  * https://mgt.park-direct.jp/<hashCode>/login: the plain /login sends client_id null and Park Direct
  * answers 「ログインURL、IDまたはパスワードが正しくありません」 (seen 2026-12-03). Kept in config.json, not
