@@ -216,12 +216,48 @@ a {
   margin: 0;
 }
 .toolbar a.toolbar-login {
-  background: var(--navy);
+  /* Outline like the other items: drivers should not see a shop login as the main button (owner, 2026-12-10) */
   border-color: var(--navy);
-  color: var(--white);
+  color: var(--navy);
 }
-.toolbar a.toolbar-login:hover {
-  background: #002a55;
+/* Shop items: after the driver items, on the right on computers (owner, 2026-12-10) */
+.toolbar-shop {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+/* ☰ button: phones and tablets only, the menu opens below the logo row (owner, 2026-12-10) */
+.menu-btn {
+  flex: none;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  min-width: 48px;
+  min-height: 48px;
+  padding: 4px 6px;
+  border: 1.5px solid var(--line-2);
+  border-radius: 12px;
+  background: var(--white);
+  color: var(--navy);
+  font: inherit;
+  cursor: pointer;
+}
+.menu-btn-icon {
+  font-size: 20px;
+  line-height: 1;
+}
+.menu-btn-label {
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+@media (max-width: 899px) {
+  .toolbar:not(.is-open) {
+    display: none;
+  }
 }
 @media (min-width: 900px) {
   /* On computers the toolbar stays at the top while scrolling. */
@@ -236,12 +272,19 @@ a {
     padding: 8px 14px;
     min-height: 40px;
   }
-  .toolbar-account {
+  .toolbar-shop {
     margin-left: auto;
+  }
+  .menu-btn {
+    display: none;
   }
 }
 
 /* ---------- Hero ---------- */
+.hero .eyebrow .nowrap-part {
+  display: inline-block;
+  white-space: nowrap;
+}
 .hero {
   background: var(--navy);
   color: var(--white);
@@ -1733,10 +1776,10 @@ th.sortable[aria-sort='descending']::after { content: ' ▼'; }
 .home-flow > .hero {
   order: -3;
 }
-.home-flow > #vehicles {
+.home-flow > #rates {
   order: -2;
 }
-.home-flow > #rates {
+.home-flow > #vehicles {
   order: -1;
 }
 /* Phones and tablets now show the same content as PC (owner, 2026-11-27):
@@ -2277,37 +2320,6 @@ p.rates-sub-row.rates-pc {
   place-items: center;
 }
 .apply-form .apply-step { font-weight: 700; margin: 20px 0 4px; }
-
-/* Home, partner stores: placeholder logos until real shops are listed (owner, 2026-11-30).
-   Small tiles: about 10 logos are expected, 5 across on PC and 2 across on phones. */
-.store-placeholders {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
-  gap: 8px;
-}
-.store-placeholder {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 3px;
-  padding: 10px 6px 8px;
-  border: 1.5px dashed var(--line-2);
-  border-radius: 12px;
-  background: var(--bg);
-  text-align: center;
-}
-.store-placeholder-icon {
-  width: 38px;
-  height: 38px;
-  border-radius: 50%;
-  background: var(--white);
-  border: 1px solid var(--line);
-  display: grid;
-  place-items: center;
-}
-.store-placeholder-icon svg { width: 22px; height: 22px; }
-.store-placeholder strong { color: var(--navy); font-size: 13px; line-height: 1.3; }
-.store-placeholder-soon { color: var(--orange-text); font-size: 11px; font-weight: 700; white-space: nowrap; }
 
 /* 駐車場利用規約 page */
 .terms ol {
