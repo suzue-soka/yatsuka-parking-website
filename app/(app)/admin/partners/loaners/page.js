@@ -1,12 +1,10 @@
 import Link from 'next/link';
 import { requireAdmin } from '@/lib/admin-guard';
-import PortalHeader from '@/components/PortalHeader';
-import PartnerTabs from '@/components/PartnerTabs';
+import PageTitle from '@/components/portal/PageTitle';
 import SubmitButton from '@/components/SubmitButton';
 import { getAppLang } from '@/lib/app-lang';
 import { appText } from '@/lib/content/app';
 import { loanerText } from '@/lib/content/loaners';
-import { adminLinks } from '@/lib/admin-links';
 import { jstToday } from '@/lib/dates';
 import { saveLoanerMachine, removeLoanerMachine, saveMachineLoan, returnMachineLoan, deleteMachineLoan } from './actions';
 
@@ -57,9 +55,8 @@ export default async function LoanersPage({ searchParams }) {
   const errMsg = sp?.err ? (sp.err === 'other' ? t.errors.other(sp.m || '') : t.errors[sp.err] || t.errors.other(sp.err)) : null;
 
   return (
-    <section className="wrap section app-page svc-partners">
-      <PortalHeader title={t.title} email={claims.email} links={adminLinks(lang)} />
-      <PartnerTabs lang={lang} />
+    <section className="wrap section app-page pd-page svc-partners">
+      <PageTitle title={t.title} />
       {sp?.ok && t.saved[sp.ok] && <p className="ok">{t.saved[sp.ok]}</p>}
       {errMsg && (
         <p className="alert" role="alert">

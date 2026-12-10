@@ -4481,9 +4481,10 @@ p {
   .shop-rows .shop-btn { grid-column: 1 / -1; }
 }
 
-/* ---------- Partner portal frame and dashboard (owner, 2026-12-10) ----------
-   Sidebar on a computer, slide-in menu on a phone; flat cards with plain headings (Stripe-like), in the
-   site's navy and orange. Numbers use tabular figures. Admin pages keep their title bars. */
+/* ---------- Dashboard frame and components: partner portal (owner, 2026-12-10) and admin (owner, 2026-12-11) ----------
+   The brand system for both dashboards, described in docs/brand-system.md. Sidebar on a computer, slide-in
+   menu on a phone; flat cards with plain headings (Stripe-like), in the site's navy and orange. Numbers use
+   tabular figures. The 12/6 title bars are replaced by flat headings in the admin too (owner, 2026-12-11). */
 .pd-wrap {
   max-width: 1320px;
   padding-top: 20px;
@@ -4749,6 +4750,29 @@ p {
   background: var(--navy);
   border-color: var(--navy);
   color: var(--white);
+}
+
+/* Admin sidebar: partner store pages indented under 提携店舗 (owner, 2026-12-11) */
+.pd-nav-group {
+  margin: 2px 0 4px 28px;
+  padding-left: 8px;
+  border-left: 1px solid var(--line);
+}
+.pd-nav-item.pd-nav-sub {
+  min-height: 40px;
+  padding: 6px 10px;
+  font-size: 14px;
+  font-weight: 500;
+}
+.pd-nav-item.pd-nav-sub.is-current {
+  font-weight: 700;
+}
+/* Admin home: each service frame keeps its colour as a thin top border (hourly navy, monthly grey,
+   partners orange), as asked on 12/6 "organize it by services with clear frames or color pattern". */
+.pd-admin .pd-page .panel.svc-hourly,
+.pd-admin .pd-page .panel.svc-monthly,
+.pd-admin .pd-page .panel.svc-partners {
+  border-top: 4px solid var(--panel);
 }
 
 /* Flat cards inside the portal (owner, 2026-12-10: "flat headings" instead of the 12/6 title bars). */

@@ -1,7 +1,6 @@
 import Link from 'next/link';
 import { requireAdmin } from '@/lib/admin-guard';
-import PortalHeader from '@/components/PortalHeader';
-import PartnerTabs from '@/components/PartnerTabs';
+import PageTitle from '@/components/portal/PageTitle';
 import Notice from '@/components/Notice';
 import ConfirmButton from '@/components/ConfirmButton';
 import SubmitButton from '@/components/SubmitButton';
@@ -11,7 +10,6 @@ import { getAppLang } from '@/lib/app-lang';
 import { appText } from '@/lib/content/app';
 import { onbText } from '@/lib/content/onboarding';
 import { billingText } from '@/lib/content/billing';
-import { adminLinks } from '@/lib/admin-links';
 import { jstToday, yen } from '@/lib/dates';
 import { dueDate, addMonths, balanceDueDate } from '@/lib/holidays';
 import { billingMonth } from '@/lib/billing';
@@ -104,9 +102,8 @@ export default async function AdminBilling({ searchParams }) {
   const md = (d) => `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}`;
 
   return (
-    <section className="wrap section app-page svc-partners">
-      <PortalHeader title={t.title} email={claims.email} links={adminLinks(lang)} />
-      <PartnerTabs lang={lang} />
+    <section className="wrap section app-page pd-page svc-partners">
+      <PageTitle title={t.title} />
       <Notice
         sp={sp}
         o={O}

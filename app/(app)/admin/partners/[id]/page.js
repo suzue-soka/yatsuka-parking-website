@@ -4,8 +4,7 @@ import SubmitButton from '@/components/SubmitButton';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { requireAdmin } from '@/lib/admin-guard';
-import PortalHeader from '@/components/PortalHeader';
-import PartnerTabs from '@/components/PartnerTabs';
+import PageTitle from '@/components/portal/PageTitle';
 import Notice, { AmanoNotice } from '@/components/Notice';
 import ConfirmButton from '@/components/ConfirmButton';
 import StatusBadge from '@/components/StatusBadge';
@@ -13,7 +12,6 @@ import { getAppLang } from '@/lib/app-lang';
 import { appText } from '@/lib/content/app';
 import { onbText } from '@/lib/content/onboarding';
 import { programText } from '@/lib/content/program';
-import { adminLinks } from '@/lib/admin-links';
 import { discountText } from '@/lib/price-label';
 import { jstDateTime, jstToday, yen, monthParam, shiftMonth } from '@/lib/dates';
 import { contractFor } from '@/lib/flat-fee';
@@ -137,9 +135,8 @@ export default async function AdminPartner({ params, searchParams }) {
     .reverse();
   const B = O.billing;
   return (
-    <section className="wrap section app-page svc-partners">
-      <PortalHeader title={`${p.name}${p.partner_code ? `（${p.partner_code}）` : ''}`} email={claims.email} links={adminLinks(lang)} />
-      <PartnerTabs lang={lang} />
+    <section className="wrap section app-page pd-page svc-partners">
+      <PageTitle title={`${p.name}${p.partner_code ? `（${p.partner_code}）` : ''}`} />
       <p className="small">
         <Link href="/admin/partners">{A.back}</Link>
       </p>

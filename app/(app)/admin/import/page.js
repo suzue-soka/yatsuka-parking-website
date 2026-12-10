@@ -1,12 +1,10 @@
 import { requireAdmin } from '@/lib/admin-guard';
-import PortalHeader from '@/components/PortalHeader';
-import PartnerTabs from '@/components/PartnerTabs';
+import PageTitle from '@/components/portal/PageTitle';
 import SortableTable from '@/components/SortableTable';
 import ImportForm from './ImportForm';
 import { jstDateTime } from '@/lib/dates';
 import { getAppLang } from '@/lib/app-lang';
 import { appText } from '@/lib/content/app';
-import { adminLinks } from '@/lib/admin-links';
 
 export async function generateMetadata() {
   return { title: appText(await getAppLang()).import.title, robots: { index: false, follow: false } };
@@ -27,9 +25,8 @@ export default async function ImportPage() {
     .order('id', { ascending: false })
     .limit(10);
   return (
-    <section className="wrap section app-page svc-partners">
-      <PortalHeader title={t.title} email={claims.email} links={adminLinks(lang)} />
-      <PartnerTabs lang={lang} />
+    <section className="wrap section app-page pd-page svc-partners">
+      <PageTitle title={t.title} />
       <ImportForm />
       <div className="card" style={{ marginTop: 16 }}>
         <h2 style={{ marginTop: 0, fontSize: 20 }}>{a.runs}</h2>

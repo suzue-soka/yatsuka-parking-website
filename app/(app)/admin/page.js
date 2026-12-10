@@ -1,12 +1,10 @@
 import { guideText } from '@/lib/content/guide';
 import Link from 'next/link';
 import { requireAdmin } from '@/lib/admin-guard';
-import PortalHeader from '@/components/PortalHeader';
 import { monthParam, jstDateTime, yen } from '@/lib/dates';
 import { getAppLang } from '@/lib/app-lang';
 import { appText } from '@/lib/content/app';
 import { onbText } from '@/lib/content/onboarding';
-import { adminLinks } from '@/lib/admin-links';
 import { billingText } from '@/lib/content/billing';
 import { loadOccupancy, occupancy } from '@/lib/occupancy';
 import { summarize } from '@/lib/monthly-cars';
@@ -110,8 +108,8 @@ export default async function AdminHome({ searchParams }) {
   );
 
   return (
-    <section className="wrap section app-page">
-      <PortalHeader title={t.title} email={claims.email} links={adminLinks(lang)} />
+    <section className="wrap section app-page pd-page">
+      {/* The page name is the top bar heading of the admin frame (one fact once per page). */}
       <Notice sp={sp} o={onbText(lang)} />
 
       {/* One frame per service, each with its own colour (owner, 2026-12-06) */}

@@ -1,12 +1,10 @@
 import Link from 'next/link';
 import SortableTable from '@/components/SortableTable';
 import { requireAdmin } from '@/lib/admin-guard';
-import PortalHeader from '@/components/PortalHeader';
-import PartnerTabs from '@/components/PartnerTabs';
+import PageTitle from '@/components/portal/PageTitle';
 import { monthParam, shiftMonth, yen } from '@/lib/dates';
 import { getAppLang } from '@/lib/app-lang';
 import { appText } from '@/lib/content/app';
-import { adminLinks } from '@/lib/admin-links';
 import { loadPartnerUsage } from '@/lib/partner-usage';
 import { loanerText } from '@/lib/content/loaners';
 import { flatText } from '@/lib/content/flat-fee';
@@ -30,9 +28,8 @@ export default async function PartnerUsage({ searchParams }) {
   const { partners, charges, totalCount, totalYen } = await loadPartnerUsage(supabase, ym);
 
   return (
-    <section className="wrap section app-page svc-partners">
-      <PortalHeader title={t.tabs.usage} email={claims.email} links={adminLinks(lang)} />
-      <PartnerTabs lang={lang} />
+    <section className="wrap section app-page pd-page svc-partners">
+      <PageTitle title={t.tabs.usage} />
       <div className="card">
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
           <h2 style={{ margin: 0, fontSize: 20 }}>{t.byPartner(T.month(ym))}</h2>

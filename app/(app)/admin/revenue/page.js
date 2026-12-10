@@ -1,8 +1,7 @@
 import { requireAdmin } from '@/lib/admin-guard';
-import PortalHeader from '@/components/PortalHeader';
+import PageTitle from '@/components/portal/PageTitle';
 import Columns from '@/components/dash/Columns';
 import { getAppLang } from '@/lib/app-lang';
-import { adminLinks } from '@/lib/admin-links';
 import { revenueText } from '@/lib/content/revenue';
 import { yen } from '@/lib/dates';
 import { loadRevenue, pct, remittanceItemKind } from '@/lib/revenue';
@@ -56,8 +55,8 @@ export default async function RevenuePage() {
   };
 
   return (
-    <section className="wrap section app-page">
-      <PortalHeader title={R.title} email={claims.email} links={adminLinks(lang)} />
+    <section className="wrap section app-page pd-page">
+      <PageTitle title={R.title} />
 
       <div className="tiles" style={{ marginBottom: 16 }}>
         <div className="tile"><span className="tile-label">{R.tiles.month(mName)}</span><span className="tile-value">{Y(cur.total)}</span></div>

@@ -1,5 +1,5 @@
 import { requireAdmin } from '@/lib/admin-guard';
-import PortalHeader from '@/components/PortalHeader';
+import PageTitle from '@/components/portal/PageTitle';
 import OccupancyPanel from '@/components/OccupancyPanel';
 import Notice from '@/components/Notice';
 import { jstDateTime } from '@/lib/dates';
@@ -7,7 +7,6 @@ import { getAppLang } from '@/lib/app-lang';
 import { appText } from '@/lib/content/app';
 import { onbText } from '@/lib/content/onboarding';
 import { occupancyText } from '@/lib/content/occupancy';
-import { adminLinks } from '@/lib/admin-links';
 import { loadOccupancy } from '@/lib/occupancy';
 import { saveOccupancy } from '../actions';
 import Link from 'next/link';
@@ -38,8 +37,8 @@ export default async function HourlyPage({ searchParams }) {
     .order('occurred_at', { ascending: false })
     .limit(100);
   return (
-    <section className="wrap section app-page svc-hourly">
-      <PortalHeader title={t.hourlyTitle} email={claims.email} links={adminLinks(lang)} />
+    <section className="wrap section app-page pd-page svc-hourly">
+      <PageTitle title={t.hourlyTitle} />
       <Notice sp={sp} o={onbText(lang)} extra={{ occupancySaved: ot.saved }} />
       <OccupancyPanel lang={lang} action={saveOccupancy} initial={occ} countsNote={countsNote} />
 
