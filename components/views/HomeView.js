@@ -1,3 +1,4 @@
+import { Fragment } from 'react';
 import { facilityIconSvg } from '@/lib/facility-icons';
 import PartnerProgram from '@/components/PartnerProgram';
 import { vehicleLimitIconSvg } from '@/lib/vehicle-limit-icons';
@@ -138,7 +139,7 @@ export default function HomeView({ lang = 'ja' }) {
   );
 
   return (
-    // .home-flow orders the sections: hero, VEHICLES, RATES, FACILITY (every screen size, owner 2026-11-27)
+    // .home-flow orders the sections: hero, RATES, VEHICLES (every screen size, owner 2026-12-10; was hero, VEHICLES, RATES, 2026-11-27)
     // without changing the order on phones and tablets.
     <div className="home-flow">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(c, lang) }} />
@@ -146,7 +147,15 @@ export default function HomeView({ lang = 'ja' }) {
       <section className="hero">
         <div className="wrap hero-inner">
           <div>
-            <p className="eyebrow">{c.hero.eyebrow}</p>
+            <p className="eyebrow">
+              {/* Each part stays on one line, so 「3分」 never breaks (owner rule: numbers never break) */}
+              {c.hero.eyebrow.split(' ').map((part, i) => (
+                <Fragment key={i}>
+                  {i ? ' ' : ''}
+                  <span className="nowrap-part">{part}</span>
+                </Fragment>
+              ))}
+            </p>
             <h1>
               {c.hero.h1.map((line, i) => (
                 <span key={line} className={i >= 2 ? 'h1-line h1-sub' : 'h1-line'}>
@@ -160,24 +169,6 @@ export default function HomeView({ lang = 'ja' }) {
             <Image src="/images/hero.jpg" alt={c.hero.imgAlt} fill priority sizes="(min-width: 700px) 50vw, 100vw" />
           </div>
         </div>
-      </section>
-
-      {/* PC: vehicle limits as on the entrance sign, above FACILITY (owner, 2026-11-27).
-          Phones and tablets keep the earlier section further down until the mobile pass. */}
-      <section id="vehicles" className="wrap section pc-only" aria-labelledby="veh-pc-h">
-        <SectionHead kicker="VEHICLES" title={c.vehicles.limitsTitle} id="veh-pc-h" />
-        <div className="veh-strip">
-          {c.vehicles.limits.map((v) => (
-            <div key={v.icon} className="veh-tile">
-              <span className="facility-icon" dangerouslySetInnerHTML={{ __html: vehicleLimitIconSvg(v.icon) }} />
-              <div>
-                <div className="veh-label">{v.label}</div>
-                <strong className="veh-value">{v.value}</strong>
-              </div>
-            </div>
-          ))}
-        </div>
-        <p className="small veh-other">{c.vehicles.ng.join(c.vehicles.sep)}</p>
       </section>
 
       <section id="rates" className="wrap section" aria-labelledby="rates-h">
@@ -272,6 +263,24 @@ export default function HomeView({ lang = 'ja' }) {
           </div>
         </div>
         </div>
+      </section>
+
+      {/* Vehicle limits as on the entrance sign, right after RATES: drivers look for the price first
+          (owner, 2026-12-10; was above RATES, owner 2026-11-27). */}
+      <section id="vehicles" className="wrap section pc-only" aria-labelledby="veh-pc-h">
+        <SectionHead kicker="VEHICLES" title={c.vehicles.limitsTitle} id="veh-pc-h" />
+        <div className="veh-strip">
+          {c.vehicles.limits.map((v) => (
+            <div key={v.icon} className="veh-tile">
+              <span className="facility-icon" dangerouslySetInnerHTML={{ __html: vehicleLimitIconSvg(v.icon) }} />
+              <div>
+                <div className="veh-label">{v.label}</div>
+                <strong className="veh-value">{v.value}</strong>
+              </div>
+            </div>
+          ))}
+        </div>
+        <p className="small veh-other">{c.vehicles.ng.join(c.vehicles.sep)}</p>
       </section>
 
       {/* For hourly customers, not for partners: which shops cover the parking fee. Stays under RATES and above MONTHLY (owner, 2026-12-04, after PR 87 moved it and was undone). Card with no title; its title moved to the recruitment section below (owner, 2026-11-30). The list is filled once shops agree to be listed (permission_a). */}
