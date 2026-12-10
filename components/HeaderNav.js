@@ -9,11 +9,11 @@ import Link from 'next/link';
  * the hero (owner, 2026-12-10). Computers: every item stays visible, as before.
  * Order: driver items first, shop items last (owner, 2026-12-10).
  */
-export default function HeaderNav({ brand, driverLinks, shopLinks, account, labels }) {
+export default function HeaderNav({ brand, driverLinks, account, labels }) {
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
   const item = (l) => (
-    <Link key={l.href} href={l.href} className={l.cls} onClick={close}>
+    <Link key={l.href} href={l.href} className={l.cls}>
       {l.label}
     </Link>
   );
@@ -35,13 +35,11 @@ export default function HeaderNav({ brand, driverLinks, shopLinks, account, labe
           </button>
         </div>
       </header>
-      <nav id="main-menu" className={`toolbar${open ? ' is-open' : ''}`} aria-label={labels.mainMenu}>
+      {/* Any link in the menu closes it, also the shop links drawn by ToolbarAccount (same-page anchors do not reload) */}
+      <nav id="main-menu" className={`toolbar${open ? ' is-open' : ''}`} aria-label={labels.mainMenu} onClick={(e) => e.target.closest('a') && close()}>
         <div className="wrap toolbar-inner">
           {driverLinks.map(item)}
-          <span className="toolbar-shop">
-            {shopLinks.map(item)}
-            {account}
-          </span>
+          <span className="toolbar-shop">{account}</span>
         </div>
       </nav>
     </>

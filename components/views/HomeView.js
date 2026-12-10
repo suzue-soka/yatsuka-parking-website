@@ -157,11 +157,18 @@ export default function HomeView({ lang = 'ja' }) {
               ))}
             </p>
             <h1>
-              {c.hero.h1.map((line, i) => (
-                <span key={line} className={i >= 2 ? 'h1-line h1-sub' : 'h1-line'}>
-                  {line}
-                </span>
-              ))}
+              {/* 月極 and 時間貸し lead to their sections (owner, 2026-12-10): they looked like links but were not */}
+              {c.hero.h1.map((line, i) =>
+                i >= 2 ? (
+                  <span key={line} className="h1-line h1-sub">
+                    <a href={i === 2 ? '#monthly' : '#rates'}>{line}</a>
+                  </span>
+                ) : (
+                  <span key={line} className="h1-line">
+                    {line}
+                  </span>
+                )
+              )}
             </h1>
             <p className="lead">{c.hero.lead}</p>
           </div>
