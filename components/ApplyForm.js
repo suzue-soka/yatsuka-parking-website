@@ -8,10 +8,8 @@ import { href } from '@/lib/i18n';
 import { SavedFields, useSim } from '@/components/PartnerSim';
 import { CategoryField } from '@/components/SimScene';
 import { applyValuesText } from '@/lib/content/apply-values';
-import { getContent } from '@/lib/content';
 import { FULL } from '@/lib/value-items';
 import SignSheet from '@/components/SignSheet';
-import { SITE } from '@/lib/site';
 import { parseRegNumber } from '@/lib/nta';
 
 // Logos up to 2 MB, as in the portal (lib/partner-logos.js)
@@ -102,7 +100,6 @@ export default function ApplyForm({ lang = 'ja', service = null, resubmit = null
   const pre = resubmit?.fields || {};
   const ch = (k) => Boolean(resubmit?.changed?.includes(k));
   const t = programText(lang);
-  const c = getContent(lang);
   const v = applyValuesText(lang, 'apply');
   const sim = useSim();
   const { setShop } = sim;
@@ -167,7 +164,6 @@ export default function ApplyForm({ lang = 'ja', service = null, resubmit = null
     const shop = { name: String(fd.get('company') || '').trim(), address: ok('address'), phone: phoneOk('public_phone') || phoneOk('phone'), email: ok('email'), logo: logoRef.current };
     setShop((prev) => (JSON.stringify(prev) === JSON.stringify(shop) ? prev : shop));
   }, [setShop]);
-  const yen = (n) => c.yen(n.toLocaleString('ja-JP'));
   const check = useCallback(() => {
     const next = {};
     formRef.current?.querySelectorAll('.apply-group[data-step]').forEach((g) => {
@@ -555,45 +551,6 @@ export default function ApplyForm({ lang = 'ja', service = null, resubmit = null
           <a href={href(lang, '/partners/terms')}>{t.termsLink}</a>
         </p>
       </div>
-      {/* 概算見積もり at the end, just above the apply button (owner, 2026-12-07): what is paid once to Amano
-          (machines and the chosen paper roll) and the monthly maximum from the visit patterns */}
-      {sim.saved && (() => {
-        const n = sim.saved.count;
-        const machine = Number(SITE.validatorPrice.replace(/\D/g, ''));
-        // One line per paper roll set in the cart (owner, 2026-12-10); − / + update the totals
-        const papers = c.validator.paper.items.map((x, i) => ({ name: x.name, qty: sim.paper[i], yen: Number(x.price.replace(/\D/g, '')) * sim.paper[i] })).filter((x) => x.qty > 0);
-        const paperYen = papers.reduce((a, x) => a + x.yen, 0);
-        return (
-          <div className="apply-est" role="status" aria-live="polite">
-            <h3>{v.est.title}</h3>
-            <p className="apply-est-head">{v.est.once}</p>
-            <dl>
-              <dt>{v.est.machines(n)}</dt>
-              <dd className="num nowrap">{yen(machine * n)}</dd>
-              {papers.length ? (
-                papers.map((x) => (
-                  <div key={x.name} style={{ display: 'contents' }}>
-                    <dt>{v.est.paper(x.name, x.qty)}</dt>
-                    <dd className="num nowrap">{yen(x.yen)}</dd>
-                  </div>
-                ))
-              ) : (
-                <>
-                  <dt>{v.est.paperNone}</dt>
-                  <dd className="num nowrap">—</dd>
-                </>
-              )}
-              <dt className="apply-est-sum">{v.est.onceTotal}</dt>
-              <dd className="apply-est-sum num nowrap">{papers.length ? yen(machine * n + paperYen) : '—'}</dd>
-            </dl>
-            <p className="apply-est-head">{v.est.monthly}</p>
-            <p className="apply-est-month num nowrap">{v.est.perMonth(yen(sim.estimate))}</p>
-            <p className="small muted" style={{ margin: 0 }}>
-              {v.maxNote}{lang === 'en' ? ' ' : ''}{v.est.tax}
-            </p>
-          </div>
-        );
-      })()}
       {firstOpen >= 0 && (
         <p className="alert" style={{ margin: 0 }}>
           {/* A number typed wrong in step 4 is named with the server's own message (owner, 2026-12-08) */}

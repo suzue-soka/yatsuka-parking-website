@@ -617,7 +617,55 @@ function Cart({ lang, withPaper }) {
   );
 }
 
-export function MachineFields({ lang = 'ja', mode = 'order', apply = false }) {
+// 概算見積もり (owner, 2026-12-07; under the cart since 2026-12-10, so − / + show the totals right below):
+// what is paid once to Amano (machines and the paper roll sets in the cart) and the monthly maximum
+function Estimate({ lang }) {
+  const c = getContent(lang);
+  const v = applyValuesText(lang, 'apply');
+  const s = useSim();
+  const yen = (n) => c.yen(n.toLocaleString('ja-JP'));
+  const n = s.count;
+  const machine = Number(SITE.validatorPrice.replace(/\D/g, ''));
+  const papers = c.validator.paper.items.map((x, i) => ({ name: x.name, qty: s.paper[i], yen: Number(x.price.replace(/\D/g, '')) * s.paper[i] })).filter((x) => x.qty > 0);
+  const paperYen = papers.reduce((a, x) => a + x.yen, 0);
+  // The quantity (× 2, × 2台) never breaks from its ×
+  const qty = (text) => {
+    const m = text.match(/^(.*?)(×\s*\S+)$/);
+    return m ? <>{m[1]}<span className="nowrap">{m[2]}</span></> : text;
+  };
+  return (
+    <div className="apply-est" role="status" aria-live="polite">
+      <h3>{v.est.title}</h3>
+      <p className="apply-est-head">{v.est.once}</p>
+      <dl>
+        <dt>{qty(v.est.machines(n))}</dt>
+        <dd className="num nowrap">{yen(machine * n)}</dd>
+        {papers.length ? (
+          papers.map((x) => (
+            <div key={x.name} style={{ display: 'contents' }}>
+              <dt>{qty(v.est.paper(x.name, x.qty))}</dt>
+              <dd className="num nowrap">{yen(x.yen)}</dd>
+            </div>
+          ))
+        ) : (
+          <>
+            <dt>{v.est.paperNone}</dt>
+            <dd className="num nowrap">—</dd>
+          </>
+        )}
+        <dt className="apply-est-sum">{v.est.onceTotal}</dt>
+        <dd className="apply-est-sum num nowrap">{papers.length ? yen(machine * n + paperYen) : '—'}</dd>
+      </dl>
+      <p className="apply-est-head">{v.est.monthly}</p>
+      <p className="apply-est-month num nowrap">{v.est.perMonth(yen(s.estimate))}</p>
+      <p className="small muted" style={{ margin: 0 }}>
+        {v.maxNote}{lang === 'en' ? ' ' : ''}{v.est.tax}
+      </p>
+    </div>
+  );
+}
+
+export function MachineFields({ lang = 'ja', mode = 'order', apply = false, estimate = false }) {
   const t = applyValuesText(lang, apply ? 'apply' : undefined);
   const yen = useYen(lang);
   const label = useValueLabel(lang);
@@ -655,6 +703,7 @@ export function MachineFields({ lang = 'ja', mode = 'order', apply = false }) {
           {/* Equipment cart (owner, 2026-12-10): the machine and, on the application, the two paper roll sets,
               each with − / +; the machine never goes below what the visit patterns need, the rolls start at 0 */}
           <Cart lang={lang} withPaper={apply} />
+          {estimate && <Estimate lang={lang} />}
           {Array.from({ length: count }, (_, i) => (
             <fieldset key={i} className="order-machine">
               <legend>{t.machine.replace('{n}', i + 1)}</legend>
