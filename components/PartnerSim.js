@@ -568,14 +568,8 @@ function Qty({ value, min, onChange, label, t }) {
   );
 }
 
-const ROLL_PIC = (
-  <svg className="supply-pic" viewBox="0 0 48 48" aria-hidden="true">
-    <rect x="1" y="1" width="46" height="46" rx="10" className="supply-pic-bg" />
-    <path d="M27 13h9a2 2 0 0 1 2 2v18l-3-2-3 2-3-2-2 1.3" />
-    <circle cx="20" cy="24" r="11" />
-    <circle cx="20" cy="24" r="3.5" />
-  </svg>
-);
+// Product photos from Amano's online shop (owner, 2026-12-10), one per roll set
+const ROLL_PICS = ['/images/sp7-10.jpg', '/images/sp7-60.jpg'];
 
 function Cart({ lang, withPaper }) {
   const t = applyValuesText(lang, 'apply');
@@ -585,7 +579,7 @@ function Cart({ lang, withPaper }) {
   const rows = [
     { key: 'machine', pic: <img className="cart-photo" src="/images/qr-validator-cut.png" alt="" width={212} height={193} />, name: t.cart.machine, price: c.yen(SITE.validatorPrice), value: s.count, min: s.needed, set: (n) => { s.setCount(Math.min(n, MAX_MACHINES)); s.setConfirmed(false); } },
     ...(withPaper
-      ? v.paper.items.map((x, i) => ({ key: `paper${i}`, pic: ROLL_PIC, name: `${t.paperLabel} ${x.name}`, price: x.price, value: s.paper[i], min: 0, set: (n) => s.setPaper(s.paper.map((q, k) => (k === i ? Math.max(0, Math.min(n, 999)) : q))) }))
+      ? v.paper.items.map((x, i) => ({ key: `paper${i}`, pic: <img className="cart-photo" src={ROLL_PICS[i]} alt="" width={192} height={192} />, name: `${t.paperLabel} ${x.name}`, price: x.price, value: s.paper[i], min: 0, set: (n) => s.setPaper(s.paper.map((q, k) => (k === i ? Math.max(0, Math.min(n, 999)) : q))) }))
       : []),
   ];
   const noPaper = withPaper && !s.paper.some((q) => q > 0);
