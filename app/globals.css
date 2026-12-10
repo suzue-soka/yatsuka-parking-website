@@ -1955,43 +1955,30 @@ th.sortable[aria-sort='descending']::after { content: ' ▼'; }
   display: inline;
   white-space: normal;
 }
-/* Phones and tablets: the payment methods stay between the rates and the simulator, as before
-   the PC row of 2026-12-10 (the block now follows the simulator in the page code). */
-@media (max-width: 899px) {
-  .rates-layout {
-    display: flex;
-    flex-direction: column;
-  }
-  .rates-left {
-    order: 0;
-  }
-  .rates-layout > .pay-block {
-    order: 1;
-  }
-  .rates-layout > .rates-calc {
-    order: 2;
-  }
-  /* Flex items keep their margins apart; these keep the spacing the page had before */
-  .rates-left > .rates-sub:first-child {
-    margin-top: 8px;
-  }
-  .rates-layout > .rates-calc > .rates-sub:first-child {
-    margin-top: 0;
-  }
-}
 @media (min-width: 900px) {
-  /* PC: full-width row of 3 tiles under the rates and the simulator, like the VEHICLES row
-     (owner, 2026-12-10). Each tile: icon on top, name and start date, then the brands. */
-  .rates-layout > .pay-block {
-    grid-column: 1 / -1;
+  /* PC: three tiles side by side under the rate cards, at their width; the tiles grow to the bottom
+     of the simulator frame (owner, 2026-12-10). Each tile: icon on top, name and start date, then
+     the brands. While the breakdown is open the simulator is much taller, so the stretch is dropped then. */
+  .rates-layout:not(:has(details[open])) {
+    align-items: stretch;
   }
-  /* Same spacing in the left column as before */
-  .rates-left {
+  .rates-left,
+  .pay-block {
     display: flex;
     flex-direction: column;
   }
-  .pay-head {
-    margin-top: 0;
+  .pay-block,
+  .pay-block .pay-card,
+  .pay-items {
+    flex: 1;
+  }
+  /* If the left column is the taller one, the simulator frame grows to match instead */
+  .rates-layout:not(:has(details[open])) .rates-calc {
+    display: flex;
+    flex-direction: column;
+  }
+  .rates-layout:not(:has(details[open])) .rates-calc > .card {
+    flex: 1;
   }
   .pay-block .pay-card {
     background: none;
@@ -2001,33 +1988,29 @@ th.sortable[aria-sort='descending']::after { content: ' ▼'; }
   }
   .pay-items {
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 24px;
+    gap: 12px;
   }
   .pay-item {
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    gap: 8px;
+    gap: 6px;
     background: var(--white);
     border: 1px solid var(--line);
     border-radius: var(--radius);
-    padding: 18px 22px;
+    padding: 14px 14px;
   }
-  .pay-item .facility-icon {
-    width: 44px;
-    height: 44px;
-    border-radius: 11px;
-  }
-  .pay-item .facility-icon svg {
-    width: 26px;
-    height: 26px;
-  }
-  .pay-item strong {
-    font-size: 16px;
+  .pay-name {
+    flex-direction: column;
+    row-gap: 2px;
   }
   .pay-brands {
-    font-size: 14px;
     line-height: 1.5;
+  }
+  /* A brand name wider than the narrow tile (交通系IC（PASMO・Suica 等）) wraps inside the tile */
+  .pay-brands span {
+    max-width: 100%;
+    white-space: pre-wrap;
   }
 }
 
