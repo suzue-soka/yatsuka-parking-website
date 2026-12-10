@@ -35,7 +35,7 @@ export default async function MonthlyPage({ searchParams }) {
   const panel = occ?.monthly_contracts ?? null;
   const { data: notices } = await supabase
     .from('parkdirect_notices')
-    .select('id, kind, space_no, date_text, received_at, synced_at')
+    .select('id, kind, space_no, date_text, received_at, synced_at, sync_detail')
     .order('received_at', { ascending: false })
     .limit(10);
   const N = t.notices;
@@ -160,7 +160,7 @@ export default async function MonthlyPage({ searchParams }) {
                     <td>{N.kind[n.kind]}</td>
                     <td style={num}>{n.space_no || ''}</td>
                     <td style={num}>{n.date_text || ''}</td>
-                    <td style={num}>{n.synced_at ? N.synced(jst(n.synced_at)) : <span className="warn">{N.pending}</span>}</td>
+                    <td style={num}>{n.synced_at ? N.synced(jst(n.synced_at)) : <span className="warn">{n.sync_detail?.error ? N.failed : N.pending}</span>}</td>
                   </tr>
                 ))}
               </tbody>

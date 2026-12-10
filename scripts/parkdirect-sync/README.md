@@ -32,6 +32,10 @@ Each export covers the last 12 months (the longest Park Direct allows) with 契�
 ticked. Contracts with no event in those 12 months are not in the file and are left unchanged.
 New contracts of 切替顧客 (customers switching from 鈴江, start 2027-02-01) are not in this export;
 they are in 切替者リスト出力, which has no plates.
+For their 「新着の既契約の切替がありました」 email (owner, 2026-12-10) the job opens the contract page
+linked in the email, keeps its text in `csv\switch-<id>.txt` and sends it to `/api/parkdirect/switch`,
+which adds the Park Direct car and marks the 鈴江 car with the same plate as moved
+(`lib/parkdirect-switch.js`; migration `20261210000900_parkdirect_switch.sql`).
 
 Status: the screens were recorded on 2026-12-02 (`park-direct-site.mjs`) and the same export was
 checked by hand; the job itself has not yet run end to end on the office PC.

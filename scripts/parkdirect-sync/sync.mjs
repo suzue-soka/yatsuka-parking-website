@@ -3,6 +3,9 @@
 // logs in to Park Direct, downloads the 顧客リスト出力 (customer list export), keeps a copy, and
 // sends it to /api/parkdirect/ingest, which updates the monthly cars list and marks the emails synced.
 // When nothing is pending, Park Direct is not contacted (owner, 2026-12-02).
+// A 「新着の既契約の切替がありました」 email (kind 'switch', owner 2026-12-10) is not in that export: for
+// each one the job opens the contract page linked in the email and sends its text to
+// /api/parkdirect/switch instead.
 //
 // It also asks /api/parkdirect/remittance which monthly 送金明細 (transfer detail) files the website
 // does not have yet; those are downloaded from 送金明細ファイル一覧 and sent to the same address
@@ -14,7 +17,7 @@ import { chromium } from 'playwright';
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync, appendFileSync, existsSync, rmSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { login, exportCustomerList, downloadRemittances } from './park-direct-site.mjs';
+import { login, exportCustomerList, downloadRemittances, contractPageText } from './park-direct-site.mjs';
 
 const HOME = join(process.env.LOCALAPPDATA || '.', 'yatsuka-parkdirect');
 const LOG = join(HOME, 'sync.log');
@@ -82,6 +85,9 @@ async function main() {
     mkdirSync(keepDir, { recursive: true });
     const stamp = () => new Date().toISOString().replace(/[:.]/g, '-');
     const browser = await chromium.launch({ headless: true });
+    const listNotices = pending.filter((p) => p.kind !== 'switch');
+    const switchNotices = pending.filter((p) => p.kind === 'switch');
+    const switchPages = [];
     let customers = null;
     let remit = null;
     let remitError = null;
@@ -99,7 +105,15 @@ async function main() {
         throw e;
       }
       rmSync(LOGIN_FAILED, { force: true });
-      if (pending.length) customers = await exportCustomerList(page);
+      if (listNotices.length) customers = await exportCustomerList(page);
+      for (const n of switchNotices) {
+        try {
+          switchPages.push({ id: n.id, url: n.detail_url, text: await contractPageText(page, n.detail_url) });
+        } catch (e) {
+          log(`switch #${n.id}: contract page not read: ${e.message}`);
+          await page.screenshot({ path: join(HOME, `switch-${n.id}-error.png`), fullPage: true }).catch(() => {});
+        }
+      }
       if (wanted.length) {
         try {
           remit = await downloadRemittances(page, wanted);
@@ -117,10 +131,19 @@ async function main() {
       writeFileSync(join(keepDir, `${stamp()}_${fileName}`), bytes);
       const up = await fetch(`${site}/api/parkdirect/ingest`, {
         method: 'POST',
-        headers: { ...auth, 'Content-Type': 'text/csv', 'X-File-Name': encodeURIComponent(fileName), 'X-Notice-Ids': pending.map((p) => p.id).join(',') },
+        headers: { ...auth, 'Content-Type': 'text/csv', 'X-File-Name': encodeURIComponent(fileName), 'X-Notice-Ids': listNotices.map((p) => p.id).join(',') },
         body: bytes,
       });
       log(`${bytes.length} bytes -> HTTP ${up.status} ${(await up.text()).slice(0, 500)}`);
+    }
+    for (const sp of switchPages) {
+      writeFileSync(join(keepDir, `${stamp()}_switch-${sp.id}.txt`), sp.text);
+      const up = await fetch(`${site}/api/parkdirect/switch`, {
+        method: 'POST',
+        headers: { ...auth, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ noticeId: sp.id, url: sp.url, text: sp.text }),
+      });
+      log(`switch #${sp.id} -> HTTP ${up.status} ${(await up.text()).slice(0, 300)}`);
     }
     if (remit) {
       const remitDir = join(HOME, 'remittance');
