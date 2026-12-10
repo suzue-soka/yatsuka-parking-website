@@ -698,12 +698,10 @@ export function MachineFields({ lang = 'ja', mode = 'order', apply = false }) {
               </label>
             </div>
           )}
-          {/* The price itself is on the machine card below the form; the word links to it (owner, 2026-12-06) */}
+          {/* The price is in the cart above (owner, 2026-12-10: machine card below the form removed) */}
           {mode === 'order' && (
             <p className="small muted" style={{ margin: 0 }}>
-              {t.orderTerms[0]}
-              <a href="#machine-card">{t.orderTerms[1]}</a>
-              {t.orderTerms[2]}
+              {t.orderTerms.join('')}
             </p>
           )}
         </>

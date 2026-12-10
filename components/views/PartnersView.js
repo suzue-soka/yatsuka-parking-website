@@ -1,4 +1,3 @@
-import ValidatorCard from '@/components/ValidatorCard';
 import ApplyForm, { ServiceGroup } from '@/components/ApplyForm';
 import ServiceContact from '@/components/ServiceContact';
 import { SimProvider, Simulator, MachineFields } from '@/components/PartnerSim';
@@ -77,10 +76,6 @@ export default function PartnersView({ lang = 'ja', resubmit = null }) {
             }
           />
         </div>
-        </div>
-        {/* The machine card sits below the form, so the first field follows the title (owner, 2026-12-05) */}
-        <div id="machine-card" style={{ marginTop: 24, scrollMarginTop: 80 }}>
-          <ValidatorCard lang={lang} />
         </div>
         {/* Same contact line as the home page */}
         <div id="partner-contact" style={{ scrollMarginTop: 80 }}>
