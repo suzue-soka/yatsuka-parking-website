@@ -133,9 +133,6 @@ export default function ApplyForm({ lang = 'ja', service = null, resubmit = null
   const [logoName, setLogoName] = useState('');
   const [logoBad, setLogoBad] = useState(false);
   const logoRef = useRef(null);
-  // The order preview sits just above the apply button, where the shop details are already typed
-  // (owner, 2026-12-06; it was in step 1 and showed them as "—")
-  const [order, setOrder] = useState(null);
   // Step 3 business phone: ticked by default, it mirrors the step 2 phone for customers; typing a
   // different number unticks it (owner, 2026-12-07)
   const [samePhone, setSamePhone] = useState(!resubmit || !pre.phone || pre.phone === pre.public_phone);
@@ -170,11 +167,6 @@ export default function ApplyForm({ lang = 'ja', service = null, resubmit = null
     setShop((prev) => (JSON.stringify(prev) === JSON.stringify(shop) ? prev : shop));
   }, [setShop]);
   const yen = (n) => c.yen(n.toLocaleString('ja-JP'));
-  const showOrder = () => {
-    const fd = new FormData(formRef.current);
-    const get = (k) => String(fd.get(k) || '').trim();
-    setOrder({ shop: get('company'), address: get('address'), contact: get('contact'), phone: get('phone') || get('public_phone'), email: get('email') });
-  };
   const check = useCallback(() => {
     const next = {};
     formRef.current?.querySelectorAll('.apply-group[data-step]').forEach((g) => {
@@ -292,8 +284,8 @@ export default function ApplyForm({ lang = 'ja', service = null, resubmit = null
       // A menu (select) is handled on change only: redrawing on its input event, before React has read the
       // new choice, put a controlled menu back to its old value (業種 could not be chosen when it completed
       // step 1; found 2026-12-08)
-      onInput={(e) => { if (e.target.tagName === 'SELECT') return; syncPhone(e); check(); keep(); readEntries(); setOrder(null); }}
-      onChange={() => { check(); keep(); readEntries(); setOrder(null); }}
+      onInput={(e) => { if (e.target.tagName === 'SELECT') return; syncPhone(e); check(); keep(); readEntries(); }}
+      onChange={() => { check(); keep(); readEntries(); }}
       onSubmit={(e) => {
         // Submitted by hand (not the form action prop) so the entries stay if there is an error.
         e.preventDefault();
@@ -560,51 +552,25 @@ export default function ApplyForm({ lang = 'ja', service = null, resubmit = null
           {state.code ? ` (${state.code})` : ''}
         </p>
       )}
-      {sim.saved && !sim.dirty && (
-        <button className="btn" type="button" onClick={showOrder}>
-          {v.order}
-        </button>
-      )}
-      {order && sim.saved && !sim.dirty && (
-        <div className="card" role="status">
-          <h3 style={{ marginTop: 0 }}>{v.orderTitle}</h3>
-          <dl className="small" style={{ display: 'grid', gridTemplateColumns: 'max-content 1fr', gap: '4px 16px', margin: 0 }}>
-            {[
-              [v.parking, '谷塚駅東口共同駐車場'],
-              [v.shop, order.shop],
-              [v.address, order.address],
-              [v.contact, order.contact],
-              [v.phone, order.phone],
-              [v.email, order.email],
-              [v.hours, `${sim.saved.open} – ${sim.saved.close}`],
-              [v.count, String(sim.saved.count)],
-            ].map(([k, x]) => (
-              <div key={k} style={{ display: 'contents' }}>
-                <dt className="muted">{k}</dt>
-                <dd style={{ margin: 0 }}>{x || '—'}</dd>
-              </div>
-            ))}
-            {sim.saved.machines.map(([a, b], i) => (
-              <div key={`m${i}`} style={{ display: 'contents' }}>
-                <dt className="muted">{v.machine.replace('{n}', i + 1)}</dt>
-                <dd style={{ margin: 0 }}>
-                  <span style={{ whiteSpace: 'nowrap', display: 'block' }}>
-                    {v.button(1)}：{a === FULL ? v.full : yen(a)}
-                  </span>
-                  {b != null && (
-                    <span style={{ whiteSpace: 'nowrap', display: 'block' }}>
-                      {v.button(2)}：{b === FULL ? v.full : yen(b)}
-                    </span>
-                  )}
-                </dd>
-              </div>
-            ))}
-          </dl>
-          <p className="small muted" style={{ marginBottom: 0 }}>
-            {v.orderNote}
-          </p>
-        </div>
-      )}
+      {/* How billing works and the main conditions in one card, above the estimate; both lists in the
+          conditions' check-mark style; the machine order panel was removed (owner, 2026-12-10) */}
+      <div className="card apply-rules">
+        <h3>{t.billing.title}</h3>
+        <ul className="validator-cond">
+          {t.billing.items.map((x) => (
+            <li key={x}>{x}</li>
+          ))}
+        </ul>
+        <h3>{t.conditionsTitle}</h3>
+        <ul className="validator-cond">
+          {t.conditions.map((x) => (
+            <li key={x}>{x}</li>
+          ))}
+        </ul>
+        <p className="small" style={{ margin: '12px 0 0' }}>
+          <a href={href(lang, '/partners/terms')}>{t.termsLink}</a>
+        </p>
+      </div>
       {/* 概算見積もり at the end, just above the apply button (owner, 2026-12-07): what is paid once to Amano
           (machines and the chosen paper roll) and the monthly maximum from the visit patterns */}
       {sim.saved && (() => {

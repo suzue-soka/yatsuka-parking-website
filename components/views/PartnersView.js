@@ -72,14 +72,6 @@ export default function PartnersView({ lang = 'ja', resubmit = null }) {
             service={
               <ServiceGroup title={t.sections.service} id="step-service" changed={Boolean(resubmit?.changed?.includes('service'))} changedLabel={t.resub.changed}>
                 <Simulator lang={lang} machines={false} apply />
-                <div className="sim-billing">
-                  <h3>{t.billing.title}</h3>
-                  <ul>
-                    {t.billing.items.map((x) => (
-                      <li key={x}>{x}</li>
-                    ))}
-                  </ul>
-                </div>
                 <MachineFields lang={lang} apply />
               </ServiceGroup>
             }
