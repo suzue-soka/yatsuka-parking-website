@@ -4,7 +4,7 @@
 // the simulator sits in the billing card next to the text (simulator left, text right) and the
 // application form further down reads the same entries, so the shop types them once.
 // Validation values follow the parking fee hour by hour from opening (owner, 2026-12-02).
-import { createContext, useContext, useEffect, useState } from 'react';
+import { Fragment, createContext, useContext, useEffect, useState } from 'react';
 import { stayFee, parseTime, windowFee, hoursForValue } from '@/lib/partner-rate';
 import { FREE_MINUTES } from '@/lib/fees';
 import { valueSteps, FULL, FULL_SUGGEST_ABOVE, MAX_MACHINES } from '@/lib/value-items';
@@ -22,7 +22,8 @@ const MAX_TYPES = 10;
 const nowrap = { whiteSpace: 'nowrap' };
 // A customer type (owner, 2026-12-06): the visit is a whole number of hours from 1 hour, or the whole
 // opening time (`all`). Partial hours are not offered, so the values stay on the hourly fee steps.
-const newType = () => ({ h: '', m: '0', n: '', pick: null, all: false });
+// A new pattern starts at 1 hour, the minimum visit (owner, 2026-12-06); a grey "1" hint looked filled in but was empty
+const newType = () => ({ h: '1', m: '0', n: '', pick: null, all: false });
 
 // The value lists show the values near the one in use; the others appear with the 「すべて表示」 tick
 // (owner, 2026-12-06: a 1-hour visit listed 129 values, up to 14 days). `keep` values always stay listed.
@@ -361,7 +362,8 @@ export function Simulator({ lang = 'ja', machines = true, apply = false }) {
           second time on the same day for a lunch break. Stored as periods, so the calculation is unchanged. */}
       <div className="hrs-rows">
         {dayRows.map((row, k) => (
-          <div key={row.day} className={`hrs-row${row.ranges.length ? '' : ' is-closed'}`}>
+          <Fragment key={row.day}>
+          <div className={`hrs-row${row.ranges.length ? '' : ' is-closed'}`}>
             <label className={`simx-day hrs-day${row.ranges.length ? ' is-on' : ''}`}>
               <input type="checkbox" checked={row.ranges.length > 0} onChange={(e) => setRow(k, e.target.checked ? [blankRange()] : [])} />
               {row.day === 'hol' ? t.holidayRow : dayName(lang, row.day)}
@@ -388,13 +390,15 @@ export function Simulator({ lang = 'ja', machines = true, apply = false }) {
             )}
             </span>
           </div>
+          {/* Right under the first open day, where the shop is when it needs it (owner, 2026-12-10) */}
+          {k === firstOpen && (
+            <button type="button" className="simx-add hrs-copy" onClick={copyToAll}>
+              {t.copyAll(row.day === 'hol' ? t.holidayRow : dayName(lang, row.day))}
+            </button>
+          )}
+          </Fragment>
         ))}
       </div>
-      {firstOpen >= 0 && (
-        <button type="button" className="simx-add" onClick={copyToAll}>
-          {t.copyAll(dayRows[firstOpen].day === 'hol' ? t.holidayRow : dayName(lang, dayRows[firstOpen].day))}
-        </button>
-      )}
       <label className="hrs-other">
         <span>{t.otherClosed}</span>
         <input maxLength={100} placeholder={t.otherClosedPh} value={s.closedNote} onChange={(e) => s.setClosedNote(e.target.value)} />
@@ -690,7 +694,14 @@ export function MachineFields({ lang = 'ja', mode = 'order', apply = false, esti
       {s.filled && <p className="sim-step">{t.step4}</p>}
       {!s.filled ? (
         <p className="alert" style={{ margin: 0 }}>
-          {t.needSim}
+          {/* Name the box that is still empty (owner, 2026-12-10), where the texts have it (application page) */}
+          {!t.needHours
+            ? t.needSim
+            : !s.ready || !s.schedule
+              ? t.needHours
+              : s.rows.some((r) => r.minutes === 0)
+                ? t.needVisit
+                : t.needCustomers}
         </p>
       ) : (
         <>

@@ -25,7 +25,9 @@ export default function OnboardingCard({ status, O }) {
         <p>
           <strong>{O.status[status]}</strong>：{t.next[status]}
         </p>
-        <Link className="btn btn-primary" href="/portal/billing">
+        {/* While the shop waits for Amano's order form there is nothing to do on the machines page; the guide
+            explains the steps (owner, 2026-12-10) */}
+        <Link className="btn btn-primary" href="/portal/guide">
           {t.go}
         </Link>
         {/* Nothing else in the portal points a new shop to the logo upload (owner, 2026-12-06) */}

@@ -3,12 +3,13 @@
 import { useEffect, useState } from 'react';
 
 /**
- * Toolbar account button on the public site.
- * Signed out: 「提携店舗ログイン」. Signed in: 「提携店舗ページへ」 (admins: 「管理画面へ」) + 「ログアウト」.
+ * Shop items of the toolbar on the public site (owner, 2026-12-10).
+ * Signed out: 「提携店舗」 + 「ログイン」. Signed in: only 「提携店舗ページへ」 (admins: 「管理画面へ」) + a small
+ * 「ログアウト」 text link; a partner does not need the shop recruitment link.
  * Public pages stay static and fast: the check runs in the visitor's browser, and the
  * Supabase code is only loaded when a sign-in cookie exists.
  */
-export default function ToolbarAccount({ lang, labels }) {
+export default function ToolbarAccount({ lang, shopLinks = [], labels }) {
   const loginHref = lang === 'ja' ? '/login' : `/login?lang=${lang}`;
   const [state, setState] = useState(null); // null = signed out, 'partner' | 'admin'
   const [leaving, setLeaving] = useState(false);
@@ -51,6 +52,11 @@ export default function ToolbarAccount({ lang, labels }) {
   }
   return (
     <span className="toolbar-account">
+      {shopLinks.map((l) => (
+        <a key={l.href} href={l.href}>
+          {l.label}
+        </a>
+      ))}
       <a className="toolbar-login" href={loginHref}>
         {labels.login}
       </a>

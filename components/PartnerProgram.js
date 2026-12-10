@@ -46,7 +46,8 @@ export default function PartnerProgram({ lang = 'ja' }) {
   const c = getContent(lang);
   const t = programText(lang);
   const p = partnerProgramText(lang);
-  const apply = `${href(lang, '/partners')}#simulator`;
+  // Lands on the step 2 title 「ご利用内容」, not inside it, so the visitor sees where they are (owner, 2026-12-10)
+  const apply = `${href(lang, '/partners')}#step-service`;
   const loginHref = lang === 'ja' ? '/login' : `/login?lang=${lang}`;
   // t.intro = [before the linked words, the linked words, after]; cut at the first sentence end of each part
   const [why, needA] = cutSentence(t.intro[0]);
@@ -153,7 +154,7 @@ export default function PartnerProgram({ lang = 'ja' }) {
         </ol>
       </div>
 
-      {/* Short answers to common questions */}
+      {/* Key points: conditions with a label each (owner, 2026-12-10: was a second よくあるご質問 on the page) */}
       <div className="pp-tile pp-faq" data-reveal>
         <h3>{p.faqTitle}</h3>
         <dl>

@@ -202,6 +202,21 @@ a {
 .toolbar-logout:hover {
   background: var(--bg);
 }
+/* Signed in: ログアウト is a small text link next to the portal button (owner, 2026-12-10) */
+.toolbar .toolbar-logout {
+  border-color: transparent;
+  background: none;
+  font-weight: 600;
+  font-size: 13px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  padding-left: 6px;
+  padding-right: 6px;
+}
+.toolbar .toolbar-logout:hover {
+  background: none;
+  color: var(--orange-text);
+}
 .toolbar-logout:disabled {
   opacity: 0.6;
   cursor: progress;
@@ -1203,6 +1218,15 @@ html {
   font-size: 0.62em;
   color: var(--orange);
   line-height: 1.35;
+}
+.hero h1 .h1-sub a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.18em;
+}
+.hero h1 .h1-sub a:hover {
+  color: var(--white);
 }
 .hero h1 .h1-sub:first-of-type {
   margin-top: 0.2em;
@@ -4267,6 +4291,8 @@ p {
 .hrs-and { color: var(--grey); }
 .hrs-split, .hrs-x { background: none; border: 0; color: var(--navy); font-size: 13px; font-weight: 700; cursor: pointer; padding: 4px 2px; text-decoration: underline; white-space: nowrap; }
 .hrs-x { text-decoration: none; font-size: 16px; color: var(--grey-2); }
+/* Copy button right under the first open day (owner, 2026-12-10) */
+.hrs-copy { margin: 6px 0; }
 .hrs-other { display: flex; flex-direction: column; gap: 4px; font-size: 14px; font-weight: 700; margin-top: 6px; }
 .sim .hrs-other input { font: inherit; font-weight: 400; padding: 8px 10px; border: 1px solid var(--line-2); border-radius: 10px; }
 /* /partners: the drawing is the progress gauge beside the form (owner, 2026-12-07); on phones a slim strip
@@ -4282,8 +4308,11 @@ p {
 @media (max-width: 899px) {
   .apply-scene { position: sticky; top: 0; z-index: 40; grid-template-columns: 3fr 2fr; gap: 6px; padding: 6px; margin: 0 -16px; background: rgba(255, 255, 255, .96); border-bottom: 1px solid var(--line); box-shadow: 0 4px 10px rgba(0, 56, 112, .08); }
   .apply-scene .sc, .apply-scene .mc { padding: 4px; border-radius: 10px; }
-  .apply-scene .sc svg { max-height: 118px; }
-  .apply-scene .mc svg { max-height: 104px; }
+  /* Smaller on phones so the form keeps most of the screen (owner, 2026-12-10; was 118px / 104px) */
+  .apply-scene .sc svg { max-height: 76px; }
+  .apply-scene .mc svg { max-height: 68px; }
+  /* A step reached by a link shows its title below the drawing strip */
+  .apply-group { scroll-margin-top: 112px; }
   .apply-scene .mc:not(:nth-child(2)), .apply-scene .sc-hint, .apply-scene .sc-legend, .apply-scene .mc-name { display: none; }
 }
 @keyframes sc-pop { 0% { transform: scale(0); } 70% { transform: scale(1.12); } 100% { transform: scale(1); } }

@@ -77,6 +77,11 @@ function LoginForm() {
         </button>
       </form>
       <p className="small muted">{t.mfaHint}</p>
+      <p className="small muted">
+        {t.help[0]}
+        <a className="nowrap" href={`tel:${t.tel.replace(/[^+0-9]/g, '')}`}>{t.tel}</a>
+        {t.help[1]}
+      </p>
     </div>
   );
 }
