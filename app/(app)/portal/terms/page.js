@@ -1,9 +1,9 @@
-import PortalHeader from '@/components/PortalHeader';
+import PageTitle from '@/components/portal/PageTitle';
 import { priceLabel } from '@/lib/price-label';
 import { getAppLang } from '@/lib/app-lang';
 import { onbText } from '@/lib/content/onboarding';
 import { programText } from '@/lib/content/program';
-import { requirePartner, portalLinks } from '@/lib/portal-guard';
+import { requirePartner } from '@/lib/portal-guard';
 import { discountType } from '@/lib/program-data';
 import { href } from '@/lib/i18n';
 import { yen, jstToday } from '@/lib/dates';
@@ -19,7 +19,7 @@ export async function generateMetadata() {
 
 export default async function Terms() {
   const { supabase, claims, partner: p, lang, T, O } = await requirePartner('/portal/terms');
-  if (!p) return <p className="wrap section app-page">{T.portal.noPartner}</p>;
+  if (!p) return <p className="section app-page">{T.portal.noPartner}</p>;
   const R = O.terms;
   const P = programText(lang);
   const { data: stores } = await supabase.from('store_numbers').select('store_no, discount_code, valid_from, valid_to, machine_no, button, value').order('store_no');
@@ -32,8 +32,8 @@ export default async function Terms() {
   const FP = flatText(lang).portal;
 
   return (
-    <section className="wrap section app-page">
-      <PortalHeader title={R.title} email={claims.email} links={portalLinks(O)} />
+    <section className="section app-page pd-page">
+      <PageTitle title={R.title} />
       {flat && <FlatContractView c={flat} F={FP} T={T} billing />}
       <div className="grid" style={{ alignItems: 'start' }}>
         <div className="card">

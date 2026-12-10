@@ -1,10 +1,10 @@
-import PortalHeader from '@/components/PortalHeader';
+import PageTitle from '@/components/portal/PageTitle';
 import Notice from '@/components/Notice';
 import { getAppLang } from '@/lib/app-lang';
 import { guideText } from '@/lib/content/guide';
 import { getContent } from '@/lib/content';
 import { SITE } from '@/lib/site';
-import { requirePartner, portalLinks } from '@/lib/portal-guard';
+import { requirePartner } from '@/lib/portal-guard';
 
 export const dynamic = 'force-dynamic';
 export async function generateMetadata() {
@@ -30,7 +30,7 @@ const noBreak = (text) =>
 
 export default async function Guide({ searchParams }) {
   const { supabase, claims, partner: p, lang, T, O } = await requirePartner('/portal/guide');
-  if (!p) return <p className="wrap section app-page">{T.portal.noPartner}</p>;
+  if (!p) return <p className="section app-page">{T.portal.noPartner}</p>;
   const G = guideText(lang);
   const C = getContent(lang);
   const R = G.report;
@@ -38,8 +38,8 @@ export default async function Guide({ searchParams }) {
   const { data: reports } = await supabase.from('machine_reports').select('*, machines(machine_code)').order('created_at', { ascending: false }).limit(50);
 
   return (
-    <section className="wrap section app-page">
-      <PortalHeader title={G.title} email={claims.email} links={portalLinks(O)} />
+    <section className="section app-page pd-page">
+      <PageTitle title={G.title} />
       <Notice sp={sp} o={O} />
       <div className="grid" style={{ alignItems: 'start' }}>
         <div className="card" style={(reports || []).length ? undefined : { gridColumn: '1 / -1' }}>
@@ -49,7 +49,7 @@ export default async function Guide({ searchParams }) {
           {G.sections.map((s) => {
             const List = s.ordered ? 'ol' : 'ul';
             return (
-              <div key={s.h}>
+              <div key={s.h} id={s.shop ? 'paper' : undefined}>
                 <h2 style={{ fontSize: 20 }}>{s.h}</h2>
                 <List>
                   {s.items.map((x) => (

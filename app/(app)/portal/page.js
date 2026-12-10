@@ -1,207 +1,272 @@
 import Link from 'next/link';
-import SortableTable from '@/components/SortableTable';
-import PortalHeader from '@/components/PortalHeader';
-import { monthParam, monthRange, shiftMonth, jstDate, jstToday, yen } from '@/lib/dates';
+import { Ticket, Coins, Calculator, ClipboardList, ScrollText, MessageCircle, Wrench, ChevronRight } from 'lucide-react';
+import { jstDate, jstToday, yen } from '@/lib/dates';
 import { getAppLang } from '@/lib/app-lang';
 import { appText } from '@/lib/content/app';
-import { requirePartner, portalLinks } from '@/lib/portal-guard';
+import { requirePartner } from '@/lib/portal-guard';
 import OnboardingCard from '@/components/OnboardingCard';
 import FlatContractView from '@/components/FlatContractView';
 import { flatText } from '@/lib/content/flat-fee';
 import { contractFor, currentOrNext } from '@/lib/flat-fee';
-import DailyUsage from '@/components/dash/DailyUsage';
-import { dashText } from '@/lib/content/dashboard';
+import { portalDash } from '@/lib/content/portal-dash';
+import { fetchValidations } from '@/lib/portal-data';
+import { monthToDate, series, lastDays, byWeekday, byTwoHours, byDuration, peak, byButton, invoiceState, addMonths } from '@/lib/portal-analytics';
+import { sortedNews, formatNewsDate } from '@/lib/news';
+import { ratesFor, toMinutes } from '@/lib/fees';
+import UsageChart from '@/components/portal/UsageChart';
+import { priceLabel } from '@/lib/price-label';
+import InvoiceTable from '@/components/portal/InvoiceTable';
 
 export async function generateMetadata() {
   return { title: appText(await getAppLang()).portal.metaTitle, robots: { index: false, follow: false } };
 }
 export const dynamic = 'force-dynamic';
 
-import RequestList from '@/components/RequestList';
+const pct = (p) => (p > 0 ? `▲ ${p}%` : p < 0 ? `▼ ${-p}%` : '± 0%');
 
-export default async function Portal({ searchParams }) {
-  const { supabase, claims, partner: me, T, O, lang } = await requirePartner('/portal');
+function Bars({ title, values, labels, note, empty }) {
+  const max = Math.max(...values);
+  const top = peak(values);
+  return (
+    <div className="pd-card pd-pattern">
+      <h3>{title}</h3>
+      {top == null ? (
+        <p className="pd-empty">{empty}</p>
+      ) : (
+        <>
+          <div className="pd-bars" role="img" aria-label={`${title}: ${note}`}>
+            {values.map((v, i) => (
+              <div key={i}>
+                <i className={i === top ? 'is-top' : undefined} style={{ height: `${max ? (v / max) * 100 : 0}%` }} />
+                <small>{labels[i]}</small>
+              </div>
+            ))}
+          </div>
+          <p className="pd-insight">{note}</p>
+        </>
+      )}
+    </div>
+  );
+}
+
+export default async function Portal() {
+  const { supabase, partner: me, T, O, lang } = await requirePartner('/portal');
   const t = T.portal;
   if (!me) {
-    return <p className="wrap section app-page">{t.noPartner}</p>;
+    return <p className="section app-page">{t.noPartner}</p>;
   }
-  const profile = { partner_id: me.id };
-
-  const sp = await searchParams;
-  const ym = monthParam(sp?.m);
-  const { from, to } = monthRange(ym);
-
-  const [{ data: partner }, { data: chargeRows }, { data: rows }, { data: invoices }, { data: payments }] = await Promise.all([
-    supabase.from('partners').select('partner_code, name').eq('id', profile.partner_id).single(),
-    supabase.rpc('monthly_charge', { p_partner: profile.partner_id, p_month: from }),
-    supabase.rpc('my_validations', { p_from: from, p_to: to }),
-    supabase.from('invoices').select('id, invoice_no, kind, period_month, status, total_yen, due_on, issued_on').order('created_at', { ascending: false }),
-    supabase.from('payments').select('id, paid_on, method, amount_yen, invoices(invoice_no)').order('paid_on', { ascending: false }),
-  ]);
+  const L = portalDash(lang);
   const B = O.billing;
-  // The shop's own applications and requests with their state (owner, 2026-12-07)
-  const [{ data: machineReqs }, { data: infoReqs }] = await Promise.all([
-    supabase.from('machine_requests').select('id, kind, status, created_at').order('created_at', { ascending: false }),
-    supabase.from('change_requests').select('id, status, created_at').order('created_at', { ascending: false }),
-  ]);
   const R = O.requests;
-  const requestRows = [
-    ...(machineReqs || []).map((r) => ({ key: `m${r.id}`, name: R.kinds[r.kind] || r.kind, at: r.created_at, status: r.status })),
-    ...(infoReqs || []).map((r) => ({ key: `c${r.id}`, name: R.kinds.info, at: r.created_at, status: r.status })),
-  ]
-    .sort((a, b) => (a.at < b.at ? 1 : -1))
-    .map((r) => ({ ...r, date: jstDate(r.at), statusLabel: R.status[r.status] || r.status }));
+  const today = jstToday();
+  const ym = today.slice(0, 7);
+  // One year for the 1Y chart, plus last month for the month-to-date comparison.
+  const from = `${addMonths(ym, -12)}-01`;
+  const tomorrow = new Date(Date.parse(`${today}T00:00:00Z`) + 86400000).toISOString().slice(0, 10);
+
+  const [rows, { data: invoices }, { data: machineReqs }, { data: infoReqs }, { data: openInquiries }, { data: flatContracts }, { data: flatReceipts }] = await Promise.all([
+    fetchValidations(supabase, from, tomorrow),
+    supabase.from('invoices').select('id, invoice_no, kind, period_month, status, total_yen, due_on, issued_on').order('created_at', { ascending: false }).limit(6),
+    supabase.from('machine_requests').select('id, kind, status, created_at').eq('status', 'pending').order('created_at', { ascending: false }),
+    supabase.from('change_requests').select('id, status, created_at').eq('status', 'pending').order('created_at', { ascending: false }),
+    supabase.from('inquiries').select('id, subject, status, created_at').eq('status', 'open').order('created_at', { ascending: false }),
+    supabase.from('flat_fee_contracts').select('*').order('from_month'),
+    supabase.from('flat_fee_receipts').select('id, period_month, received_on, amount_yen').order('period_month', { ascending: false }),
+  ]);
+
   // Flat-fee partners (owner, 2026-12-02): contract card; usage only when the contract shows it.
-  const { data: flatContracts } = await supabase.from('flat_fee_contracts').select('*').order('from_month');
-  const { data: flatReceipts } = await supabase.from('flat_fee_receipts').select('id, period_month, received_on, amount_yen').order('period_month', { ascending: false });
   const FP = flatText(lang).portal;
-  const shownContract = currentOrNext(flatContracts, jstToday());
-  const monthContract = contractFor(flatContracts, from);
+  const shownContract = currentOrNext(flatContracts, today);
+  const monthContract = contractFor(flatContracts, `${ym}-01`);
   const showUsage = !monthContract || monthContract.show_usage;
 
-  const charge = chargeRows?.[0] || { validation_count: 0, gross_yen: 0, volume_rate: 0, total_yen: 0 };
-  const today = jstToday();
-  const byDay = new Map();
-  for (const r of rows || []) {
-    const d = jstDate(r.paid_at);
-    const cur = byDay.get(d) || { count: 0, amount: 0, items: [] };
-    cur.count += r.quantity;
-    // Each ticket of the day, for the row that opens (owner, 2026-12-06)
-    cur.items.push({ time: new Date(r.paid_at).toLocaleTimeString('ja-JP', { timeZone: 'Asia/Tokyo', hour: '2-digit', minute: '2-digit' }), label: r.discount_label, yenText: T.yen(yen(r.discount_yen)) });
-    cur.amount += r.discount_yen; // rule B: what the QR tickets actually took off (owner, 2026-11-30)
-    byDay.set(d, cur);
-  }
-  const days = [...byDay.entries()].map(([date, v]) => ({ date, count: v.count, amount: v.amount, countText: T.count(v.count), amountText: T.yen(yen(v.amount)), items: v.items }));
-  const monthDays = new Date(Date.UTC(Number(ym.slice(0, 4)), Number(ym.slice(5, 7)), 0)).getUTCDate();
-  const todayCount = byDay.get(today)?.count || 0;
+  const month = T.month(ym);
+  const mtd = monthToDate(rows, today);
+  const money = (n) => T.yen(yen(n));
+  const label30 = (d) => `${d.slice(5, 7)}/${d.slice(8, 10)}`;
+  const labelM = (m) => (lang === 'en' ? new Date(`${m}-01T00:00:00Z`).toLocaleString('en-GB', { month: 'short', timeZone: 'UTC' }) : `${Number(m.slice(5, 7))}月`);
+  const chart = Object.fromEntries(
+    ['30d', '6m', '1y'].map((r) => [r, series(rows, today, r).map((p) => ({ ...p, label: r === '30d' ? label30(p.key) : labelM(p.key), costText: money(p.cost) }))]),
+  );
+
+  // Patterns over the last 90 days (owner, 2026-12-10: busiest days, entry times, exit times, parking duration).
+  const recent = lastDays(rows, today, 90);
+  const P = L.patterns;
+  const wk = byWeekday(recent);
+  const ent = byTwoHours(recent, 'entered_at');
+  const ext = byTwoHours(recent, 'paid_at');
+  const dur = byDuration(recent);
+  const hours = Array.from({ length: 12 }, (_, i) => (i % 4 ? '' : P.hour(i * 2)));
+  const durTop = peak(dur);
+  const durAll = dur.reduce((a, b) => a + b, 0);
+
+  // Requests in progress: requests and inquiries still waiting for Suzue (owner, 2026-12-10).
+  const waiting = [
+    ...(machineReqs || []).map((r) => ({ key: `m${r.id}`, text: R.kinds[r.kind] || r.kind, at: r.created_at, href: '/portal/billing' })),
+    ...(infoReqs || []).map((r) => ({ key: `c${r.id}`, text: R.kinds.info, at: r.created_at, href: '/portal/company' })),
+    ...(openInquiries || []).map((q) => ({ key: `q${q.id}`, text: `${L.kpi.inquiry}「${q.subject}」`, at: q.created_at, href: '/portal/inquiries' })),
+  ].sort((a, b) => (a.at < b.at ? 1 : -1));
+
+  const invRows = (invoices || []).map((i) => ({
+    id: i.id,
+    no: i.invoice_no,
+    issued: i.issued_on,
+    desc: `${B.kinds[i.kind] || i.kind}${i.kind === 'monthly' && i.period_month ? `・${L.invoices.period(i.period_month.slice(0, 7))}` : ''}`,
+    state: invoiceState(i, today),
+    amountText: money(i.total_yen),
+  }));
+
+  const buttons = byButton(recent);
+  // Price first, discount in brackets (owner, 2026-11-16): 400円（1時間無料）.
+  const buttonLabel = (b) => {
+    const h = /^(\d+)時間$/.exec(b.label || '');
+    const d = h ? T.discount(Number(h[1])) : b.label;
+    return b.unitYen != null ? priceLabel(money(b.unitYen), d) : d;
+  };
+  const rates = ratesFor(toMinutes(today, 12, 0));
+  const news = sortedNews(lang).slice(0, 3);
+  const newsBase = lang === 'ja' ? '/news' : `/${lang}/news`;
+  const K = L.kpi;
+  const vsLine = (c) => (c == null ? <span className="muted">{K.noPrev}</span> : <span className={c >= 0 ? 'pd-up' : 'pd-down'}>{K.vs(pct(c))}</span>);
 
   return (
-    <section className="wrap section app-page">
-      <PortalHeader title={`${partner?.name ?? ''}（${partner?.partner_code ?? ''}）`} email={claims.email} links={portalLinks(O)} />
+    <section className="section app-page pd-page">
       <OnboardingCard status={me.status} O={O} />
 
       {shownContract && <FlatContractView c={shownContract} F={FP} T={T} billing receipts={(flatReceipts || []).slice(0, 12)} />}
 
+      <div className="pd-kpis">
+        {showUsage && (
+          <>
+            <div className="pd-card pd-kpi">
+              <p className="pd-kpi-label"><Ticket size={17} aria-hidden="true" />{K.tickets(month)}</p>
+              <p className="pd-kpi-value num">{mtd.now.tickets.toLocaleString('ja-JP')}</p>
+              <p className="pd-kpi-sub">{vsLine(mtd.change.tickets)}</p>
+            </div>
+            <div className="pd-card pd-kpi">
+              <p className="pd-kpi-label"><Calculator size={17} aria-hidden="true" />{K.avg(month)}</p>
+              <p className="pd-kpi-value num">{mtd.now.avg == null ? '—' : money(mtd.now.avg)}</p>
+              <p className="pd-kpi-sub">{vsLine(mtd.change.avg)}</p>
+            </div>
+            <div className="pd-card pd-kpi">
+              <p className="pd-kpi-label"><Coins size={17} aria-hidden="true" />{monthContract ? K.costFlat(month) : K.cost(month)}</p>
+              <p className="pd-kpi-value num">{money(mtd.now.cost)}</p>
+              <p className="pd-kpi-sub">{vsLine(mtd.change.cost)}</p>
+            </div>
+          </>
+        )}
+        <div className="pd-card pd-kpi">
+          <p className="pd-kpi-label"><ClipboardList size={17} aria-hidden="true" />{K.requests}</p>
+          <p className="pd-kpi-value num">{waiting.length}</p>
+          {waiting.length === 0 ? (
+            <p className="pd-kpi-sub muted">{K.none}</p>
+          ) : (
+            <ul className="pd-kpi-list">
+              {waiting.slice(0, 2).map((w) => (
+                <li key={w.key}>
+                  <Link href={w.href}>{w.text}</Link> <span className="num muted nowrap">{jstDate(w.at)}</span>
+                </li>
+              ))}
+              {waiting.length > 2 && <li className="muted">{K.more(waiting.length - 2)}</li>}
+            </ul>
+          )}
+        </div>
+      </div>
+      {showUsage && <p className="small muted pd-note">{t.provisional}</p>}
+
+      <div className="pd-row">
+        <div className="pd-stack">
+        {showUsage && <UsageChart series={chart} lang={lang} />}
       {showUsage && (
-      <>
-      <div className="panel">
-        <div className="panel-bar">
-          <h2>{t.daily}</h2>
-          <span className="panel-bar-side num">{T.month(ym)}</span>
+          <>
+            <div className="pd-section-head">
+              <h2>{P.title}</h2>
+              <span className="small muted">{P.side}</span>
+            </div>
+            <div className="pd-patterns">
+              <Bars title={P.weekday} values={wk} labels={P.days} empty={P.empty} note={peak(wk) == null ? '' : P.peakDay(P.days[peak(wk)])} />
+              <Bars title={P.entry} values={ent} labels={hours} empty={P.empty} note={peak(ent) == null ? '' : P.peakEntry(peak(ent) * 2, peak(ent) * 2 + 2)} />
+              <Bars title={P.exit} values={ext} labels={hours} empty={P.empty} note={peak(ext) == null ? '' : P.peakExit(peak(ext) * 2, peak(ext) * 2 + 2)} />
+              <Bars title={P.duration} values={dur} labels={P.durations} empty={P.empty} note={durTop == null ? '' : P.peakDuration(Math.round((dur[durTop] / durAll) * 100), P.durations[durTop])} />
+            </div>
+          </>
+        )}
         </div>
-        <div className="panel-body">
-          <div className="tiles">
-            <div className="tile">
-              <span className="tile-label">{t.today}</span>
-              <span className="tile-value">{T.count(todayCount)}</span>
-            </div>
-            <div className="tile">
-              <span className="tile-label">{t.monthCount(T.month(ym))}</span>
-              <span className="tile-value">{T.count(charge.validation_count)}</span>
-            </div>
-            <div className="tile">
-              <span className="tile-label">{t.estimate}</span>
-              <span className="tile-value">{T.yen(yen(charge.total_yen))}</span>
-            </div>
+        <div className="pd-stack">
+        <div className="pd-card pd-quick">
+          <h2>{L.quick.title}</h2>
+          <div className="pd-actions">
+            <Link className="pd-action" href="/portal/guide#paper">
+              <ScrollText size={18} aria-hidden="true" />
+              <span>{L.quick.paper}</span>
+              <ChevronRight size={16} aria-hidden="true" />
+            </Link>
+            <Link className="pd-action" href="/portal/inquiries">
+              <MessageCircle size={18} aria-hidden="true" />
+              <span>{L.quick.contact}</span>
+              <ChevronRight size={16} aria-hidden="true" />
+            </Link>
           </div>
-          <p className="small muted" style={{ margin: '8px 0 12px' }}>{t.provisional}</p>
-          <DailyUsage
-            days={days}
-            monthDays={monthDays}
-            ym={ym}
-            th={t.th}
-            none={t.none}
-            openLabel={dashText(lang).dayOpen}
-            zero={[T.count(0), T.yen(0)]}
-            nav={[{ href: `/portal?m=${shiftMonth(ym, -1)}`, label: T.prev }, { href: `/portal?m=${shiftMonth(ym, 1)}`, label: T.next }]}
-          />
-        </div>
-      </div>
-      </>
-      )}
-
-      <div className="panel" style={{ marginTop: 16 }}>
-        <h2 className="panel-bar">{B.invoicesTitle}</h2>
-        <div className="panel-body table-wrap">
-        <SortableTable initial={0}>
-          <table>
-            <thead>
-              <tr>
-                {B.th.map((h) => (
-                  <th key={h} scope="col">
-                    {h}
-                  </th>
-                ))}
-                <th scope="col" />
-              </tr>
-            </thead>
-            <tbody>
-              {(invoices || []).length === 0 && (
-                <tr>
-                  <td colSpan={7} className="muted">
-                    {B.noInvoices}
-                  </td>
-                </tr>
-              )}
-              {(invoices || []).map((i) => (
-                <tr key={i.id}>
-                  <td className="num">{i.invoice_no}</td>
-                  <td>{B.kinds[i.kind]}</td>
-                  <td className="right num">{T.yen(yen(i.total_yen))}</td>
-                  <td className="num">{i.issued_on || '—'}</td>
-                  <td className="num">{i.due_on || '—'}</td>
-                  <td><span className={`status-pill${i.status === 'paid' ? ' is-ok' : i.status === 'published' ? ' is-due' : ''}`}>{B.invStatus[i.status]}</span></td>
-                  <td>
-                    <Link href={`/portal/invoices/${i.id}`}>{B.view}</Link>
-                    {' ・ '}
-                    <a href={`/portal/invoices/${i.id}/pdf`} download>
-                      PDF
-                    </a>
-                  </td>
-                </tr>
+          {/* Machine faults go to the AMS centre first (portal guide 「3. 故障・修理」); public number with the site number (owner, 2026-12-04). */}
+          <p className="pd-fault">
+            <Wrench size={16} aria-hidden="true" />
+            <span>
+              {L.quick.fault}
+              {L.quick.ams} <a className="num nowrap" href="tel:0120951365">{L.quick.tel}</a>
+              <span className="nowrap">{L.quick.site}</span>
+            </span>
+          </p>
+          <div className="pd-news">
+            <h3>{L.quick.news}</h3>
+            <ul>
+              {news.map((n) => (
+                <li key={n.slug}>
+                  <time className="num">{formatNewsDate(n.date)}</time>
+                  <Link href={`${newsBase}/${n.slug}`}>{n.title}</Link>
+                </li>
               ))}
-            </tbody>
-          </table>
-        </SortableTable>
+            </ul>
+          </div>
+        </div>
+        <div className="pd-card pd-rates">
+          <h2>{L.buttons.title}</h2>
+          {showUsage && (buttons.length === 0 ? (
+            <p className="pd-empty">{L.buttons.none}</p>
+          ) : (
+            <>
+              <div className="pd-split" aria-hidden="true">
+                {buttons.map((b, i) => (
+                  <i key={i} className={`c${i % 4}`} style={{ width: `${b.share}%` }} />
+                ))}
+              </div>
+              <ul className="pd-kv">
+                {buttons.map((b, i) => (
+                  <li key={i}>
+                    <span><b className={`pd-sw c${i % 4}`} aria-hidden="true" />{buttonLabel(b)}</span>
+                    <span className="num">{L.buttons.share(b.share)}</span>
+                  </li>
+                ))}
+              </ul>
+            </>
+          ))}
+          <p className="pd-rates-title">{L.buttons.rates}</p>
+          <ul className="pd-kv pd-rate-list">
+            <li>
+              <span>{L.buttons.day}<br /><b className="num nowrap">{L.buttons.per(rates.day.price, rates.day.unit)}</b></span>
+              <span className="num nowrap muted">{L.buttons.max(rates.day.cap.toLocaleString('ja-JP'))}</span>
+            </li>
+            <li>
+              <span>{L.buttons.night}<br /><b className="num nowrap">{L.buttons.per(rates.night.price, rates.night.unit)}</b></span>
+              <span className="num nowrap muted">{L.buttons.max(rates.night.cap.toLocaleString('ja-JP'))}</span>
+            </li>
+          </ul>
+        </div>
         </div>
       </div>
 
-      <div className="panel" style={{ marginTop: 16 }}>
-        <h2 className="panel-bar">{B.paymentsTitle}</h2>
-        <div className="panel-body table-wrap">
-        <SortableTable>
-          <table>
-            <thead>
-              <tr>
-                {B.pth.map((h) => (
-                  <th key={h} scope="col">
-                    {h}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {(payments || []).length === 0 && (
-                <tr>
-                  <td colSpan={4} className="muted">
-                    {B.noPayments}
-                  </td>
-                </tr>
-              )}
-              {(payments || []).map((x) => (
-                <tr key={x.id}>
-                  <td className="num">{x.paid_on}</td>
-                  <td className="num">{x.invoices?.invoice_no}</td>
-                  <td>{B.methods[x.method]}</td>
-                  <td className="right num">{T.yen(yen(x.amount_yen))}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </SortableTable>
-        </div>
+      <div className="pd-full">
+        <InvoiceTable rows={invRows} lang={lang} title={L.invoices.recent} more={{ href: '/portal/invoices', label: L.invoices.all }} />
       </div>
-      <RequestList title={R.title} head={R.head} rows={requestRows} none={R.none} />
     </section>
   );
 }
