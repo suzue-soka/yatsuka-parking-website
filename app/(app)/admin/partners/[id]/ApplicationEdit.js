@@ -8,7 +8,6 @@ import { CategoryField } from '@/components/SimScene';
 import SubmitButton from '@/components/SubmitButton';
 import { programText } from '@/lib/content/program';
 import { applyValuesText } from '@/lib/content/apply-values';
-import { getContent } from '@/lib/content';
 import { requestResubmission } from '../../actions';
 
 function Row({ id, label, children }) {
@@ -23,7 +22,6 @@ function Row({ id, label, children }) {
 function Fields({ id, lang, fields, R }) {
   const t = programText(lang);
   const v = applyValuesText(lang, 'apply');
-  const c = getContent(lang);
   const sim = useSim();
   const text = (name, label, extra = {}) => (
     <Row id={`edit_${name}`} label={label}>
@@ -44,18 +42,6 @@ function Fields({ id, lang, fields, R }) {
       {text('contact', t.f.contact, { required: true })}
       {text('phone', t.f.phone, { type: 'tel' })}
       {text('email', t.f.email, { required: true, type: 'email' })}
-      <Row id="edit_paper_roll" label={v.paperLabel}>
-        <select id="edit_paper_roll" name="paper_roll" required defaultValue={fields.paper_roll}>
-          <option value="" disabled>
-            {v.paperChoose}
-          </option>
-          {c.validator.paper.items.map((x, i) => (
-            <option key={x.name} value={i}>
-              {x.name} {x.price}
-            </option>
-          ))}
-        </select>
-      </Row>
       <section className="apply-group" style={{ marginTop: 28 }}>
         <h2>{R.service}</h2>
         <Simulator lang={lang} machines={false} apply />

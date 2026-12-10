@@ -70,7 +70,7 @@ export default function PartnersView({ lang = 'ja', resubmit = null }) {
             lang={lang}
             resubmit={resubmit ? { token: resubmit.token, fields: resubmit.fields, changed: resubmit.changed, needDoc: resubmit.needDoc, hasDoc: resubmit.hasDoc } : null}
             service={
-              <ServiceGroup title={t.sections.service} id="step-service" changed={Boolean(resubmit?.changed?.includes('service'))} changedLabel={t.resub.changed}>
+              <ServiceGroup title={t.sections.service} id="step-service" changed={Boolean(resubmit?.changed?.some((k) => k === 'service' || k === 'paper_roll'))} changedLabel={t.resub.changed}>
                 <Simulator lang={lang} machines={false} apply />
                 <MachineFields lang={lang} apply />
               </ServiceGroup>
