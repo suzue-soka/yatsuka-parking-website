@@ -27,7 +27,7 @@ export default async function MonthlyPage({ searchParams }) {
 
   const { data: cars, error } = await supabase
     .from('monthly_cars')
-    .select('id, source, status, customer_name, space_no, vehicle, plate_office, plate_class, plate_kana, plate_number, start_date')
+    .select('id, source, status, customer_name, space_no, vehicle, plate_office, plate_class, plate_kana, plate_number, start_date, note')
     .order('source')
     .order('id');
   const { data: occ } = await supabase.from('parking_occupancy').select('monthly_contracts').eq('id', 1).maybeSingle();
@@ -114,6 +114,9 @@ export default async function MonthlyPage({ searchParams }) {
                           {plateText(c)}
                           {c.status === 'active' && !plateText(c) && <span className="warn">{L.noPlateMark}</span>}
                           {s.duplicateIds.has(c.id) && <strong className="warn">　{L.duplicateMark}</strong>}
+                          {/plate-changed:(.+)/.exec(c.note || '') && (
+                            <div className="small warn">{L.plateChanged(/plate-changed:(.+)/.exec(c.note)[1])}</div>
+                          )}
                         </td>
                         <td style={num}>{c.start_date ? c.start_date.replaceAll('-', '/') : ''}</td>
                         <td style={num}>{L.status[c.status]}</td>
