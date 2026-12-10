@@ -218,9 +218,26 @@ export default function HomeView({ lang = 'ja' }) {
             </span>
           ))}
         </div>
-        {/* PC: payment methods live here in one headed card, one row per method: name and status, then the accepted brands or notes (owner, 2026-11-27)
-            (option A, owner 2026-11-27); the card stretches to the bottom of the simulator frame, instead of in FACILITY. Cash first: the only method in
-            use until 2027-02-02. Phones and tablets keep them in FACILITY. */}
+        </div>
+
+        <div id="calc" className="rates-calc" aria-label={c.calc.title}>
+          <p className="rates-sub rates-sub-row rates-pc">
+            <strong>{c.calc.title}</strong>
+            <span className="rates-tax">{c.calc.pcNote}</span>
+          </p>
+          <div className="card">
+            <div className="rates-mobile">
+              <h3 style={{ margin: 0, fontSize: 20 }}>{c.calc.title}</h3>
+              <p className="small muted" style={{ margin: '4px 0 0' }}>
+                {c.calc.intro}
+              </p>
+            </div>
+            <FeeCalculator lang={lang} />
+          </div>
+        </div>
+        {/* Payment methods: full-width row of 3 tiles under the rates and the simulator on PC, matching the
+            VEHICLES row (owner, 2026-12-10; was one card in the left column, owner 2026-11-27). Cash first: the only
+            method in use until 2027-02-02. Phones and tablets keep one row per method, between the rates and the simulator. */}
         <div id="pay" className="pc-only pay-block">
           <p className="rates-sub rates-sub-row pay-head">
             <strong>{c.rates.payTitle}</strong>
@@ -250,23 +267,6 @@ export default function HomeView({ lang = 'ja' }) {
                 </div>
               ))}
             </div>
-          </div>
-        </div>
-        </div>
-
-        <div id="calc" className="rates-calc" aria-label={c.calc.title}>
-          <p className="rates-sub rates-sub-row rates-pc">
-            <strong>{c.calc.title}</strong>
-            <span className="rates-tax">{c.calc.pcNote}</span>
-          </p>
-          <div className="card">
-            <div className="rates-mobile">
-              <h3 style={{ margin: 0, fontSize: 20 }}>{c.calc.title}</h3>
-              <p className="small muted" style={{ margin: '4px 0 0' }}>
-                {c.calc.intro}
-              </p>
-            </div>
-            <FeeCalculator lang={lang} />
           </div>
         </div>
         </div>
