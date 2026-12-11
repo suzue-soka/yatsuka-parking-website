@@ -89,11 +89,12 @@ const firstChars = (v, n) => [...String(v || '')].slice(0, n).join('');
  * (owner, 2026-12-11: "the store can see how its name is going to be displayed"). ②店舗名 holds 10 characters;
  * it starts from the store name and is changed on the ticket. ⑥ is button 1's value. An image, not the
  * exact print. */
-function TicketSample({ s, name, setName, value, open }) {
+function TicketSample({ s, name, setName, value }) {
   const now = new Date();
   const p2 = (x) => String(x).padStart(2, '0');
   const date = `${now.getFullYear()}/${p2(now.getMonth() + 1)}/${p2(now.getDate())}　${p2(now.getHours())}:${p2(now.getMinutes())}`;
-  const discount = value == null ? '' : value === FULL ? s.ticketFull : s.hoursOff(hoursForValue(parseTime(open), value)[0]);
+  // ⑥ is the amount in yen (owner, 2026-12-11: 「割引金額 … 円 not time」); 全額割引 for the full fee
+  const discount = value == null ? '' : value === FULL ? s.ticketFull : `${Number(value).toLocaleString('ja-JP')}円`;
   return (
     <div className="ticket-wrap">
       <p className="ticket-title">{s.ticketTitle}</p>
@@ -173,7 +174,7 @@ export default function SignSheet({ lang, entries, edits, setEdits, logo = null 
       <input type="hidden" name="sign_benefit" value={benefit} />
       {/* The QR ticket sample on the left of the sheet on a computer, above it on a phone (owner, 2026-12-11) */}
       <div className="sign-pair">
-      <TicketSample s={s} name={ticketName} setName={(v) => setEdits({ ...edits, ticket: v })} value={ready ? saved.machines[0]?.[0] : null} open={ready ? saved.open : null} />
+      <TicketSample s={s} name={ticketName} setName={(v) => setEdits({ ...edits, ticket: v })} value={ready ? saved.machines[0]?.[0] : null} />
       {/* The sheet as posted: number pin, name (logo) box, details box (lang="ja": always Japanese) */}
       <div className="sign-card" lang="ja" aria-label={s.title}>
         <div className="sign-top">
