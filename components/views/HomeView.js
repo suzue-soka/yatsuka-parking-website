@@ -392,6 +392,8 @@ export default function HomeView({ lang = 'ja' }) {
         <PartnerProgram lang={lang} />
         {/* Suzue's contact line under the frame, the same pattern as AMS's and Park Direct's (owner, 2026-12-05).
             The logo is a vector trace of the owner's own file, Logo_Suzue2018.psd (owner, 2026-12-06). */}
+        {/* #contact: target of the footer's "contact the operator" link */}
+        <div id="contact" style={{ scrollMarginTop: 80 }}>
         <ServiceContact
           label={c.contactLabel}
           logo={<img className="co-img co-img-suzue" src="/images/suzue-logo.svg" alt="" width={526} height={150} />}
@@ -400,6 +402,7 @@ export default function HomeView({ lang = 'ja' }) {
           tel={tel}
           telHref={SITE.telHref}
         />
+        </div>
       </section>
 
       <section id="access" className="wrap section" aria-labelledby="access-h">
@@ -435,7 +438,7 @@ export default function HomeView({ lang = 'ja' }) {
 
       {news.length > 0 && newsSection('news-h-pc', 'rates-pc')}
 
-      <section className="wrap section faq" aria-labelledby="faq-h">
+      <section id="faq" className="wrap section faq" aria-labelledby="faq-h">
         <SectionHead kicker="FAQ" title={c.faq.title} id="faq-h" />
         {/* Grouped by what the visitor is doing; each answer is short and links to the section that holds the facts (owner, 2026-12-10) */}
         <div className="faq-groups">
