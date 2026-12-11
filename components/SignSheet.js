@@ -25,7 +25,7 @@ export function websiteUrl(text) {
 }
 
 /** QR code of the shop's website, drawn from the address entered (owner, 2026-12-08: made from the web address, no upload). */
-function WebsiteQr({ url }) {
+function WebsiteQr({ url, label = url }) {
   const qr = qrcode(0, 'M');
   qr.addData(url);
   qr.make();
@@ -33,7 +33,7 @@ function WebsiteQr({ url }) {
   let d = '';
   for (let r = 0; r < n; r += 1) for (let c = 0; c < n; c += 1) if (qr.isDark(r, c)) d += `M${c} ${r}h1v1h-1z`;
   return (
-    <svg viewBox={`-2 -2 ${n + 4} ${n + 4}`} shapeRendering="crispEdges" role="img" aria-label={url}>
+    <svg viewBox={`-2 -2 ${n + 4} ${n + 4}`} shapeRendering="crispEdges" role="img" aria-label={label}>
       <rect x="-2" y="-2" width={n + 4} height={n + 4} fill="#fff" />
       <path d={d} fill="#000" />
     </svg>
@@ -81,6 +81,46 @@ export function SignCard({ sheet, code, logo = null, website = '' }) {
   );
 }
 
+/** Number of characters as the ticket counts them (one per character, emoji included). */
+const chars = (v) => [...String(v || '')].length;
+const firstChars = (v, n) => [...String(v || '')].slice(0, n).join('');
+
+/** Sample of the QR discount ticket the shop's machine prints, laid out like Amano's 設定定義シート example
+ * (owner, 2026-12-11: "the store can see how its name is going to be displayed"). ②店舗名 holds 10 characters;
+ * it starts from the store name and is changed on the ticket. ⑥ is button 1's value. An image, not the
+ * exact print. */
+function TicketSample({ s, name, setName, value, open }) {
+  const now = new Date();
+  const p2 = (x) => String(x).padStart(2, '0');
+  const date = `${now.getFullYear()}/${p2(now.getMonth() + 1)}/${p2(now.getDate())}　${p2(now.getHours())}:${p2(now.getMinutes())}`;
+  const discount = value == null ? '' : value === FULL ? s.ticketFull : s.hoursOff(hoursForValue(parseTime(open), value)[0]);
+  return (
+    <div className="ticket-wrap">
+      <p className="ticket-title">{s.ticketTitle}</p>
+      <div className="ticket" lang="ja" aria-label={s.ticketTitle}>
+        <p className="ticket-park">谷塚駅東口共同駐車場</p>
+        <p className="ticket-shop">
+          <input className="sign-in ticket-in" maxLength={10} value={name} aria-label={s.ticketName} onChange={(e) => setName(e.target.value)} />
+        </p>
+        <p className="ticket-kind">サービス券</p>
+        <p className="ticket-date">{date}</p>
+        <p className="ticket-no">発行機No.000000-0001　発行No.000000001</p>
+        <p className="ticket-discount">
+          <span>割引金額</span>
+          <span>{discount}</span>
+        </p>
+        <span className="ticket-qr">
+          <WebsiteQr url="SAMPLE" label="QR" />
+        </span>
+        <p className="ticket-valid">＜当日限り有効＞</p>
+        <p className="ticket-foot">本券のQRコードを精算機にかざしてください</p>
+        <p className="ticket-foot">QRコードは㈱デンソーウェーブの登録商標です</p>
+      </div>
+      <p className="small muted ticket-count">{s.ticketCount(chars(name))}</p>
+    </div>
+  );
+}
+
 export const SIGN_FIELDS = ['name', 'line', 'phone', 'hours', 'closed'];
 
 /** Parking benefit line from the saved values: 「1時間割引」, 「駐車料金無料」, several joined with ／. */
@@ -117,6 +157,9 @@ export default function SignSheet({ lang, entries, edits, setEdits, logo = null 
     <input className={`sign-in sign-in-${k}`} name={`sign_${k}`} maxLength={max} value={value(k)} aria-label={s[k]} onChange={(e) => setEdits({ ...edits, [k]: e.target.value })} {...extra} />
   );
   const benefit = ready ? benefitText(saved, s) : '';
+  // ②店舗名 on the ticket: the first 10 characters of the store name until the shop changes it
+  const ticketName = edits.ticket ?? firstChars(value('name'), 10);
+  const cut = edits.ticket == null && chars(value('name')) > 10;
 
   return (
     <div className="sign-wrap">
@@ -128,6 +171,9 @@ export default function SignSheet({ lang, entries, edits, setEdits, logo = null 
         </p>
       </div>
       <input type="hidden" name="sign_benefit" value={benefit} />
+      {/* The QR ticket sample on the left of the sheet on a computer, above it on a phone (owner, 2026-12-11) */}
+      <div className="sign-pair">
+      <TicketSample s={s} name={ticketName} setName={(v) => setEdits({ ...edits, ticket: v })} value={ready ? saved.machines[0]?.[0] : null} open={ready ? saved.open : null} />
       {/* The sheet as posted: number pin, name (logo) box, details box (lang="ja": always Japanese) */}
       <div className="sign-card" lang="ja" aria-label={s.title}>
         <div className="sign-top">
@@ -177,6 +223,8 @@ export default function SignSheet({ lang, entries, edits, setEdits, logo = null 
           </div>
         </div>
       </div>
+      </div>
+      {cut && <p className="small muted">{s.ticketCut}</p>}
       {!ready && <p className="small simx-warn">{s.notSaved}</p>}
     </div>
   );

@@ -4278,8 +4278,8 @@ p {
 }
 /* Lines changed directly on the sheet (owner, 2026-12-08): they look like the sheet's text, a dotted
    underline shows they can be changed */
-.form .sign-card .sign-in { font: inherit; font-size: inherit; color: inherit; background: transparent; border: 0; border-bottom: 1px dashed #8a94a3; border-radius: 0; padding: 0 2px; min-height: 0; height: auto; min-width: 0; width: 100%; text-align: inherit; box-shadow: none; }
-.form .sign-card .sign-in:focus { outline: none; border-bottom: 2px solid var(--orange); background: #fff; }
+.form .sign-card .sign-in, .form .ticket .sign-in { font: inherit; font-size: inherit; color: inherit; background: transparent; border: 0; border-bottom: 1px dashed #8a94a3; border-radius: 0; padding: 0 2px; min-height: 0; height: auto; min-width: 0; width: 100%; text-align: inherit; box-shadow: none; }
+.form .sign-card .sign-in:focus, .form .ticket .sign-in:focus { outline: none; border-bottom: 2px solid var(--orange); background: #fff; }
 .form .sign-name .sign-in { text-align: center; font-weight: 700; }
 .form .sign-row .sign-in-line { flex: 1 1 10em; width: auto; }
 .sign-phone { display: inline-flex; align-items: baseline; gap: 4px; }
@@ -5443,4 +5443,39 @@ p {
 /* Keep the building's signboard (right end of the photo) in view on narrow screens */
 .hero .hero-photo img {
   object-position: right bottom;
+}
+
+/* QR discount ticket sample beside the partner sign sheet in step 6 (owner, 2026-12-11): above the sheet on
+   a phone, on its left on a computer, where the sheet keeps its 170 x 110 mm proportions */
+.sign-pair { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.sign-pair > .sign-card { align-self: stretch; }
+.ticket-wrap { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.ticket-title { font-weight: 700; margin: 0; font-size: 14px; }
+.ticket {
+  width: 200px;
+  background: #fff;
+  border: 1px solid var(--line);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.1);
+  padding: 12px 10px 10px;
+  color: #111;
+  text-align: center;
+  font-size: 10px;
+  line-height: 1.35;
+}
+.ticket p { margin: 0; }
+.ticket-park { font-size: 15px; font-weight: 700; white-space: nowrap; letter-spacing: 0.02em; }
+.ticket-shop { font-size: 16px; font-weight: 700; margin: 4px 0 2px !important; }
+.form .ticket .ticket-in { text-align: center; font-weight: 700; width: 100%; padding: 0; }
+.ticket-kind { font-size: 20px; font-weight: 700; letter-spacing: 0.1em; margin-bottom: 4px !important; }
+.ticket-date { font-family: var(--font-num); font-size: 12px; }
+.ticket-no { font-size: 9px; white-space: nowrap; }
+.ticket-discount { display: flex; justify-content: space-between; font-size: 13px; font-weight: 700; margin: 6px 0 4px !important; white-space: nowrap; }
+.ticket-qr { display: block; width: 92px; height: 92px; margin: 0 auto 4px; }
+.ticket-qr svg { display: block; width: 100%; height: 100%; }
+.ticket-valid { font-size: 12px; font-weight: 700; }
+.ticket-foot { font-size: 8.5px; white-space: nowrap; }
+.ticket-count { margin: 0; }
+@media (min-width: 760px) {
+  .sign-pair { flex-direction: row; align-items: center; justify-content: center; gap: 22px; }
+  .sign-pair > .sign-card { flex: 0 1 auto; width: 100%; max-width: 560px; aspect-ratio: 170 / 110; justify-content: center; }
 }
