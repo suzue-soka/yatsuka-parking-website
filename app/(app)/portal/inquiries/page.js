@@ -25,6 +25,8 @@ export default async function Inquiries({ searchParams }) {
       <Notice sp={sp} o={O} extra={{ sent: O.sent }} />
       <div className="grid" style={{ alignItems: 'start' }}>
         <div className="card">
+          {/* When and where the shop gets the answer (owner, 2026-12-11); answers are not emailed */}
+          <p className="small muted" style={{ marginTop: 0 }}>{Q.replyNote}</p>
           <form action={sendInquiry} className="form">
             <label htmlFor="subject">{Q.subject}</label>
             <input id="subject" name="subject" type="text" required maxLength={200} />
