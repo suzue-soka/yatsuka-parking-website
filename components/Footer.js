@@ -2,14 +2,14 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { getContent } from '@/lib/content';
 import { href } from '@/lib/i18n';
+import { SITE } from '@/lib/site';
 import { programText } from '@/lib/content/program';
 
 /**
  * Site footer (proposal 2026-12-11): brand, three headed link groups, legal bar.
  * Groups follow the menu order (owner, 2026-12-10): drivers first, shops last.
- * No address or phone number here: each page that needs them already shows them in its own
- * section (home ACCESS / SUPPORT / Suzue contact line, /partners contact line, the legal texts),
- * and a fact appears once per page (owner rule). The footer links to those sections instead.
+ * Brand column: address and Suzue's phone on every page (owner's choice, 2026-12-11), printed once:
+ * the car park and the operator share one address.
  * No cookie settings: the site sets only necessary cookies (language, sign-in, idle sign-out).
  * No social links: the car park has no social accounts. The language switch stays in the header.
  */
@@ -56,6 +56,18 @@ export default function Footer({ lang = 'ja' }) {
           <Link href={home} aria-label={c.name}>
             <Image className="logo-pc" src="/images/logo-lockup-level-white.svg" alt={c.name} width={238} height={29} unoptimized />
           </Link>
+          <p className="footer-contact">
+            {c.addressFull}
+            <br />
+            {f.operator} {c.owner.name}
+            <br />
+            TEL{' '}
+            <a className="nowrap" href={SITE.telHref}>
+              {lang === 'ja' ? SITE.tel : SITE.telIntl}
+            </a>
+            <br />
+            <span className="footer-hours">{f.telHours}</span>
+          </p>
         </div>
         <nav className="footer-nav" aria-label={f.navLabel}>
           {groups.map((g) => (

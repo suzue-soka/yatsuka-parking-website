@@ -780,6 +780,19 @@ tbody tr {
 .footer-brand a {
   display: inline-block;
 }
+.footer-contact {
+  margin: 16px 0 0;
+  line-height: 1.8;
+}
+.footer-contact a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.footer-hours {
+  display: inline-block;
+  font-size: 14px;
+  line-height: 1.5;
+}
 .footer-nav {
   display: grid;
   gap: 28px;
@@ -844,7 +857,7 @@ tbody tr {
 }
 @media (min-width: 900px) {
   .footer-main {
-    grid-template-columns: 260px 1fr;
+    grid-template-columns: 300px 1fr;
     column-gap: 48px;
   }
   .footer-nav {
