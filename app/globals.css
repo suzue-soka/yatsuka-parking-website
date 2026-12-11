@@ -755,63 +755,107 @@ tbody tr {
   white-space: nowrap;
 }
 
-/* Footer */
+/* Footer (proposal 2026-12-11): brand + three headed link groups, then a legal bar.
+   Navy as before; text 16px, links white, headings white with a short orange bar. */
 .footer {
   background: var(--navy);
   color: #dce3ee;
   margin-top: 56px;
-  padding: 40px 0 28px;
-  font-size: 14px;
+  padding: 48px 0 24px;
+  font-size: 16px;
 }
 .footer a {
   color: var(--white);
+  text-decoration: none;
 }
-.footer-grid {
+.footer a:hover,
+.footer a:focus-visible {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.footer-main {
   display: grid;
-  gap: 24px;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 32px;
 }
-.footer ul {
+.footer-brand a {
+  display: inline-block;
+}
+.footer-nav {
+  display: grid;
+  gap: 28px;
+  grid-template-columns: 1fr;
+}
+.footer-h {
+  margin: 0 0 10px;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--white);
+}
+.footer-h::after {
+  content: '';
+  display: block;
+  width: 24px;
+  height: 3px;
+  margin-top: 6px;
+  border-radius: 2px;
+  background: var(--orange);
+}
+.footer-nav ul,
+.footer-legal {
   list-style: none;
   padding: 0;
   margin: 0;
+}
+/* Phones: one link per row, each link a 44px tap target */
+.footer-nav li a {
   display: flex;
-  flex-direction: column;
-  gap: 8px;
+  align-items: center;
+  min-height: 44px;
+  line-height: 1.4;
 }
-/* Footer links on one horizontal line under the address blocks, copyright centred
-   (every screen size, owner 2026-11-27; was PC only) */
-.footer-grid > div > :first-child {
-  margin-top: 0;
-}
-.footer-grid > div > p:last-child {
-  margin-bottom: 0;
-}
-.footer ul {
-  grid-column: 1 / -1;
-  flex-direction: row;
+.footer-bottom {
+  margin-top: 36px;
+  padding-top: 18px;
+  border-top: 1px solid rgba(255, 255, 255, 0.22);
+  display: flex;
   flex-wrap: wrap;
-  gap: 8px 28px;
-  padding-top: 16px;
-  border-top: 1px solid rgba(255, 255, 255, 0.18);
+  align-items: center;
+  gap: 8px 24px;
+  font-size: 14px;
 }
-.footer .footer-copy {
-  text-align: center;
+.footer-legal {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 24px;
+}
+.footer-legal a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+.footer-copy {
+  margin: 0;
+}
+.footer-official {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 14px;
 }
 @media (min-width: 900px) {
-  /* Address blocks side by side, as wide as their text, so no line breaks mid-phrase */
-  .footer-grid {
-    grid-template-columns: auto 1fr;
-    column-gap: 64px;
+  .footer-main {
+    grid-template-columns: 260px 1fr;
+    column-gap: 48px;
   }
-  /* Left block: logo at the top, address pushed down so both blocks end on the same line */
-  .footer-grid > div:first-child {
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
+  .footer-nav {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 32px;
   }
-  .footer-grid > div:first-child > p {
-    margin-top: 12px;
+  .footer-nav li a {
+    min-height: 36px;
+  }
+  .footer-copy {
+    margin-left: auto;
   }
 }
 .prose {
