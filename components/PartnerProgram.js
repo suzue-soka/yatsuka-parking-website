@@ -14,6 +14,12 @@ function cutSentence(text) {
   return i < 0 ? [text, ''] : [text.slice(0, i + 1), text.slice(i + 1).trimStart()];
 }
 
+// Last sentence end (。 or .) included in the first piece: the first row may hold more than one sentence
+function cutLastSentence(text) {
+  const i = Math.max(text.lastIndexOf('。'), text.lastIndexOf('.'));
+  return i < 0 ? [text, ''] : [text.slice(0, i + 1), text.slice(i + 1).trimStart()];
+}
+
 // The words of `text` listed in `marks` in bold (the highlight of the hook rows)
 function mark(text, marks) {
   const hit = marks.find((m) => text.includes(m));
@@ -50,7 +56,7 @@ export default function PartnerProgram({ lang = 'ja' }) {
   const apply = `${href(lang, '/partners')}#step-service`;
   const loginHref = lang === 'ja' ? '/login' : `/login?lang=${lang}`;
   // t.intro = [before the linked words, the linked words, after]; cut at the first sentence end of each part
-  const [why, needA] = cutSentence(t.intro[0]);
+  const [why, needA] = cutLastSentence(t.intro[0]);
   const [needB, billed] = cutSentence(t.intro[2]);
   const cta = (
     <a className="btn btn-primary pp-cta" href={apply}>
