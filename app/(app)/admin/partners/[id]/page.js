@@ -201,6 +201,7 @@ export default async function AdminPartner({ params, searchParams }) {
               <Row label={A.listing}>
                 {A.listWeb} {p.permission_a ? '✓' : '—'}　{A.listSign} {p.permission_b ? '✓' : '—'}
               </Row>
+              <Row label={A.ticketName}>{p.ticket_name || '—'}</Row>
               {/* Logo sent by the store in the portal; shows in the home page logo box once approved (owner, 2026-12-04) */}
               <Row label={A.logo}>
                 <div id="logo" className="logo-previews">

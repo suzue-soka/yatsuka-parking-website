@@ -147,7 +147,8 @@ export default function ApplyForm({ lang = 'ja', service = null, resubmit = null
   const doneRef = useRef(null);
   // Entries the information sheet is proposed from, and the shop's own changes to its text (owner, 2026-12-07)
   const [entries, setEntries] = useState({});
-  const [signEdits, setSignEdits] = useState({});
+  // A re-submission starts from the ticket name the shop sent (owner, 2026-12-11)
+  const [signEdits, setSignEdits] = useState(resubmit && pre.ticket_name ? { ticket: pre.ticket_name } : {});
   const readEntries = useCallback(() => {
     const form = formRef.current;
     if (!form) return;
