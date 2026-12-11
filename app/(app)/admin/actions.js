@@ -98,7 +98,7 @@ async function amanoMail(supabase, partnerId, requestId) {
     const cc = [...new Set([...addressList(SITE.amanoOrderCc), ownAddress()].filter(Boolean))];
     const { data: p } = await supabase
       .from('partners')
-      .select('name, partner_code, representative, contact_name, address, phone, email, open_time, close_time')
+      .select('name, partner_code, representative, contact_name, address, phone, email, open_time, close_time, ticket_name')
       .eq('id', partnerId)
       .single();
     // paper_roll (owner, 2026-12-07) is read when its column exists; otherwise the request is read without it
@@ -140,6 +140,7 @@ async function amanoMail(supabase, partnerId, requestId) {
       start: req.kind === 'change' ? req.start_on : null,
       target: req.kind === 'change' ? req.target || 'すべてのQR割引発券機' : null,
       machines,
+      ticketName: p.ticket_name || null,
       paper: req.kind === 'change' ? null : req.paper_roll || null,
       additional: req.kind === 'additional',
     });
