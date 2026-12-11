@@ -59,7 +59,13 @@ export default function Footer({ lang = 'ja' }) {
           <p className="footer-contact">
             {c.addressFull}
             <br />
-            {f.operator} {c.owner.name}
+            <span className="footer-operator">
+              {f.operator}
+              {/* White version of the Suzue logo next to the company name (owner, 2026-12-11): the approved
+                  trace with its dark ink in white and its light tone in 70% white */}
+              <img className="footer-suzue" src="/images/suzue-logo-white.svg" alt="" width={526} height={150} />
+              {c.owner.name}
+            </span>
             <br />
             TEL{' '}
             <a className="nowrap" href={SITE.telHref}>

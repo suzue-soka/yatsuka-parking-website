@@ -788,6 +788,19 @@ tbody tr {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
+.footer-operator {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 4px 0;
+}
+.footer-suzue {
+  width: 84px;
+  height: auto;
+  /* lettering ends 17 of 150 rows above the image bottom: move it down so the letters sit on the text baseline */
+  position: relative;
+  top: calc(84px * 150 / 526 * 17 / 150);
+}
 .footer-hours {
   display: inline-block;
   font-size: 14px;
