@@ -109,7 +109,7 @@ export default async function AdminPartner({ params, searchParams }) {
   const W = A.watch;
   const after = ['approved', 'active'].includes(p.status);
   const [{ data: amanoLog }, { data: usageRows }, { data: valueRows }] = await Promise.all([
-    supabase.from('amano_mails').select('id, kind, result, error, at').eq('partner_id', id).order('at', { ascending: false }).limit(5),
+    supabase.from('amano_mails').select('id, kind, result, error, at, to_addr, cc_addr, subject, body').eq('partner_id', id).order('at', { ascending: false }),
     after ? supabase.rpc('partner_usage_watch') : Promise.resolve({ data: null }),
     after ? supabase.rpc('button_value_issues') : Promise.resolve({ data: null }),
   ]);
@@ -408,8 +408,24 @@ export default async function AdminPartner({ params, searchParams }) {
               {(amanoLog || []).length ? (
                 <ul className="small" style={{ paddingLeft: 20, margin: '0 0 12px' }}>
                   {amanoLog.map((r) => (
-                    <li key={r.id} className={r.result === 'sent' ? '' : 'warn'}>
-                      <span style={{ whiteSpace: 'nowrap' }}>{jstDateTime(r.at)}</span>　{r.kind === 'disable' ? TM.kindDisable : TM.kindOrder}：{amanoResult(r)}
+                    <li key={r.id} style={{ marginBottom: 8 }}>
+                      <span className={r.result === 'sent' ? '' : 'warn'}>
+                        <span style={{ whiteSpace: 'nowrap' }}>{jstDateTime(r.at)}</span>　{r.kind === 'disable' ? TM.kindDisable : TM.kindOrder}：{amanoResult(r)}
+                      </span>
+                      {/* A copy of the email as sent (owner, 2026-12-11) */}
+                      {r.subject ? (
+                        <div style={{ overflowWrap: 'anywhere' }}>
+                          <div>{W.mailTo}：{r.to_addr}</div>
+                          {r.cc_addr && <div>{W.mailCc}：{r.cc_addr}</div>}
+                          <div>{W.mailSubject}：{r.subject}</div>
+                          <details>
+                            <summary style={{ cursor: 'pointer' }}>{W.mailBody}</summary>
+                            <pre style={{ whiteSpace: 'pre-wrap', fontFamily: 'inherit', background: '#f6f8fa', padding: 12, borderRadius: 8, margin: '6px 0 0' }}>{r.body}</pre>
+                          </details>
+                        </div>
+                      ) : r.result !== 'unset' ? (
+                        <div className="muted">{W.mailNoCopy}</div>
+                      ) : null}
                     </li>
                   ))}
                 </ul>
