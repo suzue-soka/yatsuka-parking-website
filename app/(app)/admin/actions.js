@@ -27,7 +27,7 @@ import { programText } from '@/lib/content/program';
 import { applyValuesText } from '@/lib/content/apply-values';
 import { addWorkingDays } from '@/lib/holidays';
 import { jstToday } from '@/lib/dates';
-import { sendDisableMail } from '@/lib/termination';
+import { sendDisableMail, mailCopy } from '@/lib/termination';
 import { untilText } from '@/lib/resubmit-dates';
 
 const back = (id, params) => redirect(`/admin/partners/${id}?${new URLSearchParams(params)}`);
@@ -81,7 +81,8 @@ async function notifyAmano(supabase, partnerId, requestId = null) {
   try {
     const { data: { user } } = await supabase.auth.getUser();
     const result = r.result === 'sent' || r.result === 'unset' ? r.result : 'failed';
-    await createAdminClient().from('amano_mails').insert({ partner_id: partnerId, request_id: r.reqId || requestId, result, error: result === 'failed' ? String(r.result).slice(0, 500) : null, sent_by: user?.id || null });
+    // A copy of the email itself (owner, 2026-12-11): recipients, subject and the full text, resends included
+    await createAdminClient().from('amano_mails').insert({ partner_id: partnerId, request_id: r.reqId || requestId, result, error: result === 'failed' ? String(r.result).slice(0, 500) : null, sent_by: user?.id || null, ...mailCopy(r.copy) });
   } catch (e) {
     console.error('amano mail not recorded', e);
   }
@@ -89,7 +90,8 @@ async function notifyAmano(supabase, partnerId, requestId = null) {
 }
 async function amanoMail(supabase, partnerId, requestId) {
   let reqId = null;
-  const done = (result) => ({ result, reqId });
+  let copy = null;
+  const done = (result) => ({ result, reqId, copy });
   try {
     const to = addressList(SITE.amanoOrderEmail);
     if (!to.length) return done('unset');
@@ -141,7 +143,9 @@ async function amanoMail(supabase, partnerId, requestId) {
       paper: req.kind === 'change' ? null : req.paper_roll || null,
       additional: req.kind === 'additional',
     });
-    await sendMail({ to: to.join(', '), cc: cc.length ? cc.join(', ') : undefined, ...mail });
+    const envelope = { to: to.join(', '), cc: cc.length ? cc.join(', ') : undefined };
+    copy = { ...envelope, subject: mail.subject, text: mail.text };
+    await sendMail({ ...envelope, ...mail });
     return done('sent');
   } catch (e) {
     return done(e.message || 'error');
