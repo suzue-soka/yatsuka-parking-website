@@ -98,6 +98,7 @@ function TicketSample({ s, name, setName, value }) {
   return (
     <div className="ticket-wrap">
       <p className="ticket-title">{s.ticketTitle}</p>
+      <input type="hidden" name="ticket_name" value={name} />
       <div className="ticket" lang="ja" aria-label={s.ticketTitle}>
         <p className="ticket-park">谷塚駅東口共同駐車場</p>
         <p className="ticket-shop">
