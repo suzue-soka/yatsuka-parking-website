@@ -44,7 +44,7 @@ export default async function PartnerUsage({ searchParams }) {
         </div>
         <div className="table-wrap">
           <SortableTable initial={0}>
-            <table>
+            <table className="adm-table">
               <thead>
                 <tr>
                   <th scope="col">{t.th[0]}</th>
@@ -60,12 +60,12 @@ export default async function PartnerUsage({ searchParams }) {
               <tbody>
                 {partners.map((p, i) => (
                   <tr key={p.id}>
-                    <td className="num">{p.partner_code}</td>
-                    <td>
+                    <td className="num nowrap c-a" data-label={t.th[0]}>{p.partner_code}</td>
+                    <td data-label={t.th[1]}>
                       {p.name}
-                      {p.flat && <div className="small muted" style={{ whiteSpace: 'nowrap' }}>{FT.usageCell(T.yen(yen(charges[i].total_yen)), T.yen(yen(charges[i].gross_yen)))}</div>}
+                      {p.flat && <div className="small muted">{FT.usageCell(T.yen(yen(charges[i].total_yen)), T.yen(yen(charges[i].gross_yen)))}</div>}
                     </td>
-                    <td className="small">
+                    <td className="small" data-label={t.th[2]}>
                       {(p.store_numbers || [])
                         .filter((s) => s.machine_no == null || (s.value && !s.valid_to)) /* a Btn. ID without a value is not used */
                         .map((s) =>
@@ -78,8 +78,8 @@ export default async function PartnerUsage({ searchParams }) {
                         <div key={`${l.store_no}-${l.lent_on}`}>{L.shopLoan(l.store_no, l.lent_on, l.returned_on)}</div>
                       ))}
                     </td>
-                    <td className="right num">{charges[i].validation_count}</td>
-                    <td className="right num">
+                    <td className="right num nowrap" data-label={t.th[3]}>{charges[i].validation_count}</td>
+                    <td className="right num nowrap" data-label={t.th[4]}>
                       <strong>{T.yen(yen(charges[i].total_yen))}</strong>
                     </td>
                   </tr>
@@ -88,10 +88,10 @@ export default async function PartnerUsage({ searchParams }) {
                   <td colSpan={3}>
                     <strong>{t.total}</strong>
                   </td>
-                  <td className="right num">
+                  <td className="right num nowrap" data-label={t.th[3]}>
                     <strong>{totalCount}</strong>
                   </td>
-                  <td className="right num">
+                  <td className="right num nowrap" data-label={t.th[4]}>
                     <strong>{T.yen(yen(totalYen))}</strong>
                   </td>
                 </tr>

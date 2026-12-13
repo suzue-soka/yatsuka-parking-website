@@ -553,6 +553,10 @@ a {
   color: var(--navy);
   cursor: pointer;
 }
+a.chip {
+  display: inline-flex;
+  align-items: center;
+}
 .alert {
   margin: 0;
   padding: 12px 14px;
@@ -1279,10 +1283,12 @@ tbody tr {
     grid-template-columns: minmax(0, 3fr) minmax(320px, 2fr);
   }
 }
-/* An applied shop: the review panel comes first on phones and stays in the right column on computers */
+/* The actions stay in the right column on computers, beside the information and the sign sheet. On phones
+   the review panel of an applied shop comes first. */
 .detail-layout.review-first > .detail-actions { order: -1; }
 @media (min-width: 1000px) {
-  .detail-layout.review-first > .detail-actions { order: 0; grid-column: 2; grid-row: 1 / span 2; }
+  .detail-layout { grid-template-rows: auto 1fr; }
+  .detail-layout > .detail-actions { order: 0; grid-column: 2; grid-row: 1 / span 2; }
 }
 table.kv {
   font-size: 15px;
@@ -3477,7 +3483,7 @@ p {
 }
 .todo.is-on .todo-n {
   background: var(--orange);
-  color: var(--navy);
+  color: var(--navy-on-orange);
 }
 
 /* Headline number of a frame */
@@ -4010,7 +4016,8 @@ p {
 }
 
 /* ---------- Admin revenue page (owner, 2026-12-06) ---------- */
-.dz-grey { background: var(--grey); }
+.dz-monthly { background: var(--grey-2); }
+.dz-grey { background: #8a94a3; }
 .rv-legend { margin: 0 0 8px; grid-template-columns: repeat(auto-fit, minmax(140px, max-content)); }
 .rv-col {
   display: flex;
@@ -5411,10 +5418,14 @@ p {
     border-radius: 0 14px 14px 0;
     overflow-y: auto;
     transform: translateX(-105%);
-    transition: transform 0.2s ease;
+    /* Closed: also out of reach of the keyboard and screen readers */
+    visibility: hidden;
+    transition: transform 0.2s ease, visibility 0s 0.2s;
     padding-top: 56px;
   }
   .pd-shell.is-menu .pd-side {
+    visibility: visible;
+    transition: transform 0.2s ease;
     transform: none;
   }
   .pd-side .pd-side-close {
@@ -5597,4 +5608,52 @@ p {
   #monthly .m-fee strong { font-size: 44px; }
   .co-tel { font-size: 20px !important; }
   .sim .hrs-time select { width: 36px; }
+}
+
+/* ---------- Admin tables (audit, 2026-12-13) ----------
+   Text wraps so that the columns fit; numbers, dates and codes stay whole. Where there is less than 640 px (phones, the
+   right column of the shop page) each row is a block:
+   c-a (name) and c-s (status) first, c-x (actions) next, then the other cells with their label. */
+.adm-table th,
+.adm-table td { white-space: normal; }
+.adm-table th { vertical-align: bottom; word-break: keep-all; }
+.adm-table td.nowrap { white-space: nowrap; }
+.adm-table tr[hidden] { display: none; }
+.adm-table tr.is-ended td { color: var(--grey); }
+.adm-table .is-late { color: #b42318; font-weight: 700; }
+.adm-table .c-s .pd-pill { margin-right: 6px; }
+.adm-table .c-x form { display: inline-block; margin: 0 !important; }
+.adm-table .c-x .btn,
+.adm-table .c-x .chip { margin: 0 6px 6px 0; }
+.tick { display: inline-grid; place-items: center; min-width: 44px; min-height: 44px; margin: -10px 0 -10px -10px; cursor: pointer; }
+.tick input { width: 22px; height: 22px; accent-color: var(--navy); }
+.pay-inline summary { min-height: 44px; display: inline-flex; align-items: center; margin: -10px 0; white-space: nowrap; }
+.car-filter { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 12px; }
+.car-filter input { flex: 1 1 260px; max-width: 420px; min-width: 0; min-height: 44px; padding: 0 12px; border: 1.5px solid var(--line-2); border-radius: 10px; font: inherit; }
+.car-filter .pd-filters button { min-height: 44px; }
+.adm-table tr.row-form { border-top: 0; }
+.adm-table tr.row-form td { padding-top: 0; padding-bottom: 14px; }
+.flat-pay { display: flex !important; flex-wrap: wrap; gap: 8px; align-items: center; }
+.flat-pay input { min-height: 44px; width: 10em; padding: 0 10px; border: 1.5px solid var(--line-2); border-radius: 10px; font: inherit; }
+/* The width available to the table decides, not the screen */
+.table-wrap:has(.adm-table) { container: admtable / inline-size; }
+@container admtable (max-width: 640px) {
+  .adm-table tr.row-form td { padding: 0; }
+  .adm-table tr:has(+ .row-form) { padding-bottom: 0; }
+  .adm-table,
+  .adm-table tbody,
+  .adm-table tfoot { display: block; }
+  .adm-table thead { display: none; }
+  .adm-table tr { display: flex; flex-direction: column; gap: 6px; padding: 14px 0; }
+  .adm-table td { display: grid; grid-template-columns: 40% minmax(0, 1fr); gap: 0 12px; padding: 0; order: 3; text-align: right; overflow-wrap: anywhere; }
+  .adm-table td::before { content: attr(data-label); text-align: left; white-space: normal; color: var(--grey); font-size: 13px; font-weight: 400; }
+  .adm-table td > * { grid-column: 2; }
+  .adm-table td:not([data-label]) { display: block; text-align: left; }
+  .adm-table td:empty { display: none; }
+  .adm-table td.c-a { order: 0; font-size: 16px; font-weight: 700; display: block; text-align: left; }
+  .adm-table td.c-s { order: 1; display: block; text-align: left; }
+  .adm-table td.c-x { order: 2; display: block; text-align: left; }
+  .adm-table td.c-a::before,
+  .adm-table td.c-s::before,
+  .adm-table td.c-x::before { content: none; }
 }

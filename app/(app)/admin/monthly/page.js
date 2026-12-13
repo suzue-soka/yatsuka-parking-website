@@ -4,6 +4,8 @@ import SubmitButton from '@/components/SubmitButton';
 import SpaceFileForm from './SpaceFileForm';
 import CustomerListForm from './CustomerListForm';
 import { setCarStatus, applyCount } from './actions';
+import CarFilter from './CarFilter';
+import { askText, plainError } from '@/lib/content/admin-ask';
 import { getAppLang } from '@/lib/app-lang';
 import { parkDirectText } from '@/lib/content/parkdirect';
 import { summarize, plateText } from '@/lib/monthly-cars';
@@ -23,6 +25,7 @@ export default async function MonthlyPage({ searchParams }) {
   const lang = await getAppLang();
   const t = parkDirectText(lang);
   const L = t.list;
+  const Q = askText(lang);
   const sp = await searchParams;
 
   const { data: cars, error } = await supabase
@@ -46,7 +49,12 @@ export default async function MonthlyPage({ searchParams }) {
       <input type="hidden" name="id" value={c.id} />
       <input type="hidden" name="source" value={c.source} />
       <input type="hidden" name="status" value={status} />
-      <SubmitButton className="btn btn-line">{label}</SubmitButton>
+      <SubmitButton
+        className="btn btn-line"
+        confirm={status === 'moved' ? Q.carMoved(c.customer_name || '') : status === 'cancelled' ? Q.carCancelled(c.customer_name || '') : undefined}
+      >
+        {label}
+      </SubmitButton>
     </form>
   );
 
@@ -57,7 +65,7 @@ export default async function MonthlyPage({ searchParams }) {
       {sp?.ok === 'release' && <p className="alert" role="alert">{L.release}</p>}
       {sp?.ok === 'status' && <p className="ok">{L.statusSaved}</p>}
       {sp?.ok === 'applied' && <p className="ok">{L.applied(Number(sp.n) || 0)}</p>}
-      {sp?.err && <p className="alert" role="alert">{L.error(sp.err)}</p>}
+      {sp?.err && <p className="alert" role="alert">{plainError(lang, sp.err)}</p>}
 
       <div className="card" style={{ marginBottom: 16 }}>
         <h2 style={{ marginTop: 0, fontSize: 20 }}>{L.title}</h2>
@@ -94,8 +102,9 @@ export default async function MonthlyPage({ searchParams }) {
             )}
 
             {list.length > 0 && (
-              <div className="table-wrap" style={{ marginTop: 16 }}>
-                <table>
+              <CarFilter F={{ search: Q.filter.search, all: Q.filter.all, none: Q.filter.none }} status={L.status} lang={lang}>
+              <div className="table-wrap">
+                <table className="adm-table">
                   <thead>
                     <tr>
                       {L.th.map((h) => (
@@ -105,22 +114,22 @@ export default async function MonthlyPage({ searchParams }) {
                   </thead>
                   <tbody>
                     {list.map((c) => (
-                      <tr key={c.id} style={c.status === 'active' ? undefined : { opacity: 0.6 }}>
-                        <td style={num}>{L[c.source]}</td>
-                        <td>{c.customer_name}</td>
-                        <td style={num}>{c.space_no || ''}</td>
-                        <td>{c.vehicle || ''}</td>
-                        <td style={num}>
-                          {plateText(c)}
+                      <tr key={c.id} data-status={c.status} className={c.status === 'active' ? undefined : 'is-ended'}>
+                        <td style={num} data-label={L.th[0]}>{L[c.source]}</td>
+                        <td className="c-a" data-label={L.th[1]}>{c.customer_name}</td>
+                        <td style={num} data-label={L.th[2]}>{c.space_no || ''}</td>
+                        <td data-label={L.th[3]}>{c.vehicle || ''}</td>
+                        <td data-label={L.th[4]}>
+                          <span style={num}>{plateText(c)}</span>
                           {c.status === 'active' && !plateText(c) && <span className="warn">{L.noPlateMark}</span>}
                           {s.duplicateIds.has(c.id) && <strong className="warn">　{L.duplicateMark}</strong>}
                           {/plate-changed:(.+)/.exec(c.note || '') && (
                             <div className="small warn">{L.plateChanged(/plate-changed:(.+)/.exec(c.note)[1])}</div>
                           )}
                         </td>
-                        <td style={num}>{c.start_date ? c.start_date.replaceAll('-', '/') : ''}</td>
-                        <td style={num}>{L.status[c.status]}</td>
-                        <td>
+                        <td style={num} data-label={L.th[5]}>{c.start_date ? c.start_date.replaceAll('-', '/') : ''}</td>
+                        <td className="c-s" data-label={L.th[6]}>{L.status[c.status]}</td>
+                        <td className="c-x">
                           {c.status === 'active' ? (
                             <>
                               {c.source === 'suzue' && statusButton(c, 'moved', L.toMoved)}
@@ -135,6 +144,7 @@ export default async function MonthlyPage({ searchParams }) {
                   </tbody>
                 </table>
               </div>
+              </CarFilter>
             )}
           </>
         )}
@@ -147,7 +157,7 @@ export default async function MonthlyPage({ searchParams }) {
           <p className="small muted" style={{ marginBottom: 0 }}>{N.none}</p>
         ) : (
           <div className="table-wrap">
-            <table>
+            <table className="adm-table">
               <thead>
                 <tr>
                   {N.th.map((h) => (
@@ -158,11 +168,11 @@ export default async function MonthlyPage({ searchParams }) {
               <tbody>
                 {notices.map((n) => (
                   <tr key={n.id}>
-                    <td style={num}>{jst(n.received_at)}</td>
-                    <td>{N.kind[n.kind]}</td>
-                    <td style={num}>{n.space_no || ''}</td>
-                    <td style={num}>{n.date_text || ''}</td>
-                    <td style={num}>{n.synced_at ? N.synced(jst(n.synced_at)) : <span className="warn">{n.sync_detail?.error ? N.failed : N.pending}</span>}</td>
+                    <td className="c-a" style={num} data-label={N.th[0]}>{jst(n.received_at)}</td>
+                    <td className="c-s" data-label={N.th[1]}>{N.kind[n.kind]}</td>
+                    <td style={num} data-label={N.th[2]}>{n.space_no || ''}</td>
+                    <td style={num} data-label={N.th[3]}>{n.date_text || ''}</td>
+                    <td data-label={N.th[4]}>{n.synced_at ? N.synced(jst(n.synced_at)) : <span className="warn">{n.sync_detail?.error ? N.failed : N.pending}</span>}</td>
                   </tr>
                 ))}
               </tbody>

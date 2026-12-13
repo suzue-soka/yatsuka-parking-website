@@ -35,14 +35,14 @@ export default async function RevenuePage() {
     read: Y(m.total),
     parts: [
       { tone: 'navy', value: m.hourly },
-      { tone: 'sky', value: m.pd },
+      { tone: 'monthly', value: m.pd },
       { tone: 'orange', value: m.qr + m.flat },
       { tone: 'grey', value: m.other },
     ],
     cells: [monthName(m.ym, lang), Y(m.total), pct(m.total, m.lastYear)],
     detail: [
       { label: R.sources.hourly, text: Y(m.hourly), tone: 'navy' },
-      { label: R.sources.pd, text: Y(m.pd), tone: 'sky' },
+      { label: R.sources.pd, text: Y(m.pd), tone: 'monthly' },
       { label: R.sources.qr, text: Y(m.qr), tone: 'orange' },
       { label: R.sources.flat, text: Y(m.flat), tone: 'orange' },
       { label: R.sources.times, text: Y(m.other), tone: 'grey' },
@@ -71,7 +71,7 @@ export default async function RevenuePage() {
         <div className="panel-bar rv-bar"><h2>{R.byMonth}</h2><span className="panel-bar-side">{R.taxNote}</span></div>
         <div className="panel-body">
           <Columns cols={monthCols} th={R.thMonth} hint={R.hint} openLabel={R.open} tableOrder={-1} tableToggle={R.monthTable}
-            legend={[{ tone: 'navy', label: R.series.hourly }, { tone: 'sky', label: R.series.monthly }, { tone: 'orange', label: R.series.partners }, { tone: 'grey', label: R.series.other }]} />
+            legend={[{ tone: 'navy', label: R.series.hourly }, { tone: 'monthly', label: R.series.monthly }, { tone: 'orange', label: R.series.partners }, { tone: 'grey', label: R.series.other }]} />
         </div>
       </div>
 

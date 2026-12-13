@@ -76,7 +76,7 @@ export default async function AdminPartners({ searchParams }) {
   return (
     <section className="wrap section app-page pd-page svc-partners">
       <PageTitle title={O.admin.partners} />
-      <Notice sp={sp} o={O} extra={{ invited: `${sp?.name ? `${sp.name}：` : ''}${O.admin.invited}`, rejected: O.admin.rejectedDone }} />
+      <Notice lang={lang} sp={sp} o={O} extra={{ invited: `${sp?.name ? `${sp.name}：` : ''}${O.admin.invited}`, rejected: O.admin.rejectedDone }} />
       <AmanoNotice sp={sp} A={O.admin} />
       <div className="chips" style={{ marginBottom: 12 }}>
         <Link className={`chip${status ? '' : ' active'}`} href={chipHref(null)}>
@@ -89,7 +89,7 @@ export default async function AdminPartners({ searchParams }) {
         ))}
       </div>
       <div className="card table-wrap">
-        <table>
+        <table className="adm-table">
           <thead>
             <tr>
               {O.admin.th.map((h, i) => (
@@ -112,16 +112,16 @@ export default async function AdminPartners({ searchParams }) {
             )}
             {rows.map((r) => (
               <tr key={r.id}>
-                <td className="num">{r.partner_code || '—'}</td>
-                <td>
+                <td className="num nowrap" data-label={O.admin.th[0]}>{r.partner_code || '—'}</td>
+                <td className="c-a" data-label={O.admin.th[1]}>
                   <Link href={`/admin/partners/${r.id}`}>{r.name}</Link>
                 </td>
-                <td>{P.categories[r.category] || r.category || '—'}</td>
-                <td>
+                <td data-label={O.admin.th[2]}>{P.categories[r.category] || r.category || '—'}</td>
+                <td className="c-s" data-label={O.admin.th[3]}>
                   {/* Icon and word together (owner, 2026-12-07); an application waiting for the shop's answer says so */}
                   <StatusBadge status={r.status === 'applied' && r.changes_requested_at ? 'changes' : r.status} label={r.status === 'applied' && r.changes_requested_at ? O.admin.review.fixBadge : O.status[r.status] || r.status} />
                 </td>
-                <td className="num">{jstDate(r.created_at)}</td>
+                <td className="num nowrap" data-label={O.admin.th[4]}>{jstDate(r.created_at)}</td>
               </tr>
             ))}
           </tbody>

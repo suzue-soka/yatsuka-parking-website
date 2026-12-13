@@ -6,6 +6,7 @@ import SubmitButton from '@/components/SubmitButton';
 import ConfirmButton from '@/components/ConfirmButton';
 import { getAppLang } from '@/lib/app-lang';
 import { amsText, invLabels } from '@/lib/content/ams';
+import { askText, plainError } from '@/lib/content/admin-ask';
 import { jstDateTime, jstToday, yen } from '@/lib/dates';
 import { balanceDueDate } from '@/lib/holidays';
 import { canInvoice } from '@/lib/ams-report';
@@ -37,8 +38,11 @@ export default async function AmsCase({ params, searchParams }) {
     .eq('case_id', c.id)
     .order('created_at', { ascending: false });
   const due = balanceDueDate(jstToday());
-  const okMsg = sp?.ok === 'issued' ? A.issuedOk(sp.no || '') : sp?.ok ? A.status[c.status] : null;
-  const errMsg = sp?.err ? A.errors[sp.err] || A.errors.save(sp.err) : null;
+  const Q = askText(lang);
+  const okMsg = sp?.ok === 'issued' ? A.issuedOk(sp.no || '') : sp?.ok === 'cancelled' ? Q.cancelled : sp?.ok ? Q.statusDone(A.status[c.status]) : null;
+  const errMsg = sp?.err ? A.errors[sp.err] || plainError(lang, sp.err) : null;
+  const noOf = (...st) => (invoices || []).filter((i) => st.includes(i.status)).map((i) => i.invoice_no);
+  const live = noOf('issued', 'paid'); // not cancelled
   const F = A.fields;
   const P = A.personFields;
   const row = (k, v, keep) => (
@@ -61,7 +65,7 @@ export default async function AmsCase({ params, searchParams }) {
         </h2>
         <h3 style={{ fontSize: 16 }}>{A.report}</h3>
         <div className="table-wrap">
-          <table>
+          <table className="kv">
             <tbody>
               {row(F.occurred, c.occurred_at ? jstDateTime(c.occurred_at) : null, true)}
               {row(F.completed, c.completed_at ? jstDateTime(c.completed_at) : null, true)}
@@ -83,11 +87,11 @@ export default async function AmsCase({ params, searchParams }) {
           </>
         ) : (
           <div className="table-wrap">
-            <table>
+            <table className="kv">
               <tbody>
                 {row(P.name, c.user_name)}
                 {row(P.kana, c.user_kana)}
-                {row(P.phone, c.phone, true)}
+                {row(P.phone, c.phone ? <a href={`tel:${c.phone}`}>{c.phone}</a> : null, true)}
                 {row(P.postal, c.postal_code, true)}
                 {row(P.address, c.address)}
                 {row(P.entered, c.entered_at, true)}
@@ -117,7 +121,7 @@ export default async function AmsCase({ params, searchParams }) {
           <form key={s} action={setCaseStatus} style={{ display: 'inline-block', margin: '0 6px 6px 0' }}>
             <input type="hidden" name="id" value={c.id} />
             <input type="hidden" name="status" value={s} />
-            <SubmitButton className="btn btn-line">{A.setStatus(A.status[s])}</SubmitButton>
+            <SubmitButton className="btn btn-line" confirm={s === 'paid' ? Q.casePaid(noOf('issued')) : undefined}>{A.setStatus(A.status[s])}</SubmitButton>
           </form>
         ))}
       </div>
@@ -143,7 +147,7 @@ export default async function AmsCase({ params, searchParams }) {
           ) : (
             <InvoiceLines mode="parts" A={invLabels(lang)} due={due} parts={PARTS} />
           )}
-          <ConfirmButton className="btn btn-primary" message={A.issueConfirm}>{A.issue}</ConfirmButton>
+          <ConfirmButton className="btn btn-primary" message={live.length ? Q.issueAgain(live) : A.issueConfirm}>{A.issue}</ConfirmButton>
         </form>
       </div>
 
@@ -151,15 +155,15 @@ export default async function AmsCase({ params, searchParams }) {
         <div className="card">
           <h2 style={{ marginTop: 0, fontSize: 20 }}>{A.invoices}</h2>
           <div className="table-wrap">
-            <table>
+            <table className="adm-table">
               <tbody>
                 {invoices.map((i) => (
                   <tr key={i.id}>
-                    <td className="num" style={nowrap}>{i.invoice_no}</td>
+                    <td className="num c-a" style={nowrap}>{i.invoice_no}</td>
                     <td className="num small" style={nowrap}>{i.issued_on} → {i.due_on}</td>
                     <td className="right num" style={nowrap}>{yen(i.total_yen)}円</td>
-                    <td>{A.invStatus[i.status]}</td>
-                    <td style={nowrap}>
+                    <td className="c-s">{A.invStatus[i.status]}</td>
+                    <td className="c-x">
                       <a className="btn btn-line" href={`/admin/hourly/invoices/${i.id}/pdf?view=1`} target="_blank" rel="noopener">{A.pdf}</a>
                       {i.status === 'issued' && (
                         <form action={cancelDriverInvoice} style={{ display: 'inline-block', marginLeft: 6 }}>

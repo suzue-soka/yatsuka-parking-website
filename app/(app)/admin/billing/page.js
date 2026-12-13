@@ -14,6 +14,7 @@ import { jstToday, yen } from '@/lib/dates';
 import { dueDate, addMonths, balanceDueDate } from '@/lib/holidays';
 import { billingMonth } from '@/lib/billing';
 import AutoPublishToggle from './AutoPublishToggle';
+import { askText, plainError } from '@/lib/content/admin-ask';
 import { dashText } from '@/lib/content/dashboard';
 import ScrollToHash from '@/components/ScrollToHash';
 import { saveAutoPublish, createDraftsNow, publishDrafts, redoDrafts, confirmPaymentInline, settleShortfallAction, settleExcessAction, publishBalanceAction, discardBalanceAction } from './actions';
@@ -33,13 +34,14 @@ export default async function AdminBilling({ searchParams }) {
   const today = jstToday();
   const n = sp?.n || '0';
   const A = O.admin;
+  const Q = askText(lang);
   const unpaidOnly = sp?.unpaid === '1';
   // Database messages in the admin's language (owner, 2026-11-16: a refused write-off was easy to miss)
   const friendlyError = (m) => {
     if (/please enter a note/.test(m)) return t.writeOffNoteMissing;
     const r = m.match(/must equal the overpayment \((\d+)\)/);
     if (r) return t.refundMismatch(T.yen(yen(Number(r[1]))));
-    return m;
+    return plainError(lang, m);
   };
 
   const [{ data: settings }, { data: drafts }, { data: recent }, { data: runs }] = await Promise.all([
@@ -105,6 +107,7 @@ export default async function AdminBilling({ searchParams }) {
     <section className="wrap section app-page pd-page svc-partners">
       <PageTitle title={t.title} />
       <Notice
+        lang={lang}
         sp={sp}
         o={O}
         extra={{
@@ -121,7 +124,7 @@ export default async function AdminBilling({ searchParams }) {
 
       <div className="card" style={{ marginBottom: 16 }}>
         <h2 style={{ marginTop: 0, fontSize: 20 }}>{t.autoTitle}</h2>
-        <AutoPublishToggle action={saveAutoPublish} on={!!settings?.auto_publish} label={t.auto} yes={dashText(lang).yes} no={dashText(lang).no} />
+        <AutoPublishToggle action={saveAutoPublish} on={!!settings?.auto_publish} label={t.auto} yes={dashText(lang).yes} no={dashText(lang).no} ask={Q.autoOn} askYes={Q.autoYes} back={Q.back} />
         <p className="small muted" style={{ marginBottom: 0 }}>
           {t.autoHint}
         </p>
@@ -151,7 +154,7 @@ export default async function AdminBilling({ searchParams }) {
           <form action={publishDrafts}>
             <input type="hidden" name="month" value={m} />
             <div className="table-wrap">
-              <table>
+              <table className="adm-table">
                 <thead>
                   <tr>
                     {t.th.map((h, i) => (
@@ -166,17 +169,19 @@ export default async function AdminBilling({ searchParams }) {
                     const before = prevBy[r.partner_id];
                     return (
                       <tr key={r.id}>
-                        <td>
-                          <input type="checkbox" name="ids" value={r.id} defaultChecked aria-label={r.partners?.name} />
+                        <td className="c-a" data-label={t.th[0]}>
+                          <label className="tick">
+                            <input type="checkbox" name="ids" value={r.id} defaultChecked aria-label={r.partners?.name} />
+                          </label>
                         </td>
-                        <td className="num">{r.partners?.partner_code}</td>
-                        <td>{r.partners?.name}</td>
-                        <td className="right num">{r.validation_count}</td>
-                        <td className="right num">
+                        <td className="num nowrap" data-label={t.th[1]}>{r.partners?.partner_code}</td>
+                        <td className="c-s" data-label={t.th[2]}>{r.partners?.name}</td>
+                        <td className="right num" data-label={t.th[3]}>{r.validation_count}</td>
+                        <td className="right num nowrap" data-label={t.th[4]}>
                           <strong>{T.yen(yen(r.total_yen))}</strong>
                         </td>
-                        <td className="right num">{before != null ? T.yen(yen(before)) : '—'}</td>
-                        <td>
+                        <td className="right num nowrap" data-label={t.th[5]}>{before != null ? T.yen(yen(before)) : '—'}</td>
+                        <td data-label={t.th[6]}>
                           <Link href={`/portal/invoices/${r.id}`} target="_blank">
                             {t.preview}
                           </Link>
@@ -247,7 +252,7 @@ export default async function AdminBilling({ searchParams }) {
           <p className="small muted">{t.noRecent}</p>
         ) : (
           <SortableTable initial={0}>
-            <table>
+            <table className="adm-table">
               <thead>
                 <tr>
                   {t.recentTh.map((h, i) => (
@@ -260,11 +265,12 @@ export default async function AdminBilling({ searchParams }) {
               <tbody>
                 {issued.map((i) => (
                   <tr key={i.id}>
-                    <td className="num">
+                    <td className="num nowrap c-a" data-label={t.recentTh[0]}>
                       <Link href={`/portal/invoices/${i.id}`}>{i.invoice_no}</Link>
                     </td>
-                    <td className="right num">{T.yen(yen(i.total_yen))}</td>
-                    <td className={i.excess > 0 || i.status === 'published' ? 'warn' : i.status === 'paid' ? 'ok' : undefined}>
+                    <td className="right num nowrap" data-label={t.recentTh[1]}>{T.yen(yen(i.total_yen))}</td>
+                    <td className={`c-s${i.excess > 0 || i.status === 'published' ? ' warn' : i.status === 'paid' ? ' ok' : ''}`} data-label={t.recentTh[2]}>
+                      {i.status === 'published' && i.due_on < today && <span className="pd-pill is-overdue">{Q.overdue}</span>}
                       {i.status === 'published' ? (
                         // Unpaid or partly paid: confirm a transfer here; when partly paid, settle the shortfall.
                         <details className="pay-inline">
@@ -347,6 +353,7 @@ export default async function AdminBilling({ searchParams }) {
                         Column order (owner, 2026-11-16): 請求書番号 | ご請求額 | 状態 | 差額の処理 | 提携店舗 | 対象月 | 発行日 | お支払期限 */}
                     {/* Compact: (¥75,400) / PKY-PS-202612-000009 — brackets = shortfall; the full sentence and the note show on hover */}
                     <td
+                      data-label={t.recentTh[3]}
                       className="small muted num"
                       style={{ whiteSpace: 'nowrap' }}
                       title={
@@ -368,12 +375,12 @@ export default async function AdminBilling({ searchParams }) {
                           );
                         })()}
                     </td>
-                    <td>
+                    <td data-label={t.recentTh[4]}>
                       {i.partners?.partner_code} {i.partners?.name}
                     </td>
-                    <td className="num">{i.kind === 'balance' ? t.balanceKind : i.period_month?.slice(0, 7)}</td>
-                    <td className="num">{i.issued_on}</td>
-                    <td className="num">{i.due_on}</td>
+                    <td className="num nowrap" data-label={t.recentTh[5]}>{i.kind === 'balance' ? t.balanceKind : i.period_month?.slice(0, 7)}</td>
+                    <td className="num nowrap" data-label={t.recentTh[6]}>{i.issued_on}</td>
+                    <td className={`num nowrap${i.status === 'published' && i.due_on < today ? ' is-late' : ''}`} data-label={t.recentTh[7]}>{i.due_on}</td>
                   </tr>
                 ))}
               </tbody>

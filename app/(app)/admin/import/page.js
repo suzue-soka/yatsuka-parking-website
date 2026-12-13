@@ -32,7 +32,7 @@ export default async function ImportPage() {
         <h2 style={{ marginTop: 0, fontSize: 20 }}>{a.runs}</h2>
         <div className="table-wrap">
           <SortableTable>
-            <table>
+            <table className="adm-table">
               <thead>
                 <tr>
                   <th scope="col">{a.runTh[0]}</th>
@@ -56,15 +56,15 @@ export default async function ImportPage() {
                 )}
                 {(runs || []).map((r) => (
                   <tr key={r.id}>
-                    <td className="num">{jstDateTime(r.started_at)}</td>
-                    <td className={r.status === 'ok' ? 'ok' : 'warn'}>{a.run[r.status] || r.status}</td>
-                    <td className="num small">
+                    <td className="num nowrap c-a" data-label={a.runTh[0]}>{jstDateTime(r.started_at)}</td>
+                    <td className={`c-s ${r.status === 'ok' ? 'ok' : 'warn'}`} data-label={a.runTh[1]}>{a.run[r.status] || r.status}</td>
+                    <td className="num small" data-label={a.runTh[2]}>
                       {r.period_from ? `${jstDateTime(r.period_from)} 〜 ${jstDateTime(r.period_to)}` : '—'}
                     </td>
-                    <td className="right num">{r.rows_in_file ?? '—'}</td>
-                    <td className="right num">{r.rows_added ?? '—'}</td>
-                    <td className="right num">{r.rows_already_present ?? '—'}</td>
-                    <td className="small" style={{ whiteSpace: 'normal' }}>
+                    <td className="right num" data-label={a.runTh[3]}>{r.rows_in_file ?? '—'}</td>
+                    <td className="right num" data-label={a.runTh[4]}>{r.rows_added ?? '—'}</td>
+                    <td className="right num" data-label={a.runTh[5]}>{r.rows_already_present ?? '—'}</td>
+                    <td className="small" data-label={a.runTh[6]}>
                       {r.message}
                     </td>
                   </tr>

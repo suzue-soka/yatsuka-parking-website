@@ -325,7 +325,10 @@ export async function confirmPayment(fd) {
 export async function decideMachineRequest(fd) {
   const { supabase } = await requireAdmin();
   const id = s(fd, 'id', 40);
-  const approve = s(fd, 'decision', 10) === 'approve';
+  // Only the two buttons decide; a form sent in any other way must not count as a rejection.
+  const decision = s(fd, 'decision', 10);
+  if (!['approve', 'reject'].includes(decision)) back(id, { err: 'decision' });
+  const approve = decision === 'approve';
   const reqId = Number(fd.get('request')) || 0;
   // A settings change for one machine: which machine it is must be known before approving (the Btn. IDs
   // stay, only the values change; owner, 2026-12-06). A shop with one machine needs no choice.
@@ -415,9 +418,11 @@ export async function putInService(fd) {
 
 export async function closeInquiry(fd) {
   const { supabase } = await requireAdmin();
+  const answer = s(fd, 'answer', 5000);
+  if (!answer) redirect('/admin/requests?err=answer');
   const { error } = await supabase
     .from('inquiries')
-    .update({ status: 'closed', admin_note: s(fd, 'answer', 5000) || null, closed_at: new Date().toISOString() })
+    .update({ status: 'closed', admin_note: answer, closed_at: new Date().toISOString() })
     .eq('id', Number(s(fd, 'inquiry', 20)));
   revalidatePath('/admin/requests');
   redirect(`/admin/requests?${new URLSearchParams(error ? { err: error.message } : { ok: 'saved' })}`);
@@ -432,9 +437,11 @@ export async function confirmMachineReport(fd) {
 
 export async function reviewChange(fd) {
   const { supabase } = await requireAdmin();
+  const decision = s(fd, 'decision', 10);
+  if (!['approve', 'reject'].includes(decision)) redirect('/admin/requests?err=decision');
   const { error } = await supabase.rpc('review_change_request', {
     p_id: Number(s(fd, 'request', 20)),
-    p_approve: s(fd, 'decision', 10) === 'approve',
+    p_approve: decision === 'approve',
     p_note: s(fd, 'note', 1000) || null,
   });
   revalidatePath('/admin/requests');

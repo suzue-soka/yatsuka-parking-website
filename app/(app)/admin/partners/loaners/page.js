@@ -5,6 +5,7 @@ import SubmitButton from '@/components/SubmitButton';
 import { getAppLang } from '@/lib/app-lang';
 import { appText } from '@/lib/content/app';
 import { loanerText } from '@/lib/content/loaners';
+import { plainError } from '@/lib/content/admin-ask';
 import { jstToday } from '@/lib/dates';
 import { saveLoanerMachine, removeLoanerMachine, saveMachineLoan, returnMachineLoan, deleteMachineLoan } from './actions';
 
@@ -13,7 +14,6 @@ export async function generateMetadata() {
 }
 export const dynamic = 'force-dynamic';
 
-const nowrap = { whiteSpace: 'nowrap' };
 const slash = (d) => (d ? d.replaceAll('-', '/') : '');
 const inline = { display: 'inline-block', margin: '0 6px 6px 0' };
 
@@ -52,7 +52,7 @@ export default async function LoanersPage({ searchParams }) {
   const two = (n) => String(n).padStart(2, '0');
   const buttonText = (no, v, full) => [no ? two(no) : null, full ? R.full : yenText(v)].filter(Boolean).join('：');
   const machineName = (m) => `${R.storeNo} ${two(m.store_no)}${m.store_no2 ? `・${two(m.store_no2)}` : ''}`;
-  const errMsg = sp?.err ? (sp.err === 'other' ? t.errors.other(sp.m || '') : t.errors[sp.err] || t.errors.other(sp.err)) : null;
+  const errMsg = sp?.err ? (sp.err === 'other' ? plainError(lang, sp.m) : t.errors[sp.err] || plainError(lang, sp.err)) : null;
 
   return (
     <section className="wrap section app-page pd-page svc-partners">
@@ -77,7 +77,7 @@ export default async function LoanersPage({ searchParams }) {
               <p className="small muted">{R.empty}</p>
             ) : (
               <div className="table-wrap">
-                <table>
+                <table className="adm-table">
                   <thead>
                     <tr>
                       {R.th.map((h, i) => (
@@ -92,18 +92,18 @@ export default async function LoanersPage({ searchParams }) {
                       const c = current(m.store_no);
                       return (
                         <tr key={m.store_no}>
-                          <td>{m.model || ''}</td>
-                          <td style={nowrap}>{m.serial_no || ''}</td>
-                          <td className="num" style={nowrap}>
+                          <td className="c-a" data-label={R.th[0]}>{m.model || ''}</td>
+                          <td className="nowrap" data-label={R.th[1]}>{m.serial_no || ''}</td>
+                          <td className="num nowrap" data-label={R.th[2]}>
                             {buttonText(m.store_no, m.button1_yen, m.button1_full)}
                           </td>
-                          <td className="num" style={nowrap}>
+                          <td className="num nowrap" data-label={R.th[3]}>
                             {buttonText(m.store_no2, m.button2_yen, m.button2_full)}
                           </td>
-                          <td className="small">{m.note || ''}</td>
-                          <td className="small">{c ? R.atShop(shopName(c.partner_id), slash(c.lent_on)) : R.atSuzue}</td>
-                          <td style={nowrap}>
-                            <Link className="chip" href={`?edit=${m.store_no}`} style={inline}>
+                          <td className="small" data-label={R.th[4]}>{m.note || ''}</td>
+                          <td className="small c-s" data-label={R.th[5]}>{c ? R.atShop(shopName(c.partner_id), slash(c.lent_on)) : R.atSuzue}</td>
+                          <td className="c-x">
+                            <Link className="chip" href={`?edit=${m.store_no}`}>
                               {R.edit}
                             </Link>
                             {!lent.has(m.store_no) && (
@@ -209,7 +209,7 @@ export default async function LoanersPage({ searchParams }) {
               </p>
             ) : (
               <div className="table-wrap">
-                <table>
+                <table className="adm-table">
                   <thead>
                     <tr>
                       {H.th.map((h, i) => (
@@ -222,14 +222,14 @@ export default async function LoanersPage({ searchParams }) {
                   <tbody>
                     {loanList.map((l) => (
                       <tr key={l.id}>
-                        <td className="num" style={nowrap}>
+                        <td className="num nowrap" data-label={H.th[0]}>
                           {l.store_no}
                         </td>
-                        <td>{shopName(l.partner_id)}</td>
-                        <td className="num" style={nowrap}>
+                        <td className="c-a" data-label={H.th[1]}>{shopName(l.partner_id)}</td>
+                        <td className="num nowrap" data-label={H.th[2]}>
                           {slash(l.lent_on)}
                         </td>
-                        <td className="num" style={nowrap}>
+                        <td className="num" data-label={H.th[3]}>
                           {l.returned_on ? (
                             slash(l.returned_on)
                           ) : (
@@ -241,9 +241,9 @@ export default async function LoanersPage({ searchParams }) {
                             </form>
                           )}
                         </td>
-                        <td className="small">{l.note || ''}</td>
-                        <td style={nowrap}>
-                          <Link className="chip" href={`?loan=${l.id}#lend`} style={inline}>
+                        <td className="small" data-label={H.th[4]}>{l.note || ''}</td>
+                        <td className="c-x">
+                          <Link className="chip" href={`?loan=${l.id}#lend`}>
                             {H.edit}
                           </Link>
                           <form action={deleteMachineLoan} style={inline}>

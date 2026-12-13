@@ -39,7 +39,7 @@ export default async function HourlyPage({ searchParams }) {
   return (
     <section className="wrap section app-page pd-page svc-hourly">
       <PageTitle title={t.hourlyTitle} />
-      <Notice sp={sp} o={onbText(lang)} extra={{ occupancySaved: ot.saved }} />
+      <Notice sp={sp} lang={lang} o={onbText(lang)} extra={{ occupancySaved: ot.saved }} />
       <OccupancyPanel lang={lang} action={saveOccupancy} initial={occ} countsNote={countsNote} />
 
       {/* AMS reports: unpaid exits and accidents (owner, 2026-12-02) */}
@@ -47,7 +47,7 @@ export default async function HourlyPage({ searchParams }) {
         <h2 style={{ marginTop: 0, fontSize: 20 }}>{A.title}</h2>
         <p className="small muted" style={{ marginTop: 0 }}>{A.intro}</p>
         <div className="table-wrap">
-          <table>
+          <table className="adm-table">
             <thead>
               <tr>
                 {A.th.map((h) => (
@@ -64,17 +64,17 @@ export default async function HourlyPage({ searchParams }) {
               )}
               {(cases || []).map((c) => (
                 <tr key={c.id}>
-                  <td className="num" style={nowrap}>{c.reception_no}</td>
-                  <td className="num small" style={nowrap}>{c.occurred_at ? jstDateTime(c.occurred_at) : '—'}</td>
-                  <td>{A.kind[c.kind]}</td>
-                  <td className="small">{c.location || '—'}</td>
-                  <td className="small" style={nowrap}>{c.plate || '—'}</td>
-                  <td className="num" style={nowrap}>{c.claim_yen != null ? `${yen(c.claim_yen)}円` : '—'}</td>
-                  <td className="small">
-                    {canInvoice(c) ? c.user_name : c.phone ? <span className="warn" style={nowrap}>{A.phoneOnly(c.phone)}</span> : <span className="warn">{A.noContact}</span>}
+                  <td className="num c-a" style={nowrap} data-label={A.th[0]}>{c.reception_no}</td>
+                  <td className="num small" style={nowrap} data-label={A.th[1]}>{c.occurred_at ? jstDateTime(c.occurred_at) : '—'}</td>
+                  <td data-label={A.th[2]}>{A.kind[c.kind]}</td>
+                  <td className="small" data-label={A.th[3]}>{c.location || '—'}</td>
+                  <td className="small" style={nowrap} data-label={A.th[4]}>{c.plate || '—'}</td>
+                  <td className="num" style={nowrap} data-label={A.th[5]}>{c.claim_yen != null ? `${yen(c.claim_yen)}円` : '—'}</td>
+                  <td className="small" data-label={A.th[6]}>
+                    {canInvoice(c) ? c.user_name : c.phone ? <span className="warn">{A.phoneOnly(c.phone).split(c.phone).map((x, i) => (i ? <span key={i}><span style={nowrap}>{c.phone}</span>{x}</span> : x))}</span> : <span className="warn">{A.noContact}</span>}
                   </td>
-                  <td className={c.status === 'new' ? 'warn' : ''}>{A.status[c.status]}</td>
-                  <td>
+                  <td className={`c-s nowrap${c.status === 'new' ? ' warn' : ''}`} data-label={A.th[7]}>{A.status[c.status]}</td>
+                  <td className="c-x nowrap">
                     <Link className="btn btn-line" href={`/admin/hourly/cases/${c.id}`}>{A.open}</Link>
                   </td>
                 </tr>

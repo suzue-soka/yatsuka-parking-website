@@ -1,3 +1,4 @@
+import { Fragment } from 'react';
 import Link from 'next/link';
 import Switch from '@/components/Switch';
 import ConfirmButton from '@/components/ConfirmButton';
@@ -6,10 +7,11 @@ import { yen } from '@/lib/dates';
 import { flatFee, flatTotal, toMonthInput } from '@/lib/flat-fee';
 import { saveFlatContract, deleteFlatContract, inviteFlatPartner, confirmFlatReceipt, deleteFlatReceipt } from './flat-actions';
 import { jstToday } from '@/lib/dates';
+import { plainError } from '@/lib/content/admin-ask';
 
 // Admin: a partner's flat-fee contracts (owner, 2026-12-02), its real use for negotiation, and the
 // portal invitation for stores that never applied online.
-export default function FlatContractCard({ p, contracts, accounts, rows = [], sp, F, T, D }) {
+export default function FlatContractCard({ p, contracts, accounts, rows = [], sp, F, T, D, lang }) {
   const edit = contracts.find((c) => String(c.id) === sp?.flatEdit) || null;
   const Y = (n) => T.yen(yen(n));
   const bySpaces = edit ? edit.spaces != null : false;
@@ -20,7 +22,7 @@ export default function FlatContractCard({ p, contracts, accounts, rows = [], sp
       <p className="small muted">{F.intro}</p>
       {sp?.flatErr && (
         <p className="alert" role="alert">
-          {F.errors[sp.flatErr] || sp.flatErr}
+          {F.errors[sp.flatErr] || plainError(lang, sp.flatErr)}
         </p>
       )}
 
@@ -28,7 +30,7 @@ export default function FlatContractCard({ p, contracts, accounts, rows = [], sp
         <p className="small">{F.none}</p>
       ) : (
         <div className="table-wrap">
-          <table>
+          <table className="adm-table">
             <thead>
               <tr>
                 {F.th.map((h, i) => (
@@ -41,19 +43,19 @@ export default function FlatContractCard({ p, contracts, accounts, rows = [], sp
             <tbody>
               {contracts.map((c) => (
                 <tr key={c.id}>
-                  <td className="num" style={{ whiteSpace: 'nowrap' }}>
+                  <td className="num c-a" style={{ whiteSpace: 'nowrap' }} data-label={F.th[0]}>
                     {F.period(toMonthInput(c.from_month), toMonthInput(c.to_month))}
                   </td>
-                  <td className="right num" style={{ whiteSpace: 'nowrap' }}>
+                  <td className="right num" style={{ whiteSpace: 'nowrap' }} data-label={F.th[1]}>
                     {Y(flatFee(c))}
                     {c.spaces != null && <div className="small muted">{F.perSpace(c.spaces, Y(c.unit_yen))}</div>}
                   </td>
-                  <td className="right num" style={{ whiteSpace: 'nowrap' }}>
+                  <td className="right num" style={{ whiteSpace: 'nowrap' }} data-label={F.th[2]}>
                     {Y(flatTotal(c))}
                   </td>
-                  <td>{c.show_usage ? F.shown : F.hidden}</td>
-                  <td className="small">{c.note || ''}</td>
-                  <td style={{ whiteSpace: 'nowrap' }}>
+                  <td data-label={F.th[3]}>{c.show_usage ? F.shown : F.hidden}</td>
+                  <td className="small" data-label={F.th[4]}>{c.note || ''}</td>
+                  <td className="c-x">
                     <Link className="chip" href={`?flatEdit=${c.id}#flat`} style={inline}>
                       {F.edit}
                     </Link>
@@ -77,10 +79,10 @@ export default function FlatContractCard({ p, contracts, accounts, rows = [], sp
           <h3 style={{ margin: '16px 0 4px', fontSize: 17 }}>{F.monthsTitle}</h3>
           <p className="small muted" style={{ marginTop: 0 }}>{F.monthsIntro}</p>
           <div className="table-wrap">
-            <table>
+            <table className="adm-table">
               <thead>
                 <tr>
-                  {F.mth.map((h, i) => (
+                  {F.mth.slice(0, 5).map((h, i) => (
                     <th key={i} scope="col" className={i >= 1 && i <= 4 ? 'right' : undefined}>
                       {h}
                     </th>
@@ -93,26 +95,29 @@ export default function FlatContractCard({ p, contracts, accounts, rows = [], sp
                   const got = r.receipt?.amount_yen ?? null;
                   const nw = { whiteSpace: 'nowrap' };
                   return (
-                    <tr key={r.month}>
-                      <td className="num" style={nw}>
+                    <Fragment key={r.month}>
+                    <tr>
+                      <td className="num c-a" style={nw}>
                         {T.month(r.month.slice(0, 7))}
                       </td>
-                      <td className="right num" style={nw}>
+                      <td className="right num" style={nw} data-label={F.mth[1]}>
                         {Y(cost)}
                         <div className="small muted">{F.count(r.usage?.validation_count ?? 0)}</div>
                       </td>
-                      <td className="right num" style={nw}>
+                      <td className="right num" style={nw} data-label={F.mth[2]}>
                         {Y(flatTotal(r.contract))}
                       </td>
-                      <td className="right num" style={nw}>
+                      <td className="right num" style={nw} data-label={F.mth[3]}>
                         {got == null ? F.notConfirmed : Y(got)}
                         {r.receipt && <div className="small muted">{r.receipt.received_on}</div>}
                       </td>
-                      <td className={`right num ${got != null && got - cost < 0 ? 'warn' : ''}`} style={nw}>
+                      <td className={`right num ${got != null && got - cost < 0 ? 'warn' : ''}`} style={nw} data-label={F.mth[4]}>
                         {got == null ? '—' : Y(got - cost)}
                       </td>
-                      <td>
-                        <form action={confirmFlatReceipt} className="form" style={{ margin: 0, minWidth: 220 }}>
+                    </tr>
+                    <tr className="row-form">
+                      <td className="c-x" colSpan={5}>
+                        <form action={confirmFlatReceipt} className="flat-pay">
                           <input type="hidden" name="id" value={p.id} />
                           <input type="hidden" name="month" value={r.month} />
                           <input name="received_on" type="date" aria-label={F.receivedOn} required max={jstToday()} defaultValue={r.receipt?.received_on || jstToday()} />
@@ -120,7 +125,7 @@ export default function FlatContractCard({ p, contracts, accounts, rows = [], sp
                           <SubmitButton className="btn btn-line">{r.receipt ? F.correct : F.confirm}</SubmitButton>
                         </form>
                         {r.receipt && (
-                          <form action={deleteFlatReceipt} style={{ marginTop: 4 }}>
+                          <form action={deleteFlatReceipt}>
                             <input type="hidden" name="id" value={p.id} />
                             <input type="hidden" name="receipt" value={r.receipt.id} />
                             <ConfirmButton className="chip" message={F.undoConfirm}>
@@ -130,6 +135,7 @@ export default function FlatContractCard({ p, contracts, accounts, rows = [], sp
                         )}
                       </td>
                     </tr>
+                    </Fragment>
                   );
                 })}
               </tbody>
