@@ -12,7 +12,7 @@ import { readLangCookie, rememberLang } from '@/lib/lang';
 function Mfa() {
   const router = useRouter();
   const params = useSearchParams();
-  const t = appText(useLang()).mfa;
+  const { mfa: t, login } = appText(useLang());
   const [state, setState] = useState({ loading: true });
   const [code, setCode] = useState('');
   const [error, setError] = useState('');
@@ -71,7 +71,20 @@ function Mfa() {
   }
 
   if (state.loading) return <p>{t.loading}</p>;
-  if (state.failed) return <p className="alert">{t.failed}</p>;
+  // Signing out first: /login sends a signed-in visitor straight back to this page (audit L2, 2026-12-13)
+  const back = (
+    <form action="/auth/signout" method="post" className="form" style={{ marginTop: 12 }}>
+      <button className="btn btn-line" type="submit">{t.back}</button>
+    </form>
+  );
+  if (state.failed) {
+    return (
+      <>
+        <p className="alert">{t.failed}</p>
+        {back}
+      </>
+    );
+  }
 
   return (
     <div className="card">
@@ -125,6 +138,14 @@ function Mfa() {
           {state.enrolled ? t.verify : t.enrollVerify}
         </button>
       </form>
+      {state.enrolled && (
+        <p className="small muted">
+          {t.lost[0]}
+          <a className="nowrap" href={`tel:${login.tel.replace(/[^+0-9]/g, '')}`}>{login.tel}</a>
+          {t.lost[1]}
+        </p>
+      )}
+      {back}
     </div>
   );
 }
