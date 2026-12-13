@@ -43,7 +43,7 @@ export default function Footer({ lang = 'ja' }) {
       id: 'shops',
       title: f.groups.shops,
       links: [
-        { href: href(lang, '/partners'), label: L.partners },
+        { href: `${home}#partners`, label: L.partners },
         { href: lang === 'ja' ? '/login' : `/login?lang=${lang}`, label: L.login, plain: true },
         { href: href(lang, '/partners/terms'), label: programText(lang).termsTitle },
       ],
