@@ -1904,8 +1904,7 @@ th.sortable[aria-sort='descending']::after { content: ' ▼'; }
   color: var(--orange-text);
   font-weight: 700;
 }
-/* Section order on the home page: hero, VEHICLES, RATES, FACILITY, then the rest.
-   Every screen size (owner, 2026-11-27; was PC only). */
+/* Home page: the sections follow the order of the markup (HomeView.js) on every screen size. */
 .home-flow {
   display: flex;
   flex-direction: column;
@@ -1913,14 +1912,25 @@ th.sortable[aria-sort='descending']::after { content: ' ▼'; }
 .home-flow > .wrap {
   width: 100%;
 }
-.home-flow > .hero {
-  order: -3;
+/* Three service areas on light backgrounds: hourly blue, monthly orange, partner stores grey
+   (owner, 2026-12-14). The small orange texts are darker here to keep a contrast of at least 4.5. */
+.service-area {
+  --orange-text: #a63f08;
+  padding: 12px 0 36px;
+  background: var(--bg);
 }
-.home-flow > #rates {
-  order: -2;
+.area-hourly {
+  --bg: #e3ecf6;
 }
-.home-flow > #vehicles {
-  order: -1;
+.area-monthly {
+  --bg: #fdebdc;
+}
+.area-partners {
+  --bg: #dfe3e9;
+}
+/* Room between the grey area and the plain background */
+.service-area + .section[aria-labelledby] {
+  padding-top: 32px;
 }
 /* Phones and tablets now show the same content as PC (owner, 2026-11-27):
    .pc-only is always shown, .sp-only is retired. */
