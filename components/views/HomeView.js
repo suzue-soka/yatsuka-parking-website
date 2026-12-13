@@ -139,8 +139,7 @@ export default function HomeView({ lang = 'ja' }) {
   );
 
   return (
-    // .home-flow orders the sections: hero, RATES, VEHICLES (every screen size, owner 2026-12-10; was hero, VEHICLES, RATES, 2026-11-27)
-    // without changing the order on phones and tablets.
+    // Order: hero, then the hourly area (RATES before VEHICLES on every screen size, owner 2026-12-10).
     <div className="home-flow">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(c, lang) }} />
 
@@ -178,6 +177,9 @@ export default function HomeView({ lang = 'ja' }) {
         </div>
       </section>
 
+      {/* Three service areas, each on its own light background: hourly, monthly, partner stores
+          (owner, 2026-12-14). FACILITY, ACCESS, NEWS and FAQ serve everyone and keep the plain one. */}
+      <div className="service-area area-hourly">
       <section id="rates" className="wrap section" aria-labelledby="rates-h">
         <SectionHead kicker="RATES" title={c.rates.title} id="rates-h" />
         <div className="rates-layout">
@@ -316,7 +318,9 @@ export default function HomeView({ lang = 'ja' }) {
           telHref={c.support.telHref}
         />
       </section>
+      </div>
 
+      <div className="service-area area-monthly">
       <section id="monthly" className="wrap section" aria-labelledby="monthly-h">
         <SectionHead kicker="MONTHLY" title={c.monthly.title} id="monthly-h" />
         {/* Everything inside one frame (owner, 2026-11-27) */}
@@ -373,18 +377,11 @@ export default function HomeView({ lang = 'ja' }) {
           telLabel={`Park Direct ${c.monthly.telLabel} ${SITE.parkDirectTel}`}
         />
       </section>
+      </div>
 
-      {/* FACILITY placed above ACCESS (owner, 2026-11-30) */}
-      <section id="facility" className="wrap section" aria-labelledby="facility-h">
-        <SectionHead kicker="FACILITY" title={c.facility.title} id="facility-h" />
-        <FacilityGrid
-          items={c.facility.items.map((a) => ({ ...a, svg: facilityIconSvg(a.icon) }))}
-          labels={{ showAll: c.facility.showAll(c.facility.items.filter((a) => !PAY_ICONS.includes(a.icon)).length), showLess: c.facility.showLess }}
-        />
-      </section>
-
+      <div className="service-area area-partners">
       <section id="partners" className="wrap section" aria-labelledby="partners-h">
-        {/* Placed directly above ACCESS (owner, 2026-12-02). Title moved here from the drivers' partner-store card (owner, 2026-11-30) */}
+        {/* Title moved here from the drivers' partner-store card (owner, 2026-11-30) */}
         <SectionHead kicker="PARTNER STORES" title={c.partnersPage.title} id="partners-h" />
         {/* The whole program on the front page, as a bento of tiles; the form is the second page
             (owner, 2026-12-07). Before: a navy card with the headline, four benefits and one button.
@@ -403,6 +400,16 @@ export default function HomeView({ lang = 'ja' }) {
           telHref={SITE.telHref}
         />
         </div>
+      </section>
+      </div>
+
+      {/* FACILITY placed above ACCESS (owner, 2026-11-30; directly above it, after the partner section, 2026-12-14) */}
+      <section id="facility" className="wrap section" aria-labelledby="facility-h">
+        <SectionHead kicker="FACILITY" title={c.facility.title} id="facility-h" />
+        <FacilityGrid
+          items={c.facility.items.map((a) => ({ ...a, svg: facilityIconSvg(a.icon) }))}
+          labels={{ showAll: c.facility.showAll(c.facility.items.filter((a) => !PAY_ICONS.includes(a.icon)).length), showLess: c.facility.showLess }}
+        />
       </section>
 
       <section id="access" className="wrap section" aria-labelledby="access-h">
