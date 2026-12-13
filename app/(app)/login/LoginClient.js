@@ -47,8 +47,9 @@ function LoginForm() {
       auth: { flowType: 'implicit', persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
     });
     const { error: resetError } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${window.location.origin}/auth/callback?next=password` });
-    if (resetError && resetError.status === 429) {
-      setError(t.rateLimit);
+    if (resetError) {
+      setResetSent(false);
+      setError(resetError.status === 429 ? t.rateLimit : t.resetFailed);
       return;
     }
     setResetSent(true);
