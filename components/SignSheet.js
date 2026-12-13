@@ -5,6 +5,7 @@
 // shop sees the sheet as it will look next to the consent and changes its lines directly on it, except the
 // parking benefit (owner, 2026-12-08: no separate fields repeating the card; keep the editing). Drawn like
 // the cards posted today and always in Japanese.
+import { useEffect, useState } from 'react';
 import { useSim } from '@/components/PartnerSim';
 import { programText } from '@/lib/content/program';
 import { scheduleText, closedDaysText } from '@/lib/schedule';
@@ -90,9 +91,13 @@ const firstChars = (v, n) => [...String(v || '')].slice(0, n).join('');
  * it starts from the store name and is changed on the ticket. ⑥ is button 1's value. An image, not the
  * exact print. */
 function TicketSample({ s, name, setName, value }) {
-  const now = new Date();
-  const p2 = (x) => String(x).padStart(2, '0');
-  const date = `${now.getFullYear()}/${p2(now.getMonth() + 1)}/${p2(now.getDate())}　${p2(now.getHours())}:${p2(now.getMinutes())}`;
+  // Set in the browser: the server's clock is another minute and time zone, and React reports the difference
+  const [date, setDate] = useState('\u00a0');
+  useEffect(() => {
+    const now = new Date();
+    const p2 = (x) => String(x).padStart(2, '0');
+    setDate(`${now.getFullYear()}/${p2(now.getMonth() + 1)}/${p2(now.getDate())}　${p2(now.getHours())}:${p2(now.getMinutes())}`);
+  }, []);
   // ⑥ is the amount in yen (owner, 2026-12-11: 「割引金額 … 円 not time」); 全額割引 for the full fee
   const discount = value == null ? '' : value === FULL ? s.ticketFull : `${Number(value).toLocaleString('ja-JP')}円`;
   return (
