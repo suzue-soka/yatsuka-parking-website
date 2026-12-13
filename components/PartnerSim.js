@@ -327,7 +327,8 @@ export function Simulator({ lang = 'ja', machines = true, apply = false }) {
   const setRow = (k, ranges) => s.setPeriods(toPeriods(dayRows.map((row, i) => (i === k ? { ...row, ranges } : row))));
   const setRange = (k, j, patch) => setRow(k, dayRows[k].ranges.map((r, i) => (i === j ? { ...r, ...patch } : r)));
   const firstOpen = dayRows.findIndex((r) => r.ranges.length > 0);
-  const copyToAll = () => s.setPeriods(toPeriods(dayRows.map((row) => ({ ...row, ranges: dayRows[firstOpen].ranges.map((r) => ({ ...r })) }))));
+  // To the open days only: a day marked closed stays closed
+  const copyToAll = () => s.setPeriods(toPeriods(dayRows.map((row) => (row.ranges.length ? { ...row, ranges: dayRows[firstOpen].ranges.map((r) => ({ ...r })) } : row))));
   const longestRange = s.periods[s.longestIndex];
   const isUsed = (r) => Boolean(longestRange) && dayRows.some((x) => x.ranges.length > 1) && ['oh', 'om', 'ch', 'cm'].every((f) => r[f] === longestRange[f]);
   const rangeSelect = (k, j, prefix, legend) => (
@@ -359,17 +360,16 @@ export function Simulator({ lang = 'ja', machines = true, apply = false }) {
 
       <p className="sim-step">{t.step1}</p>
       {/* One row per day (owner's reference, 2026-12-07): open or closed, opening and closing time, and a
-          second time on the same day for a lunch break. Stored as periods, so the calculation is unchanged. */}
+          second time on the same day for a lunch break. Stored as periods, so the calculation is unchanged.
+          Each row has a visible 定休日 box; pressing the day's name does the same. */}
       <div className="hrs-rows">
         {dayRows.map((row, k) => (
           <Fragment key={row.day}>
           <div className={`hrs-row${row.ranges.length ? '' : ' is-closed'}`}>
-            <label className={`simx-day hrs-day${row.ranges.length ? ' is-on' : ''}`}>
-              <input type="checkbox" checked={row.ranges.length > 0} onChange={(e) => setRow(k, e.target.checked ? [blankRange()] : [])} />
+            <label className={`simx-day hrs-day${row.ranges.length ? ' is-on' : ''}`} htmlFor={`closed-${row.day}`}>
               {row.day === 'hol' ? t.holidayRow : dayName(lang, row.day)}
             </label>
             <span className="hrs-times">
-            {row.ranges.length === 0 && <span className="hrs-closed">{t.closedDay}</span>}
             {row.ranges.map((r, j) => (
               <span key={j} className={`hrs-range${isUsed(r) ? ' is-used' : ''}`}>
                 {j > 0 && <span className="hrs-and" aria-hidden="true">／</span>}
@@ -388,6 +388,10 @@ export function Simulator({ lang = 'ja', machines = true, apply = false }) {
                 {t.split}
               </button>
             )}
+            <label className="hrs-closed">
+              <input id={`closed-${row.day}`} type="checkbox" checked={row.ranges.length === 0} onChange={(e) => setRow(k, e.target.checked ? [] : [blankRange()])} />
+              {t.closedDay}
+            </label>
             </span>
           </div>
           {/* Right under the first open day, where the shop is when it needs it (owner, 2026-12-10) */}
@@ -410,6 +414,8 @@ export function Simulator({ lang = 'ja', machines = true, apply = false }) {
 
       <p className="sim-step">{t.step2}</p>
       <p className="small muted sim-note">{t.typesHelp}</p>
+      {/* Before the first use of the word; it was only explained below step 6 */}
+      {apply && <p className="small muted sim-note">{t.valueHelp}</p>}
       {/* One row for each type of customer (owner, 2026-12-05): time at the shop and customers a month */}
       <div className="simx-types">
         {s.types.map((ty, k) => {
@@ -475,7 +481,7 @@ export function Simulator({ lang = 'ja', machines = true, apply = false }) {
                         <label className="simx-field">
                           <span className="simx-label">
                             {t.button((s.buttonOf(k) % 2) + 1)}
-                            {s.needed > 1 ? `（${t.machine.replace('{n}', Math.floor(s.buttonOf(k) / 2) + 1)}）` : ''}
+                            {s.needed > 1 ? (lang === 'en' ? ' (' : '（') + t.machine.replace('{n}', Math.floor(s.buttonOf(k) / 2) + 1) + (lang === 'en' ? ')' : '）') : ''}
                             {r.value === r.suggested && <em className="simx-star">★ {t.suggestedBadge}</em>}
                           </span>
                           <select aria-label={`${name} ${t.valueIs}`} value={r.value} onChange={(e) => setType(k, { pick: e.target.value === FULL ? FULL : Number(e.target.value) })}>
@@ -716,14 +722,14 @@ export function MachineFields({ lang = 'ja', mode = 'order', apply = false, esti
               {/* Buttons set by the simulator show their value; any other button is the shop's choice */}
               {s.bound(i, 0) ? (
                 <p style={{ margin: '0 0 8px' }}>
-                  {t.value1}：<strong style={nowrap}>{label(value(i, 0))}</strong>
+                  {t.value1}{lang === 'en' ? ': ' : '：'}<strong style={nowrap}>{label(value(i, 0))}</strong>
                 </p>
               ) : (
                 pick(i, 0, t.value1)
               )}
               {s.bound(i, 1) ? (
                 <p style={{ margin: '0 0 8px' }}>
-                  {t.value2}：<strong style={nowrap}>{label(value(i, 1))}</strong>
+                  {t.value2}{lang === 'en' ? ': ' : '：'}<strong style={nowrap}>{label(value(i, 1))}</strong>
                 </p>
               ) : (
                 <>

@@ -51,7 +51,7 @@ function Field({ id, label, req, t, changed, children }) {
   return (
     <div className={`apply-row${changed ? ' is-changed' : ''}`}>
       <label htmlFor={id}>
-        {label} <span className="small muted">（{req ? t.required : t.optional}）</span>
+        {label} <span className="small muted">{t.paren(req ? t.required : t.optional)}</span>
         {changed && <span className="changed-tag">{t.resub.changed}</span>}
       </label>
       {children}
@@ -126,6 +126,9 @@ export default function ApplyForm({ lang = 'ja', service = null, resubmit = null
     el.setCustomValidity(bad ? t.errors.regNumber : '');
     setRegBad(bad);
   };
+  // An email address that is not complete is named at the field once the shop leaves it
+  const [emailBad, setEmailBad] = useState(false);
+  const checkEmail = (el) => setEmailBad(Boolean(el.value) && !el.validity.valid);
   // Optional logo in step 6 (owner, 2026-12-07): shown on the sheet preview and in the drawing
   const [logo, setLogo] = useState(null);
   const [logoName, setLogoName] = useState('');
@@ -197,6 +200,7 @@ export default function ApplyForm({ lang = 'ja', service = null, resubmit = null
           if (el && typeof kept[k] === 'string' && 'value' in el && !el.value) el.value = kept[k];
         }
         if (kept.phone && kept.phone !== kept.public_phone) setSamePhone(false);
+        checkEmail(form.elements.namedItem('email'));
         check();
       }
       const sign = JSON.parse(window.sessionStorage.getItem(SIGN_KEY) || 'null');
@@ -347,14 +351,34 @@ export default function ApplyForm({ lang = 'ja', service = null, resubmit = null
           </div>
         </Field>
         <Field id="email" label={t.f.email} req t={t} changed={ch('email')}>
-          <input id="email" name="email" type="email" required pattern={EMAIL_PATTERN} maxLength={200} autoComplete="email" defaultValue={pre.email} />
+          <div>
+            <input
+              id="email"
+              name="email"
+              type="email"
+              required
+              pattern={EMAIL_PATTERN}
+              maxLength={200}
+              autoComplete="email"
+              defaultValue={pre.email}
+              aria-invalid={emailBad || undefined}
+              aria-describedby={emailBad ? 'email-bad' : undefined}
+              onBlur={(e) => checkEmail(e.target)}
+              onInput={(e) => emailBad && checkEmail(e.target)}
+            />
+            {emailBad && (
+              <p id="email-bad" className="small simx-warn" role="alert" style={{ margin: '4px 0 0' }}>
+                {t.errors.email}
+              </p>
+            )}
+          </div>
         </Field>
       </Group>
 
       <Group title={t.sections.document} step="document" done={done.document}>
         <div className="apply-row" role="radiogroup" aria-labelledby="doc_kind_label">
           <span id="doc_kind_label" className="apply-label">
-            {t.f.docKind} <span className="small muted">（{t.required}）</span>
+            {t.f.docKind} <span className="small muted">{t.paren(t.required)}</span>
           </span>
           <div>
             {DOC_KINDS.map((k) => (
@@ -388,40 +412,42 @@ export default function ApplyForm({ lang = 'ja', service = null, resubmit = null
         <Field id="document" label={t.f.docFile} req={docRequired} t={t} changed={Boolean(resubmit?.needDoc)}>
           {/* Our own button, so it reads in the page's language and not the browser's (owner, 2026-12-05).
               The real input stays in place (required, keyboard focus), drawn invisible over the button. */}
-          <div className="file-pick">
-            <input
-              id="document"
-              name="document"
-              type="file"
-              accept="application/pdf,image/jpeg,image/png"
-              required={docRequired}
-              onChange={(e) => {
-                // Over the limit: say so now, not after sending (owner, 2026-12-06)
-                const f = e.target.files?.[0];
-                const tooBig = Boolean(f) && (f.size > MAX_DOC_BYTES || !DOC_TYPES.includes(f.type));
-                if (tooBig) e.target.value = '';
-                setFileTooBig(tooBig);
-                setFileName(tooBig ? '' : f?.name || '');
-              }}
-            />
-            <span className="file-btn" aria-hidden="true">
-              {t.f.fileChoose}
-            </span>
-            <span className="file-name" aria-hidden="true">
-              {fileName || t.f.fileNone}
-            </span>
+          <div>
+            <div className="file-pick">
+              <input
+                id="document"
+                name="document"
+                type="file"
+                accept="application/pdf,image/jpeg,image/png"
+                required={docRequired}
+                onChange={(e) => {
+                  // Over the limit: say so now, not after sending (owner, 2026-12-06)
+                  const f = e.target.files?.[0];
+                  const tooBig = Boolean(f) && (f.size > MAX_DOC_BYTES || !DOC_TYPES.includes(f.type));
+                  if (tooBig) e.target.value = '';
+                  setFileTooBig(tooBig);
+                  setFileName(tooBig ? '' : f?.name || '');
+                }}
+              />
+              <span className="file-btn" aria-hidden="true">
+                {t.f.fileChoose}
+              </span>
+              <span className="file-name" aria-hidden="true">
+                {fileName || t.f.fileNone}
+              </span>
+            </div>
+            {fileTooBig && (
+              <p className="small simx-warn" role="alert">
+                {t.errors.file}
+              </p>
+            )}
+            {/* Re-submission: the document already sent stays unless Suzue asked for a new one (owner, 2026-12-09) */}
+            {resubmit && (
+              <p className="small muted" style={{ margin: '4px 0 0' }}>
+                {resubmit.needDoc ? t.resub.docNeeded : docRequired ? null : t.resub.docKept}
+              </p>
+            )}
           </div>
-          {fileTooBig && (
-            <p className="small simx-warn" role="alert">
-              {t.errors.file}
-            </p>
-          )}
-          {/* Re-submission: the document already sent stays unless Suzue asked for a new one (owner, 2026-12-09) */}
-          {resubmit && (
-            <p className="small muted" style={{ margin: '4px 0 0' }}>
-              {resubmit.needDoc ? t.resub.docNeeded : docRequired ? null : t.resub.docKept}
-            </p>
-          )}
         </Field>
       </Group>
 
@@ -430,7 +456,7 @@ export default function ApplyForm({ lang = 'ja', service = null, resubmit = null
         done={done.consent}
         title={
           <>
-            {t.sections.consent} <span className="small muted">（{t.required}）</span>
+            {t.sections.consent} <span className="small muted">{t.paren(t.required)}</span>
           </>
         }
       >
@@ -549,7 +575,10 @@ export default function ApplyForm({ lang = 'ja', service = null, resubmit = null
           ))}
         </ul>
         <p className="small" style={{ margin: '12px 0 0' }}>
-          <a href={href(lang, '/partners/terms')}>{t.termsLink}</a>
+          {/* A new tab, as in step 5: leaving the form would lose the attached file */}
+          <a href={href(lang, '/partners/terms')} target="_blank" rel="noopener">
+            {t.termsLink}
+          </a>
         </p>
       </div>
       {firstOpen >= 0 && (
@@ -557,6 +586,8 @@ export default function ApplyForm({ lang = 'ja', service = null, resubmit = null
           {/* A number typed wrong in step 4 is named with the server's own message (owner, 2026-12-08) */}
           {regBad ? (
             <a href="#reg_number">{t.errors.regNumber}</a>
+          ) : emailBad && STEP_IDS[firstOpen] === 'step-contact' ? (
+            <a href="#email">{t.errors.email}</a>
           ) : (
             <a href={`#${STEP_IDS[firstOpen]}`}>{t.missing(STEP_NUMBERS[firstOpen], STEP_TITLES[firstOpen])}</a>
           )}

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 
 /**
@@ -12,6 +12,18 @@ import Link from 'next/link';
 export default function HeaderNav({ brand, driverLinks, account, labels }) {
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
+  const btnRef = useRef(null);
+  // Escape closes the open menu and returns the keyboard to its button
+  useEffect(() => {
+    if (!open) return undefined;
+    const onKey = (e) => {
+      if (e.key !== 'Escape') return;
+      setOpen(false);
+      btnRef.current?.focus();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [open]);
   const item = (l) => (
     <Link key={l.href} href={l.href} className={l.cls}>
       {l.label}
@@ -24,6 +36,7 @@ export default function HeaderNav({ brand, driverLinks, account, labels }) {
           {brand}
           <button
             type="button"
+            ref={btnRef}
             className="menu-btn"
             aria-expanded={open}
             aria-controls="main-menu"

@@ -50,7 +50,7 @@ export function CategoryField({ label, choose, options, required, lang, changed 
     <div className="sim-category form">
       <div className={`apply-row${changed ? ' is-changed' : ''}`}>
         <label htmlFor="category">
-          {label} <span className="small muted">（{required}）</span>
+          {label} <span className="small muted">{lang === 'en' ? `(${required})` : `（${required}）`}</span>
           {changed && <span className="changed-tag">{changed}</span>}
         </label>
         <select id="category" required value={s.category} onChange={(e) => s.setCategory(e.target.value)}>

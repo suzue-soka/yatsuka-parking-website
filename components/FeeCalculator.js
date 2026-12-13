@@ -1,9 +1,10 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { calculateFee, toMinutes, fromMinutes, formatDateTime, formatTime, formatDuration, yen, REPORT_HOURS } from '@/lib/fees';
+import { calculateFee, toMinutes, fromMinutes, formatDateTime, formatTime, formatDuration, yen, REPORT_HOURS, WORKS } from '@/lib/fees';
 import { getContent } from '@/lib/content';
 import { markDate } from '@/lib/mark-date';
+import { href } from '@/lib/i18n';
 
 const HOURS = Array.from({ length: 24 }, (_, i) => String(i).padStart(2, '0'));
 const MINUTES = Array.from({ length: 60 }, (_, i) => String(i).padStart(2, '0'));
@@ -69,6 +70,8 @@ export default function FeeCalculator({ lang = 'ja' }) {
   const a = toMinutes(arrive.date, arrive.hour, arrive.minute);
   const b = toMinutes(leave.date, leave.hour, leave.minute);
   const r = calculateFee(a, b);
+  // The news says there is no charge during the works: say so beside an amount for those days
+  const inWorks = a < toMinutes(WORKS.until, 0, 0) && b > toMinutes(WORKS.from, 0, 0);
 
   const addFromArrival = (mins) => {
     if (Number.isNaN(a)) return;
@@ -114,6 +117,14 @@ export default function FeeCalculator({ lang = 'ja' }) {
               </span>
             </div>
           </div>
+
+          {inWorks && (
+            <p className="alert" role="note">
+              {t.worksNote[0]}
+              <a href={href(lang, `/news/${WORKS.slug}`)}>{t.worksNote[1]}</a>
+              {t.worksNote[2]}
+            </p>
+          )}
 
           {r.long && (
             <p className="alert" role="note">
