@@ -1,8 +1,11 @@
+import { plainError } from '@/lib/content/admin-ask';
+
 // Result message after an admin or portal form (?ok= / ?warn= / ?err=).
-export default function Notice({ sp, o, extra = {} }) {
+// With `lang` (admin), the message is shown as a plain sentence instead of the database's text.
+export default function Notice({ sp, o, extra = {}, lang }) {
   if (sp?.ok) return <p className="ok">{extra[sp.ok] || o.saved}</p>;
   if (sp?.warn) return <p className="alert" role="alert">{(extra[sp.wk] || extra.warnPrefix || o.error) + sp.warn}</p>;
-  if (sp?.err) return <p className="alert" role="alert">{o.error + sp.err}</p>;
+  if (sp?.err) return <p className="alert" role="alert">{lang ? plainError(lang, sp.err) : o.error + sp.err}</p>;
   return null;
 }
 

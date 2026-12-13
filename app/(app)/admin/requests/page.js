@@ -8,6 +8,7 @@ import { appText } from '@/lib/content/app';
 import { onbText } from '@/lib/content/onboarding';
 import { jstDateTime } from '@/lib/dates';
 import { closeInquiry, reviewChange, confirmMachineReport } from '../actions';
+import { askText } from '@/lib/content/admin-ask';
 import { guideText } from '@/lib/content/guide';
 import ConfirmButton from '@/components/ConfirmButton';
 
@@ -24,6 +25,7 @@ export default async function AdminRequests({ searchParams }) {
   const A = O.admin;
   const F = O.company.fields;
   const G = guideText(lang);
+  const Q = askText(lang);
   const sp = await searchParams;
 
   const [{ data: inquiries }, { data: changes }, { data: reports }] = await Promise.all([
@@ -43,7 +45,7 @@ export default async function AdminRequests({ searchParams }) {
   return (
     <section className="wrap section app-page pd-page svc-partners">
       <PageTitle title={A.requests} />
-      <Notice sp={sp} o={O} />
+      <Notice lang={lang} sp={sp} o={O} />
 
       <h2 style={{ fontSize: 20 }}>{A.inquiries}</h2>
       {(inquiries || []).length === 0 && <p className="muted">{A.noneOpen}</p>}
@@ -57,7 +59,7 @@ export default async function AdminRequests({ searchParams }) {
           <form action={closeInquiry} className="form">
             <input type="hidden" name="inquiry" value={q.id} />
             <label htmlFor={`a${q.id}`}>{A.answer}</label>
-            <textarea id={`a${q.id}`} name="answer" maxLength={5000} style={{ minHeight: 80 }} />
+            <textarea id={`a${q.id}`} name="answer" required maxLength={5000} style={{ minHeight: 80 }} />
             <SubmitButton className="btn btn-primary">
               {A.close}
             </SubmitButton>
@@ -99,10 +101,10 @@ export default async function AdminRequests({ searchParams }) {
             <label htmlFor={`n${r.id}`}>{A.note}</label>
             <input id={`n${r.id}`} name="note" type="text" maxLength={1000} />
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-              <SubmitButton className="btn btn-primary" name="decision" value="approve">
+              <SubmitButton className="btn btn-primary" name="decision" value="approve" confirm={Q.approveChange}>
                 {A.approveChange}
               </SubmitButton>
-              <SubmitButton className="btn btn-line" name="decision" value="reject">
+              <SubmitButton className="btn btn-line" name="decision" value="reject" confirm={Q.rejectChange}>
                 {A.rejectChange}
               </SubmitButton>
             </div>

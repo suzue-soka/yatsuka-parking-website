@@ -4,6 +4,7 @@ import ConfirmButton from '@/components/ConfirmButton';
 import InvoiceLines from '@/components/InvoiceLines';
 import { getAppLang } from '@/lib/app-lang';
 import { amsText, invLabels } from '@/lib/content/ams';
+import { askText, plainError } from '@/lib/content/admin-ask';
 import { jstToday, yen } from '@/lib/dates';
 import { balanceDueDate } from '@/lib/holidays';
 import { issueGeneralInvoice, cancelGeneralInvoice, markGeneralInvoicePaid } from './actions';
@@ -27,8 +28,8 @@ export default async function GeneralInvoices({ searchParams }) {
     .like('invoice_no', 'GN%')
     .order('created_at', { ascending: false })
     .limit(200);
-  const okMsg = sp?.ok === 'issued' ? A.issuedOk(sp.no || '') : sp?.ok === 'cancelled' ? A.invStatus.cancelled : sp?.ok === 'paid' ? A.invStatus.paid : null;
-  const errMsg = sp?.err ? A.errors[sp.err] || A.errors.save(sp.err) : null;
+  const okMsg = sp?.ok === 'issued' ? A.issuedOk(sp.no || '') : sp?.ok === 'cancelled' ? askText(lang).cancelled : sp?.ok === 'paid' ? A.invStatus.paid : null;
+  const errMsg = sp?.err ? A.errors[sp.err] || plainError(lang, sp.err) : null;
 
   return (
     <section className="wrap section app-page pd-page">
@@ -62,16 +63,16 @@ export default async function GeneralInvoices({ searchParams }) {
           <p className="muted" style={{ marginBottom: 0 }}>{A.genNone}</p>
         ) : (
           <div className="table-wrap">
-            <table>
+            <table className="adm-table">
               <tbody>
                 {invoices.map((i) => (
                   <tr key={i.id}>
-                    <td className="num" style={nowrap}>{i.invoice_no}</td>
+                    <td className="num c-a" style={nowrap}>{i.invoice_no}</td>
                     <td>{i.recipient_name}</td>
                     <td className="num small" style={nowrap}>{i.issued_on} → {i.due_on}</td>
                     <td className="right num" style={nowrap}>{yen(i.total_yen)}円</td>
-                    <td>{A.invStatus[i.status]}</td>
-                    <td style={nowrap}>
+                    <td className="c-s">{A.invStatus[i.status]}</td>
+                    <td className="c-x">
                       <a className="btn btn-line" href={`/admin/hourly/invoices/${i.id}/pdf?view=1`} target="_blank" rel="noopener">{A.pdf}</a>
                       {i.status === 'issued' && (
                         <form action={markGeneralInvoicePaid} style={{ display: 'inline-block', marginLeft: 6 }}>

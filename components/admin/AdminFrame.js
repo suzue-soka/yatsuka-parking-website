@@ -34,6 +34,21 @@ export default function AdminFrame({ lang, email, children }) {
     };
   }, [me]);
 
+  // Phone menu: the focus goes into it when it opens and back to its button on close; Escape closes it.
+  const burgerRef = useRef(null);
+  const closeRef = useRef(null);
+  useEffect(() => {
+    if (!menu) return undefined;
+    const burger = burgerRef.current;
+    closeRef.current?.focus();
+    const onKey = (e) => e.key === 'Escape' && setMenu(false);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      burger?.focus();
+    };
+  }, [menu]);
+
   const main = adminLinks(lang).map((l) => ({ ...l, also: [] }));
   // The list is the 提携店舗 item itself; the other partner pages are indented under it.
   const score = (l) => Math.max(...[l.href, ...l.also].map((h) => (path === h || path.startsWith(`${h}/`) ? h.length : -1)));
@@ -54,7 +69,7 @@ export default function AdminFrame({ lang, email, children }) {
     <div className={`pd-shell${menu ? ' is-menu' : ''}`}>
       <IdleWatch />
       <aside className="pd-side" id="pd-side" aria-label={L.nav.menu}>
-        <button type="button" className="pd-icon-btn pd-side-close" onClick={() => setMenu(false)} aria-label={L.nav.close}>
+        <button type="button" ref={closeRef} className="pd-icon-btn pd-side-close" onClick={() => setMenu(false)} aria-label={L.nav.close}>
           <X size={18} aria-hidden="true" />
         </button>
         <nav className="pd-nav">
@@ -69,7 +84,7 @@ export default function AdminFrame({ lang, email, children }) {
       <div className="pd-scrim" onClick={() => setMenu(false)} aria-hidden="true" />
       <div className="pd-main">
         <header className="pd-top">
-          <button type="button" className="pd-icon-btn pd-burger" onClick={() => setMenu(true)} aria-label={L.nav.menu} aria-controls="pd-side" aria-expanded={menu}>
+          <button type="button" ref={burgerRef} className="pd-icon-btn pd-burger" onClick={() => setMenu(true)} aria-label={L.nav.menu} aria-controls="pd-side" aria-expanded={menu}>
             <Menu size={18} aria-hidden="true" />
           </button>
           <div className="pd-top-title">{path === '/admin' ? <h1>{title}</h1> : <p className="pd-top-name">{title}</p>}</div>

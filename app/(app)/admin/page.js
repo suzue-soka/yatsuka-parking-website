@@ -110,7 +110,7 @@ export default async function AdminHome({ searchParams }) {
   return (
     <section className="wrap section app-page pd-page">
       {/* The page name is the top bar heading of the admin frame (one fact once per page). */}
-      <Notice sp={sp} o={onbText(lang)} />
+      <Notice sp={sp} lang={lang} o={onbText(lang)} />
 
       {/* One frame per service, each with its own colour (owner, 2026-12-06) */}
       <div className="svc-pair">
@@ -216,7 +216,7 @@ export default async function AdminHome({ searchParams }) {
         </div>
       </div>
 
-      <p className="small" style={{ marginTop: 16 }}>{guideText(lang).admin.amsLine}</p>
+      <p className="small" style={{ marginTop: 16 }}>{guideText(lang).admin.amsLine.split(/(\d{4}-\d{3}-\d{3})/).map((x, i) => (i % 2 ? <span key={i} style={nowrap}>{x}</span> : x))}</p>
     </section>
   );
 }

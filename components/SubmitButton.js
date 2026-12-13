@@ -1,28 +1,39 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useFormStatus } from 'react-dom';
 import { useLang } from '@/components/LangProvider';
 
 export const PENDING = { ja: '処理中…', en: 'Processing…', zh: '处理中…' };
 const ASK = {
-  ja: { yes: 'はい、実行する', no: 'キャンセル' },
-  en: { yes: 'Yes, go ahead', no: 'Cancel' },
-  zh: { yes: '是，执行', no: '取消' },
+  ja: '戻る',
+  en: 'Go back',
+  zh: '返回',
 };
 
 // Submit button that shows "処理中…" with a spinner and cannot be clicked again while the
 // form is being sent, so an action (e.g. an invitation email) runs only once.
 // With `confirm`, the first click asks on the page itself (browser pop-ups are blocked in
-// some browsers, including in-app browsers), and only "はい" sends the form.
+// some browsers, including in-app browsers), and only the second button, named after the action, sends the
+// form. "戻る" is selected first and Escape does the same. Enter in a field of the form never sends it: the
+// disabled submit button (NoEnter) is the form's default button, also before the page's script has loaded.
 // With `require` (a field name) and `requireMsg`, the button first checks that field is filled in and
 // otherwise shows `requireMsg` right under the button and focuses the field (e.g. the write-off note).
+// First submit button of the form, disabled: browsers then ignore Enter in the form's fields.
+export const NoEnter = () => <button type="submit" disabled hidden aria-hidden="true" tabIndex={-1} />;
+
 export default function SubmitButton({ children, className = 'btn btn-primary', confirm, require, requireMsg, ...props }) {
   const { pending } = useFormStatus();
   const lang = useLang();
   const [asking, setAsking] = useState(false);
   const [missing, setMissing] = useState(false);
-  const a = ASK[lang] || ASK.ja;
+  const openRef = useRef(null);
+  const wasAsking = useRef(false);
+  // Back from the question: the keyboard returns to the button that asked it.
+  useEffect(() => {
+    if (wasAsking.current && !asking) openRef.current?.focus();
+    wasAsking.current = asking;
+  }, [asking]);
 
   // Returns true when the required field is empty (and shows the message).
   const checkRequired = (e) => {
@@ -54,7 +65,17 @@ export default function SubmitButton({ children, className = 'btn btn-primary', 
   if (confirm && !asking) {
     return (
       <>
-        <button type="button" className={className} onClick={(e) => !checkRequired(e) && setAsking(true)}>
+        <NoEnter />
+        <button
+          type="button"
+          ref={openRef}
+          className={className}
+          onClick={(e) => {
+            if (checkRequired(e)) return;
+            if (!props.formNoValidate && e.currentTarget.form?.reportValidity() === false) return;
+            setAsking(true);
+          }}
+        >
           {children}
         </button>
         {missingNote}
@@ -64,14 +85,25 @@ export default function SubmitButton({ children, className = 'btn btn-primary', 
 
   if (confirm && asking) {
     return (
-      <div className="confirm-box" role="alertdialog" aria-live="assertive">
+      <div
+        className="confirm-box"
+        role="alertdialog"
+        aria-label={typeof confirm === 'string' ? confirm : undefined}
+        onKeyDown={(e) => {
+          if (e.key === 'Escape') {
+            e.stopPropagation();
+            setAsking(false);
+          }
+        }}
+      >
+        <NoEnter />
         <p style={{ margin: '0 0 10px', fontWeight: 700 }}>{confirm}</p>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-          <button type="submit" className="btn btn-primary" autoFocus {...props}>
-            {a.yes}
+          <button type="submit" className={className.includes('btn-danger') ? 'btn btn-danger' : 'btn btn-primary'} {...props}>
+            {children}
           </button>
-          <button type="button" className="btn btn-line" onClick={() => setAsking(false)}>
-            {a.no}
+          <button type="button" className="btn btn-line" autoFocus onClick={() => setAsking(false)}>
+            {ASK[lang] || ASK.ja}
           </button>
         </div>
       </div>

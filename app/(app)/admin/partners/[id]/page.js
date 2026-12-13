@@ -29,6 +29,7 @@ import { applicationSnapshot } from '@/lib/application-form';
 import { duplicates, settingsFlags } from '@/lib/precheck';
 import { SignCard } from '@/components/SignSheet';
 import { machinesOf, buttonValue, two } from '@/lib/button-ids';
+import { askText } from '@/lib/content/admin-ask';
 import { markDate } from '@/lib/mark-date';
 import { parsePaperQty, paperText, paperQtyOf } from '@/lib/paper-order';
 import { getContent } from '@/lib/content';
@@ -36,8 +37,11 @@ import { getContent } from '@/lib/content';
 const paperNames = (l) => getContent(l).validator.paper.items.map((x) => x.name);
 
 export const dynamic = 'force-dynamic';
-export async function generateMetadata() {
-  return { title: onbText(await getAppLang()).admin.partners, robots: { index: false, follow: false } };
+export async function generateMetadata({ params }) {
+  const { supabase } = await requireAdmin();
+  const { data: p } = await supabase.from('partners').select('name').eq('id', (await params).id).maybeSingle();
+  const list = onbText(await getAppLang()).admin.partners;
+  return { title: p?.name ? `${p.name} | ${list}` : list, robots: { index: false, follow: false } };
 }
 
 function Row({ label, children }) {
@@ -140,7 +144,7 @@ export default async function AdminPartner({ params, searchParams }) {
       <p className="small">
         <Link href="/admin/partners">{A.back}</Link>
       </p>
-      <Notice sp={sp} o={O} extra={{ invited: A.invited, warnPrefix: A.approvedNoInvite, storesSaved: A.storesSaved, reqDecided: A.reqDecided, reqNoMail: A.reqNoMail, mfaReset: A.mfaResetDone, mfaResetNoMail: A.mfaResetNoMail, rejectNoMail: A.rejectNoMail, fixSent: A.review.fixSent, fixNoMail: A.review.fixNoMail, resubSent: RT.sent, resubNoMail: RT.noMail, callSaved: A.calls.saved, serviceStarted: A.serviceStarted, usageReset: W.resetDone, termSaved: TM.saved, termCancelled: TM.cancelled, terminated: TM.done, regChecked: A.reg.checked, regBad: A.reg.bad, ...FT.saved }} />
+      <Notice lang={lang} sp={sp} o={O} extra={{ invited: A.invited, warnPrefix: A.approvedNoInvite, storesSaved: A.storesSaved, reqDecided: A.reqDecided, reqNoMail: A.reqNoMail, mfaReset: A.mfaResetDone, mfaResetNoMail: A.mfaResetNoMail, rejectNoMail: A.rejectNoMail, fixSent: A.review.fixSent, fixNoMail: A.review.fixNoMail, resubSent: RT.sent, resubNoMail: RT.noMail, callSaved: A.calls.saved, serviceStarted: A.serviceStarted, usageReset: W.resetDone, termSaved: TM.saved, termCancelled: TM.cancelled, terminated: TM.done, regChecked: A.reg.checked, regBad: A.reg.bad, ...FT.saved }} />
 
       <AmanoNotice sp={sp} A={A} />
 
@@ -388,6 +392,7 @@ export default async function AdminPartner({ params, searchParams }) {
 
           {p.status !== 'applied' && p.status !== 'rejected' && (
             <FlatContractCard
+              lang={lang}
               D={dashText(lang)}
               p={p}
               contracts={flatContracts || []}
@@ -497,7 +502,7 @@ export default async function AdminPartner({ params, searchParams }) {
                         <ConfirmButton className="btn btn-primary" name="decision" value="approve" message={A.reqApproveConfirm}>
                           {A.reqApprove}
                         </ConfirmButton>
-                        <ConfirmButton className="btn btn-line" name="decision" value="reject" message={A.reqRejectConfirm}>
+                        <ConfirmButton className="btn btn-line" name="decision" value="reject" formNoValidate message={A.reqRejectConfirm}>
                           {A.reqReject}
                         </ConfirmButton>
                       </div>
@@ -516,6 +521,7 @@ export default async function AdminPartner({ params, searchParams }) {
                   <p className="small" style={{ margin: 0 }}>
                     <strong className="num">{inv.invoice_no}</strong> · {B.kinds[inv.kind]} · {T.yen(yen(inv.total_yen))} · {A.dueShort}
                     {inv.due_on || '—'}
+                    {inv.due_on && inv.due_on < jstToday() && <> <span className="pd-pill is-overdue">{askText(lang).overdue}</span></>}
                   </p>
                   <input type="hidden" name="id" value={p.id} />
                   <input type="hidden" name="invoice" value={inv.id} />
@@ -687,16 +693,16 @@ export default async function AdminPartner({ params, searchParams }) {
           {(invoices || []).length > 0 && (
             <div className="card table-wrap">
               <h2 style={{ marginTop: 0, fontSize: 20 }}>{A.invoices}</h2>
-              <table>
+              <table className="adm-table">
                 <tbody>
                   {invoices.map((i) => (
                     <tr key={i.id}>
-                      <td className="num">
+                      <td className="num nowrap c-a">
                         <Link href={`/portal/invoices/${i.id}`}>{i.invoice_no}</Link>
                       </td>
                       <td>{B.kinds[i.kind]}</td>
-                      <td className="right num">{T.yen(yen(i.total_yen))}</td>
-                      <td>{B.invStatus[i.status]}</td>
+                      <td className="right num nowrap">{T.yen(yen(i.total_yen))}</td>
+                      <td className="c-s">{B.invStatus[i.status]}</td>
                       <td className="small">
                         {(i.payments || []).map((x) => `${x.paid_on} ${T.yen(yen(x.amount_yen))}`).join(', ')}
                       </td>
