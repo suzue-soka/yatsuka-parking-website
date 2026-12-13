@@ -7,6 +7,7 @@ import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { useLang } from '@/components/LangProvider';
 import { appText } from '@/lib/content/app';
+import { forgetMyDevices } from '@/lib/actions/login';
 
 export default function SetPassword() {
   const router = useRouter();
@@ -25,6 +26,8 @@ export default function SetPassword() {
     const { error: err } = await supabase.auth.updateUser({ password: pw });
     setBusy(false);
     if (err) return setError(t.failed);
+    // A new password: remembered devices ask for the code again (owner, 2026-12-13).
+    await forgetMyDevices().catch(() => {});
     router.replace('/login/mfa');
   }
 

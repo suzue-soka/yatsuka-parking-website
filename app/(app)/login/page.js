@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation';
 import { createClient, getClaims } from '@/lib/supabase/server';
 import LoginClient from './LoginClient';
+import { isVerified } from '@/lib/login-verified';
 
 export const dynamic = 'force-dynamic';
 
@@ -14,7 +15,7 @@ export default async function LoginPage({ searchParams }) {
   const claims = await getClaims(supabase);
   if (claims) {
     const next = safe(sp?.next);
-    if (claims.aal === 'aal2') redirect(next || '/portal');
+    if (isVerified(claims)) redirect(next || '/portal');
     redirect(`/login/mfa${next ? `?next=${encodeURIComponent(next)}` : ''}`);
   }
   return <LoginClient />;

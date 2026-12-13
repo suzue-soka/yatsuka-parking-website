@@ -8,34 +8,61 @@ import { useLang } from '@/components/LangProvider';
 import { onbText } from '@/lib/content/onboarding';
 import { appText } from '@/lib/content/app';
 import { plainError } from '@/lib/content/admin-ask';
+import { emailChangeSendCode, emailChangeConfirm, forgetMyDevices } from '@/lib/actions/login';
 
 // Change login email or password (signed-in user, two-step verified).
+// Email change needs a code sent to the current login email; both changes make remembered devices ask for the
+// code again (owner, 2026-12-13).
 export default function AccountForms({ email }) {
   const lang = useLang();
   const A = onbText(lang).account;
   const P = appText(lang).password;
   const [msg, setMsg] = useState({});
   const [busy, setBusy] = useState(false);
+  // Email change: null = enter the new address; { to } = code sent to the current address, enter it.
+  const [emailStep, setEmailStep] = useState(null);
 
   async function changeEmail(e) {
     e.preventDefault();
-    const next = new FormData(e.currentTarget).get('email');
+    const fd = new FormData(e.currentTarget);
+    const next = String(fd.get('email') || '').trim();
     setBusy(true);
-    const { error } = await createClient().auth.updateUser({ email: next }, { emailRedirectTo: `${window.location.origin}/auth/callback?next=email` });
+    if (!emailStep) {
+      const r = await emailChangeSendCode();
+      setBusy(false);
+      if (r.sent === 'failed') return setMsg({ email: { err: A.codeFailed } });
+      setEmailStep({ to: next });
+      return setMsg({ email: { ok: r.sent === 'wait' ? A.codeWait : A.codeSent } });
+    }
+    const r = await emailChangeConfirm(emailStep.to, String(fd.get('code') || ''));
     setBusy(false);
-    setMsg({ email: error ? { err: plainError(lang, error.code || error.message, false) } : { ok: A.emailSent } });
+    if (r.ok) {
+      setEmailStep(null);
+      return setMsg({ email: { ok: A.emailSent } });
+    }
+    if (r.error === 'update') {
+      setEmailStep(null);
+      return setMsg({ email: { err: plainError(lang, r.detail, false) } });
+    }
+    if (r.error === 'wrong') return setMsg({ email: { err: A.codeWrong } });
+    setEmailStep(null);
+    setMsg({ email: { err: A.codeExpired } });
   }
 
   async function changePassword(e) {
     e.preventDefault();
-    const fd = new FormData(e.currentTarget);
+    const form = e.currentTarget;
+    const fd = new FormData(form);
     const pw = String(fd.get('pw'));
     if (pw.length < 12) return setMsg({ pw: { err: P.tooShort } });
     if (pw !== fd.get('pw2')) return setMsg({ pw: { err: P.mismatch } });
     setBusy(true);
     const { error } = await createClient().auth.updateUser({ password: pw });
     setBusy(false);
-    if (!error) e.currentTarget?.reset?.();
+    if (!error) {
+      form.reset();
+      await forgetMyDevices().catch(() => {});
+    }
     setMsg({ pw: error ? { err: plainError(lang, error.code || error.message, false) } : { ok: A.pwDone } });
   }
 
@@ -49,10 +76,16 @@ export default function AccountForms({ email }) {
           {A.email}：{email}
         </p>
         <label htmlFor="new-email">{A.newEmail}</label>
-        <input id="new-email" name="email" type="email" required autoComplete="email" />
+        <input id="new-email" name="email" type="email" required autoComplete="email" readOnly={Boolean(emailStep)} />
+        {emailStep && (
+          <>
+            <label htmlFor="email-code">{A.codeLabel}</label>
+            <input id="email-code" name="code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required />
+          </>
+        )}
         <Msg m={msg.email} />
         <button className="btn btn-line" type="submit" disabled={busy}>
-          {A.changeEmail}
+          {emailStep ? A.changeEmail : A.sendCode}
         </button>
       </form>
       <form className="card form" onSubmit={changePassword}>
