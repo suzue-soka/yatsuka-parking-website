@@ -3,6 +3,9 @@
   --navy-2: #0e4a8a;
   --orange: #f27420;
   --orange-text: #b8470b;
+  /* Text contrast of at least 4.5 (design audit, 2026-12-13): navy text on orange, orange text on navy */
+  --navy-on-orange: #002b57;
+  --orange-on-navy: #ff8a3d;
   --grey: #5b6472;
   --grey-2: #3a4556;
   --line: #e3e7ed;
@@ -313,7 +316,7 @@ a {
   padding-bottom: 48px;
 }
 .hero .eyebrow {
-  color: var(--orange);
+  color: var(--orange-on-navy);
   font-size: 14px;
   font-weight: 500;
   letter-spacing: 0.06em;
@@ -350,7 +353,7 @@ a {
 }
 .btn-primary {
   background: var(--orange);
-  color: var(--navy);
+  color: var(--navy-on-orange);
 }
 /* External link symbol after a button's label (owner, 2026-12-04) */
 .btn .ext-icon {
@@ -740,12 +743,27 @@ tbody tr {
     align-items: start;
   }
 }
-.faq-group-title {
-  font-size: 15px;
-  color: var(--navy-2);
-  margin: 0 0 10px;
-  padding-left: 10px;
-  border-left: 4px solid var(--navy-2);
+/* Arrow on boxes that open: FAQ and the simulator's breakdown */
+.faq summary,
+.breakdown summary {
+  justify-content: space-between;
+  gap: 12px;
+}
+.faq summary::after,
+.breakdown summary::after {
+  content: '';
+  flex: none;
+  width: 9px;
+  height: 9px;
+  margin: -5px 4px 0 0;
+  border: solid var(--navy);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+.faq details[open] > summary::after,
+.breakdown[open] > summary::after {
+  margin-top: 5px;
+  transform: rotate(225deg);
 }
 .faq details p {
   margin: 0 0 16px;
@@ -1304,7 +1322,7 @@ html {
 }
 .hero h1 .h1-sub {
   font-size: 0.62em;
-  color: var(--orange);
+  color: var(--orange-on-navy);
   line-height: 1.35;
 }
 .hero h1 .h1-sub a {
@@ -2597,7 +2615,7 @@ p.rates-sub-row.rates-pc {
 }
 .flow-shop .flow-who {
   background: var(--orange);
-  color: var(--white);
+  color: var(--navy-on-orange);
 }
 .flow-suzue .flow-who {
   background: var(--white);
@@ -3071,7 +3089,7 @@ p {
 #rates .rate-cards { gap: 26px 16px !important; margin-top: 14px; }
 #rates .rate { border: 2px solid var(--navy) !important; border-radius: 18px; padding: 0 !important; overflow: visible; gap: 0 !important; display: block !important; position: relative; background: var(--white); }
 #rates .rate .row { position: absolute; top: -15px; left: 16px; display: inline-flex; gap: 10px; background: var(--navy); color: var(--white); padding: 5px 16px; border-radius: 999px; align-items: baseline; line-height: 1.3; }
-#rates .rate.accent .row { background: var(--orange); color: var(--navy); }
+#rates .rate.accent .row { background: var(--orange); color: var(--navy-on-orange); }
 #rates .rate .row strong { font-size: 17px; }
 #rates .rate .row .muted { color: inherit !important; font-weight: 700; font-size: 14px; }
 #rates .rate .rate-body { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 24px 18px 14px; flex-wrap: wrap; }
@@ -3100,7 +3118,7 @@ p {
 #monthly .monthly-apply > strong { display: inline-block; background: var(--navy); color: var(--white); font-size: 15px; line-height: 1.3; padding: 5px 16px; border-radius: 999px; margin-bottom: 12px; }
 #monthly .monthly-apply ol { list-style: none; margin: 0 0 18px; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; counter-reset: st; }
 #monthly .monthly-apply li { counter-increment: st; position: relative; border: 2px solid var(--navy); border-radius: 10px; background: var(--white); padding: 12px 8px; text-align: center; font-weight: 700; font-size: 15px; line-height: 1.4; margin: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; }
-#monthly .monthly-apply li::before { content: 'STEP 0' counter(st); background: var(--orange); color: var(--navy); font: 800 12px/1 var(--font-num); letter-spacing: 0.06em; padding: 5px 12px; border-radius: 999px; }
+#monthly .monthly-apply li::before { content: 'STEP 0' counter(st); background: var(--orange); color: var(--navy-on-orange); font: 800 12px/1 var(--font-num); letter-spacing: 0.06em; padding: 5px 12px; border-radius: 999px; }
 /* Arrow point on the right edge of a step box */
 #monthly .monthly-apply li:not(:last-child)::after { content: ''; position: absolute; right: -12px; top: 50%; width: 20px; height: 20px; background: var(--white); border-top: 2px solid var(--navy); border-right: 2px solid var(--navy); transform: translateY(-50%) rotate(45deg); }
 #monthly .m-txt { word-break: keep-all; overflow-wrap: anywhere; }
@@ -3148,15 +3166,16 @@ p {
 
 @media (max-width: 700px) {
   #rates .rate-cards { display: grid !important; grid-template-columns: 1fr 1fr !important; gap: 10px !important; margin-top: 18px; }
-  #rates .rate .row { left: 10px; padding: 4px 10px; gap: 6px; }
+  #rates .rate .row { left: 6px; padding: 4px 8px; gap: 4px; }
   #rates .rate .row strong { font-size: 15px; }
-  #rates .rate .row .muted { font-size: 11px; white-space: nowrap; }
+  #rates .rate .row strong { white-space: nowrap; }
+  #rates .rate .row .muted { font-size: 13px; white-space: nowrap; }
   #rates .rate .rate-body { padding: 20px 12px 12px; flex-direction: column; align-items: flex-start; gap: 8px; }
   /* The time unit drops under the price when the pair is wider than the card (Chinese) */
   #rates .rate .price { font-size: 28px; white-space: normal; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 6px; }
   #rates .rate .price .muted { white-space: nowrap; }
-  #rates .rate:lang(zh) .row { left: 6px; padding: 4px 8px; gap: 4px; }
-  #rates .rate:lang(zh) .row .muted { font-size: 10px; }
+  #rates .rate:is(:lang(zh), :lang(en)) .row { left: 4px; padding: 4px 7px; gap: 3px; }
+  #rates .rate:is(:lang(zh), :lang(en)) .row strong { font-size: 13px; }
   #rates .rate .cap { gap: 6px; }
   #rates .rate .cap-label { font-size: 12px; }
   #rates .rate .cap strong { font-size: 21px; }
@@ -5559,6 +5578,23 @@ p {
 .ticket-foot { font-size: 8.5px; white-space: nowrap; }
 .ticket-count { margin: 0; }
 @media (min-width: 760px) {
-  .sign-pair { flex-direction: row; align-items: center; justify-content: center; gap: 22px; }
-  .sign-pair > .sign-card { flex: 0 1 auto; width: 100%; max-width: 560px; aspect-ratio: 170 / 110; justify-content: center; }
+  .sign-pair > .sign-card { align-self: center; width: 100%; max-width: 560px; aspect-ratio: 170 / 110; justify-content: center; }
+}
+/* Side by side only where both fit: between 760 and 1199 px the ticket ran out of its box */
+@media (min-width: 1200px) {
+  .sign-pair { flex-direction: row; justify-content: center; gap: 22px; }
+  .sign-pair > .ticket-wrap { flex: none; }
+  .sign-pair > .sign-card { flex: 0 1 auto; min-width: 0; }
+}
+
+/* Chinese amounts (1,200日元) are wider: the maximum goes under its label, so both cards keep inside the margin */
+@media (max-width: 699px) {
+  #rates .rate:lang(zh) .cap { flex-direction: column; gap: 0; }
+}
+/* Very narrow phones: one rate card per row, and nothing wider than the screen */
+@media (max-width: 350px) {
+  #rates .rate-cards { grid-template-columns: 1fr !important; gap: 26px !important; }
+  #monthly .m-fee strong { font-size: 44px; }
+  .co-tel { font-size: 20px !important; }
+  .sim .hrs-time select { width: 36px; }
 }
