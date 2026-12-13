@@ -743,13 +743,6 @@ tbody tr {
     align-items: start;
   }
 }
-.faq-group-title {
-  font-size: 15px;
-  color: var(--navy-2);
-  margin: 0 0 10px;
-  padding-left: 10px;
-  border-left: 4px solid var(--navy-2);
-}
 /* Arrow on boxes that open: FAQ and the simulator's breakdown */
 .faq summary,
 .breakdown summary {

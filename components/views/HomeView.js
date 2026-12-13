@@ -442,9 +442,8 @@ export default function HomeView({ lang = 'ja' }) {
         <SectionHead kicker="FAQ" title={c.faq.title} id="faq-h" />
         {/* Grouped by what the visitor is doing; each answer is short and links to the section that holds the facts (owner, 2026-12-10) */}
         <div className="faq-groups">
-          {c.faq.groups.map((g) => (
-            <div key={g.title} className="faq-group">
-              <h3 className="faq-group-title">{g.title}</h3>
+          {c.faq.groups.map((g, i) => (
+            <div key={i} className="faq-group">
               {g.items.map((f) => (
                 <details key={f.q}>
                   <summary>
