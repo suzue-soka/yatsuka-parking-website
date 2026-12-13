@@ -21,7 +21,10 @@ export default async function Usage({ searchParams }) {
   if (!me) return <p className="section app-page">{t.noPartner}</p>;
   const L = portalDash(lang);
   const sp = await searchParams;
-  const ym = monthParam(sp?.m);
+  // No months after the current one (audit P20)
+  const thisMonth = jstToday().slice(0, 7);
+  const asked = monthParam(sp?.m);
+  const ym = asked > thisMonth ? thisMonth : asked;
   const { from, to } = monthRange(ym);
   const [rows, { data: flatContracts }] = await Promise.all([fetchValidations(supabase, from, to), supabase.from('flat_fee_contracts').select('*').order('from_month')]);
   const monthContract = contractFor(flatContracts, from);
@@ -46,7 +49,7 @@ export default async function Usage({ searchParams }) {
     <section className="section app-page pd-page">
       <h1 className="pd-page-title">{L.usage.title}</h1>
       {!showUsage ? (
-        <p className="pd-empty">{t.none}</p>
+        <p className="pd-empty">{L.usage.hidden}</p>
       ) : (
         <div className="pd-card">
           <div className="pd-card-head">
@@ -54,7 +57,7 @@ export default async function Usage({ searchParams }) {
             <span className="small muted num">{T.month(ym)}</span>
           </div>
           <div className="tiles">
-            {ym === today.slice(0, 7) && (
+            {ym === thisMonth && (
               <div className="tile">
                 <span className="tile-label">{L.kpi.today}</span>
                 <span className="tile-value num">{num(byDay.get(today)?.count || 0)}</span>
@@ -69,7 +72,7 @@ export default async function Usage({ searchParams }) {
               <span className="tile-value num">{T.yen(yen(sumMonth.cost))}</span>
             </div>
           </div>
-          <p className="small muted" style={{ margin: '8px 0 12px' }}>{t.provisional}</p>
+          <p className="small muted" style={{ margin: '8px 0 12px' }}>{ym === thisMonth && (monthContract ? L.usage.provisional : t.provisional)}</p>
           <DailyUsage
             days={days}
             monthDays={monthDays}
@@ -78,7 +81,7 @@ export default async function Usage({ searchParams }) {
             none={t.none}
             openLabel={dashText(lang).dayOpen}
             zero={['0', T.yen(0)]}
-            nav={[{ href: `/portal/usage?m=${shiftMonth(ym, -1)}`, label: T.prev }, { href: `/portal/usage?m=${shiftMonth(ym, 1)}`, label: T.next }]}
+            nav={[{ href: `/portal/usage?m=${shiftMonth(ym, -1)}`, label: T.prev }, { href: ym < thisMonth ? `/portal/usage?m=${shiftMonth(ym, 1)}` : null, label: T.next }]}
           />
         </div>
       )}

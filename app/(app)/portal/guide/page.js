@@ -19,7 +19,11 @@ export async function generateMetadata() {
 const KEEP = /(\+81-\d{1,3}-\d{2,4}-\d{3,4}|0\d{1,3}-\d{2,4}-\d{3,4}|¥[\d,]+|[\d,]+(?:円|日元)|(?:事業地番号|site number|场地编号|店舗ID|store ID|店铺ID) ?\d+|P\d{3})/g;
 const noBreak = (text) =>
   text.split(KEEP).map((part, i) =>
-    i % 2 ? (
+    /^(\+81|0)[\d-]+$/.test(part) && i % 2 ? (
+      <a key={i} className="num nowrap" href={`tel:${part.replaceAll('-', '')}`}>
+        {part}
+      </a>
+    ) : i % 2 ? (
       <span key={i} style={{ whiteSpace: 'nowrap' }}>
         {part}
       </span>
@@ -40,16 +44,25 @@ export default async function Guide({ searchParams }) {
   return (
     <section className="section app-page pd-page">
       <PageTitle title={G.title} />
-      <Notice sp={sp} o={O} />
+      <Notice sp={sp} o={O} lang={lang} detail={false} />
       <div className="grid" style={{ alignItems: 'start' }}>
         <div className="card" style={(reports || []).length ? undefined : { gridColumn: '1 / -1' }}>
           <p className="small" style={{ marginTop: 0 }}>
             {G.intro}
           </p>
-          {G.sections.map((s) => {
+          <nav className="guide-toc" aria-label={G.title}>
+            <ul>
+              {G.sections.map((s, i) => (
+                <li key={s.h}>
+                  <a href={`#${s.shop ? 'paper' : `s${i + 1}`}`}>{s.h}</a>
+                </li>
+              ))}
+            </ul>
+          </nav>
+          {G.sections.map((s, i) => {
             const List = s.ordered ? 'ol' : 'ul';
             return (
-              <div key={s.h} id={s.shop ? 'paper' : undefined}>
+              <div key={s.h} id={s.shop ? 'paper' : `s${i + 1}`} className="guide-sec">
                 <h2 style={{ fontSize: 20 }}>{s.h}</h2>
                 <List>
                   {s.items.map((x) => (
@@ -58,16 +71,16 @@ export default async function Guide({ searchParams }) {
                 </List>
                 {s.shop && (
                   <ul className="cart-rows shop-rows">
-                    {C.validator.paper.items.map((x, i) => (
+                    {C.validator.paper.items.map((x, k) => (
                       <li key={x.name} className="cart-row">
-                        <img className="cart-photo" src={`/images/sp7-${i ? 60 : 10}.jpg`} alt="" width={192} height={192} />
+                        <img className="cart-photo" src={`/images/sp7-${k ? 60 : 10}.jpg`} alt="" width={192} height={192} />
                         <div className="supply-info">
                           <span className="supply-name">SP-7 {x.name}</span>
                           <span className="supply-price nowrap">
                             <strong className="num">{x.price}</strong> <span className="small">{C.validator.priceNote}</span>
                           </span>
                         </div>
-                        <a className="btn btn-primary shop-btn" href={SITE.paperRollUrls[i]} target="_blank" rel="noopener noreferrer" aria-label={`SP-7 ${x.name} ${s.shop}`}>
+                        <a className="btn btn-primary shop-btn" href={SITE.paperRollUrls[k]} target="_blank" rel="noopener noreferrer" aria-label={`SP-7 ${x.name} ${s.shop}`}>
                           {s.shop}
                         </a>
                       </li>

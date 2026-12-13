@@ -40,13 +40,16 @@ export default async function Company({ searchParams }) {
   ]
     .sort((a, b) => (a.at < b.at ? 1 : -1))
     .map((r) => ({ ...r, date: jstDate(r.at), statusLabel: R.status[r.status] || r.status }));
+  // Latest value asked for each field that is still under review (history is newest first)
+  const asked = {};
+  for (const h of history || []) if (h.status === 'pending') for (const [k, v] of Object.entries(h.changes || {})) asked[k] ??= v;
   const billingFields = ['name', 'name_kana', 'representative', 'address', 'billing_name', 'billing_address'];
 
   return (
     <section className="section app-page pd-page">
       <StoreTabs store={O.nav.company} account={O.nav.account} />
       <PageTitle title={C.title} />
-      {sp?.ok !== 'logoSent' && <Notice sp={sp} o={O} extra={{ sent: O.sent }} />}
+      {sp?.ok !== 'logoSent' && <Notice sp={sp} o={O} extra={{ sent: O.sent }} lang={lang} detail={false} />}
       {sp?.logoErr && C.logoErr[sp.logoErr] && <p className="alert" role="alert">{C.logoErr[sp.logoErr]}</p>}
       <div className="grid" style={{ alignItems: 'start' }}>
         <div>
@@ -114,9 +117,11 @@ export default async function Company({ searchParams }) {
               {billingFields.map((k) => (
                 <div key={k} className="form">
                   <label htmlFor={k}>
-                    {F[k]} <span className="small muted">（{p[k] || '—'}）</span>
+                    {F[k]}
+                    {asked[k] && <span className="pd-pill is-unpaid field-tag">{C.reqStatus.pending}</span>}
                   </label>
-                  <input id={k} name={k} type="text" maxLength={300} />
+                  <input id={k} name={k} type="text" maxLength={300} defaultValue={p[k] || ''} aria-describedby={asked[k] ? `${k}-asked` : undefined} />
+                  {asked[k] && <p id={`${k}-asked`} className="small field-asked">{C.asked(asked[k])}</p>}
                 </div>
               ))}
               <SubmitButton className="btn btn-line">

@@ -6,7 +6,7 @@ import { portalDash } from '@/lib/content/portal-dash';
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { LayoutDashboard, ChartLine, Receipt, Printer, MessageCircle, Store, BookOpen, ScrollText, Bell, Menu, X, ChevronDown, LogOut } from 'lucide-react';
+import { LayoutDashboard, ChartLine, Receipt, Printer, MessageCircle, Store, BookOpen, ScrollText, Bell, PanelLeft, X, ChevronDown, LogOut } from 'lucide-react';
 import IdleWatch from '@/components/IdleWatch';
 import { markNoticesSeen } from '@/app/(app)/portal/actions';
 
@@ -51,6 +51,20 @@ export default function PortalFrame({ lang, name, code, email, notices, children
   useOutside(bellRef, bell, () => setBell(false));
   useOutside(meRef, me, () => setMe(false));
   useEffect(() => setMenu(false), [path]);
+  // Phone menu: the focus goes into it when it opens and back to its button on close; Escape closes it.
+  const burgerRef = useRef(null);
+  const closeRef = useRef(null);
+  useEffect(() => {
+    if (!menu) return undefined;
+    const burger = burgerRef.current;
+    closeRef.current?.focus();
+    const onKey = (e) => e.key === 'Escape' && setMenu(false);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      burger?.focus();
+    };
+  }, [menu]);
 
   const all = [...MAIN, ...REF];
   const score = ([href, , , also = []]) => Math.max(...[href, ...also].map((h) => (path === h || path.startsWith(`${h}/`) ? h.length : -1)));
@@ -75,7 +89,7 @@ export default function PortalFrame({ lang, name, code, email, notices, children
     <div className={`pd-shell${menu ? ' is-menu' : ''}`}>
       <IdleWatch />
       <aside className="pd-side" id="pd-side" aria-label={L.nav.menu}>
-        <button type="button" className="pd-icon-btn pd-side-close" onClick={() => setMenu(false)} aria-label={L.nav.close}>
+        <button type="button" ref={closeRef} className="pd-icon-btn pd-side-close" onClick={() => setMenu(false)} aria-label={L.nav.close}>
           <X size={18} aria-hidden="true" />
         </button>
         <nav className="pd-nav">
@@ -88,8 +102,10 @@ export default function PortalFrame({ lang, name, code, email, notices, children
       <div className="pd-scrim" onClick={() => setMenu(false)} aria-hidden="true" />
       <div className="pd-main">
         <header className="pd-top">
-          <button type="button" className="pd-icon-btn pd-burger" onClick={() => setMenu(true)} aria-label={L.nav.menu} aria-controls="pd-side" aria-expanded={menu}>
-            <Menu size={18} aria-hidden="true" />
+          {/* Named, so that it is not mistaken for the website's own menu button above it (audit P15) */}
+          <button type="button" ref={burgerRef} className="pd-icon-btn pd-burger is-named" onClick={() => setMenu(true)} aria-label={L.nav.menu} aria-controls="pd-side" aria-expanded={menu}>
+            <PanelLeft size={18} aria-hidden="true" />
+            <span>{L.nav.portal}</span>
           </button>
           <div className="pd-top-title">
             {isHome ? <h1>{L.welcome(name)}</h1> : <p className="pd-top-name">{name}</p>}
@@ -123,7 +139,7 @@ export default function PortalFrame({ lang, name, code, email, notices, children
             )}
           </div>
           <div className="pd-pop-wrap" ref={meRef}>
-            <button type="button" className="pd-me" onClick={() => { setMe((m) => !m); setBell(false); }} aria-expanded={me}>
+            <button type="button" className="pd-me" onClick={() => { setMe((m) => !m); setBell(false); }} aria-expanded={me} aria-label={`${L.profile.label} ${email || ''}`}>
               <span className="pd-avatar" aria-hidden="true">{(name || email || '?').trim().charAt(0)}</span>
               <span className="pd-me-mail">{email}</span>
               <ChevronDown size={16} aria-hidden="true" />

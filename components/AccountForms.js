@@ -7,6 +7,7 @@ import { createClient } from '@/lib/supabase/client';
 import { useLang } from '@/components/LangProvider';
 import { onbText } from '@/lib/content/onboarding';
 import { appText } from '@/lib/content/app';
+import { plainError } from '@/lib/content/admin-ask';
 
 // Change login email or password (signed-in user, two-step verified).
 export default function AccountForms({ email }) {
@@ -22,7 +23,7 @@ export default function AccountForms({ email }) {
     setBusy(true);
     const { error } = await createClient().auth.updateUser({ email: next }, { emailRedirectTo: `${window.location.origin}/auth/callback?next=email` });
     setBusy(false);
-    setMsg({ email: error ? { err: error.message } : { ok: A.emailSent } });
+    setMsg({ email: error ? { err: plainError(lang, error.code || error.message, false) } : { ok: A.emailSent } });
   }
 
   async function changePassword(e) {
@@ -35,7 +36,7 @@ export default function AccountForms({ email }) {
     const { error } = await createClient().auth.updateUser({ password: pw });
     setBusy(false);
     if (!error) e.currentTarget?.reset?.();
-    setMsg({ pw: error ? { err: error.message } : { ok: A.pwDone } });
+    setMsg({ pw: error ? { err: plainError(lang, error.code || error.message, false) } : { ok: A.pwDone } });
   }
 
   const Msg = ({ m }) => (m ? <p className={m.ok ? 'ok' : 'alert'} role={m.err ? 'alert' : 'status'}>{m.ok || m.err}</p> : null);

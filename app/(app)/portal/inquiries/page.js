@@ -13,7 +13,7 @@ export async function generateMetadata() {
 }
 
 export default async function Inquiries({ searchParams }) {
-  const { supabase, claims, partner: p, T, O } = await requirePartner('/portal/inquiries');
+  const { supabase, claims, partner: p, lang, T, O } = await requirePartner('/portal/inquiries');
   if (!p) return <p className="section app-page">{T.portal.noPartner}</p>;
   const Q = O.inquiries;
   const sp = await searchParams;
@@ -22,7 +22,7 @@ export default async function Inquiries({ searchParams }) {
   return (
     <section className="section app-page pd-page">
       <PageTitle title={Q.title} />
-      <Notice sp={sp} o={O} extra={{ sent: O.sent }} />
+      <Notice sp={sp} o={O} extra={{ sent: O.sent }} lang={lang} detail={false} />
       <div className="grid" style={{ alignItems: 'start' }}>
         <div className="card">
           {/* When and where the shop gets the answer (owner, 2026-12-11); answers are not emailed */}

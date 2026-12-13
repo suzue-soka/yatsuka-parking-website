@@ -9,7 +9,9 @@ import { valueSteps } from '@/lib/value-items';
 import { getAppLang } from '@/lib/app-lang';
 import { onbText } from '@/lib/content/onboarding';
 import { requirePartner } from '@/lib/portal-guard';
-import { yen } from '@/lib/dates';
+import { yen, jstDate, jstToday } from '@/lib/dates';
+import { fetchValidations } from '@/lib/portal-data';
+import { stillOpen } from '@/lib/machine-requests';
 import { requestMachines, withdrawRequest } from '../actions';
 import { discountText } from '@/lib/price-label';
 import ConfirmButton from '@/components/ConfirmButton';
@@ -29,13 +31,25 @@ export default async function Billing({ searchParams }) {
   // (owner, 2026-11-30).
   const pending = (requests || []).find((r) => r.status === 'pending');
   const approved = (requests || []).filter((r) => r.status === 'approved');
-  const openList = [...(pending ? [pending] : []), ...approved];
+  // The box with the next steps goes away once the machine is in use (audit P6, 2026-12-13)
+  const today = jstToday();
+  let buttons = [];
+  let tickets = [];
+  const extra = p.status === 'active' ? approved.filter((r) => r.kind === 'additional') : [];
+  if (extra.length) {
+    const { data } = await supabase.from('store_numbers').select('store_no, request_id').not('request_id', 'is', null);
+    buttons = (data || []).filter((b) => extra.some((r) => r.id === b.request_id));
+    const since = extra.map((r) => jstDate(r.decided_at || r.created_at)).sort()[0];
+    const tomorrow = new Date(Date.parse(`${today}T00:00:00Z`) + 86400000).toISOString().slice(0, 10);
+    if (buttons.length) tickets = await fetchValidations(supabase, since, tomorrow);
+  }
+  const openList = [...(pending ? [pending] : []), ...stillOpen(approved, { active: p.status === 'active', today, buttons, tickets })];
   const lastRejected = !pending && requests?.[0]?.status === 'rejected' && ['additional', 'change'].includes(requests[0].kind) ? requests[0] : null;
 
   return (
     <section className="section app-page pd-page">
       <PageTitle title={B.title} />
-      <Notice sp={sp} o={O} extra={{ requested: B.requested, changeRequested: B.change.requested, withdrawn: B.withdrawn }} />
+      <Notice sp={sp} o={O} extra={{ requested: B.requested, changeRequested: B.change.requested, withdrawn: B.withdrawn }} lang={lang} detail={false} />
 
       <div>
         <div className="card">

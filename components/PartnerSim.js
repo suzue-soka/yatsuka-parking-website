@@ -491,8 +491,9 @@ export function Simulator({ lang = 'ja', machines = true, apply = false }) {
                             </option>
                           </select>
                         </label>
-                        <span className="num simx-calc" style={nowrap}>
-                          {t.estCalc(r.count.toLocaleString('ja-JP'), yen(r.per), yen(r.total))}
+                        <span className="num simx-calc">
+                          {/* Breaks only before × and =, never inside an amount */}
+                          {t.estCalc(r.count.toLocaleString('ja-JP'), yen(r.per), yen(r.total)).split(/ (?=[×=])/).map((x, n) => [n ? ' ' : '', <span key={n} className="nowrap">{x}</span>])}
                         </span>
                       </div>
                     )}

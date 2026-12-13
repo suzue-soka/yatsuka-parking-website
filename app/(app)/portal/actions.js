@@ -42,7 +42,7 @@ const BILLING_FIELDS = ['name', 'name_kana', 'representative', 'address', 'billi
 export async function requestChange(fd) {
   const { supabase, partner } = await requirePartner('/portal/company');
   const changes = Object.fromEntries(BILLING_FIELDS.map((k) => [k, s(fd, k, 300)]).filter(([k, v]) => v && v !== partner?.[k]));
-  if (!Object.keys(changes).length) go('/portal/company', { err: '—' });
+  if (!Object.keys(changes).length) go('/portal/company', { err: 'nothing changed' });
   const { error } = await supabase.from('change_requests').insert({ partner_id: partner.id, changes });
   revalidatePath('/portal/company');
   go('/portal/company', error ? { err: error.message } : { ok: 'sent' });
@@ -121,7 +121,7 @@ export async function sendInquiry(fd) {
   const { supabase, partner } = await requirePartner('/portal/inquiries');
   const subject = s(fd, 'subject', 200);
   const body = s(fd, 'body', 5000);
-  if (!subject || !body) go('/portal/inquiries', { err: '—' });
+  if (!subject || !body) go('/portal/inquiries', { err: 'subject and message are required' });
   const { error } = await supabase.from('inquiries').insert({ partner_id: partner.id, subject, body });
   revalidatePath('/portal/inquiries');
   go('/portal/inquiries', error ? { err: error.message } : { ok: 'sent' });
@@ -131,7 +131,7 @@ export async function sendInquiry(fd) {
 // approved stays on the home page until then.
 export async function uploadLogo(fd) {
   const { partner } = await requirePartner('/portal/company');
-  if (!partner) go('/portal/company', { err: '—' });
+  if (!partner) go('/portal/company', { err: 'not a partner' });
   const file = fd.get('logo');
   if (!file || typeof file === 'string' || !file.size) go('/portal/company', { logoErr: 'empty' });
   if (file.size > LOGO_MAX_BYTES) go('/portal/company', { logoErr: 'size' });
