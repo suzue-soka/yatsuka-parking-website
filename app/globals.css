@@ -5183,15 +5183,8 @@ p {
   font-weight: 700;
   color: var(--navy);
 }
-.pd-news {
-  margin-top: 14px;
-  padding-top: 12px;
-  border-top: 1px solid var(--line);
-}
-.pd-news h3 {
-  margin: 0 0 6px;
-  font-size: 14px;
-  color: var(--grey);
+.pd-news h2 {
+  margin-bottom: 6px;
 }
 .pd-news ul {
   list-style: none;
