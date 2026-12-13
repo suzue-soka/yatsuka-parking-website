@@ -1,4 +1,5 @@
 import { createClient, getClaims } from '@/lib/supabase/server';
+import { isVerified } from '@/lib/login-verified';
 import { invoicePdf } from '@/lib/invoice-pdf';
 import { pdfAssets, pdfResponse } from '@/lib/pdf/assets';
 
@@ -13,7 +14,7 @@ export async function GET(request, { params }) {
   const { id } = await params;
   const back = encodeURIComponent(`/portal/invoices/${id}`);
   if (!claims) return Response.redirect(new URL(`/login?next=${back}`, request.url), 303);
-  if (claims.aal !== 'aal2') return Response.redirect(new URL(`/login/mfa?next=${back}`, request.url), 303);
+  if (!isVerified(claims)) return Response.redirect(new URL(`/login/mfa?next=${back}`, request.url), 303);
 
   const { data: inv } = await supabase
     .from('invoices')

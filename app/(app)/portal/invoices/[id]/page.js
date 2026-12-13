@@ -1,5 +1,6 @@
 import { notFound, redirect } from 'next/navigation';
 import { createClient, getClaims } from '@/lib/supabase/server';
+import { isVerified } from '@/lib/login-verified';
 import PrintButton from '@/components/PrintButton';
 import BackButton from '@/components/BackButton';
 import IdleWatch from '@/components/IdleWatch';
@@ -18,7 +19,7 @@ export default async function Invoice({ params }) {
   const claims = await getClaims(supabase);
   const { id } = await params;
   if (!claims) redirect(`/login?next=/portal/invoices/${id}`);
-  if (claims.aal !== 'aal2') redirect(`/login/mfa?next=/portal/invoices/${id}`);
+  if (!isVerified(claims)) redirect(`/login/mfa?next=/portal/invoices/${id}`);
   const lang = await getAppLang();
   // The document itself is always in Japanese, like the PDF; only the buttons follow the viewer's language.
   const I = onbText('ja').invoice;

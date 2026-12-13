@@ -6,9 +6,12 @@ import { createClient } from '@/lib/supabase/client';
 import { useLang } from '@/components/LangProvider';
 import { appText } from '@/lib/content/app';
 import { readLangCookie, rememberLang } from '@/lib/lang';
+import { beginSecondStep, resendLoginCode, verifyLoginCode, rememberThisDevice } from '@/lib/actions/login';
 
-// Two-step verification with an authenticator app (TOTP).
-// First visit: register the app by scanning the QR code. Afterwards: enter the 6-digit code.
+// Second login step (owner, 2026-12-13).
+// Shops: a 6-digit code by email, or their authenticator app if they registered one; a remembered device skips
+// this screen for 30 days. Admins: authenticator app (TOTP) as before. First visit with the app: register it by
+// scanning the QR code. Afterwards: enter the 6-digit code.
 function Mfa() {
   const router = useRouter();
   const params = useSearchParams();
@@ -21,36 +24,79 @@ function Mfa() {
   // a touch screen gets a button that opens the authenticator app, and the key can be copied.
   const [touch, setTouch] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [remember, setRemember] = useState(true);
+  const [note, setNote] = useState('');
   useEffect(() => setTouch(window.matchMedia('(pointer: coarse)').matches), []);
+
+  // Authenticator app: the registered factor, or a new registration (QR code).
+  async function startApp(partner) {
+    setState({ loading: true });
+    setError('');
+    const supabase = createClient();
+    const { data } = await supabase.auth.mfa.listFactors();
+    const verified = (data?.totp || []).find((f) => f.status === 'verified');
+    if (verified) return setState({ mode: 'app', partner, factorId: verified.id, enrolled: true });
+    // Remove half-finished registrations, then start a new one.
+    for (const f of data?.all || []) {
+      if (f.factor_type === 'totp' && f.status !== 'verified') await supabase.auth.mfa.unenroll({ factorId: f.id });
+    }
+    const { data: en, error: enErr } = await supabase.auth.mfa.enroll({ factorType: 'totp', friendlyName: t.appName });
+    if (enErr) return setState({ failed: true });
+    setState({ mode: 'app', partner, factorId: en.id, enrolled: false, qr: en.totp.qr_code, secret: en.totp.secret, uri: en.totp.uri });
+  }
+
+  function emailNote(sent, email) {
+    return sent === 'sent' ? t.emailSent(email) : sent === 'wait' ? t.emailWait(email) : '';
+  }
 
   useEffect(() => {
     (async () => {
-      const supabase = createClient();
-      const { data: claimsData } = await supabase.auth.getClaims();
-      if (!claimsData?.claims) return router.replace('/login');
-      const { data } = await supabase.auth.mfa.listFactors();
-      const verified = (data?.totp || []).find((f) => f.status === 'verified');
-      if (verified) return setState({ factorId: verified.id, enrolled: true });
-      // Remove half-finished registrations, then start a new one.
-      for (const f of data?.all || []) {
-        if (f.factor_type === 'totp' && f.status !== 'verified') await supabase.auth.mfa.unenroll({ factorId: f.id });
+      const r = await beginSecondStep();
+      if (r.state === 'signedOut') return router.replace('/login');
+      if (r.state === 'done') return finish();
+      if (r.state === 'email') {
+        setState({ mode: 'email', email: r.email });
+        setNote(emailNote(r.sent, r.email));
+        if (r.sent === 'failed') setError(t.emailFailed);
+        return;
       }
-      const { data: en, error: enErr } = await supabase.auth.mfa.enroll({ factorType: 'totp', friendlyName: t.appName });
-      if (enErr) return setState({ failed: true });
-      setState({ factorId: en.id, enrolled: false, qr: en.totp.qr_code, secret: en.totp.secret, uri: en.totp.uri });
+      await startApp(Boolean(r.partner));
     })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [router]);
+
+  async function onResend() {
+    setError('');
+    const r = await resendLoginCode();
+    setNote(emailNote(r.sent, state.email));
+    if (r.sent === 'failed') setError(t.emailFailed);
+  }
 
   async function onSubmit(e) {
     e.preventDefault();
     setBusy(true);
     setError('');
+    if (state.mode === 'email') {
+      const r = await verifyLoginCode(code, remember);
+      if (r.error) {
+        setBusy(false);
+        if (r.error === 'signedOut') return router.replace('/login');
+        return setError(r.error === 'wrong' ? t.emailWrong : r.error === 'setup' ? t.setup : r.error === 'failed' ? t.failed : t.emailExpired);
+      }
+      return finish();
+    }
     const supabase = createClient();
     const { error: err } = await supabase.auth.mfa.challengeAndVerify({ factorId: state.factorId, code: code.trim() });
     if (err) {
       setBusy(false);
       return setError(t.wrong);
     }
+    if (state.partner && remember) await rememberThisDevice();
+    return finish();
+  }
+
+  async function finish() {
+    const supabase = createClient();
     // Language: the one shown on this device's login screen is saved to the profile;
     // on a new device (no choice yet) the profile's language is used.
     try {
@@ -86,10 +132,20 @@ function Mfa() {
     );
   }
 
+  const isEmail = state.mode === 'email';
+  // "Remember this device" for shops only, ticked by default (owner, 2026-12-13).
+  const rememberBox = (isEmail || state.partner) && (
+    <label className="check">
+      <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
+      <span>{t.remember}</span>
+    </label>
+  );
+
   return (
     <div className="card">
       <h1 style={{ marginTop: 0, fontSize: 24 }}>{t.title}</h1>
-      {!state.enrolled && (
+      {isEmail && note && <p>{note}</p>}
+      {!isEmail && !state.enrolled && (
         <>
           {touch && state.uri && (
             <p>
@@ -127,18 +183,58 @@ function Mfa() {
         </>
       )}
       <form onSubmit={onSubmit} className="form">
-        <label htmlFor="code">{t.code}</label>
+        <label htmlFor="code">{isEmail ? t.emailCode : t.code}</label>
         <input id="code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required value={code} onChange={(e) => setCode(e.target.value)} />
+        {rememberBox}
         {error && (
           <p className="alert" role="alert">
             {error}
           </p>
         )}
         <button className="btn btn-primary" type="submit" disabled={busy}>
-          {state.enrolled ? t.verify : t.enrollVerify}
+          {isEmail || state.enrolled ? t.verify : t.enrollVerify}
         </button>
+        {isEmail && (
+          <button className="btn btn-line" type="button" onClick={onResend}>
+            {t.resend}
+          </button>
+        )}
       </form>
-      {state.enrolled && (
+      {isEmail && (
+        <>
+          <p className="small muted">
+            {t.emailLost[0]}
+            <a className="nowrap" href={`tel:${login.tel.replace(/[^+0-9]/g, '')}`}>{login.tel}</a>
+            {t.emailLost[1]}
+          </p>
+          <p className="small">
+            <button className="btn btn-line" type="button" onClick={() => startApp(true)}>
+              {t.useApp}
+            </button>
+          </p>
+        </>
+      )}
+      {/* A shop that opened the app registration can go back to the email code until the app is registered */}
+      {!isEmail && state.partner && !state.enrolled && (
+        <p className="small">
+          <button
+            className="btn btn-line"
+            type="button"
+            onClick={async () => {
+              setError('');
+              setCode('');
+              const r = await beginSecondStep();
+              if (r.state !== 'email') return router.replace('/login');
+              setState({ mode: 'email', email: r.email });
+              setNote(emailNote(r.sent, r.email));
+              if (r.sent === 'failed') setError(t.emailFailed);
+            }}
+          >
+            {t.useEmail}
+          </button>
+        </p>
+      )}
+      {!isEmail && state.enrolled && (
         <p className="small muted">
           {t.lost[0]}
           <a className="nowrap" href={`tel:${login.tel.replace(/[^+0-9]/g, '')}`}>{login.tel}</a>
