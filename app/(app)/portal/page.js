@@ -244,7 +244,7 @@ export default async function Portal() {
         </div>
         )}
         <div className={charts ? 'pd-stack' : 'pd-split-cards'}>
-        {/* Quick actions with the paper roll card right under them (owner, 2026-12-13) */}
+        {/* Quick actions, the paper roll card right under them (owner, 2026-12-13), then news (owner, 2026-12-14) */}
         <div className="pd-stack">
         <div className="pd-card pd-quick">
           <h2>{L.quick.title}</h2>
@@ -269,17 +269,6 @@ export default async function Portal() {
               <span className="nowrap">{L.quick.site}</span>
             </span>
           </p>
-          <div className="pd-news">
-            <h3>{L.quick.news}</h3>
-            <ul>
-              {news.map((n) => (
-                <li key={n.slug}>
-                  <time className="num">{formatNewsDate(n.date)}</time>
-                  <Link href={`${newsBase}/${n.slug}`}>{n.title}</Link>
-                </li>
-              ))}
-            </ul>
-          </div>
         </div>
         <div className="pd-card pd-rolls">
           <h2>{L.rolls.title}</h2>
@@ -296,6 +285,18 @@ export default async function Portal() {
                 <a className="btn btn-primary shop-btn" href={SITE.paperRollUrls[k]} target="_blank" rel="noopener noreferrer" aria-label={`SP-7 ${x.name} ${L.rolls.shop}`}>
                   {L.rolls.shop}
                 </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+        {/* お知らせ in its own card under the roll card (owner, 2026-12-14) */}
+        <div className="pd-card pd-news">
+          <h2>{L.quick.news}</h2>
+          <ul>
+            {news.map((n) => (
+              <li key={n.slug}>
+                <time className="num">{formatNewsDate(n.date)}</time>
+                <Link href={`${newsBase}/${n.slug}`}>{n.title}</Link>
               </li>
             ))}
           </ul>
