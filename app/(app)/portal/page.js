@@ -9,6 +9,8 @@ import FlatContractView from '@/components/FlatContractView';
 import { flatText } from '@/lib/content/flat-fee';
 import { contractFor, currentOrNext } from '@/lib/flat-fee';
 import { portalDash } from '@/lib/content/portal-dash';
+import { getContent } from '@/lib/content';
+import { SITE } from '@/lib/site';
 import { fetchValidations } from '@/lib/portal-data';
 import { monthToDate, series, lastDays, byWeekday, byTwoHours, byDuration, peak, byButton, invoiceState, addMonths } from '@/lib/portal-analytics';
 import { sortedNews, formatNewsDate } from '@/lib/news';
@@ -58,6 +60,7 @@ export default async function Portal() {
     return <p className="section app-page">{t.noPartner}</p>;
   }
   const L = portalDash(lang);
+  const C = getContent(lang);
   const B = O.billing;
   const R = O.requests;
   const today = jstToday();
@@ -241,12 +244,14 @@ export default async function Portal() {
         </div>
         )}
         <div className={charts ? 'pd-stack' : 'pd-split-cards'}>
+        {/* Quick actions with the paper roll card right under them (owner, 2026-12-13) */}
+        <div className="pd-stack">
         <div className="pd-card pd-quick">
           <h2>{L.quick.title}</h2>
           <div className="pd-actions">
-            <Link className="pd-action" href="/portal/guide#paper">
+            <Link className="pd-action" href="/portal/guide">
               <ScrollText size={18} aria-hidden="true" />
-              <span>{L.quick.paper}</span>
+              <span>{L.quick.guide}</span>
               <ChevronRight size={16} aria-hidden="true" />
             </Link>
             <Link className="pd-action" href="/portal/inquiries">
@@ -275,6 +280,26 @@ export default async function Portal() {
               ))}
             </ul>
           </div>
+        </div>
+        <div className="pd-card pd-rolls">
+          <h2>{L.rolls.title}</h2>
+          <ul className="cart-rows shop-rows">
+            {C.validator.paper.items.map((x, k) => (
+              <li key={x.name} className="cart-row">
+                <img className="cart-photo" src={`/images/sp7-${k ? 60 : 10}.jpg`} alt="" width={192} height={192} />
+                <div className="supply-info">
+                  <span className="supply-name">SP-7 {x.name}</span>
+                  <span className="supply-price nowrap">
+                    <strong className="num">{x.price}</strong> <span className="small">{C.validator.priceNote}</span>
+                  </span>
+                </div>
+                <a className="btn btn-primary shop-btn" href={SITE.paperRollUrls[k]} target="_blank" rel="noopener noreferrer" aria-label={`SP-7 ${x.name} ${L.rolls.shop}`}>
+                  {L.rolls.shop}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
         </div>
         <div className="pd-card pd-rates">
           <h2>{showUsage ? L.buttons.title : L.buttons.rates}</h2>

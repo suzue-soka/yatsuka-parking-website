@@ -70,18 +70,11 @@ export default async function Guide({ searchParams }) {
                   ))}
                 </List>
                 {s.shop && (
-                  <ul className="cart-rows shop-rows">
+                  <ul className="guide-shop">
                     {C.validator.paper.items.map((x, k) => (
-                      <li key={x.name} className="cart-row">
-                        <img className="cart-photo" src={`/images/sp7-${k ? 60 : 10}.jpg`} alt="" width={192} height={192} />
-                        <div className="supply-info">
-                          <span className="supply-name">SP-7 {x.name}</span>
-                          <span className="supply-price nowrap">
-                            <strong className="num">{x.price}</strong> <span className="small">{C.validator.priceNote}</span>
-                          </span>
-                        </div>
-                        <a className="btn btn-primary shop-btn" href={SITE.paperRollUrls[k]} target="_blank" rel="noopener noreferrer" aria-label={`SP-7 ${x.name} ${s.shop}`}>
-                          {s.shop}
+                      <li key={x.name}>
+                        <a href={SITE.paperRollUrls[k]} target="_blank" rel="noopener noreferrer">
+                          {noBreak(s.shop(x.name, x.price))}
                         </a>
                       </li>
                     ))}
