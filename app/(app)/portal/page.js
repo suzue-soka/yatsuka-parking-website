@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Ticket, Coins, Calculator, ClipboardList, ScrollText, MessageCircle, Wrench, ChevronRight } from 'lucide-react';
+import { Ticket, Coins, CircleAlert, Calculator, ClipboardList, ScrollText, MessageCircle, Wrench, ChevronRight } from 'lucide-react';
 import { jstDate, jstToday, yen } from '@/lib/dates';
 import { getAppLang } from '@/lib/app-lang';
 import { appText } from '@/lib/content/app';
@@ -66,7 +66,7 @@ export default async function Portal() {
   const from = `${addMonths(ym, -12)}-01`;
   const tomorrow = new Date(Date.parse(`${today}T00:00:00Z`) + 86400000).toISOString().slice(0, 10);
 
-  const [rows, { data: invoices }, { data: machineReqs }, { data: infoReqs }, { data: openInquiries }, { data: flatContracts }, { data: flatReceipts }, { data: approvedReqs }] = await Promise.all([
+  const [rows, { data: invoices }, { data: machineReqs }, { data: infoReqs }, { data: openInquiries }, { data: flatContracts }, { data: flatReceipts }, { data: approvedReqs }, { data: openInvoices }] = await Promise.all([
     fetchValidations(supabase, from, tomorrow),
     supabase.from('invoices').select('id, invoice_no, kind, period_month, status, total_yen, due_on, issued_on').order('created_at', { ascending: false }).limit(6),
     supabase.from('machine_requests').select('id, kind, status, created_at').eq('status', 'pending').order('created_at', { ascending: false }),
@@ -75,6 +75,7 @@ export default async function Portal() {
     supabase.from('flat_fee_contracts').select('*').order('from_month'),
     supabase.from('flat_fee_receipts').select('id, period_month, received_on, amount_yen').order('period_month', { ascending: false }),
     supabase.from('machine_requests').select('kind, items, target, created_at').eq('status', 'approved').order('created_at', { ascending: true }),
+    supabase.from('invoices').select('id, kind, period_month, total_yen, due_on, payments(amount_yen)').eq('status', 'published').neq('kind', 'cancellation').order('due_on'),
   ]);
 
   // The shop's button values as approved (owner, 2026-12-11): shown before the first ticket is used. Application and
@@ -94,6 +95,8 @@ export default async function Portal() {
   const shownContract = currentOrNext(flatContracts, today);
   const monthContract = contractFor(flatContracts, `${ym}-01`);
   const showUsage = !monthContract || monthContract.show_usage;
+
+  const charts = showUsage && rows.length > 0;
 
   const month = T.month(ym);
   const mtd = monthToDate(rows, today);
@@ -122,13 +125,21 @@ export default async function Portal() {
     ...(openInquiries || []).map((q) => ({ key: `q${q.id}`, text: `${L.kpi.inquiry}「${q.subject}」`, at: q.created_at, href: '/portal/inquiries' })),
   ].sort((a, b) => (a.at < b.at ? 1 : -1));
 
+  const invWhat = (i) => `${B.kinds[i.kind] || i.kind}${i.kind === 'monthly' && i.period_month ? `・${L.invoices.period(i.period_month.slice(0, 7))}` : ''}`;
+  // Unpaid invoices at the top of the page, with what is still to pay (audit P8)
+  const unpaid = (openInvoices || [])
+    .map((i) => ({ ...i, left: i.total_yen - (i.payments || []).reduce((s, x) => s + Number(x.amount_yen || 0), 0) }))
+    .filter((i) => i.left > 0);
+  const firstDue = unpaid.find((i) => i.due_on)?.due_on;
+  const late = firstDue && firstDue < today;
   const invRows = (invoices || []).map((i) => ({
     id: i.id,
     no: i.invoice_no,
     issued: i.issued_on,
-    desc: `${B.kinds[i.kind] || i.kind}${i.kind === 'monthly' && i.period_month ? `・${L.invoices.period(i.period_month.slice(0, 7))}` : ''}`,
+    desc: invWhat(i),
     state: invoiceState(i, today),
     amountText: money(i.total_yen),
+    due: i.kind !== 'cancellation' && ['unpaid', 'overdue'].includes(invoiceState(i, today)) && i.due_on ? t.due(i.due_on) : null,
   }));
 
   const buttons = byButton(recent);
@@ -142,11 +153,28 @@ export default async function Portal() {
   const news = sortedNews(lang).slice(0, 3);
   const newsBase = lang === 'ja' ? '/news' : `/${lang}/news`;
   const K = L.kpi;
-  const vsLine = (c) => (c == null ? <span className="muted">{K.noPrev}</span> : <span className={c >= 0 ? 'pd-up' : 'pd-down'}>{K.vs(pct(c))}</span>);
+  const vsLine = (c) => (c == null ? <span className="muted">{K.noPrev}</span> : <span className="pd-change">{K.vs(pct(c))}</span>);
 
   return (
     <section className="section app-page pd-page">
       <OnboardingCard status={me.status} O={O} />
+
+      {unpaid.length > 0 && (
+        <p className={`pd-unpaid${late ? ' is-late' : ''}`}>
+          <CircleAlert size={20} aria-hidden="true" />
+          <span>
+            {unpaid.length === 1 ? L.unpaid.one(invWhat(unpaid[0])) : L.unpaid.many(unpaid.length)}
+            <strong className="num nowrap">{money(unpaid.reduce((s, i) => s + i.left, 0))}</strong>
+            {firstDue && (
+              <span className="pd-unpaid-due">
+                {unpaid.length === 1 ? L.unpaid.due : L.unpaid.first} <span className="num nowrap">{firstDue}</span>
+                {late && <strong>{L.unpaid.late}</strong>}
+              </span>
+            )}
+          </span>
+          <Link href={unpaid.length === 1 ? `/portal/invoices/${unpaid[0].id}` : '/portal/invoices'}>{L.unpaid.view}</Link>
+        </p>
+      )}
 
       {shownContract && <FlatContractView c={shownContract} F={FP} T={T} billing receipts={(flatReceipts || []).slice(0, 12)} />}
 
@@ -187,19 +215,19 @@ export default async function Portal() {
           )}
         </div>
       </div>
-      {showUsage && <p className="small muted pd-note">{t.provisional}</p>}
+      {showUsage && <p className="small muted pd-note">{monthContract ? L.usage.provisional : t.provisional}</p>}
 
-      <div className="pd-row">
-        <div className="pd-stack">
+      {/* Without charts the two side cards share the row instead of leaving the wide column empty (audit P16) */}
         {/* Before the first QR ticket: one line instead of six empty boxes (owner, 2026-12-11) */}
         {showUsage && rows.length === 0 && (
-          <div className="pd-card">
+          <div className="pd-card pd-full">
             <p className="pd-empty" style={{ margin: 0 }}>{L.firstTicket}</p>
           </div>
         )}
-        {showUsage && rows.length > 0 && <UsageChart series={chart} lang={lang} />}
-      {showUsage && rows.length > 0 && (
-          <>
+      <div className={`pd-row${charts ? '' : ' is-even'}`}>
+        {charts && (
+        <div className="pd-stack">
+            <UsageChart series={chart} lang={lang} />
             <div className="pd-section-head">
               <h2>{P.title}</h2>
               <span className="small muted">{P.side}</span>
@@ -210,10 +238,9 @@ export default async function Portal() {
               <Bars title={P.exit} values={ext} labels={hours} empty={P.empty} note={peak(ext) == null ? '' : P.peakExit(peak(ext) * 2, peak(ext) * 2 + 2)} />
               <Bars title={P.duration} values={dur} labels={P.durations} empty={P.empty} note={durTop == null ? '' : P.peakDuration(Math.round((dur[durTop] / durAll) * 100), P.durations[durTop])} />
             </div>
-          </>
-        )}
         </div>
-        <div className="pd-stack">
+        )}
+        <div className={charts ? 'pd-stack' : 'pd-split-cards'}>
         <div className="pd-card pd-quick">
           <h2>{L.quick.title}</h2>
           <div className="pd-actions">
@@ -250,7 +277,7 @@ export default async function Portal() {
           </div>
         </div>
         <div className="pd-card pd-rates">
-          <h2>{L.buttons.title}</h2>
+          <h2>{showUsage ? L.buttons.title : L.buttons.rates}</h2>
           {showUsage && (buttons.length === 0 ? (
             settings.length > 0 ? (
               <ul className="pd-kv">
@@ -281,7 +308,7 @@ export default async function Portal() {
               </ul>
             </>
           ))}
-          <p className="pd-rates-title">{L.buttons.rates}</p>
+          {showUsage && <p className="pd-rates-title">{L.buttons.rates}</p>}
           <ul className="pd-kv pd-rate-list">
             <li>
               <span>{L.buttons.day}<br /><b className="num nowrap">{L.buttons.per(rates.day.price, rates.day.unit)}</b></span>
@@ -296,9 +323,12 @@ export default async function Portal() {
         </div>
       </div>
 
-      <div className="pd-full">
-        <InvoiceTable rows={invRows} lang={lang} title={L.invoices.recent} more={{ href: '/portal/invoices', label: L.invoices.all }} />
-      </div>
+      {/* A flat-fee shop gets no invoices, so an empty list is left out (audit P12) */}
+      {(invRows.length > 0 || !shownContract) && (
+        <div className="pd-full">
+          <InvoiceTable rows={invRows} lang={lang} title={L.invoices.recent} more={{ href: '/portal/invoices', label: L.invoices.all }} />
+        </div>
+      )}
     </section>
   );
 }

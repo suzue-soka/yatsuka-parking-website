@@ -27,7 +27,7 @@ export default async function Settings({ searchParams }) {
   return (
     <section className="section app-page pd-page">
       <PageTitle title={C.title} />
-      <Notice sp={sp} o={O} />
+      <Notice sp={sp} o={O} lang={lang} detail={false} />
       <div className="card">
         {allowed ? (
           <>

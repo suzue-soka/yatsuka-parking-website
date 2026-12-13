@@ -69,7 +69,8 @@ export default async function Terms() {
         <div className="card">
           <h2 style={{ marginTop: 0, fontSize: 20 }}>{R.paymentTitle}</h2>
           <ul>
-            {R.payment.map((x) => (
+            {/* The first line is about the monthly invoice, which a flat-fee shop does not get (audit P12) */}
+            {(flat ? R.payment.slice(1) : R.payment).map((x) => (
               <li key={x}>{x}</li>
             ))}
           </ul>

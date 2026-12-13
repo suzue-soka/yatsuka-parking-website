@@ -39,6 +39,14 @@ export default function UsageChart({ series, lang }) {
   const room = Math.max(1, Math.floor((W - P.l - P.r) / 48));
   const step = Math.max(1, Math.ceil(pts.length / room));
   const h = hover != null ? pts[hover] : null;
+  // Keyboard: the arrow keys move along the points (audit P20)
+  const onKey = (e) => {
+    const last = pts.length - 1;
+    const to = { ArrowLeft: Math.max(0, (hover ?? last + 1) - 1), ArrowRight: Math.min(last, (hover ?? last) + 1), Home: 0, End: last }[e.key];
+    if (to == null) return;
+    e.preventDefault();
+    setHover(to);
+  };
 
   return (
     <div className="pd-card pd-chart" ref={box}>
@@ -55,8 +63,8 @@ export default function UsageChart({ series, lang }) {
       {empty ? (
         <p className="pd-empty">{L.chart.empty}</p>
       ) : (
-        <div className="pd-chart-wrap" onMouseLeave={() => setHover(null)}>
-          <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={L.chart.title}>
+        <div className="pd-chart-wrap" role="group" tabIndex={0} aria-label={`${L.chart.title} ${L.chart.keys}`} onMouseLeave={() => setHover(null)} onKeyDown={onKey} onFocus={(e) => e.target.matches(':focus-visible') && setHover((x) => x ?? pts.length - 1)} onBlur={() => setHover(null)}>
+          <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} aria-hidden="true">
             {[0, 1, 2, 3, 4].map((k) => {
               const y = P.t + ((H - P.t - P.b) * k) / 4;
               return (
@@ -81,7 +89,7 @@ export default function UsageChart({ series, lang }) {
             ))}
           </svg>
           {h && (
-            <div className="pd-tip" style={{ left: `${(X(hover) / W) * 100}%` }}>
+            <div className="pd-tip" role="status" style={{ left: `${(X(hover) / W) * 100}%` }}>
               <strong className="num">{h.label}</strong>
               <span className="num">{L.chart.tickets} {h.tickets}</span>
               <span className="num">{L.chart.cost} {h.costText}</span>

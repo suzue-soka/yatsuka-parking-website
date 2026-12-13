@@ -2,13 +2,22 @@
 
 // Portal dashboard: QR tickets per day as bars, and the same days as rows that open to show each
 // ticket (owner, 2026-12-06). days: [{ date:'YYYY-MM-DD', count, amount, countText, amountText, items:[{ time, label, yenText }] }]
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 
 export default function DailyUsage({ days, monthDays, ym, th, none, openLabel, zero, nav }) {
   const [open, setOpen] = useState(null);
   const [hover, setHover] = useState(null);
   const [sort, setSort] = useState({ col: 0, dir: -1 });
+  // A day opened from its bar: bring its row into view, since the table can be below the screen (audit P20)
+  const fromBar = useRef(false);
+  const openRow = useRef(null);
+  useEffect(() => {
+    if (!open || !fromBar.current) return;
+    fromBar.current = false;
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    openRow.current?.scrollIntoView({ block: 'center', behavior: still ? 'auto' : 'smooth' });
+  }, [open]);
   const by = new Map(days.map((d) => [d.date, d]));
   const max = Math.max(1, ...days.map((d) => d.count));
   const slots = Array.from({ length: monthDays }, (_, i) => `${ym}-${String(i + 1).padStart(2, '0')}`);
@@ -36,17 +45,17 @@ export default function DailyUsage({ days, monthDays, ym, th, none, openLabel, z
       </div>
       <div className="dz-days-nav">
         {nav.map((n) => (
-          <Link key={n.href} className="chip" href={n.href}>{n.label}</Link>
+          n.href ? <Link key={n.label} className="chip" href={n.href}>{n.label}</Link> : <span key={n.label} className="chip is-off" aria-disabled="true">{n.label}</span>
         ))}
       </div>
       </div>
       {days.length > 0 && (
-      <div className="dz-days" role="img" aria-label={th[1]} onMouseLeave={() => setHover(null)}>
+      <div className="dz-days" role="group" aria-label={th[1]} onMouseLeave={() => setHover(null)}>
         {slots.map((d, i) => {
           const v = by.get(d)?.count || 0;
           return (
             <button key={d} type="button" className={`dz-day${hover === d ? ' on' : ''}`} onMouseEnter={() => setHover(d)} onFocus={() => setHover(d)} onBlur={() => setHover(null)}
-              onClick={() => v && setOpen(open === d ? null : d)} aria-label={`${d} ${v}`}>
+              onClick={() => { if (!v) return; fromBar.current = open !== d; setOpen(open === d ? null : d); }} aria-label={`${d} ${v}`}>
               <span className="dz-day-bar" style={{ height: `${(v / max) * 100}%`, animationDelay: `${i * 12}ms` }} />
               <span className="dz-day-n num">{(i + 1) % 5 === 0 || i === 0 ? i + 1 : ''}</span>
             </button>
@@ -71,7 +80,7 @@ export default function DailyUsage({ days, monthDays, ym, th, none, openLabel, z
               </tr>
             )}
             {rows.map((d) => [
-              <tr key={d.date} className={`dz-row${open === d.date ? ' is-open' : ''}`} onClick={() => setOpen(open === d.date ? null : d.date)}>
+              <tr key={d.date} ref={open === d.date ? openRow : undefined} className={`dz-row${open === d.date ? ' is-open' : ''}`} onClick={() => setOpen(open === d.date ? null : d.date)}>
                 <td className="num">{d.date.replaceAll('-', '/')}</td>
                 <td className="right num">{d.count}</td>
                 <td className="right num">{d.amountText}</td>

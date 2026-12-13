@@ -40,7 +40,7 @@ export default function FlatContractView({ c, F, T, billing = false, receipts = 
             <p className="small muted">{F.receiptsNone}</p>
           ) : (
             <div className="table-wrap">
-              <table>
+              <table className="flat-receipts">
                 <thead>
                   <tr>
                     {F.receiptsTh.map((h, i) => (

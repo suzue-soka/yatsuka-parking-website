@@ -53,7 +53,7 @@ its colour as a 4 px top border.
 | Grid | `pd-shell` | Sidebar 224 px + content |
 | Sidebar | `pd-side`, `pd-nav`, `pd-nav-item`, `is-current` | Current item: light navy background and orange left edge |
 | Sub-items | `pd-nav-group`, `pd-nav-sub` | Admin partner store pages under 提携店舗 |
-| Phone menu | `pd-burger`, `pd-side-close`, `pd-scrim`, `is-menu` | Below 860 px the sidebar slides in from the left |
+| Phone menu | `pd-burger` (portal: `is-named`, with the word ポータル), `pd-side-close`, `pd-scrim`, `is-menu` | Below 860 px the sidebar slides in from the left |
 | Top bar | `pd-top`, `pd-top-title`, `pd-top-name` | Portal: welcome / store name; admin: 管理画面 |
 | Bell | `pd-icon-btn`, `pd-dot`, `pd-pop`, `pd-bell` | Portal only; the admin home to-do counts are the admin's notices |
 | Profile menu | `pd-me`, `pd-avatar`, `pd-pop`, `pd-menu` | Email and log out (portal also store link) |
@@ -67,12 +67,13 @@ Components: `components/portal/PortalFrame.js`, `components/admin/AdminFrame.js`
 | Component | Classes |
 | --- | --- |
 | Card, card heading row | `pd-card`, `pd-card-head` |
-| KPI cards | `pd-kpis`, `pd-kpi`, `pd-kpi-label`, `pd-kpi-value`, `pd-kpi-sub`, `pd-up`, `pd-down` |
-| Layout rows | `pd-row` (2:1), `pd-stack`, `pd-full`, `pd-section-head` |
+| KPI cards | `pd-kpis`, `pd-kpi`, `pd-kpi-label`, `pd-kpi-value`, `pd-kpi-sub`, `pd-change` (one neutral colour: a higher cost is not good or bad news) |
+| Unpaid notice (portal home) | `pd-unpaid`, `is-late` |
+| Layout rows | `pd-row` (2:1), `pd-split-cards` (1:1), `pd-stack`, `pd-full`, `pd-section-head` |
 | Segmented switch, filter pills | `pd-seg`, `pd-filters` (`is-on`) |
 | Line chart | `pd-chart-wrap`, `pd-line`, `pd-line-cost`, `pd-area`, `pd-grid`, `pd-axis`, `pd-tip`, `pd-legend` |
 | Bar patterns | `pd-patterns`, `pd-pattern`, `pd-bars` (`is-top`), `pd-insight` |
-| Table | `pd-table` (phone layout for invoices: `pd-inv`) |
+| Table | `pd-table` (phone layout: invoices `pd-inv`, payments `pd-pay`) |
 | Status pill | `pd-pill` + `is-paid` / `is-unpaid` / `is-overdue` / `is-cancelled` |
 | Small link button | `pd-dl`, `pd-more` |
 | Quick actions, fault line, news | `pd-actions`, `pd-action`, `pd-fault`, `pd-news` |
