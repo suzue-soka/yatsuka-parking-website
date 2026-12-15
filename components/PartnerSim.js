@@ -14,6 +14,7 @@ import { applyValuesText } from '@/lib/content/apply-values';
 import { getContent } from '@/lib/content';
 import { DAYS, longestPeriod, cleanSchedule, periodMinutes, dayName } from '@/lib/schedule';
 import { markDate } from '@/lib/mark-date';
+import ChoiceChips from '@/components/ChoiceChips';
 
 const HOURS = Array.from({ length: 24 }, (_, h) => String(h).padStart(2, '0'));
 const MINUTES = Array.from({ length: 12 }, (_, k) => String(k * 5).padStart(2, '0'));
@@ -279,7 +280,7 @@ function MachineDiagram({ index, lang }) {
 
 // `apply` (application page): no simulator title, 来店パターン names, and the monthly maximum moves to the estimate
 // at the end of the form (owner, 2026-12-07)
-export function Simulator({ lang = 'ja', machines = true, apply = false }) {
+export function Simulator({ lang = 'ja', machines = true, apply = false, chips = false }) {
   const t = applyValuesText(lang, apply ? 'apply' : undefined);
   const yen = useYen(lang);
   const s = useSim();
@@ -478,25 +479,41 @@ export function Simulator({ lang = 'ja', machines = true, apply = false }) {
                   <div className="simx-type-res">
                     {r.free ? <p className="small sim-note simx-warn">{t.freeVisit(FREE_MINUTES)}</p> : (
                       <div className="simx-res-line">
-                        <label className="simx-field">
-                          <span className="simx-label">
-                            {t.button((s.buttonOf(k) % 2) + 1)}
-                            {s.needed > 1 ? (lang === 'en' ? ' (' : '（') + t.machine.replace('{n}', Math.floor(s.buttonOf(k) / 2) + 1) + (lang === 'en' ? ')' : '）') : ''}
-                            {r.value === r.suggested && <em className="simx-star">★ {t.suggestedBadge}</em>}
-                          </span>
-                          <select aria-label={`${name} ${t.valueIs}`} value={r.value} onChange={(e) => setType(k, { pick: e.target.value === FULL ? FULL : Number(e.target.value) })}>
-                            {(s.allValues ? s.steps : nearSteps(s.steps, r.cover, r.value)).map((v) => (
-                              <option key={v} value={v}>
-                                {v === r.suggested ? '★ ' : ''}
-                                {label(v)}
-                              </option>
-                            ))}
-                            <option value={FULL}>
-                              {r.suggested === FULL ? '★ ' : ''}
-                              {label(FULL)}
-                            </option>
-                          </select>
-                        </label>
+                        {(() => {
+                          const head = (
+                            <>
+                              {t.button((s.buttonOf(k) % 2) + 1)}
+                              {s.needed > 1 ? (lang === 'en' ? ' (' : '（') + t.machine.replace('{n}', Math.floor(s.buttonOf(k) / 2) + 1) + (lang === 'en' ? ')' : '）') : ''}
+                            </>
+                          );
+                          const opts = [...(s.allValues ? s.steps : nearSteps(s.steps, r.cover, r.value)), FULL];
+                          const pickValue = (v) => setType(k, { pick: v === FULL ? FULL : Number(v) });
+                          // Application page: every value shown as a button, the star on the suggested one
+                          // (owner, 2026-12-15); the separate 「★ おすすめ」 beside the button name would repeat it
+                          if (chips)
+                            return (
+                              <div className="simx-field simx-pick">
+                                <span className="simx-label" id={`pick-${k}`}>{head}</span>
+                                <ChoiceChips name={`pick_${k}`} labelledBy={`pick-${k}`} value={r.value} onChange={pickValue} starLabel={t.suggestedBadge} options={opts.map((v) => ({ value: v, label: label(v), star: v === r.suggested }))} />
+                              </div>
+                            );
+                          return (
+                            <label className="simx-field">
+                              <span className="simx-label">
+                                {head}
+                                {r.value === r.suggested && <em className="simx-star">★ {t.suggestedBadge}</em>}
+                              </span>
+                              <select aria-label={`${name} ${t.valueIs}`} value={r.value} onChange={(e) => pickValue(e.target.value)}>
+                                {opts.map((v) => (
+                                  <option key={v} value={v}>
+                                    {v === r.suggested ? '★ ' : ''}
+                                    {label(v)}
+                                  </option>
+                                ))}
+                              </select>
+                            </label>
+                          );
+                        })()}
                         <span className="num simx-calc">
                           {/* Breaks only before × and =, never inside an amount */}
                           {t.estCalc(r.count.toLocaleString('ja-JP'), yen(r.per), yen(r.total)).split(/ (?=[×=])/).map((x, n) => [n ? ' ' : '', <span key={n} className="nowrap">{x}</span>])}
@@ -670,7 +687,7 @@ function Estimate({ lang }) {
   );
 }
 
-export function MachineFields({ lang = 'ja', mode = 'order', apply = false, estimate = false }) {
+export function MachineFields({ lang = 'ja', mode = 'order', apply = false, estimate = false, chips = false }) {
   const t = applyValuesText(lang, apply ? 'apply' : undefined);
   const yen = useYen(lang);
   const label = useValueLabel(lang);
@@ -681,19 +698,26 @@ export function MachineFields({ lang = 'ja', mode = 'order', apply = false, esti
     s.setConfirmed(false);
   };
 
-  const pick = (i, j, text) => (
-    <div className="form">
-      <label htmlFor={`v_${i}_${j}`}>{text}</label>
-      <select id={`v_${i}_${j}`} value={value(i, j)} onChange={(e) => setValue(i, j, e.target.value === FULL ? FULL : Number(e.target.value))}>
-        {(s.allValues ? s.steps : nearSteps(s.steps, value(i, j), s.buttons[0]?.value)).map((v) => (
-          <option key={v} value={v}>
-            {label(v)}
-          </option>
-        ))}
-        <option value={FULL}>{label(FULL)}</option>
-      </select>
-    </div>
-  );
+  const pickOptions = (i, j) => [...(s.allValues ? s.steps : nearSteps(s.steps, value(i, j), s.buttons[0]?.value)), FULL];
+  const pick = (i, j, text) =>
+    chips ? (
+      // Application page: every value shown as a button (owner, 2026-12-15)
+      <div className="form">
+        <p className="choice-head" id={`v_${i}_${j}_label`}>{text}</p>
+        <ChoiceChips name={`pick_v_${i}_${j}`} labelledBy={`v_${i}_${j}_label`} value={value(i, j)} onChange={(v) => setValue(i, j, v === FULL ? FULL : Number(v))} options={pickOptions(i, j).map((v) => ({ value: v, label: label(v) }))} />
+      </div>
+    ) : (
+      <div className="form">
+        <label htmlFor={`v_${i}_${j}`}>{text}</label>
+        <select id={`v_${i}_${j}`} value={value(i, j)} onChange={(e) => setValue(i, j, e.target.value === FULL ? FULL : Number(e.target.value))}>
+          {pickOptions(i, j).map((v) => (
+            <option key={v} value={v}>
+              {label(v)}
+            </option>
+          ))}
+        </select>
+      </div>
+    );
 
   return (
     <div className="sim-machines form">
