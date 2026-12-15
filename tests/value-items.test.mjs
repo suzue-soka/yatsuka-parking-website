@@ -95,8 +95,14 @@ test('customer types of the simulator ride along with a request, or are dropped 
   // Whole hours from 1 hour, or the whole opening time (owner, 2026-12-06)
   const ok = [{ h: '1', m: '0', n: '500', pick: null }, { h: 3, n: 20, pick: 'full', all: true }];
   assert.deepEqual(simTypes(fd({ sim_types: JSON.stringify(ok) })), [
-    { h: '1', m: '0', n: '500', pick: null, all: false },
-    { h: '3', m: '0', n: '20', pick: 'full', all: true },
+    { h: '1', m: '0', n: '500', pick: null, all: false, basis: 'time', buy: '' },
+    { h: '3', m: '0', n: '20', pick: 'full', all: true, basis: 'time', buy: '' },
+  ]);
+  // A fixed amount with a purchase condition (owner, 2026-12-15): no whole-time tick, no 全額無料
+  const fixed = [{ h: 1, n: 240, pick: 400, basis: 'fixed', buy: '1000' }, { h: 1, n: 5, pick: 'full', all: true, basis: 'fixed', buy: 'x' }];
+  assert.deepEqual(simTypes(fd({ sim_types: JSON.stringify(fixed) })), [
+    { h: '1', m: '0', n: '240', pick: 400, all: false, basis: 'fixed', buy: '1000' },
+    { h: '1', m: '0', n: '5', pick: null, all: false, basis: 'fixed', buy: '' },
   ]);
   assert.equal(simTypes(fd({})), null);
   assert.equal(simTypes(fd({ sim_types: 'x' })), null);

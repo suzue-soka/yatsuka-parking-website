@@ -24,7 +24,12 @@ const nowrap = { whiteSpace: 'nowrap' };
 // A customer type (owner, 2026-12-06): the visit is a whole number of hours from 1 hour, or the whole
 // opening time (`all`). Partial hours are not offered, so the values stay on the hourly fee steps.
 // A new pattern starts at 1 hour, the minimum visit (owner, 2026-12-06); a grey "1" hint looked filled in but was empty
-const newType = () => ({ h: '1', m: '0', n: '', pick: null, all: false });
+const newType = () => ({ h: '1', m: '0', n: '', pick: null, all: false, basis: 'time', buy: '' });
+// How a visit pattern's discount is set (owner, 2026-12-15): `time` covers the fee of the visit (as before);
+// `fixed` covers a set amount whatever the time, with an optional purchase condition (`buy`, yen or more),
+// e.g. 1 hour off for purchases of 1,000円 or more. The QR machine still gives one fixed value per button.
+const BASES = ['time', 'fixed'];
+const cleanBuy = (v) => (/^\d{1,7}$/.test(String(v ?? '')) && Number(v) > 0 ? String(Number(v)) : '');
 
 // The value lists show the values near the one in use; the others appear with the 「すべて表示」 tick
 // (owner, 2026-12-06: a 1-hour visit listed 129 values, up to 14 days). `keep` values always stay listed.
@@ -107,7 +112,7 @@ export function SimProvider({ children, initial, persist, withCategory = false, 
       .filter((ty) => ty && /^\d{1,3}$/.test(String(ty.h)) && /^\d{1,5}$/.test(String(ty.n)))
       .slice(0, MAX_TYPES)
       // Types saved before whole hours (with minutes) are rounded up to the next hour
-      .map((ty) => ({ h: String(Math.max(Number(ty.h) + (Number(ty.m) > 0 ? 1 : 0), 1)), m: '0', n: String(ty.n), pick: ty.pick === FULL || Number.isInteger(ty.pick) ? ty.pick : null, all: ty.all === true }));
+      .map((ty) => ({ h: String(Math.max(Number(ty.h) + (Number(ty.m) > 0 ? 1 : 0), 1)), m: '0', n: String(ty.n), pick: ty.pick === FULL || Number.isInteger(ty.pick) ? ty.pick : null, all: ty.all === true, basis: ty.basis === 'fixed' ? 'fixed' : 'time', buy: cleanBuy(ty.buy) }));
     return list.length ? list : [newType()];
   });
   const [allValues, setAllValues] = useState(false);
@@ -121,6 +126,14 @@ export function SimProvider({ children, initial, persist, withCategory = false, 
   const start = parseTime(open);
   const windowMin = ready ? (parseTime(close) - start + 1440) % 1440 || 1440 : 0;
   const rows = types.map((ty) => {
+    // A fixed amount: no visit time; the suggestion is the smallest value (1 hour), 全額無料 is not offered
+    if (ty.basis === 'fixed') {
+      const n = Number(ty.n);
+      const suggested = ready ? steps[0] : 0;
+      const value = ty.pick != null && ty.pick !== FULL && steps.includes(ty.pick) ? ty.pick : suggested;
+      const done = ready && Number.isInteger(n) && n >= 1 && n <= 99999;
+      return { ...ty, fixed: true, minutes: 0, count: n, cost: value, cover: value, free: false, suggested, value, per: value, over: false, done, total: done ? n * value : 0 };
+    }
     const minutes = ty.all ? windowMin : ty.h === '' ? 0 : Number(ty.h) * 60;
     const n = Number(ty.n);
     // A visit inside the free time costs nothing, so it needs no button
@@ -185,7 +198,7 @@ export function SimProvider({ children, initial, persist, withCategory = false, 
         customers,
         count,
         machines: Array.from({ length: count }, (_, i) => [machineValue(i, 0), hasSecond(i) ? machineValue(i, 1) : null]),
-        types: rows.map((r) => ({ h: r.all ? '1' : r.h, m: '0', n: String(r.count), pick: r.pick, all: !!r.all })),
+        types: rows.map((r) => ({ h: r.all || r.fixed ? '1' : r.h, m: '0', n: String(r.count), pick: r.pick, all: !r.fixed && !!r.all, basis: r.fixed ? 'fixed' : 'time', buy: r.fixed ? cleanBuy(r.buy) : '' })),
       }
     : null;
   // ご利用内容 is saved with a button and can be changed and saved again at any time (owner, 2026-12-04);
@@ -445,9 +458,37 @@ export function Simulator({ lang = 'ja', machines = true, apply = false, chips =
       <div className="simx-types">
         {s.types.map((ty, k) => {
           const name = t.type(k + 1);
+          const fixed = ty.basis === 'fixed';
           return (
             <div key={k} className="simx-type" role="group" aria-label={name}>
               <span className="simx-tag">{name}</span>
+              {/* Time-based or a fixed amount (owner, 2026-12-15); orange = choosing */}
+              {chips ? (
+                <div className="simx-field simx-pick simx-basis">
+                  <span className="simx-label" id={`basis-${k}`}>{t.basis}</span>
+                  <ChoiceChips name={`basis_${k}`} labelledBy={`basis-${k}`} value={fixed ? 'fixed' : 'time'} onChange={(v) => setType(k, { basis: v, pick: null })} options={BASES.map((v) => ({ value: v, label: v === 'fixed' ? t.basisFixed : t.basisTime }))} />
+                </div>
+              ) : (
+                <label className="simx-field simx-basis">
+                  <span className="simx-label">{t.basis}</span>
+                  <select value={fixed ? 'fixed' : 'time'} onChange={(e) => setType(k, { basis: e.target.value, pick: null })}>
+                    {BASES.map((v) => (
+                      <option key={v} value={v}>
+                        {v === 'fixed' ? t.basisFixed : t.basisTime}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+              {fixed && <p className="small muted sim-note simx-basis-note">{t.fixedHint}</p>}
+              {fixed ? (
+                <span className="simx-field simx-buy">
+                  <span className="simx-label">{t.buy}</span>
+                  <input aria-label={`${name} ${t.buy}`} type="number" inputMode="numeric" min={1} max={9999999} value={ty.buy || ''} onChange={(e) => setType(k, { buy: e.target.value === '' ? '' : String(Math.max(Math.floor(Math.abs(Number(e.target.value))) || 0, 0)).slice(0, 7) })} />
+                  <span style={nowrap}>{t.buyUnit}</span>
+                </span>
+              ) : (
+              <>
               <span className="simx-field">
                 <span className="simx-label">{t.visit}</span>
                 <input
@@ -470,8 +511,10 @@ export function Simulator({ lang = 'ja', machines = true, apply = false, chips =
               <label className="simx-all">
                 <input type="checkbox" checked={!!ty.all} onChange={(e) => setType(k, { pick: null, all: e.target.checked })} /> {t.wholeOpen}
               </label>
+              </>
+              )}
               <span className="simx-field">
-                <span className="simx-label">{t.customersShort}</span>
+                <span className="simx-label">{fixed ? t.customersFixed : t.customersShort}</span>
                 <input
                   aria-label={`${name} ${t.customers}`}
                   type="number"
@@ -508,9 +551,11 @@ export function Simulator({ lang = 'ja', machines = true, apply = false, chips =
                             <>
                               {t.button((s.buttonOf(k) % 2) + 1)}
                               {s.needed > 1 ? (lang === 'en' ? ' (' : '（') + t.machine.replace('{n}', Math.floor(s.buttonOf(k) / 2) + 1) + (lang === 'en' ? ')' : '）') : ''}
+                              {/* 「ボタン1：認証金額」 (owner, 2026-12-15) */}
+                              {lang === 'en' ? `: ${t.buttonValue}` : `：${t.buttonValue}`}
                             </>
                           );
-                          const opts = [...(s.allValues ? s.steps : nearSteps(s.steps, r.cover, r.value)), FULL];
+                          const opts = [...(s.allValues ? s.steps : nearSteps(s.steps, r.cover, r.value)), ...(r.fixed ? [] : [FULL])];
                           const pickValue = (v) => setType(k, { pick: v === FULL ? FULL : Number(v) });
                           // Application page: every value shown as a button, the star on the suggested one
                           // (owner, 2026-12-15); the separate 「★ おすすめ」 beside the button name would repeat it

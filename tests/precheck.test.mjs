@@ -28,6 +28,8 @@ test('settings flags follow the simulator suggestion', () => {
   // 10:00-20:00, a 1-hour visit needs 400円 and a 3-hour visit 1,200円
   const types = [{ h: '1', n: '50' }, { h: '3', n: '20' }];
   assert.deepEqual(neededValues('10:00', '20:00', types), [400, 1200]);
+  // A fixed amount needs the value the shop chose, or the smallest one (owner, 2026-12-15)
+  assert.deepEqual(neededValues('10:00', '20:00', [{ h: '1', n: '240', basis: 'fixed', pick: 800 }, { h: '1', n: '9', basis: 'fixed', pick: null }]), [800, 400]);
   assert.deepEqual(settingsFlags('10:00', '20:00', types, [{ values: [400, 1200] }]), { above: [], full: false, machines: null });
   const odd = settingsFlags('10:00', '20:00', types, [{ values: [400, 1600] }, { values: ['full'] }]);
   assert.deepEqual(odd.above, [1600]);
