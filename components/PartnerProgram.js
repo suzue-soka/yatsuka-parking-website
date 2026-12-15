@@ -36,6 +36,34 @@ function mark(text, marks) {
 
 const pic = { viewBox: '0 0 48 48', fill: 'none', stroke: 'currentColor', strokeWidth: 2.4, strokeLinecap: 'round', strokeLinejoin: 'round' };
 const hot = { stroke: '#f27420' };
+// Who does the step: a shop icon for the shop, the company's logo for Suzue and Amano, each with its name
+// (owner, 2026-12-15). A company without a logo file shows its name only.
+const WHO_LOGO = {
+  suzue: { src: '/images/suzue-logo.svg', w: 526, h: 150 },
+  amano: null,
+};
+const SHOP_ICON = (
+  <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M9 22v19h30V22" />
+    <path d="M6 15l4-9h28l4 9z" fill="#f27420" stroke="#f27420" />
+    <path d="M6 15c0 4 6 4 6 0 0 4 6 4 6 0 0 4 6 4 6 0 0 4 6 4 6 0 0 4 6 4 6 0 0 4 6 4 6 0" fill="#f27420" stroke="#f27420" />
+    <path d="M20 41V30h8v11" />
+  </svg>
+);
+function Who({ w, name }) {
+  const logo = WHO_LOGO[w];
+  return (
+    <span className="pp-who-co">
+      {w === 'shop' ? (
+        <span className="pp-who-mark pp-who-shop" aria-hidden="true">{SHOP_ICON}</span>
+      ) : logo ? (
+        <img className="pp-who-mark" src={logo.src} alt="" width={logo.w} height={logo.h} />
+      ) : null}
+      <span className="pp-who-name">{name}</span>
+    </span>
+  );
+}
+
 // One drawing per step: form, approval, order form, delivery, QR ticket
 const STEP_PICS = [
   <svg key="a" {...pic}><rect x="9" y="6" width="24" height="36" rx="3" /><path d="M15 15h12M15 22h12M15 29h6" /><path d="M27 40l2.5-8 11-11 5.5 5.5-11 11z" {...hot} fill="#fff" /></svg>,
@@ -124,7 +152,7 @@ export default function PartnerProgram({ lang = 'ja' }) {
             <span className="pp-fstep-pic" aria-hidden="true">
               {STEP_PICS[i]}
             </span>
-            <span className="flow-who">{t.who[s.w]}</span>
+            <Who w={s.w} name={t.who[s.w]} />
             <strong>{s.t}</strong>
             <p>{s.d}</p>
           </li>

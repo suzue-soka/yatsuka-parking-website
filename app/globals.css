@@ -4285,8 +4285,12 @@ p {
 .pp-fstep-n { position: absolute; top: -24px; left: 12px; font-size: 54px; font-weight: 800; line-height: 1; color: var(--orange); -webkit-text-stroke: 2px var(--navy); paint-order: stroke fill; text-shadow: 3px 3px 0 var(--bg); }
 .pp-fstep-pic { display: block; width: 56px; height: 56px; margin: 0 auto 10px; color: var(--navy); }
 .pp-fstep-pic svg { width: 100%; height: 100%; }
-.pp-fstep .flow-who { display: inline-block; }
-.pp-fstep.flow-suzue .flow-who { background: var(--navy); color: var(--white); }
+/* Who does the step: shop icon or company logo, with the name under it (owner, 2026-12-15) */
+.pp-who-co { display: flex; flex-direction: column; align-items: center; gap: 4px; margin: 2px 0 4px; }
+.pp-who-mark { display: block; height: 26px; width: auto; max-width: 100%; }
+.pp-who-shop { width: 26px; color: var(--navy); }
+.pp-who-shop svg { width: 100%; height: 100%; display: block; }
+.pp-who-name { font-size: 12px; font-weight: 700; line-height: 1.3; color: var(--grey-2); white-space: nowrap; }
 .pp-fstep strong { display: block; margin: 6px 0 4px; font-size: 17px; line-height: 1.4; }
 .pp-fstep p { margin: 0; font-size: 14px; line-height: 1.6; color: var(--grey-2); text-align: left; }
 @media (max-width: 1000px) {
@@ -4294,6 +4298,9 @@ p {
   .pp-fstep, .pp-fstep:nth-child(even) { margin: 0; display: grid; grid-template-columns: 56px minmax(0, 1fr); column-gap: 14px; text-align: left; padding: 30px 14px 16px 16px; justify-items: start; }
   .pp-fstep-n { top: -14px; left: 10px; font-size: 40px; }
   .pp-fstep-pic { grid-row: 1 / span 3; width: 48px; height: 48px; margin: 0; align-self: center; }
+  .pp-who-co { flex-direction: row; gap: 8px; align-items: center; }
+  .pp-who-mark { height: 22px; }
+  .pp-who-shop { width: 22px; }
 }
 
 /* Information sheet of a partner shop, as posted in the car park, previewed next to the consent
