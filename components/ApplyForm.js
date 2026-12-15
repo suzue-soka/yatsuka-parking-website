@@ -513,6 +513,7 @@ export default function ApplyForm({ lang = 'ja', service = null, resubmit = null
           <input type="checkbox" name="permission_b" defaultChecked={Boolean(pre.permission_b)} />
           <span>{t.permissionB}</span>
         </label>
+        <p className="small muted" style={{ margin: '0 0 0 37px' }}>{t.signNote}</p>
         <Field id="logo" label={t.f.logo} t={t}>
           <div>
             <div className="file-pick">

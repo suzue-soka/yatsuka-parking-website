@@ -28,7 +28,6 @@ export async function saveContact(fd) {
       hours: s(fd, 'hours', 200),
       holidays: s(fd, 'holidays', 200),
       permission_a: fd.get('permission_a') === 'on',
-      permission_b: fd.get('permission_b') === 'on',
     },
   });
   revalidatePath('/portal/company');
@@ -42,6 +41,9 @@ const BILLING_FIELDS = ['name', 'name_kana', 'representative', 'address', 'billi
 export async function requestChange(fd) {
   const { supabase, partner } = await requirePartner('/portal/company');
   const changes = Object.fromEntries(BILLING_FIELDS.map((k) => [k, s(fd, k, 300)]).filter(([k, v]) => v && v !== partner?.[k]));
+  // Signs inside the car park: a request Suzue confirms, no longer a direct switch (owner, 2026-12-15)
+  const sign = fd.get('permission_b') === 'on';
+  if (sign !== Boolean(partner?.permission_b)) changes.permission_b = sign;
   if (!Object.keys(changes).length) go('/portal/company', { err: 'nothing changed' });
   const { error } = await supabase.from('change_requests').insert({ partner_id: partner.id, changes });
   revalidatePath('/portal/company');

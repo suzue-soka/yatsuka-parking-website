@@ -74,7 +74,6 @@ export default async function Company({ searchParams }) {
               </div>
             ))}
             <Switch name="permission_a" defaultChecked={p.permission_a} yes={D.yes} no={D.no}>{C.permissionA}</Switch>
-            <Switch name="permission_b" defaultChecked={p.permission_b} yes={D.yes} no={D.no}>{C.permissionB}</Switch>
             <p className="small muted">{C.contactNote}</p>
             <SubmitButton className="btn btn-primary">
               {C.save}
@@ -124,6 +123,12 @@ export default async function Company({ searchParams }) {
                   {asked[k] && <p id={`${k}-asked`} className="small field-asked">{C.asked(asked[k])}</p>}
                 </div>
               ))}
+              {/* Signs inside the car park: asked here, Suzue confirms (owner, 2026-12-15) */}
+              <Switch name="permission_b" defaultChecked={p.permission_b} yes={D.yes} no={D.no}>
+                {C.signRequest}
+                {'permission_b' in asked && <span className="pd-pill is-unpaid field-tag">{C.reqStatus.pending}</span>}
+              </Switch>
+              <p className="small muted" style={{ margin: 0 }}>{C.signNote}</p>
               <SubmitButton className="btn btn-line">
                 {C.request}
               </SubmitButton>
@@ -139,7 +144,7 @@ export default async function Company({ searchParams }) {
                   <li key={h.id}>
                     {jstDateTime(h.created_at)} · {C.reqStatus[h.status]} ·{' '}
                     {Object.entries(h.changes)
-                      .map(([k, v]) => `${F[k] || k}: ${v}`)
+                      .map(([k, v]) => `${F[k] || k}: ${typeof v === 'boolean' ? C.signValue[v] : v}`)
                       .join(' / ')}
                     {h.review_note ? ` · ${h.review_note}` : ''}
                   </li>
