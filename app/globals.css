@@ -5747,3 +5747,8 @@ p {
   .apply-row:has(.choice-chips) { align-items: start; }
   .apply-row:has(.choice-chips) .apply-label { padding-top: 12px; }
 }
+/* The monthly total under the value buttons, set apart so it is not missed (owner, 2026-12-15) */
+.simx-res-line:has(.simx-pick) .simx-calc {
+  flex-basis: 100%; display: block; margin-top: 6px; padding: 10px 14px; border-top: 1px solid var(--line-2);
+  border-radius: 10px; background: #e8eef6; color: var(--navy); font-size: 18px; text-align: right;
+}
