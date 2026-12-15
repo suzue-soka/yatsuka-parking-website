@@ -5,7 +5,7 @@ import Link from 'next/link';
 const STEP = { approved: 1 };
 
 // Progress from approval to the start of service, with the partner's next step: numbered steps on
-// one line, the current one in orange, and one button (owner, 2026-12-06).
+// one line, the current one in orange (owner, 2026-12-06).
 export default function OnboardingCard({ status, O }) {
   const i = STEP[status];
   if (!i) return null;
@@ -25,11 +25,7 @@ export default function OnboardingCard({ status, O }) {
         <p>
           <strong>{O.status[status]}</strong>：{t.next[status]}
         </p>
-        {/* While the shop waits for Amano's order form there is nothing to do on the machines page; the guide
-            explains the steps (owner, 2026-12-10) */}
-        <Link className="btn btn-primary" href="/portal/guide">
-          {t.go}
-        </Link>
+        {/* No guide button here: the sidebar ご利用ガイド opens the same page (owner, 2026-12-15) */}
         {/* Nothing else in the portal points a new shop to the logo upload (owner, 2026-12-06) */}
         <p className="small" style={{ margin: '12px 0 0' }}>
           {t.logoHint[0]}
