@@ -160,7 +160,7 @@ export default async function Portal() {
 
   return (
     <section className="section app-page pd-page">
-      <OnboardingCard status={me.status} O={O} />
+      <OnboardingCard status={me.status} O={O} hasLogo={Boolean(me.logo_path || me.logo_pending_path)} />
 
       {unpaid.length > 0 && (
         <p className={`pd-unpaid${late ? ' is-late' : ''}`}>
