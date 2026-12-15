@@ -697,7 +697,9 @@ function OneMachine({ index, last, many, lang }) {
             <polygon points="165.2,0 209.8,0 209.8,112.9 165.2,93.5" />
           </clipPath>
         </defs>
-        <g className="mc-buttons" onClick={press} role="button" tabIndex={0} onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), press())}>
+        {/* A demonstration only: a click prints a sample ticket; kept out of the keyboard order, since the drawing is
+            one image for screen readers (owner, 2026-12-15) */}
+        <g className="mc-buttons" onClick={press}>
           {/* Body: front and side faces with the lower base, then the top */}
           <polygon points="84,104 176,150 176,202 84,156" fill="#fff" {...LINE} strokeWidth="2.500" />
           <polygon points="176,150 288,104 288,156 176,202" fill="#eef1f5" {...LINE} strokeWidth="2.500" />

@@ -29,6 +29,30 @@ const newType = () => ({ h: '1', m: '0', n: '', pick: null, all: false });
 // The value lists show the values near the one in use; the others appear with the 「すべて表示」 tick
 // (owner, 2026-12-06: a 1-hour visit listed 129 values, up to 14 days). `keep` values always stay listed.
 const NEAR_EXTRA = 3;
+
+// 「1. 営業時間」 in the hint under the simulator jumps up to the first time still empty (owner, 2026-12-15)
+function linkHours(text) {
+  return text.split(/([「“][^」”]+[」”])/).map((x, i) =>
+    i % 2 ? (
+      <a
+        key={i}
+        href="#sim-hours"
+        onClick={(e) => {
+          const menus = [...document.querySelectorAll('#sim-hours select')];
+          const first = menus.find((m) => !m.value) || menus[0];
+          if (!first) return;
+          e.preventDefault();
+          first.focus();
+        }}
+      >
+        {x}
+      </a>
+    ) : (
+      x
+    )
+  );
+}
+
 export function nearSteps(steps, ...keep) {
   const nums = keep.filter((v) => typeof v === 'number' && v > 0);
   const top = Math.max(steps[0] ?? 0, ...nums.filter((v) => steps.includes(v)));
@@ -363,7 +387,7 @@ export function Simulator({ lang = 'ja', machines = true, apply = false, chips =
       {/* One row per day (owner's reference, 2026-12-07): open or closed, opening and closing time, and a
           second time on the same day for a lunch break. Stored as periods, so the calculation is unchanged.
           Each row has a visible 定休日 box; pressing the day's name does the same. */}
-      <div className="hrs-rows">
+      <div className="hrs-rows" id="sim-hours">
         {dayRows.map((row, k) => (
           <Fragment key={row.day}>
           <div className={`hrs-row${row.ranges.length ? '' : ' is-closed'}`}>
@@ -729,7 +753,7 @@ export function MachineFields({ lang = 'ja', mode = 'order', apply = false, esti
           {!t.needHours
             ? t.needSim
             : !s.ready || !s.schedule
-              ? t.needHours
+              ? linkHours(t.needHours)
               : s.rows.some((r) => r.minutes === 0)
                 ? t.needVisit
                 : t.needCustomers}

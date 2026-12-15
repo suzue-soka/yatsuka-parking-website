@@ -33,6 +33,24 @@ async function shrinkLogo(file) {
   }
 }
 
+// The notice by the apply button takes the shop to the step (its title in view) and puts the cursor in the
+// first field still to fill in (owner, 2026-12-15)
+function jump(e) {
+  const id = e.currentTarget.getAttribute('href').slice(1);
+  const el = document.getElementById(id);
+  if (!el) return;
+  e.preventDefault();
+  if (el.matches('input, select, textarea')) {
+    el.focus();
+    return;
+  }
+  el.scrollIntoView({ block: 'start', behavior: 'instant' });
+  const field = el.querySelector('input:invalid, select:invalid, textarea:invalid');
+  if (!field) return;
+  const r = field.getBoundingClientRect();
+  field.focus({ preventScroll: r.top >= 0 && r.bottom <= window.innerHeight });
+}
+
 // Entries kept in the tab until the application is sent (see the effect below)
 const KEEP_KEY = 'apply-form';
 const KEEP_FIELDS = ['company', 'representative', 'address', 'public_phone', 'website', 'contact', 'phone', 'email'];
@@ -585,11 +603,11 @@ export default function ApplyForm({ lang = 'ja', service = null, resubmit = null
         <p className="alert" style={{ margin: 0 }}>
           {/* A number typed wrong in step 4 is named with the server's own message (owner, 2026-12-08) */}
           {regBad ? (
-            <a href="#reg_number">{t.errors.regNumber}</a>
+            <a href="#reg_number" onClick={jump}>{t.errors.regNumber}</a>
           ) : emailBad && STEP_IDS[firstOpen] === 'step-contact' ? (
-            <a href="#email">{t.errors.email}</a>
+            <a href="#email" onClick={jump}>{t.errors.email}</a>
           ) : (
-            <a href={`#${STEP_IDS[firstOpen]}`}>{t.missing(STEP_NUMBERS[firstOpen], STEP_TITLES[firstOpen])}</a>
+            <a href={`#${STEP_IDS[firstOpen]}`} onClick={jump}>{t.missing(STEP_NUMBERS[firstOpen], STEP_TITLES[firstOpen])}</a>
           )}
         </p>
       )}
