@@ -226,7 +226,7 @@ export default function HomeView({ lang = 'ja' }) {
         <div id="pay" className="pc-only pay-block">
           <p className="rates-sub rates-sub-row pay-head">
             <strong>{c.rates.payTitle}</strong>
-            <span className="rates-tax">{[c.rates.payAt, ...c.rates.payFoot].join(lang === 'en' ? ' · ' : '・')}</span>
+            <span className="rates-tax">{[c.rates.payAt, ...c.rates.payFoot].join(lang === 'en' ? ' · ' : lang === 'ja' ? '' : '・')}</span>
           </p>
           <div className="card pay-card">
             <div className="pay-items">
