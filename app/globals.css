@@ -5770,3 +5770,11 @@ p {
   flex-basis: 100%; display: block; margin-top: 6px; padding: 10px 14px; border-top: 1px solid var(--line-2);
   border-radius: 10px; background: #e8eef6; color: var(--navy); font-size: 18px; text-align: right;
 }
+/* How a visit pattern covers the fee: time-based or a fixed amount (owner, 2026-12-15) */
+.simx-type > .simx-basis { flex-basis: 100%; }
+.simx-type > .simx-basis.simx-pick { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.simx-basis-note { flex-basis: 100%; margin: 0; }
+/* The condition's label sits above its box, so a phone keeps 「1000 円以上」 on one line */
+.simx-type .simx-buy { flex-wrap: wrap; }
+.simx-type .simx-buy .simx-label { flex-basis: 100%; }
+.simx-type .simx-buy input { width: 8em; }
