@@ -4095,9 +4095,15 @@ p {
 .pp { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
 .pp-tile { min-width: 0; border-radius: 24px; }
 .pp-hook { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 28px 40px; align-items: center; background: var(--navy); color: var(--white); padding: 40px 40px 0; overflow: hidden; }
+.pp-hook-head { grid-column: 1 / -1; margin-bottom: -10px; }
 .pp-hook h2 { margin: 0 0 14px; font-size: 18px; font-weight: 700; letter-spacing: 0.04em; line-height: 1.4; color: var(--orange-on-navy); }
 .pp-catch, .pp-bill-hit, .pp-next span, .pp-price-lead, .pp-perks li, .pp-need { word-break: auto-phrase; }
-.pp-catch { margin: 0 0 16px; font-size: 30px; font-weight: 800; line-height: 1.45; color: var(--white); }
+.pp-catch { margin: 0; font-size: 30px; font-weight: 800; line-height: 1.45; color: var(--white); }
+.pp-catch > span { display: inline-block; }
+.pp-catch > span + span { margin-left: 0.3em; }
+:lang(ja) .pp-catch > span + span, :lang(zh) .pp-catch > span + span { margin-left: 0; }
+/* Two rows on a computer: one sentence per row (owner, 2026-12-16) */
+@media (min-width: 1001px) { :lang(ja) .pp-catch > span, :lang(zh) .pp-catch > span { display: block; } }
 .pp-catch strong { color: var(--orange-on-navy); }
 .pp-need { margin: 0 0 8px; font-size: 16px; line-height: 1.75; color: #dce3ee; }
 .pp-need strong { color: var(--white); }

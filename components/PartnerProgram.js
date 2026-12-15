@@ -124,9 +124,17 @@ export default function PartnerProgram({ lang = 'ja' }) {
           words as before, ranked: the catch line large, the billing rule as the one highlighted card, what a
           shop needs, then the three conveniences as a quiet row with icons */}
       <div className="pp-tile pp-hook" data-reveal>
-        <div className="pp-hook-main">
+        {/* The headline spans the card; the billing card sits below it, beside the rest (owner, 2026-12-16) */}
+        <div className="pp-hook-head">
           <h2 id="partner-h">{c.partnerBand.title}</h2>
-          <p className="pp-catch">{mark(why, p.marks)}</p>
+          {/* Each sentence kept whole on its own line where it fits (owner, 2026-12-16: 「をつくります。」 was cut) */}
+          <p className="pp-catch">
+            {cutSentence(why).filter(Boolean).map((x) => (
+              <span key={x}>{mark(x, p.marks)}</span>
+            ))}
+          </p>
+        </div>
+        <div className="pp-hook-main">
           <p className="pp-need">
             {needA}
             <strong>{t.intro[1]}</strong>
