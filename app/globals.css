@@ -5727,3 +5727,23 @@ p {
 }
 .guide-shop { margin: 4px 0 8px; }
 .guide-shop li { margin: 4px 0; }
+
+/* Choice buttons instead of menus on the application form (owner, 2026-12-15) */
+.choice-chips { display: flex; flex-wrap: wrap; gap: 8px; min-width: 0; max-width: 100%; }
+.choice-chip {
+  position: relative; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; max-width: 100%;
+  padding: 8px 16px; border: 2px solid var(--orange); border-radius: 999px; background: var(--white);
+  color: var(--navy); font-weight: 700; font-size: 15px; line-height: 1.3; cursor: pointer;
+}
+.choice-chip input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.choice-chip:has(input:checked) { background: var(--orange); color: var(--navy-on-orange); }
+.choice-chip:has(input:checked)::before { content: '✓'; font-weight: 900; }
+.choice-chip:has(input:focus-visible) { outline: 3px solid var(--navy); outline-offset: 2px; }
+.choice-star { color: var(--orange-text); }
+.choice-chip:has(input:checked) .choice-star { color: var(--navy-on-orange); }
+.simx-res-line > .simx-pick { flex-basis: 100%; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.choice-head { margin: 0 0 6px; font-weight: 700; }
+@media (min-width: 760px) {
+  .apply-row:has(.choice-chips) { align-items: start; }
+  .apply-row:has(.choice-chips) .apply-label { padding-top: 12px; }
+}

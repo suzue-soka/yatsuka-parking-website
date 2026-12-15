@@ -8,6 +8,7 @@
 //   and the value floats above it; a ticket comes out from time to time and when the buttons are pressed.
 import { useEffect, useRef, useState } from 'react';
 import { useSim } from '@/components/PartnerSim';
+import ChoiceChips from '@/components/ChoiceChips';
 import { applyValuesText } from '@/lib/content/apply-values';
 import { getContent } from '@/lib/content';
 import { CATEGORIES } from '@/lib/program-data';
@@ -44,8 +45,24 @@ const BAYS = 10;
 
 /** 業種: second field of step 1 店舗・事業者の情報, so the shop drawing can match it (owner, 2026-12-07). */
 // `changed` (the tag text, re-submission form, owner 2026-12-09) marks a business type Suzue corrected
-export function CategoryField({ label, choose, options, required, lang, changed = null }) {
+export function CategoryField({ label, choose, options, required, lang, changed = null, chips = false }) {
   const s = useSim();
+  const head = (
+    <>
+      {label} <span className="small muted">{lang === 'en' ? `(${required})` : `（${required}）`}</span>
+      {changed && <span className="changed-tag">{changed}</span>}
+    </>
+  );
+  // Application page: every kind of business shown as a button (owner, 2026-12-15)
+  if (chips)
+    return (
+      <div className="sim-category form">
+        <div className={`apply-row${changed ? ' is-changed' : ''}`}>
+          <span id="category-label" className="apply-label">{head}</span>
+          <ChoiceChips name="category_pick" required labelledBy="category-label" value={s.category} onChange={s.setCategory} options={CATEGORIES.map((c) => ({ value: c, label: options[c] }))} />
+        </div>
+      </div>
+    );
   return (
     <div className="sim-category form">
       <div className={`apply-row${changed ? ' is-changed' : ''}`}>

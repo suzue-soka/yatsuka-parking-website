@@ -310,7 +310,7 @@ export default function ApplyForm({ lang = 'ja', service = null, resubmit = null
           <input id="company" name="company" required maxLength={200} autoComplete="organization" defaultValue={pre.company} />
         </Field>
         {/* 業種 second, so the drawing shows the shop's kind of business early (owner, 2026-12-07) */}
-        <CategoryField lang={lang} label={t.f.category} choose={t.choose} options={t.categories} required={t.required} changed={ch('category') ? t.resub.changed : null} />
+        <CategoryField lang={lang} label={t.f.category} choose={t.choose} options={t.categories} required={t.required} changed={ch('category') ? t.resub.changed : null} chips />
         <Field id="representative" label={t.f.representative} req t={t} changed={ch('representative')}>
           <input id="representative" name="representative" required maxLength={200} defaultValue={pre.representative} />
         </Field>
