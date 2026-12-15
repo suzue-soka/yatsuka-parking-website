@@ -381,8 +381,7 @@ export default function HomeView({ lang = 'ja' }) {
 
       <div className="service-area area-partners">
       <section id="partners" className="wrap section" aria-labelledby="partners-h">
-        {/* Title moved here from the drivers' partner-store card (owner, 2026-11-30) */}
-        <SectionHead kicker="PARTNER STORES" title={c.partnersPage.title} id="partners-h" />
+        {/* The section title is drawn inside the block, beside its headline (owner's design, 2026-12-15) */}
         {/* The whole program on the front page, as a bento of tiles; the form is the second page
             (owner, 2026-12-07). Before: a navy card with the headline, four benefits and one button.
             The four benefit tiles are gone: the navy card says them (owner, 2026-12-07). */}
