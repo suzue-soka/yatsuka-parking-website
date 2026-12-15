@@ -1,4 +1,5 @@
 import Image from 'next/image';
+import { FileDown, ChartColumn, Landmark } from 'lucide-react';
 import RevealOnScroll from '@/components/RevealOnScroll';
 import { SITE } from '@/lib/site';
 import { getContent } from '@/lib/content';
@@ -14,7 +15,7 @@ function cutSentence(text) {
   return i < 0 ? [text, ''] : [text.slice(0, i + 1), text.slice(i + 1).trimStart()];
 }
 
-// Last sentence end (。 or .) included in the first piece: the first row may hold more than one sentence
+// Last sentence end (。 or .) included in the first piece: the catch line may hold more than one sentence
 function cutLastSentence(text) {
   const i = Math.max(text.lastIndexOf('。'), text.lastIndexOf('.'));
   return i < 0 ? [text, ''] : [text.slice(0, i + 1), text.slice(i + 1).trimStart()];
@@ -109,41 +110,53 @@ export default function PartnerProgram({ lang = 'ja' }) {
       ))}
     </ul>
   );
+  // The billing row: its highlighted sentence is the program's main selling point, shown on its own line
+  const billHit = p.marks.find((m) => billed.includes(m));
+  const [billBefore, billRest] = billHit ? billed.split(billHit) : [billed, ''];
+  // The full stop after the highlighted words stays with them
+  const stop = billRest.match(/^[。.]/)?.[0] || '';
+  const billAfter = billRest.slice(stop.length);
+  const MORE_ICONS = [FileDown, ChartColumn, Landmark];
   return (
     <div className="pp">
       <RevealOnScroll />
-      {/* 1. Value and who can apply */}
+      {/* 1. Value and who can apply (owner, 2026-12-15: less crowded, the sales points easy to find). The same
+          words as before, ranked: the catch line large, the billing rule as the one highlighted card, what a
+          shop needs, then the three conveniences as a quiet row with icons */}
       <div className="pp-tile pp-hook" data-reveal>
-        <h2 id="partner-h">{c.partnerBand.title}</h2>
-        {/* The same words as before, one sentence group per row with its key words in bold: why, what to buy,
-            how it is billed; then who can apply (owner, 2026-12-07: a block of plain text is difficult to read) */}
-        <ul className="pp-facts">
-          <li>
-            <span>{mark(why, p.marks)}</span>
-          </li>
-          <li>
-            <span>
-              {needA}
-              <strong>{t.intro[1]}</strong>
-              {needB}
+        <div className="pp-hook-main">
+          <h2 id="partner-h">{c.partnerBand.title}</h2>
+          <p className="pp-catch">{mark(why, p.marks)}</p>
+          <p className="pp-need">
+            {needA}
+            <strong>{t.intro[1]}</strong>
+            {needB}
+          </p>
+          <p className="pp-who">{p.who}</p>
+          <div className="pp-hook-actions">
+            {cta}
+            <span className="pp-member">
+              {p.member[0]} <a href={loginHref}>{p.member[1]}</a>
             </span>
-          </li>
-          <li>
-            <span>{mark(billed, p.marks)}</span>
-          </li>
-          {p.more.map((x) => (
-            <li key={x}>
-              <span>{mark(x, p.marks)}</span>
-            </li>
-          ))}
-        </ul>
-        <p className="pp-who">{p.who}</p>
-        <div className="pp-hook-actions">
-          {cta}
-          <span className="pp-member">
-            {p.member[0]} <a href={loginHref}>{p.member[1]}</a>
-          </span>
+          </div>
         </div>
+        <div className="pp-bill">
+          {/* The owner's billing sentences in their order; the second one highlighted (owner, 2026-12-07) */}
+          <p className="pp-bill-rule">{billBefore.trim()}</p>
+          {billHit && <p className="pp-bill-hit">{billHit + stop}</p>}
+          {billAfter.trim() && <p className="pp-bill-rule">{billAfter.trim()}</p>}
+        </div>
+        <ul className="pp-perks">
+          {p.more.map((x, i) => {
+            const Icon = MORE_ICONS[i] || FileDown;
+            return (
+              <li key={x}>
+                <Icon className="pp-perk-icon" aria-hidden="true" strokeWidth={2} />
+                <span>{mark(x, p.marks)}</span>
+              </li>
+            );
+          })}
+        </ul>
       </div>
 
       {/* 2. Under the summary: the five steps, as the owner drew them (2026-12-15): title with orange rules and a
@@ -171,26 +184,34 @@ export default function PartnerProgram({ lang = 'ja' }) {
         ))}
       </ol>
 
-      <h3 className="pp-row-title">{p.costTitle}</h3>
-      <div className="pp-tile pp-price pp-price-photo" data-reveal style={{ '--i': 0 }}>
-        {/* Machine photo beside the price (owner, 2026-12-07) */}
-        <Image className="pp-machine" src={SITE.validatorImage} alt={c.validator.alt} width={440} height={440} sizes="150px" />
-        <p className="pp-label">{p.start.label}</p>
-        <p className="pp-big">
-          <span className="num nowrap">{c.yen(SITE.validatorPrice)}</span> <span className="pp-unit nowrap">{p.start.unit}</span>
-        </p>
-        <p className="pp-price-lead">{p.start.lead}</p>
-        {points(p.start.points(c.validator.paper.items[0].price))}
-      </div>
-      <div className="pp-tile pp-price" data-reveal style={{ '--i': 1 }}>
-        <p className="pp-label">{p.pay.label}</p>
-        <p className="pp-big nowrap">{p.pay.price}</p>
-        <p className="pp-price-lead">{p.pay.lead}</p>
-        {points(p.pay.points)}
-      </div>
-      <div className="pp-tile pp-next" data-reveal style={{ '--i': 2 }}>
-        <h3>{p.nextTitle}</h3>
-        <ol>
+      {/* 3. Costs, what happens after applying and the key points on one quiet panel (owner, 2026-12-15) */}
+      <div className="pp-tile pp-info" data-reveal>
+        <h3 className="pp-info-title">{p.costTitle}</h3>
+        <div className="pp-costs">
+          <div className="pp-cost">
+            {/* Machine photo beside the price (owner, 2026-12-07) */}
+            <Image className="pp-machine" src={SITE.validatorImage} alt={c.validator.alt} width={440} height={440} sizes="104px" />
+            <div>
+              <p className="pp-label">{p.start.label}</p>
+              <p className="pp-big">
+                <span className="num nowrap">{c.yen(SITE.validatorPrice)}</span> <span className="pp-unit nowrap">{p.start.unit}</span>
+              </p>
+              <p className="pp-price-lead">{p.start.lead}</p>
+              {points(p.start.points(c.validator.paper.items[0].price))}
+            </div>
+          </div>
+          <div className="pp-cost">
+            <div>
+              <p className="pp-label">{p.pay.label}</p>
+              <p className="pp-big nowrap">{p.pay.price}</p>
+              <p className="pp-price-lead">{p.pay.lead}</p>
+              {points(p.pay.points)}
+            </div>
+          </div>
+        </div>
+
+        <h3 className="pp-info-title">{p.nextTitle}</h3>
+        <ol className="pp-next">
           {p.next.map((x) => (
             <li key={x.n}>
               <strong className="num nowrap">{markDate(x.n)}</strong>
@@ -198,12 +219,10 @@ export default function PartnerProgram({ lang = 'ja' }) {
             </li>
           ))}
         </ol>
-      </div>
 
-      {/* Key points: conditions with a label each (owner, 2026-12-10: was a second よくあるご質問 on the page) */}
-      <div className="pp-tile pp-faq" data-reveal>
-        <h3>{p.faqTitle}</h3>
-        <dl>
+        {/* Key points: conditions with a label each (owner, 2026-12-10: was a second よくあるご質問 on the page) */}
+        <h3 className="pp-info-title">{p.faqTitle}</h3>
+        <dl className="pp-faq">
           {p.faq.map((x) => (
             <div key={x.q}>
               <dt>{x.q}</dt>
@@ -213,7 +232,7 @@ export default function PartnerProgram({ lang = 'ja' }) {
         </dl>
       </div>
 
-      <div className="pp-tile pp-end" data-reveal>
+      <div className="pp-end" data-reveal>
         <p>{p.ctaLead}</p>
         {cta}
       </div>
