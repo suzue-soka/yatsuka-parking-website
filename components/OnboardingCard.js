@@ -6,7 +6,7 @@ const STEP = { approved: 1 };
 
 // Progress from approval to the start of service, with the partner's next step: numbered steps on
 // one line, the current one in orange (owner, 2026-12-06).
-export default function OnboardingCard({ status, O }) {
+export default function OnboardingCard({ status, O, hasLogo }) {
   const i = STEP[status];
   if (!i) return null;
   const t = O.onboarding;
@@ -26,12 +26,15 @@ export default function OnboardingCard({ status, O }) {
           <strong>{O.status[status]}</strong>：{t.next[status]}
         </p>
         {/* No guide button here: the sidebar ご利用ガイド opens the same page (owner, 2026-12-15) */}
-        {/* Nothing else in the portal points a new shop to the logo upload (owner, 2026-12-06) */}
+        {/* Nothing else in the portal points a new shop to the logo upload (owner, 2026-12-06); only shown while no
+            logo is on file, since the application form can already send one (owner, 2026-12-15) */}
+        {!hasLogo && (
         <p className="small" style={{ margin: '12px 0 0' }}>
           {t.logoHint[0]}
           <Link href="/portal/company#logo">{O.nav.company}</Link>
           {t.logoHint[1]}
         </p>
+        )}
       </div>
     </div>
   );
