@@ -36,6 +36,40 @@ function mark(text, marks) {
 
 const pic = { viewBox: '0 0 48 48', fill: 'none', stroke: 'currentColor', strokeWidth: 2.4, strokeLinecap: 'round', strokeLinejoin: 'round' };
 const hot = { stroke: '#f27420' };
+// Header of each step: a shop icon for the shop, the Suzue logo above its name, Amano by name
+// (owner's design, 2026-12-15)
+const SHOP_ICON = (
+  <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M9 22v19h30V22" />
+    <path d="M6 15l4-9h28l4 9z" fill="#f27420" stroke="#f27420" />
+    <path d="M6 15c0 4 6 4 6 0 0 4 6 4 6 0 0 4 6 4 6 0 0 4 6 4 6 0 0 4 6 4 6 0 0 4 6 4 6 0" fill="#f27420" stroke="#f27420" />
+    <path d="M20 41V30h8v11" />
+  </svg>
+);
+function Who({ w, name }) {
+  if (w === 'shop') {
+    return (
+      <span className="pp-who-co">
+        <span className="pp-who-shop" aria-hidden="true">{SHOP_ICON}</span>
+        <span className="pp-who-name">{name}</span>
+      </span>
+    );
+  }
+  if (w === 'suzue') {
+    return (
+      <span className="pp-who-co pp-who-stack">
+        <img className="pp-who-logo" src="/images/suzue-logo.svg" alt="" width={526} height={150} />
+        <span className="pp-who-name">{name}</span>
+      </span>
+    );
+  }
+  return (
+    <span className="pp-who-co">
+      <span className="pp-who-name">{name}</span>
+    </span>
+  );
+}
+
 // One drawing per step: form, approval, order form, delivery, QR ticket
 const STEP_PICS = [
   <svg key="a" {...pic}><rect x="9" y="6" width="24" height="36" rx="3" /><path d="M15 15h12M15 22h12M15 29h6" /><path d="M27 40l2.5-8 11-11 5.5 5.5-11 11z" {...hot} fill="#fff" /></svg>,
@@ -112,20 +146,26 @@ export default function PartnerProgram({ lang = 'ja' }) {
         </div>
       </div>
 
-      {/* 2. Under the summary: the five steps in one horizontal row, cards alternately up and down, each with
-          its number and a drawing (owner, 2026-12-07; it replaces the four "what you get" tiles) */}
-      <h3 className="pp-row-title">{p.howTitle}</h3>
+      {/* 2. Under the summary: the five steps, as the owner drew them (2026-12-15): title with orange rules and a
+          line under it; equal cards joined by arrows, each with its number, who does it (icon or logo and name),
+          a drawing, the step name on a navy bar and its text */}
+      <div className="pp-flow-head">
+        <h3 className="pp-flow-title">{p.howTitle}</h3>
+        <p className="pp-flow-lead">{p.howLead}</p>
+      </div>
       <ol className="pp-flow">
         {t.how.map((s, i) => (
           <li key={s.t} className={`pp-fstep flow-${s.w}`} data-reveal style={{ '--i': i }}>
             <span className="pp-fstep-n num" aria-hidden="true">
-              {i + 1}
+              {String(i + 1).padStart(2, '0')}
+            </span>
+            <span className="pp-fstep-who">
+              <Who w={s.w} name={t.who[s.w]} />
             </span>
             <span className="pp-fstep-pic" aria-hidden="true">
               {STEP_PICS[i]}
             </span>
-            <span className="flow-who">{t.who[s.w]}</span>
-            <strong>{s.t}</strong>
+            <strong className="pp-fstep-t">{s.t}</strong>
             <p>{s.d}</p>
           </li>
         ))}
