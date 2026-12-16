@@ -66,6 +66,9 @@ export function nearSteps(steps, ...keep) {
 }
 
 const Sim = createContext(null);
+// The QR ticket sample the application form puts in step 2, under the machines (owner, 2026-12-16): the form
+// holds its state, step 2 is built by the page, so the form hands it down here
+export const TicketSlot = createContext(null);
 
 function useYen(lang) {
   const c = getContent(lang);
@@ -819,6 +822,7 @@ export function MachineFields({ lang = 'ja', mode = 'order', apply = false, esti
   const label = useValueLabel(lang);
   const s = useSim();
   const { count, second, machineValue: value } = s;
+  const ticket = useContext(TicketSlot);
   const setValue = (i, j, v) => {
     s.setValues(s.values.map((row, k) => (k === i ? (j === 0 ? [v, row[1]] : [row[0], v]) : row)));
     s.setConfirmed(false);
@@ -897,6 +901,7 @@ export function MachineFields({ lang = 'ja', mode = 'order', apply = false, esti
               {s.hasSecond(i) && value(i, 0) === value(i, 1) && <p className="small simx-warn">{t.sameButtons}</p>}
             </fieldset>
           ))}
+          {apply && ticket}
           {Array.from({ length: count }, (_, i) => [0, 1].some((j) => !s.bound(i, j) && (j === 0 || second[i]) && value(i, j) === FULL)).some(Boolean) && (
             <p className="small simx-warn">{t.fullNote}</p>
           )}

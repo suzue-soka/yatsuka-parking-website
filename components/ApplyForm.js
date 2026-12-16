@@ -5,11 +5,11 @@ import { submitApplication, resubmitApplication } from '@/lib/actions/apply';
 import { programText } from '@/lib/content/program';
 import { DOC_KINDS, MAX_DOC_BYTES } from '@/lib/program-data';
 import { href } from '@/lib/i18n';
-import { Estimate, PatternValues, SavedFields, useSim } from '@/components/PartnerSim';
+import { Estimate, PatternValues, SavedFields, TicketSlot, useSim } from '@/components/PartnerSim';
 import { CategoryField } from '@/components/SimScene';
 import { applyValuesText } from '@/lib/content/apply-values';
 import { FULL } from '@/lib/value-items';
-import SignSheet, { SignTicket } from '@/components/SignSheet';
+import SignSheet, { SignTicket, ticketName } from '@/components/SignSheet';
 import { parseRegNumber } from '@/lib/nta';
 
 // Logos up to 2 MB, as in the portal (lib/partner-logos.js)
@@ -202,6 +202,9 @@ export default function ApplyForm({ lang = 'ja', service = null, resubmit = null
   const [entries, setEntries] = useState({});
   // A re-submission starts from the ticket name the shop sent (owner, 2026-12-11)
   const [signEdits, setSignEdits] = useState(resubmit && pre.ticket_name ? { ticket: pre.ticket_name } : {});
+  // A ticket name cut to 10 characters must be confirmed (owner, 2026-12-16); the tick holds the name it was
+  // given for, so a change of store name asks again
+  const [ticketOk, setTicketOk] = useState(null);
   const readEntries = useCallback(() => {
     const form = formRef.current;
     if (!form) return;
@@ -321,7 +324,10 @@ export default function ApplyForm({ lang = 'ja', service = null, resubmit = null
   }
 
   // Required steps in order; each title gets its ✓ when done (owner, 2026-12-05)
-  const stepsDone = [done.business, Boolean(sim.saved) && !sim.dirty && sim.canSave && sim.paper.some((q) => q > 0), done.contact, done.document, done.consent].map(Boolean);
+  const ticket = ticketName(entries, signEdits);
+  const ticketWaits = ticket.cut && ticketOk !== ticket.name;
+  const serviceDone = Boolean(sim.saved) && !sim.dirty && sim.canSave && sim.paper.some((q) => q > 0);
+  const stepsDone = [done.business, serviceDone && !ticketWaits, done.contact, done.document, done.consent].map(Boolean);
   // One notice by the apply button names the first unfinished required step, with a link to it; the button
   // stays grey until every required step is done (owner, 2026-12-08: no progress strip at the top)
   const STEP_IDS = ['step-business', 'step-service', 'step-contact', 'step-document', 'step-consent'];
@@ -398,7 +404,11 @@ export default function ApplyForm({ lang = 'ja', service = null, resubmit = null
         </Field>
       </Group>
 
-      {service}
+      <TicketSlot.Provider
+        value={<SignTicket lang={lang} entries={entries} edits={signEdits} setEdits={setSignEdits} confirmed={!ticketWaits} onConfirm={(on) => setTicketOk(on ? ticket.name : null)} />}
+      >
+        {service}
+      </TicketSlot.Provider>
 
       <Group title={t.sections.contact} step="contact" done={done.contact}>
         <Field id="contact" label={t.f.contact} req t={t} changed={ch('contact')}>
@@ -637,7 +647,6 @@ export default function ApplyForm({ lang = 'ja', service = null, resubmit = null
             )}
           </div>
         </Field>
-        <SignTicket lang={lang} entries={entries} edits={signEdits} setEdits={setSignEdits} />
         <p className="small muted">{t.listingNote}</p>
       </Group>
 
@@ -677,6 +686,8 @@ export default function ApplyForm({ lang = 'ja', service = null, resubmit = null
             <a href="#reg_number" onClick={jump}>{t.errors.regNumber}</a>
           ) : emailBad && STEP_IDS[firstOpen] === 'step-contact' ? (
             <a href="#email" onClick={jump}>{t.errors.email}</a>
+          ) : serviceDone && ticketWaits && STEP_IDS[firstOpen] === 'step-service' ? (
+            <a href="#ticket_ok" onClick={jump}>{t.sign.ticketMissing}</a>
           ) : phoneWrong.public_phone && STEP_IDS[firstOpen] === 'step-business' ? (
             <a href="#public_phone" onClick={jump}>{t.errors.phone}</a>
           ) : phoneWrong.phone && STEP_IDS[firstOpen] === 'step-contact' ? (
@@ -698,6 +709,9 @@ export default function ApplyForm({ lang = 'ja', service = null, resubmit = null
           <dd>{review.shop}</dd>
           <dt>{t.f.email}</dt>
           <dd>{review.email}</dd>
+          {/* What the machine prints, checked once more before sending (owner, 2026-12-16) */}
+          <dt>{t.sign.ticketName}</dt>
+          <dd>{ticket.name}</dd>
         </dl>
         <PatternValues lang={lang} />
         {sim.estimate != null && <Estimate lang={lang} />}

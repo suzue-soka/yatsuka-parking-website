@@ -5909,3 +5909,9 @@ p {
 .pd-kpis.is-single {
   grid-template-columns: minmax(0, 1fr);
 }
+
+/* QR ticket in step 2 (owner, 2026-12-16): a name cut to 10 characters is framed in orange until confirmed */
+.sim-machines .sign-ticket { margin: 4px 0 16px; }
+.form .ticket .ticket-in.is-cut { outline: 3px solid var(--orange); outline-offset: 2px; border-radius: 4px; }
+.ticket-confirm { align-self: stretch; border: 2px solid var(--orange); border-radius: 12px; padding: 10px 14px; background: #fff7f0; }
+.ticket-confirm .check { margin-top: 6px; font-weight: 700; }
