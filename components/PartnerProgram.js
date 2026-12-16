@@ -1,5 +1,5 @@
 import Image from 'next/image';
-import { FileDown, ChartColumn, Landmark } from 'lucide-react';
+import { FileDown, ChartColumn, Landmark, ArrowRight } from 'lucide-react';
 import RevealOnScroll from '@/components/RevealOnScroll';
 import { SITE } from '@/lib/site';
 import { getContent } from '@/lib/content';
@@ -93,14 +93,18 @@ export default function PartnerProgram({ lang = 'ja' }) {
   // t.intro = [before the linked words, the linked words, after]; cut at the first sentence end of each part
   const [why, needA] = cutLastSentence(t.intro[0]);
   const [needB, billed] = cutSentence(t.intro[2]);
-  const cta = (
-    <a className="btn btn-primary pp-cta" href={apply}>
-      {c.partnerBand.cta.split(/(?<=・| · )/).map((part, i) => (
-        <span key={part}>
-          {i > 0 && <wbr />}
-          <span className="nowrap">{part}</span>
-        </span>
-      ))}
+  // big: the apply button under the catch line, larger with an arrow (owner, 2026-12-16)
+  const cta = (big) => (
+    <a className={`btn btn-primary pp-cta${big ? ' pp-cta-big' : ''}`} href={apply}>
+      <span>
+        {c.partnerBand.cta.split(/(?<=・| · )/).map((part, i) => (
+          <span key={part}>
+            {i > 0 && <wbr />}
+            <span className="nowrap">{part}</span>
+          </span>
+        ))}
+      </span>
+      {big && <ArrowRight className="pp-cta-arrow" aria-hidden="true" strokeWidth={2.6} />}
     </a>
   );
   const points = (list) => (
@@ -142,7 +146,7 @@ export default function PartnerProgram({ lang = 'ja' }) {
           </p>
           <p className="pp-who">{p.who}</p>
           <div className="pp-hook-actions">
-            {cta}
+            {cta(true)}
             <span className="pp-member">
               {p.member[0]} <a href={loginHref}>{p.member[1]}</a>
             </span>
@@ -242,7 +246,7 @@ export default function PartnerProgram({ lang = 'ja' }) {
 
       <div className="pp-end" data-reveal>
         <p>{p.ctaLead}</p>
-        {cta}
+        {cta(false)}
       </div>
     </div>
   );
