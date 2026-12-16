@@ -21,6 +21,9 @@ export default function AccountForms({ email }) {
   const [busy, setBusy] = useState(false);
   // Email change: null = enter the new address; { to } = code sent to the current address, enter it.
   const [emailStep, setEmailStep] = useState(null);
+  // Password change after a login older than 24 hours: Supabase sends a code to the login email first
+  // (security audit finding 27, 2026-12-16). true = the code was sent, enter it.
+  const [pwCode, setPwCode] = useState(false);
 
   async function changeEmail(e) {
     e.preventDefault();
@@ -62,10 +65,21 @@ export default function AccountForms({ email }) {
     if (pw.length < 12) return setMsg({ pw: { err: P.tooShort } });
     if (pw !== fd.get('pw2')) return setMsg({ pw: { err: P.mismatch } });
     setBusy(true);
-    const { error } = await createClient().auth.updateUser({ password: pw });
+    const supabase = createClient();
+    const nonce = pwCode ? String(fd.get('pw_code') || '').trim() : undefined;
+    const { error } = await supabase.auth.updateUser(nonce ? { password: pw, nonce } : { password: pw });
+    if (error?.code === 'reauthentication_needed') {
+      const { error: rErr } = await supabase.auth.reauthenticate();
+      setBusy(false);
+      if (rErr) return setMsg({ pw: { err: plainError(lang, rErr.code || rErr.message, false) } });
+      setPwCode(true);
+      return setMsg({ pw: { ok: A.pwCodeSent } });
+    }
     setBusy(false);
+    if (error?.code === 'reauthentication_not_valid') return setMsg({ pw: { err: A.codeWrong } });
     if (!error) {
       form.reset();
+      setPwCode(false);
       await forgetMyDevices().catch(() => {});
     }
     setMsg({ pw: error ? { err: plainError(lang, error.code || error.message, false) } : { ok: A.pwDone } });
@@ -99,6 +113,12 @@ export default function AccountForms({ email }) {
         <PasswordInput id="pw" name="pw" required autoComplete="new-password" />
         <label htmlFor="pw2">{A.newPw2}</label>
         <PasswordInput id="pw2" name="pw2" required autoComplete="new-password" />
+        {pwCode && (
+          <>
+            <label htmlFor="pw-code">{A.codeLabel}</label>
+            <input id="pw-code" name="pw_code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required />
+          </>
+        )}
         <Msg m={msg.pw} />
         <button className="btn btn-primary" type="submit" disabled={busy}>
           {A.changePw}

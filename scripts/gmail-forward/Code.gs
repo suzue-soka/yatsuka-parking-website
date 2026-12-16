@@ -14,7 +14,7 @@ const SOURCES = [
   {
     label: 'yatsuka/ams-sent',
     query: 'from:no-reply@amano-ams.jp subject:対応報告書 newer_than:30d',
-    from: /no-reply@amano-ams\.jp/,
+    from: 'no-reply@amano-ams.jp',
     path: '/api/ams/ingest',
     secret: 'AMS_INGEST_SECRET',
     payload: (m) => ({ gmailId: m.getId(), subject: m.getSubject(), body: m.getPlainBody() }),
@@ -22,7 +22,7 @@ const SOURCES = [
   {
     label: 'yatsuka/hennge-sent',
     query: 'from:notice@transfer.hennge.com subject:認証コード newer_than:1d',
-    from: /notice@transfer\.hennge\.com/,
+    from: 'notice@transfer.hennge.com',
     path: '/api/ams/hennge-code',
     secret: 'AMS_INGEST_SECRET',
     payload: (m) => ({ gmailId: m.getId(), subject: m.getSubject(), body: m.getPlainBody(), date: m.getDate().toISOString() }),
@@ -30,7 +30,7 @@ const SOURCES = [
   {
     label: 'yatsuka/park-direct-sent',
     query: 'from:no-reply@park-direct.jp newer_than:7d',
-    from: /no-reply@park-direct\.jp/,
+    from: 'no-reply@park-direct.jp',
     path: '/api/parkdirect/notify',
     secret: 'PARKDIRECT_SYNC_SECRET',
     payload: (m) => ({ id: m.getId(), subject: m.getSubject(), body: m.getPlainBody(), date: m.getDate().toISOString() }),
@@ -50,7 +50,12 @@ function forwardAll() {
     for (const thread of threads) {
       let ok = true;
       for (const m of thread.getMessages()) {
-        if (!s.from.test(m.getFrom())) continue;
+        // Security audit findings 9 and 11 (2026-12-16): the real sender address, not the From text, and a
+        // DKIM signature of the sender's own domain that Gmail checked. Anything else is skipped and logged.
+        if (!fromSender(m, s.from)) {
+          console.log(`skipped ${m.getId()}: not from ${s.from} with a valid DKIM signature`);
+          continue;
+        }
         const res = UrlFetchApp.fetch(SITE + s.path, {
           method: 'post',
           contentType: 'application/json',
@@ -64,6 +69,30 @@ function forwardAll() {
       if (ok) thread.addLabel(label);
     }
   }
+}
+
+// The bare address in the From header must be exactly the expected one, and Gmail's own
+// Authentication-Results header (the first one, added by mx.google.com on arrival) must show dkim=pass for the
+// sender's domain. Checked 2026-12-16 on real mail: AMS (header.i=@amano-ams.jp), HENNGE
+// (header.i=@transfer.hennge.com) and Park Direct (header.i=@park-direct.jp) all pass.
+function fromSender(m, address) {
+  const from = String(m.getFrom() || '');
+  const bracket = from.match(/<([^<>]*)>\s*$/);
+  const bare = (bracket ? bracket[1] : from).trim().toLowerCase();
+  if (bare !== address) return false;
+  const domain = address.split('@')[1];
+  const raw = m.getRawContent();
+  const head = raw.slice(0, raw.search(/\r?\n\r?\n/));
+  const unfolded = head.replace(/\r?\n[ \t]+/g, ' ');
+  const results = unfolded.split(/\r?\n/).find((l) => /^Authentication-Results:\s*mx\.google\.com;/i.test(l));
+  if (!results) return false;
+  return results
+    .split(';')
+    .some((part) => {
+      const p = part.trim().toLowerCase();
+      const i = p.match(/header\.(?:i|d)=@?([a-z0-9.-]+)/);
+      return p.startsWith('dkim=pass') && i && i[1] === domain;
+    });
 }
 
 function setup() {
