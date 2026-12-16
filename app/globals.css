@@ -4135,6 +4135,9 @@ p {
 .pp-hook .pp-who { margin: 0; font-size: 14px; color: #b9c6d8; }
 .pp-hook-actions { margin-top: 22px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
 .pp-cta { font-size: 18px; padding: 14px 28px; }
+/* The apply button under the catch line: larger, with an arrow (owner, 2026-12-16) */
+.pp-cta-big { min-height: 68px; font-size: 21px; padding: 14px 36px; gap: 14px; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28); }
+.pp-cta-arrow { flex: none; width: 24px; height: 24px; }
 .pp-member { font-size: 15px; color: #dce3ee; }
 .pp-member a { color: var(--white); font-weight: 700; }
 /* The billing rule: the main selling point, one white card with an orange edge */
@@ -4206,6 +4209,9 @@ p {
   .pp-faq { grid-template-columns: minmax(0, 1fr); }
   .pp-end { padding: 18px; }
   .pp-cta { width: 100%; text-align: center; }
+  /* Phones: the label and the arrow stay on one line */
+  .pp-cta-big { font-size: 19px; padding: 12px 18px; gap: 10px; }
+  .pp-cta-arrow { width: 22px; height: 22px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .pp [data-reveal] { transition: none !important; }
