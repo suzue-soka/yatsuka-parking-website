@@ -4378,13 +4378,18 @@ p {
   background: #fbfbf7;
   border: 1px solid var(--line);
   border-radius: 10px;
+  color: #111;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.08);
+  overflow: hidden;
+}
+/* Padding and gap sit on an inner box: on the card itself cqw would be measured on the page, not the card
+   (on a computer the gap under the name grew to 19 px; Jose 2026-12-17) */
+.sign-inner {
+  height: 100%;
   padding: 2cqw;
   display: flex;
   flex-direction: column;
   gap: 1.5cqw;
-  color: #111;
-  box-shadow: 0 2px 8px rgb(0 0 0 / 0.08);
-  overflow: hidden;
 }
 .sign-top { display: flex; align-items: center; gap: 2cqw; flex: none; }
 .sign-pin {

@@ -63,7 +63,7 @@ function CardLayout({ s, pin, name, qr, line, phone, hours, hoursText, closed, c
   const sizes = offerSizes(items);
   const closedSize = fitSize(`定休日：${closedText || 'なし'}`, 52, 3.5);
   return (
-    <>
+    <div className="sign-inner">
       <div className="sign-top">
         <span className="sign-pin" aria-hidden={typeof pin === 'string' && pin !== '–' ? undefined : 'true'}>
           {pin}
@@ -101,7 +101,7 @@ function CardLayout({ s, pin, name, qr, line, phone, hours, hoursText, closed, c
           </div>
         </div>
       </div>
-    </>
+    </div>
   );
 }
 
