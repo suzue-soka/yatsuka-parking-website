@@ -41,6 +41,14 @@ export async function saveFlatContract(fd) {
   const spaces = bySpaces ? posInt(fd.get('spaces')) : null;
   const unit = bySpaces ? posInt(fd.get('unit_yen')) : null;
   if (!MONTH.test(from) || (to && !MONTH.test(to)) || (bySpaces ? !spaces || !unit : !monthly)) back(id, { flatErr: 'input' });
+  // Automatic renewal (owner, 2026-12-16): needs the last month of the first term; an end notice needs day and side.
+  const autoRenew = fd.get('auto_renew') === 'on';
+  const notice = posInt(fd.get('notice_months'));
+  const noticeOn = text(fd, 'end_notice_on', 10);
+  const noticeBy = text(fd, 'end_notice_by', 10);
+  if (autoRenew && !to) back(id, { flatErr: 'renewEnd' });
+  if (!notice || notice > 12 || (noticeOn && !/^\d{4}-\d{2}-\d{2}$/.test(noticeOn))) back(id, { flatErr: 'input' });
+  if (Boolean(noticeOn) !== ['suzue', 'partner'].includes(noticeBy)) back(id, { flatErr: 'noticeBy' });
   const { error } = await supabase.rpc('save_flat_fee_contract', {
     p_id: contractId,
     p_partner: id,
@@ -51,6 +59,10 @@ export async function saveFlatContract(fd) {
     p_unit_yen: unit,
     p_show_usage: fd.get('show_usage') === 'on',
     p_note: text(fd, 'note', 500),
+    p_auto_renew: autoRenew,
+    p_notice_months: notice,
+    p_end_notice_on: noticeOn || null,
+    p_end_notice_by: noticeOn ? noticeBy : null,
   });
   if (error) fail(id, error);
   done(id, 'flatSaved');

@@ -81,11 +81,11 @@ export default async function AdminPartner({ params, searchParams }) {
   // (owner, 2026-12-02: no invoice for the flat fee; the admin confirms each month's transfer).
   const { data: receipts } = await supabase.from('flat_fee_receipts').select('*').eq('partner_id', id);
   const thisMonth = monthParam(null);
-  const flatMonths = Array.from({ length: 12 }, (_, k) => `${shiftMonth(thisMonth, -k)}-01`).filter((m) => contractFor(flatContracts, m));
+  const flatMonths = Array.from({ length: 12 }, (_, k) => `${shiftMonth(thisMonth, -k)}-01`).filter((m) => contractFor(flatContracts, m, jstToday()));
   const flatRows = await Promise.all(
     flatMonths.map(async (m) => {
       const { data } = await supabase.rpc('monthly_charge', { p_partner: id, p_month: m });
-      return { month: m, contract: contractFor(flatContracts, m), usage: data?.[0] || null, receipt: (receipts || []).find((r) => r.period_month === m) || null };
+      return { month: m, contract: contractFor(flatContracts, m, jstToday()), usage: data?.[0] || null, receipt: (receipts || []).find((r) => r.period_month === m) || null };
     }),
   );
   const { data: requests } = await supabase.from('machine_requests').select('*').eq('partner_id', id).order('id', { ascending: false });

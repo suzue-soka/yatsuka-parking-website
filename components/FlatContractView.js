@@ -1,12 +1,18 @@
-import { yen } from '@/lib/dates';
-import { flatFee, flatTotal, toMonthInput } from '@/lib/flat-fee';
+import { yen, jstToday } from '@/lib/dates';
+import { flatFee, flatTotal, toMonthInput, effectiveTo } from '@/lib/flat-fee';
 
 // The partner's flat-fee contract (owner, 2026-12-02): spaces, amount and period; with `billing`, how it is invoiced.
 export default function FlatContractView({ c, F, T, billing = false, receipts = null }) {
   const Y = (n) => T.yen(yen(n));
+  const today = jstToday();
+  // Last month after automatic renewals (owner, 2026-12-16)
+  const end = effectiveTo(c, today);
+  const renews = c.auto_renew && !c.end_notice_on;
+  // Before the contract starts the first line says "will be paid"
+  const billingLines = c.from_month > today ? [F.billingUpcoming, ...F.billing.slice(1)] : F.billing;
   const rows = [
     [F.kind, F.kindValue],
-    [F.period, F.periodValue(toMonthInput(c.from_month).replace('-', '/'), c.to_month ? toMonthInput(c.to_month).replace('-', '/') : null)],
+    [F.period, `${F.periodValue(toMonthInput(c.from_month).replace('-', '/'), end ? toMonthInput(end).replace('-', '/') : null)}${renews ? F.renews : ''}`],
     ...(c.spaces != null ? [[F.spaces, F.spacesValue(c.spaces)], [F.unit, Y(c.unit_yen)]] : []),
     [F.monthly, Y(flatFee(c))],
     [F.total, Y(flatTotal(c))],
@@ -28,7 +34,7 @@ export default function FlatContractView({ c, F, T, billing = false, receipts = 
       </table>
       {billing && (
         <ul>
-          {F.billing.map((x) => (
+          {billingLines.map((x) => (
             <li key={x}>{x}</li>
           ))}
         </ul>

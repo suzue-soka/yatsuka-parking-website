@@ -6,7 +6,7 @@ import { portalDash } from '@/lib/content/portal-dash';
 import { invoiceState } from '@/lib/portal-analytics';
 import InvoiceTable from '@/components/portal/InvoiceTable';
 import { flatText } from '@/lib/content/flat-fee';
-import { currentOrNext } from '@/lib/flat-fee';
+import { flatShop } from '@/lib/flat-fee';
 
 export async function generateMetadata() {
   return { title: portalDash(await getAppLang()).invoicePage.title, robots: { index: false, follow: false } };
@@ -26,7 +26,7 @@ export default async function Invoices() {
     supabase.from('flat_fee_contracts').select('*').order('from_month'),
   ]);
   // A flat-fee shop gets no invoice: say so instead of "no invoices yet" (audit P12)
-  const noInvoices = !(invoices || []).length && !(payments || []).length && currentOrNext(flatContracts, today);
+  const noInvoices = !(invoices || []).length && !(payments || []).length && flatShop(flatContracts, today);
   const rows = (invoices || []).map((i) => ({
     id: i.id,
     no: i.invoice_no,

@@ -9,7 +9,7 @@ import { href } from '@/lib/i18n';
 import { yen, jstToday } from '@/lib/dates';
 import FlatContractView from '@/components/FlatContractView';
 import { flatText } from '@/lib/content/flat-fee';
-import { currentOrNext } from '@/lib/flat-fee';
+import { flatShop } from '@/lib/flat-fee';
 import { buttonValue } from '@/lib/button-ids';
 
 export const dynamic = 'force-dynamic';
@@ -28,7 +28,7 @@ export default async function Terms() {
   const current = (stores || []).filter((s) => !s.valid_to && (s.machine_no == null || s.value));
   // Flat-fee partners (owner, 2026-12-02): their contract and billing instead of rule B.
   const { data: flatContracts } = await supabase.from('flat_fee_contracts').select('*').order('from_month');
-  const flat = currentOrNext(flatContracts, jstToday());
+  const flat = flatShop(flatContracts, jstToday());
   const FP = flatText(lang).portal;
 
   return (

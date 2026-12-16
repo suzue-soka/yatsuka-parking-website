@@ -7,7 +7,7 @@ import { requirePartner } from '@/lib/portal-guard';
 import OnboardingCard from '@/components/OnboardingCard';
 import FlatContractView from '@/components/FlatContractView';
 import { flatText } from '@/lib/content/flat-fee';
-import { contractFor, currentOrNext } from '@/lib/flat-fee';
+import { flatShop } from '@/lib/flat-fee';
 import { portalDash } from '@/lib/content/portal-dash';
 import { getContent } from '@/lib/content';
 import { SITE } from '@/lib/site';
@@ -93,11 +93,11 @@ export default async function Portal() {
     }
   }
 
-  // Flat-fee partners (owner, 2026-12-02): contract card; usage only when the contract shows it.
+  // One rule for the whole page (owner, 2026-12-16): a flat-fee shop while it has a contract in force or to come
+  // (after renewals); contract card; usage only when the contract shows it. Otherwise per use.
   const FP = flatText(lang).portal;
-  const shownContract = currentOrNext(flatContracts, today);
-  const monthContract = contractFor(flatContracts, `${ym}-01`);
-  const showUsage = !monthContract || monthContract.show_usage;
+  const flat = flatShop(flatContracts, today);
+  const showUsage = !flat || flat.show_usage;
 
   const charts = showUsage && rows.length > 0;
 
@@ -179,9 +179,10 @@ export default async function Portal() {
         </p>
       )}
 
-      {shownContract && <FlatContractView c={shownContract} F={FP} T={T} billing receipts={(flatReceipts || []).slice(0, 12)} />}
+      {flat && <FlatContractView c={flat} F={FP} T={T} billing receipts={(flatReceipts || []).slice(0, 12)} />}
 
-      <div className="pd-kpis">
+      {/* Only the requests card when usage is hidden: one full-width row (owner, 2026-12-16) */}
+      <div className={`pd-kpis${showUsage ? '' : ' is-single'}`}>
         {showUsage && (
           <>
             <div className="pd-card pd-kpi">
@@ -195,7 +196,7 @@ export default async function Portal() {
               <p className="pd-kpi-sub">{vsLine(mtd.change.avg)}</p>
             </div>
             <div className="pd-card pd-kpi">
-              <p className="pd-kpi-label"><Coins size={17} aria-hidden="true" />{monthContract ? K.costFlat(month) : K.cost(month)}</p>
+              <p className="pd-kpi-label"><Coins size={17} aria-hidden="true" />{flat ? K.costFlat(month) : K.cost(month)}</p>
               <p className="pd-kpi-value num">{money(mtd.now.cost)}</p>
               <p className="pd-kpi-sub">{vsLine(mtd.change.cost)}</p>
             </div>
@@ -218,7 +219,7 @@ export default async function Portal() {
           )}
         </div>
       </div>
-      {showUsage && <p className="small muted pd-note">{monthContract ? L.usage.provisional : t.provisional}</p>}
+      {showUsage && <p className="small muted pd-note">{flat ? L.usage.provisional : t.provisional}</p>}
 
       {/* Without charts the two side cards share the row instead of leaving the wide column empty (audit P16) */}
         {/* Before the first QR ticket: one line instead of six empty boxes (owner, 2026-12-11) */}
@@ -303,21 +304,10 @@ export default async function Portal() {
         </div>
         </div>
         <div className="pd-card pd-rates">
-          <h2>{showUsage ? L.buttons.title : L.buttons.rates}</h2>
-          {showUsage && (buttons.length === 0 ? (
-            settings.length > 0 ? (
-              <ul className="pd-kv">
-                {settings.map((m, i) => (
-                  <li key={i}>
-                    <span>{B.orderForm.machine.replace('{n}', i + 1)}</span>
-                    <span className="num">{itemLabel(m, (v) => T.yen(yen(v)), (c) => discountText(T, c), applyValuesText(lang).full)}</span>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="pd-empty">{L.buttons.none}</p>
-            )
-          ) : (
+          <h2>{showUsage ? L.buttons.title : settings.length > 0 ? L.buttons.settings : L.buttons.rates}</h2>
+          {/* The shop's button values: before the first ticket, and always for a flat-fee shop whose usage is hidden
+              (owner, 2026-12-16) */}
+          {showUsage && buttons.length > 0 ? (
             <>
               <div className="pd-split" aria-hidden="true">
                 {buttons.map((b, i) => (
@@ -333,8 +323,19 @@ export default async function Portal() {
                 ))}
               </ul>
             </>
-          ))}
-          {showUsage && <p className="pd-rates-title">{L.buttons.rates}</p>}
+          ) : settings.length > 0 ? (
+            <ul className="pd-kv">
+              {settings.map((m, i) => (
+                <li key={i}>
+                  <span>{B.orderForm.machine.replace('{n}', i + 1)}</span>
+                  <span className="num">{itemLabel(m, (v) => T.yen(yen(v)), (c) => discountText(T, c), applyValuesText(lang).full)}</span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            showUsage && <p className="pd-empty">{L.buttons.none}</p>
+          )}
+          {(showUsage || settings.length > 0) && <p className="pd-rates-title">{L.buttons.rates}</p>}
           <ul className="pd-kv pd-rate-list">
             <li>
               <span>{L.buttons.day}<br /><b className="num nowrap">{L.buttons.per(rates.day.price, rates.day.unit)}</b></span>
@@ -350,7 +351,7 @@ export default async function Portal() {
       </div>
 
       {/* A flat-fee shop gets no invoices, so an empty list is left out (audit P12) */}
-      {(invRows.length > 0 || !shownContract) && (
+      {(invRows.length > 0 || !flat) && (
         <div className="pd-full">
           <InvoiceTable rows={invRows} lang={lang} title={L.invoices.recent} more={{ href: '/portal/invoices', label: L.invoices.all }} />
         </div>

@@ -4,7 +4,7 @@ import Switch from '@/components/Switch';
 import ConfirmButton from '@/components/ConfirmButton';
 import SubmitButton from '@/components/SubmitButton';
 import { yen } from '@/lib/dates';
-import { flatFee, flatTotal, toMonthInput } from '@/lib/flat-fee';
+import { flatFee, flatTotal, toMonthInput, termInfo } from '@/lib/flat-fee';
 import { saveFlatContract, deleteFlatContract, inviteFlatPartner, confirmFlatReceipt, deleteFlatReceipt } from './flat-actions';
 import { jstToday } from '@/lib/dates';
 import { plainError } from '@/lib/content/admin-ask';
@@ -44,7 +44,15 @@ export default function FlatContractCard({ p, contracts, accounts, rows = [], sp
               {contracts.map((c) => (
                 <tr key={c.id}>
                   <td className="num c-a" style={{ whiteSpace: 'nowrap' }} data-label={F.th[0]}>
-                    {F.period(toMonthInput(c.from_month), toMonthInput(c.to_month))}
+                    {F.period(toMonthInput(c.from_month), toMonthInput(termInfo(c, jstToday()).end))}
+                    {/* Automatic renewal (owner, 2026-12-16): current term and notice deadline, or the declared end */}
+                    {c.auto_renew && (
+                      <div className="small muted" style={{ whiteSpace: 'normal' }}>
+                        {c.end_notice_on
+                          ? F.endingInfo(toMonthInput(termInfo(c, jstToday()).end), c.end_notice_on, F.by[c.end_notice_by] || c.end_notice_by)
+                          : F.renewInfo(toMonthInput(termInfo(c, jstToday()).end), termInfo(c, jstToday()).deadline)}
+                      </div>
+                    )}
                   </td>
                   <td className="right num" style={{ whiteSpace: 'nowrap' }} data-label={F.th[1]}>
                     {Y(flatFee(c))}
@@ -152,6 +160,19 @@ export default function FlatContractCard({ p, contracts, accounts, rows = [], sp
         <input id="ff_from" name="from" type="month" required defaultValue={toMonthInput(edit?.from_month)} />
         <label htmlFor="ff_to">{F.to}</label>
         <input id="ff_to" name="to" type="month" defaultValue={toMonthInput(edit?.to_month)} />
+        {/* Automatic renewal (owner, 2026-12-16; contract Art. 7-2): on by default for a new contract */}
+        <Switch name="auto_renew" defaultChecked={edit ? !!edit.auto_renew : true} yes={D.yes} no={D.no}>{F.autoRenew}</Switch>
+        <p className="small muted" style={{ margin: 0 }}>{F.renewHelp}</p>
+        <label htmlFor="ff_notice">{F.noticeMonths}</label>
+        <input id="ff_notice" name="notice_months" type="number" min={1} max={12} step={1} required defaultValue={edit?.notice_months ?? 3} />
+        <label htmlFor="ff_notice_on">{F.endNoticeOn}</label>
+        <input id="ff_notice_on" name="end_notice_on" type="date" defaultValue={edit?.end_notice_on ?? ''} />
+        <label htmlFor="ff_notice_by">{F.endNoticeBy}</label>
+        <select id="ff_notice_by" name="end_notice_by" defaultValue={edit?.end_notice_by ?? ''}>
+          <option value="">—</option>
+          <option value="suzue">{F.by.suzue}</option>
+          <option value="partner">{F.by.partner}</option>
+        </select>
         <fieldset style={{ border: 0, padding: 0, margin: 0 }}>
           <legend>{F.kind}</legend>
           <label className="check">
