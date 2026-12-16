@@ -11,20 +11,11 @@ import { programText } from '@/lib/content/program';
 import { scheduleText, closedDaysText } from '@/lib/schedule';
 import { hoursForValue, parseTime } from '@/lib/partner-rate';
 import { FULL } from '@/lib/value-items';
+import { websiteUrl } from '@/lib/sign-card';
 import { benefitItems, conditionText, hoursLines, hoursRows, hoursSize, offerSizes, fitSize } from '@/lib/sign-card';
 import qrcode from 'qrcode-generator';
 
-/** The website address as a URL to encode, or null while it is not a valid http(s) address. */
-export function websiteUrl(text) {
-  try {
-    // Same as the server when it saves the application: an address without http(s):// gets https:// in front
-    const raw = String(text || '').trim();
-    const u = new URL(/^https?:\/\//i.test(raw) ? raw : `https://${raw}`);
-    return /^https?:$/.test(u.protocol) && u.hostname.includes('.') ? u.href : null;
-  } catch {
-    return null;
-  }
-}
+export { websiteUrl };
 
 /** QR code of the shop's website, drawn from the address entered (owner, 2026-12-08: made from the web address, no upload). */
 function WebsiteQr({ url, label = url }) {
