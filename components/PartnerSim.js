@@ -712,7 +712,7 @@ function Cart({ lang, withPaper }) {
 }
 
 // 概算見積もり (owner, 2026-12-07; under the cart since 2026-12-10, so − / + show the totals right below):
-// what is paid once to Amano (machines and the paper roll sets in the cart) and the monthly maximum
+// what is paid once to Amano (machines and the paper roll sets in the cart) and the monthly estimate
 export function Estimate({ lang }) {
   const c = getContent(lang);
   const v = applyValuesText(lang, 'apply');
@@ -751,9 +751,14 @@ export function Estimate({ lang }) {
         <dd className="apply-est-sum num nowrap">{papers.length ? yen(machine * n + paperYen) : '—'}</dd>
       </dl>
       <p className="apply-est-head">{v.est.monthly}</p>
-      <p className="apply-est-month num nowrap">{v.est.perMonth(yen(s.estimate))}</p>
+      {/* The visits the shop entered, then the amount (owner, 2026-12-16); the amount never breaks */}
+      <p className="apply-est-month num">
+        {v.est.estimate(s.rows.reduce((a, r) => a + r.count, 0).toLocaleString('ja-JP')).map((x) => (lang === 'en' ? x : <span key={x} className="nowrap">{x}</span>))}
+        {lang === 'en' ? ': ' : ' '}
+        <span className="nowrap">{yen(s.estimate)}</span>
+      </p>
       <p className="small muted" style={{ margin: 0 }}>
-        {v.maxNote}{lang === 'en' ? ' ' : ''}{v.est.tax}
+        {v.est.note}{lang === 'en' ? ' ' : ''}{v.est.tax}
       </p>
     </div>
   );
