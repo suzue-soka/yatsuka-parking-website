@@ -2,14 +2,15 @@
 
 const isDev = process.env.NODE_ENV !== 'production';
 
-// Content Security Policy: only our own files, Google Maps (embed) and nothing else.
+// Content Security Policy: only our own files, Google Maps (embed), and the GSI map tiles and address search
+// for the map beside the sign card in the partner form (owner, 2026-12-16).
 const csp = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ''}`,
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob: https://akwzolwbwbkcogqjyzpa.supabase.co",
+  "img-src 'self' data: blob: https://akwzolwbwbkcogqjyzpa.supabase.co https://cyberjapandata.gsi.go.jp",
   "font-src 'self'",
-  "connect-src 'self' https://akwzolwbwbkcogqjyzpa.supabase.co",
+  "connect-src 'self' https://akwzolwbwbkcogqjyzpa.supabase.co https://msearch.gsi.go.jp",
   'frame-src https://www.google.com https://maps.google.com',
   "frame-ancestors 'none'",
   "base-uri 'self'",

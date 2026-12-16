@@ -9,7 +9,7 @@ import { Estimate, SavedFields, useSim } from '@/components/PartnerSim';
 import { CategoryField } from '@/components/SimScene';
 import { applyValuesText } from '@/lib/content/apply-values';
 import { FULL } from '@/lib/value-items';
-import SignSheet from '@/components/SignSheet';
+import SignSheet, { SignTicket } from '@/components/SignSheet';
 import { parseRegNumber } from '@/lib/nta';
 
 // Logos up to 2 MB, as in the portal (lib/partner-logos.js)
@@ -204,7 +204,7 @@ export default function ApplyForm({ lang = 'ja', service = null, resubmit = null
     const form = formRef.current;
     if (!form) return;
     const fd = new FormData(form);
-    const next = Object.fromEntries(['company', 'public_phone', 'website'].map((k) => [k, String(fd.get(k) || '').trim()]));
+    const next = Object.fromEntries(['company', 'address', 'public_phone', 'website'].map((k) => [k, String(fd.get(k) || '').trim()]));
     setEntries((prev) => (JSON.stringify(prev) === JSON.stringify(next) ? prev : next));
     // What the drawing shows from these steps (owner, 2026-12-07): the name on the sign, a pin for the address,
     // the telephone burst once a phone number is valid, the envelope once the email address is valid
@@ -572,6 +572,7 @@ export default function ApplyForm({ lang = 'ja', service = null, resubmit = null
           <input type="checkbox" name="permission_b" defaultChecked={Boolean(pre.permission_b)} />
           <span>{t.permissionB}</span>
         </label>
+        <SignSheet lang={lang} entries={{ ...entries, category: sim.category }} edits={signEdits} setEdits={setSignEdits} logo={logo} />
         <p className="small muted" style={{ margin: '0 0 0 37px' }}>{t.signNote}</p>
         <Field id="logo" label={t.f.logo} t={t}>
           <div>
@@ -626,7 +627,7 @@ export default function ApplyForm({ lang = 'ja', service = null, resubmit = null
             )}
           </div>
         </Field>
-        <SignSheet lang={lang} entries={{ ...entries, category: sim.category }} edits={signEdits} setEdits={setSignEdits} logo={logo} />
+        <SignTicket lang={lang} entries={entries} edits={signEdits} setEdits={setSignEdits} />
         <p className="small muted">{t.listingNote}</p>
       </Group>
 

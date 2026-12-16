@@ -1,0 +1,16 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { worldPx, fitZoom, CAR_PARK } from '../lib/map-tiles.js';
+
+test('world pixel of the car park at zoom 16 lands in its tile', () => {
+  const p = worldPx(CAR_PARK, 16);
+  assert.equal(Math.floor(p.x / 256), 58218);
+  assert.equal(Math.floor(p.y / 256), 25776);
+});
+
+test('a near shop gets a close zoom, a far one a wider zoom', () => {
+  const near = fitZoom(CAR_PARK, { lat: 35.8135, lng: 139.8015 }, 400, 260);
+  const far = fitZoom(CAR_PARK, { lat: 35.68, lng: 139.76 }, 400, 260);
+  assert.ok(near >= 15, `near ${near}`);
+  assert.ok(far < near, `far ${far}`);
+});
