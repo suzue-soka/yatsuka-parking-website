@@ -126,11 +126,12 @@ export function SimProvider({ children, initial, persist, withCategory = false, 
   const start = parseTime(open);
   const windowMin = ready ? (parseTime(close) - start + 1440) % 1440 || 1440 : 0;
   const rows = types.map((ty) => {
-    // A fixed amount: no visit time; the suggestion is the smallest value (1 hour), 全額無料 is not offered
+    // A fixed amount: no visit time and no ★ suggestion (owner, 2026-12-16); the value starts at the smallest
+    // one (1 hour) so the pattern is complete, 全額無料 is not offered
     if (ty.basis === 'fixed') {
       const n = Number(ty.n);
-      const suggested = ready ? steps[0] : 0;
-      const value = ty.pick != null && ty.pick !== FULL && steps.includes(ty.pick) ? ty.pick : suggested;
+      const suggested = null;
+      const value = ty.pick != null && ty.pick !== FULL && steps.includes(ty.pick) ? ty.pick : ready ? steps[0] : 0;
       const done = ready && Number.isInteger(n) && n >= 1 && n <= 99999;
       return { ...ty, fixed: true, minutes: 0, count: n, cost: value, cover: value, free: false, suggested, value, per: value, over: false, done, total: done ? n * value : 0 };
     }
@@ -744,6 +745,30 @@ function MonthlyEstimate({ lang }) {
   );
 }
 
+// Review window (owner, 2026-12-16): each 来店パターン with its button value, and the purchase condition in
+// front when the pattern has one (「税込1,000円以上お買い上げで 1時間（400円）」); a visit inside the free time
+// has no button and is left out
+export function PatternValues({ lang }) {
+  const t = applyValuesText(lang, 'apply');
+  const label = useValueLabel(lang);
+  const s = useSim();
+  const rows = s.rows.map((r, k) => ({ r, k })).filter(({ r }) => !r.free);
+  if (!rows.length) return null;
+  return (
+    <dl className="apply-confirm-who apply-confirm-values">
+      {rows.map(({ r, k }) => (
+        <Fragment key={k}>
+          <dt>{t.type(k + 1)}</dt>
+          <dd>
+            {r.fixed && r.buy ? t.buyCond(r.buy) : ''}
+            <span className="nowrap">{label(r.value)}</span>
+          </dd>
+        </Fragment>
+      ))}
+    </dl>
+  );
+}
+
 // 概算見積もり (owner, 2026-12-07; under the cart since 2026-12-10, so − / + show the totals right below):
 // what is paid once to Amano (machines and the paper roll sets in the cart) and the monthly estimate
 export function Estimate({ lang, monthly = true }) {
@@ -831,7 +856,7 @@ export function MachineFields({ lang = 'ja', mode = 'order', apply = false, esti
             ? t.needSim
             : !s.ready || !s.schedule
               ? linkHours(t.needHours)
-              : s.rows.some((r) => r.minutes === 0)
+              : s.rows.some((r) => !r.fixed && r.minutes === 0)
                 ? t.needVisit
                 : t.needCustomers}
         </p>
