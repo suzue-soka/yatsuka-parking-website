@@ -5930,3 +5930,6 @@ p {
 /* Phone: small text links get a 44px tap area */
 .pp-member a, .news-all a { display: inline-block; padding-top: 12px; padding-bottom: 12px; }
 .facility-grid strong a { padding-top: 13px; padding-bottom: 13px; }
+
+/* One QR ticket sample per button (owner, 2026-12-17), side by side, wrapping on a phone */
+.ticket-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 16px; margin-top: 4px; }
