@@ -41,6 +41,16 @@ export function pinNumber(code) {
   return digits ? String(Number(digits)) : '–';
 }
 
+/** Location marker in the circle while the shop applies: there is no Partner ID yet, so no number (owner,
+ * 2026-12-16 "+++"). The admin copy keeps the number (or "–"). */
+function PinMark() {
+  return (
+    <svg className="sign-pin-mark" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.6A2.6 2.6 0 1 1 12 6.4a2.6 2.6 0 0 1 0 5.2z" fill="currentColor" />
+    </svg>
+  );
+}
+
 /**
  * The card as posted on the map sign, 170 x 110 mm (owner, 2026-12-16): pin and name (logo) box on top; under
  * them the details on the left (QR, business, phone, hours, closed days) and the discounts on the right, one
@@ -54,7 +64,7 @@ function CardLayout({ s, pin, name, qr, line, phone, hours, hoursText, closed, c
   return (
     <>
       <div className="sign-top">
-        <span className="sign-pin" aria-hidden={pin === '–' ? 'true' : undefined}>
+        <span className="sign-pin" aria-hidden={typeof pin === 'string' && pin !== '–' ? undefined : 'true'}>
           {pin}
         </span>
         <span className="sign-name">{name}</span>
@@ -245,7 +255,7 @@ export default function SignSheet({ lang, entries, edits, setEdits, logo = null 
       <div className="sign-card" lang="ja" aria-label={s.title}>
         <CardLayout
           s={s}
-          pin="–"
+          pin={<PinMark />}
           name={
             /* The logo when the shop chose one in step 6, otherwise the name (owner, 2026-12-07) */
             logo ? (
