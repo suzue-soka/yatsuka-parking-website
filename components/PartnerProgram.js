@@ -197,7 +197,8 @@ export default function PartnerProgram({ lang = 'ja' }) {
         <div className="pp-info-machine">
           {/* Machine photo kept large (owner, 2026-12-16), Amano's sample ticket beside it (owner, 2026-12-17) */}
           <figure className="pp-shot">
-            <Image className="pp-machine" src={SITE.validatorImage} alt={c.validator.alt} width={440} height={440} sizes="(max-width: 600px) 220px, 280px" />
+            {/* Cropped to the machine and enlarged (owner, 2026-12-17) */}
+            <Image className="pp-machine" src="/images/qr-validator-machine.png" alt={c.validator.alt} width={470} height={426} sizes="(max-width: 600px) 280px, 320px" />
             <figcaption>
               <strong>{p.machine.name}</strong>
               <span>{p.machine.note}</span>

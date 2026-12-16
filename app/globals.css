@@ -4156,7 +4156,8 @@ p {
 .pp-shot { margin: 0; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 14px; }
 .pp-shot figcaption strong { display: block; font-size: 16px; }
 .pp-shot figcaption span { display: block; font-size: 16px; color: var(--grey-2); }
-.pp-machine { width: 280px; max-width: 100%; height: auto; aspect-ratio: 1; border-radius: 20px; object-fit: cover; background: var(--white); }
+/* The machine without a frame: its photo background made transparent */
+.pp-machine { width: 320px; max-width: 100%; height: auto; filter: drop-shadow(0 10px 14px rgba(16, 42, 86, 0.16)); }
 /* The ticket as a slip of paper beside the machine, as tall as the photo */
 .pp-ticket { width: 160px; height: auto; border-radius: 4px; background: var(--white); box-shadow: 0 8px 20px rgba(16, 42, 86, 0.18); transform: rotate(3deg); }
 .pp-info-points { grid-area: points; min-width: 0; padding: 30px 40px 34px; }
@@ -4188,7 +4189,7 @@ p {
   .pp-perks { margin: 0 -18px; padding: 16px 18px 20px; }
   .pp-info { border-radius: 20px; }
   .pp-info-machine { padding: 26px 14px; gap: 14px; }
-  .pp-machine { width: 220px; }
+  .pp-machine { width: 280px; }
   .pp-ticket { width: 126px; }
   .pp-info-points { padding: 24px 18px 26px; }
   .pp-faq { grid-template-columns: minmax(0, 1fr); gap: 20px; }
