@@ -194,14 +194,22 @@ export default function PartnerProgram({ lang = 'ja' }) {
           to start, then the simulator and apply button. No prices (they are in the /partners order step) and
           no timeline tied to the February start */}
       <div className="pp-tile pp-info" data-reveal>
-        <figure className="pp-info-machine">
-          {/* Machine photo kept large (owner, 2026-12-16) */}
-          <Image className="pp-machine" src={SITE.validatorImage} alt={c.validator.alt} width={440} height={440} sizes="(max-width: 600px) 220px, 280px" />
-          <figcaption>
-            <strong>{p.machine.name}</strong>
-            <span>{p.machine.note}</span>
-          </figcaption>
-        </figure>
+        <div className="pp-info-machine">
+          {/* Machine photo kept large (owner, 2026-12-16), Amano's sample ticket beside it (owner, 2026-12-17) */}
+          <figure className="pp-shot">
+            <Image className="pp-machine" src={SITE.validatorImage} alt={c.validator.alt} width={440} height={440} sizes="(max-width: 600px) 220px, 280px" />
+            <figcaption>
+              <strong>{p.machine.name}</strong>
+              <span>{p.machine.note}</span>
+            </figcaption>
+          </figure>
+          <figure className="pp-shot pp-shot-ticket">
+            <Image className="pp-ticket" src="/images/qr-ticket-sample.png" alt={p.ticket.alt} width={360} height={630} sizes="(max-width: 600px) 126px, 160px" />
+            <figcaption>
+              <strong>{p.ticket.name}</strong>
+            </figcaption>
+          </figure>
+        </div>
         <div className="pp-info-points">
           <h3 className="pp-info-title">{p.faqTitle}</h3>
           <dl className="pp-faq">

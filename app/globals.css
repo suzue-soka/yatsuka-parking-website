@@ -4151,15 +4151,18 @@ p {
 .pp-perk-icon { flex: none; width: 28px; height: 28px; color: var(--orange-on-navy); }
 /* The apply card (owner, 2026-12-16): the machine large on a tinted column, four reasons to start, the apply
    band along the bottom. Three sizes: 20 title, 17 band line, 16 everything else */
-.pp-info { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); grid-template-areas: 'machine points' 'end end'; padding: 0; overflow: hidden; background: var(--white); border: 1px solid var(--line); }
-.pp-info-machine { grid-area: machine; min-width: 0; margin: 0; padding: 36px 32px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; background: var(--bg); text-align: center; }
+.pp-info { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: 'machine points' 'end end'; padding: 0; overflow: hidden; background: var(--white); border: 1px solid var(--line); }
+.pp-info-machine { grid-area: machine; min-width: 0; padding: 36px 28px; display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: center; gap: 20px; background: var(--bg); text-align: center; }
+.pp-shot { margin: 0; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.pp-shot figcaption strong { display: block; font-size: 16px; }
+.pp-shot figcaption span { display: block; font-size: 16px; color: var(--grey-2); }
 .pp-machine { width: 280px; max-width: 100%; height: auto; aspect-ratio: 1; border-radius: 20px; object-fit: cover; background: var(--white); }
-.pp-info-machine figcaption strong { display: block; font-size: 16px; }
-.pp-info-machine figcaption span { display: block; font-size: 16px; color: var(--grey-2); }
+/* The ticket as a slip of paper beside the machine, as tall as the photo */
+.pp-ticket { width: 160px; height: auto; border-radius: 4px; background: var(--white); box-shadow: 0 8px 20px rgba(16, 42, 86, 0.18); transform: rotate(3deg); }
 .pp-info-points { grid-area: points; min-width: 0; padding: 30px 40px 34px; }
 .pp-info-title { display: flex; align-items: center; gap: 10px; margin: 0 0 22px; font-size: 20px; line-height: 1.4; }
 .pp-info-title::before { content: ''; flex: none; width: 6px; height: 22px; border-radius: 3px; background: var(--orange); }
-.pp-faq { margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 26px 36px; }
+.pp-faq { margin: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
 .pp-faq dt { display: flex; align-items: flex-start; gap: 10px; font-size: 16px; font-weight: 700; line-height: 1.5; }
 .pp-faq-icon { flex: none; width: 24px; height: 24px; color: var(--orange-text); }
 .pp-faq dd { margin: 4px 0 0 34px; font-size: 16px; line-height: 1.7; color: var(--grey-2); }
@@ -4184,8 +4187,9 @@ p {
   .pp-bill-hit { font-size: 19px; }
   .pp-perks { margin: 0 -18px; padding: 16px 18px 20px; }
   .pp-info { border-radius: 20px; }
-  .pp-info-machine { padding: 26px 18px; }
+  .pp-info-machine { padding: 26px 14px; gap: 14px; }
   .pp-machine { width: 220px; }
+  .pp-ticket { width: 126px; }
   .pp-info-points { padding: 24px 18px 26px; }
   .pp-faq { grid-template-columns: minmax(0, 1fr); gap: 20px; }
   .pp-end { padding: 18px; }
