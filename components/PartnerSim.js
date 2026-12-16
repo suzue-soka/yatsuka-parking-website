@@ -750,8 +750,7 @@ export function Estimate({ lang }) {
         <dt className="apply-est-sum">{v.est.onceTotal}</dt>
         <dd className="apply-est-sum num nowrap">{papers.length ? yen(machine * n + paperYen) : '—'}</dd>
       </dl>
-      <p className="apply-est-head">{v.est.monthly}</p>
-      {/* The visits the shop entered, then the amount (owner, 2026-12-16); the amount never breaks */}
+      {/* No 毎月（当社からご請求） head above it (owner, 2026-12-16); the visits the shop entered, then the amount, which never breaks */}
       <p className="apply-est-month num">
         {v.est.estimate(s.rows.reduce((a, r) => a + r.count, 0).toLocaleString('ja-JP')).map((x) => (lang === 'en' ? x : <span key={x} className="nowrap">{x}</span>))}
         {lang === 'en' ? ': ' : ' '}
