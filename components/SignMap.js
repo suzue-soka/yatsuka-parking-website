@@ -52,8 +52,9 @@ export default function SignMap({ s, address, name, onState = () => {} }) {
   }, [shop, onState]);
 
   const { w, h } = size;
-  // Centred on the car park; 谷塚駅 and the shop always in view; only the shop has a tag (owner, 2026-12-17)
-  const z = fitZoom(CAR_PARK, shop ? [STATION, shop] : [STATION], w, h);
+  // Centred on the car park with 谷塚駅 in view; the zoom does not change with the shop's address (owner,
+  // 2026-12-17 "don't change the zoom of the map"); only the shop has a tag
+  const z = fitZoom(CAR_PARK, [STATION], w, h);
   const { x: cx, y: cy } = worldPx(CAR_PARK, z);
   const S = shop ? worldPx(shop, z) : null;
   const left = cx - w / 2;
@@ -76,7 +77,7 @@ export default function SignMap({ s, address, name, onState = () => {} }) {
     <div className="sign-map">
       <div className="sign-map-box" ref={box} lang="ja">
         {tiles}
-        {S && w > 0 && (
+        {S && w > 0 && S.x - left >= 0 && S.x - left <= w && S.y - top >= 0 && S.y - top <= h && (
           /* An orange pin at the shop, its name in a small tag above it (owner, 2026-12-17) */
           <span className="sign-map-shop" style={at(S)}>
             <span className="sign-map-tag">{name || s.mapShop}</span>
