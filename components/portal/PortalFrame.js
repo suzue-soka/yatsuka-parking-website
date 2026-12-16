@@ -39,7 +39,7 @@ function useOutside(ref, open, close) {
   }, [ref, open, close]);
 }
 
-export default function PortalFrame({ lang, name, code, email, notices, children }) {
+export default function PortalFrame({ lang, name, code, email, notices, hide = [], children }) {
   const L = portalDash(lang);
   const path = usePathname() || '';
   const [menu, setMenu] = useState(false);
@@ -66,7 +66,9 @@ export default function PortalFrame({ lang, name, code, email, notices, children
     };
   }, [menu]);
 
-  const all = [...MAIN, ...REF];
+  // A flat-fee shop with usage hidden and no invoices gets no Usage / Invoices items (owner, 2026-12-16)
+  const main = MAIN.filter(([, key]) => !hide.includes(key));
+  const all = [...main, ...REF];
   const score = ([href, , , also = []]) => Math.max(...[href, ...also].map((h) => (path === h || path.startsWith(`${h}/`) ? h.length : -1)));
   const current = all.filter((l) => score(l) >= 0).sort((a, b) => score(b) - score(a))[0]?.[0];
   const item = ([href, key, Icon]) => (
@@ -93,7 +95,7 @@ export default function PortalFrame({ lang, name, code, email, notices, children
           <X size={18} aria-hidden="true" />
         </button>
         <nav className="pd-nav">
-          {MAIN.map(item)}
+          {main.map(item)}
           <div className="pd-nav-sep" />
           <p className="pd-nav-cap">{L.nav.ref}</p>
           {REF.map(item)}

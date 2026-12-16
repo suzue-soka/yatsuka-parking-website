@@ -1,7 +1,7 @@
 import { monthParam, monthRange, shiftMonth, jstDate, jstToday, yen } from '@/lib/dates';
 import { getAppLang } from '@/lib/app-lang';
 import { requirePartner } from '@/lib/portal-guard';
-import { contractFor } from '@/lib/flat-fee';
+import { flatShop } from '@/lib/flat-fee';
 import DailyUsage from '@/components/dash/DailyUsage';
 import { dashText } from '@/lib/content/dashboard';
 import { portalDash } from '@/lib/content/portal-dash';
@@ -27,8 +27,9 @@ export default async function Usage({ searchParams }) {
   const ym = asked > thisMonth ? thisMonth : asked;
   const { from, to } = monthRange(ym);
   const [rows, { data: flatContracts }] = await Promise.all([fetchValidations(supabase, from, to), supabase.from('flat_fee_contracts').select('*').order('from_month')]);
-  const monthContract = contractFor(flatContracts, from);
-  const showUsage = !monthContract || monthContract.show_usage;
+  // Same rule as the dashboard (owner, 2026-12-16)
+  const flat = flatShop(flatContracts, jstToday());
+  const showUsage = !flat || flat.show_usage;
   const num = (n) => n.toLocaleString('ja-JP');
 
   const byDay = new Map();
@@ -68,11 +69,11 @@ export default async function Usage({ searchParams }) {
               <span className="tile-value num">{num(sumMonth.tickets)}</span>
             </div>
             <div className="tile">
-              <span className="tile-label">{monthContract ? L.kpi.costFlat(T.month(ym)) : L.kpi.cost(T.month(ym))}</span>
+              <span className="tile-label">{flat ? L.kpi.costFlat(T.month(ym)) : L.kpi.cost(T.month(ym))}</span>
               <span className="tile-value num">{T.yen(yen(sumMonth.cost))}</span>
             </div>
           </div>
-          <p className="small muted" style={{ margin: '8px 0 12px' }}>{ym === thisMonth && (monthContract ? L.usage.provisional : t.provisional)}</p>
+          <p className="small muted" style={{ margin: '8px 0 12px' }}>{ym === thisMonth && (flat ? L.usage.provisional : t.provisional)}</p>
           <DailyUsage
             days={days}
             monthDays={monthDays}

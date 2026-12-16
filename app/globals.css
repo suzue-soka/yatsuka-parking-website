@@ -5904,3 +5904,8 @@ p {
 .sign-map-box img { filter: grayscale(1) contrast(0.9); }
 /* Location marker in the card's circle while the shop applies (owner, 2026-12-16) */
 .sign-pin-mark { width: 6cqw; height: 6cqw; display: block; }
+
+/* Flat-fee shop with usage hidden: the requests card alone, as one full-width row (owner, 2026-12-16) */
+.pd-kpis.is-single {
+  grid-template-columns: minmax(0, 1fr);
+}

@@ -27,7 +27,7 @@ export default async function PortalLayout({ children }) {
   }));
   return (
     <div className="wrap pd-wrap">
-      <PortalFrame lang={lang} name={data.name} code={data.code} email={data.email} notices={list}>
+      <PortalFrame lang={lang} name={data.name} code={data.code} email={data.email} notices={list} hide={data.hide}>
         {children}
       </PortalFrame>
     </div>
