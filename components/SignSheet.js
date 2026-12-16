@@ -155,7 +155,7 @@ const firstChars = (v, n) => [...String(v || '')].slice(0, n).join('');
  * (owner, 2026-12-11: "the store can see how its name is going to be displayed"). ②店舗名 holds 10 characters;
  * it starts from the store name and is changed on the ticket. ⑥ is button 1's value. An image, not the
  * exact print. */
-function TicketSample({ s, name, setName, value }) {
+function TicketSample({ s, name, setName, value, cut = false }) {
   // Set in the browser: the server's clock is another minute and time zone, and React reports the difference
   const [date, setDate] = useState('\u00a0');
   useEffect(() => {
@@ -172,7 +172,7 @@ function TicketSample({ s, name, setName, value }) {
       <div className="ticket" lang="ja" aria-label={s.ticketTitle}>
         <p className="ticket-park">谷塚駅東口共同駐車場</p>
         <p className="ticket-shop">
-          <input className="sign-in ticket-in" maxLength={10} value={name} aria-label={s.ticketName} onChange={(e) => setName(e.target.value)} />
+          <input className={`sign-in ticket-in${cut ? ' is-cut' : ''}`} maxLength={10} value={name} aria-label={s.ticketName} onChange={(e) => setName(e.target.value)} />
         </p>
         <p className="ticket-kind">サービス券</p>
         <p className="ticket-date">{date}</p>
@@ -303,19 +303,33 @@ export default function SignSheet({ lang, entries, edits, setEdits, logo = null 
   );
 }
 
-/** The QR ticket sample, under the logo field (owner, 2026-12-11; the card moved up beside the map 2026-12-16). */
-export function SignTicket({ lang, entries, edits, setEdits }) {
+/** ②店舗名 on the ticket: the first 10 characters of the store name until the shop changes it. `cut`: the
+ * store name is longer and the shop has not changed the ticket name yet. */
+export function ticketName(entries, edits) {
+  const name = edits.name ?? entries.company ?? '';
+  return { name: edits.ticket ?? firstChars(name, 10), cut: edits.ticket == null && chars(name) > 10 };
+}
+
+/** The QR ticket sample, in step 2 under the machine and its buttons (owner, 2026-12-16 "+++": the name is a
+ * machine setting; it was under the logo field in the optional step 6). A name cut to 10 characters gets an
+ * orange frame and a required tick, so a wrong print cannot go unnoticed (owner, 2026-12-16). */
+export function SignTicket({ lang, entries, edits, setEdits, confirmed = false, onConfirm }) {
   const s = programText(lang).sign;
   const { saved, dirty } = useSim();
   const ready = saved && !dirty;
-  const name = edits.name ?? entries.company ?? '';
-  // ②店舗名 on the ticket: the first 10 characters of the store name until the shop changes it
-  const ticketName = edits.ticket ?? firstChars(name, 10);
-  const cut = edits.ticket == null && chars(name) > 10;
+  const { name, cut } = ticketName(entries, edits);
   return (
-    <div className="sign-ticket">
-      <TicketSample s={s} name={ticketName} setName={(v) => setEdits({ ...edits, ticket: v })} value={ready ? saved.machines[0]?.[0] : null} />
-      {cut && <p className="small muted">{s.ticketCut}</p>}
+    <div className={`sign-ticket${cut ? ' is-cut' : ''}`}>
+      <TicketSample s={s} name={name} setName={(v) => setEdits({ ...edits, ticket: v })} value={ready ? saved.machines[0]?.[0] : null} cut={cut} />
+      {cut && (
+        <div className="ticket-confirm">
+          <p className="small" style={{ margin: 0 }}>{s.ticketCut}</p>
+          <label className="check">
+            <input id="ticket_ok" type="checkbox" required checked={confirmed} onChange={(e) => onConfirm?.(e.target.checked)} />
+            <span>{s.ticketConfirm(name)}</span>
+          </label>
+        </div>
+      )}
     </div>
   );
 }
