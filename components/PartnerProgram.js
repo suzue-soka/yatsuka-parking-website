@@ -1,12 +1,11 @@
 import Image from 'next/image';
-import { FileDown, ChartColumn, Landmark, ArrowRight, CalendarClock, SlidersHorizontal, Wrench } from 'lucide-react';
+import { FileDown, ChartColumn, Landmark, ArrowRight, CalendarClock, SlidersHorizontal, Wrench, MailCheck } from 'lucide-react';
 import RevealOnScroll from '@/components/RevealOnScroll';
 import { SITE } from '@/lib/site';
 import { getContent } from '@/lib/content';
 import { programText } from '@/lib/content/program';
 import { partnerProgramText } from '@/lib/content/partner-program';
 import { href } from '@/lib/i18n';
-import { markDate } from '@/lib/mark-date';
 
 
 // First sentence end (。 or .) included in the first piece
@@ -114,8 +113,8 @@ export default function PartnerProgram({ lang = 'ja' }) {
   const stop = billRest.match(/^[。.]/)?.[0] || '';
   const billAfter = billRest.slice(stop.length);
   const MORE_ICONS = [FileDown, ChartColumn, Landmark];
-  // Cancelling, changing the discount, repairs
-  const FAQ_ICONS = [CalendarClock, SlidersHorizontal, Wrench];
+  // Review, changing the discount, repairs, cancelling
+  const FAQ_ICONS = [MailCheck, SlidersHorizontal, Wrench, CalendarClock];
   return (
     <div className="pp">
       <RevealOnScroll />
@@ -191,66 +190,19 @@ export default function PartnerProgram({ lang = 'ja' }) {
         ))}
       </ol>
 
-      {/* 3. Costs as a price list beside the timeline after applying, the key points underneath (owner asked
-          2026-12-16: fewer text sizes, facts grouped by who is paid and when) */}
+      {/* 3. One card whose job is the apply click (owner, 2026-12-16): the machine large, four short reasons
+          to start, then the simulator and apply button. No prices (they are in the /partners order step) and
+          no timeline tied to the February start */}
       <div className="pp-tile pp-info" data-reveal>
-        <div className="pp-info-costs">
-          <h3 className="pp-info-title">{p.costTitle}</h3>
-          <p className="pp-group">
-            <strong>{p.start.label}</strong> {p.start.to}
-          </p>
-          <div className="pp-row">
-            {/* Machine photo beside the price (owner, 2026-12-07) */}
-            <Image className="pp-machine" src={SITE.validatorImage} alt={c.validator.alt} width={440} height={440} sizes="64px" />
-            <div className="pp-row-text">
-              <strong>{p.start.machine.name}</strong>
-              <span>{p.start.machine.note}</span>
-            </div>
-            <p className="pp-row-price">
-              <span className="pp-amount num nowrap">{c.yen(SITE.validatorPrice)}</span>
-              <span className="pp-unit">{p.start.machine.unit}</span>
-            </p>
-          </div>
-          <div className="pp-row">
-            <span className="pp-machine pp-machine-none" aria-hidden="true" />
-            <div className="pp-row-text">
-              <strong>{p.start.rolls.name}</strong>
-              <span>{p.start.rolls.note(c.validator.paper.items[0].name)}</span>
-            </div>
-            <p className="pp-row-price">
-              <span className="pp-amount num nowrap">{c.validator.paper.items[0].price}</span>
-            </p>
-          </div>
-          <p className="pp-group">
-            <strong>{p.pay.label}</strong> {p.pay.to}
-          </p>
-          <div className="pp-row">
-            <span className="pp-machine pp-machine-none" aria-hidden="true" />
-            <div className="pp-row-text">
-              <strong>{p.pay.name}</strong>
-              <span>{p.pay.note}</span>
-            </div>
-            <p className="pp-row-price">
-              <span className="pp-amount num nowrap">{p.pay.price}</span>
-              <span className="pp-unit">{p.pay.unit}</span>
-            </p>
-          </div>
-        </div>
-
-        <div className="pp-info-next">
-          <h3 className="pp-info-title">{p.nextTitle}</h3>
-          <ol className="pp-next">
-            {p.next.map((x) => (
-              <li key={x.n}>
-                <strong className="num nowrap">{markDate(x.n)}</strong>
-                <span>{x.t}</span>
-              </li>
-            ))}
-          </ol>
-        </div>
-
-        {/* Key points: conditions with a label each (owner, 2026-12-10: was a second よくあるご質問 on the page) */}
-        <div className="pp-info-faq">
+        <figure className="pp-info-machine">
+          {/* Machine photo kept large (owner, 2026-12-16) */}
+          <Image className="pp-machine" src={SITE.validatorImage} alt={c.validator.alt} width={440} height={440} sizes="(max-width: 600px) 220px, 280px" />
+          <figcaption>
+            <strong>{p.machine.name}</strong>
+            <span>{p.machine.note}</span>
+          </figcaption>
+        </figure>
+        <div className="pp-info-points">
           <h3 className="pp-info-title">{p.faqTitle}</h3>
           <dl className="pp-faq">
             {p.faq.map((x, i) => {
@@ -267,11 +219,10 @@ export default function PartnerProgram({ lang = 'ja' }) {
             })}
           </dl>
         </div>
-      </div>
-
-      <div className="pp-end" data-reveal>
-        <p>{p.ctaLead}</p>
-        {cta(false)}
+        <div className="pp-end">
+          <p>{p.ctaLead}</p>
+          {cta(false)}
+        </div>
       </div>
     </div>
   );
