@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { requireAdmin } from '@/lib/admin-guard';
 import { createAdminClient } from '@/lib/supabase/admin';
+import { linkAccount } from '@/lib/partner-account';
 
 // Flat-fee contracts of a partner (owner, 2026-12-02).
 const back = (id, params) => redirect(`/admin/partners/${id}?${new URLSearchParams(params)}#flat`);
@@ -67,7 +68,7 @@ export async function deleteFlatContract(fd) {
 // Stores with a flat fee that came in without an application (マツモトキヨシ, ダイソー) have no email or
 // account yet: save the address on the partner and send the portal invitation.
 export async function inviteFlatPartner(fd) {
-  await requireAdmin();
+  const { claims } = await requireAdmin();
   const id = text(fd, 'id', 40);
   const email = text(fd, 'email', 200).toLowerCase();
   if (!UUID.test(id)) redirect('/admin/partners');
@@ -79,10 +80,12 @@ export async function inviteFlatPartner(fd) {
   const origin = `${h.get('x-forwarded-proto') || 'https'}://${h.get('x-forwarded-host') || h.get('host')}`;
   const { data, error } = await admin.auth.admin.inviteUserByEmail(email, { redirectTo: `${origin}/auth/callback?next=password` });
   if (error) back(id, { err: error.message.slice(0, 200) });
-  const { error: prErr } = await admin
-    .from('profiles')
-    .upsert({ id: data.user.id, role: 'partner', partner_id: partner.id, preferred_lang: partner.applied_lang || null }, { onConflict: 'id' });
-  if (prErr) back(id, { err: prErr.message.slice(0, 200) });
+  // Refused for an admin or another partner's account; earlier accounts of this partner are removed (audit 2, 7).
+  try {
+    await linkAccount(admin, data.user.id, partner, claims.sub);
+  } catch (e) {
+    back(id, { err: e.message.slice(0, 200) });
+  }
   revalidatePath(`/admin/partners/${id}`);
   back(id, { ok: 'flatInvited' });
 }

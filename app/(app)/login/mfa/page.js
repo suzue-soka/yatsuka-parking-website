@@ -6,6 +6,7 @@ import { createClient } from '@/lib/supabase/client';
 import { useLang } from '@/components/LangProvider';
 import { appText } from '@/lib/content/app';
 import { readLangCookie, rememberLang } from '@/lib/lang';
+import { safeNext } from '@/lib/safe-next';
 import { beginSecondStep, resendLoginCode, verifyLoginCode, confirmAppStep } from '@/lib/actions/login';
 
 // Second login step (owner, 2026-12-13).
@@ -53,6 +54,12 @@ function Mfa() {
     return sent === 'sent' ? t.emailSent(email) : sent === 'wait' ? t.emailWait(email) : '';
   }
 
+  // 10 wrong codes in 24 hours stop the email code (audit findings 4 and 6, 2026-12-16).
+  function sendError(sent) {
+    if (sent === 'failed') setError(t.emailFailed);
+    if (sent === 'blocked') setError(t.emailBlocked);
+  }
+
   useEffect(() => {
     (async () => {
       const r = await beginSecondStep();
@@ -62,7 +69,7 @@ function Mfa() {
       if (r.state === 'email') {
         setState({ mode: 'email', email: r.email });
         setNote(emailNote(r.sent, r.email));
-        if (r.sent === 'failed') setError(t.emailFailed);
+        sendError(r.sent);
         return;
       }
       await startApp(Boolean(r.partner));
@@ -74,7 +81,7 @@ function Mfa() {
     setError('');
     const r = await resendLoginCode();
     setNote(emailNote(r.sent, state.email));
-    if (r.sent === 'failed') setError(t.emailFailed);
+    sendError(r.sent);
   }
 
   async function onSubmit(e) {
@@ -86,7 +93,7 @@ function Mfa() {
       if (r.error) {
         setBusy(false);
         if (r.error === 'signedOut') return router.replace('/login');
-        return setError(r.error === 'wrong' ? t.emailWrong : r.error === 'setup' ? t.setup : r.error === 'failed' ? t.failed : t.emailExpired);
+        return setError(r.error === 'wrong' ? t.emailWrong : r.error === 'setup' ? t.setup : r.error === 'failed' ? t.failed : r.error === 'blocked' ? t.emailBlocked : t.emailExpired);
       }
       if (wantApp) {
         setBusy(false);
@@ -130,7 +137,7 @@ function Mfa() {
     }
     const next = params.get('next');
     // Full load so the pages render in the remembered language.
-    window.location.assign(next && next.startsWith('/') && !next.startsWith('//') ? next : '/portal');
+    window.location.assign(safeNext(next) || '/portal');
   }
 
   if (state.loading) return <p>{t.loading}</p>;
@@ -247,7 +254,7 @@ function Mfa() {
               if (r.state !== 'email') return router.replace('/login');
               setState({ mode: 'email', email: r.email });
               setNote(emailNote(r.sent, r.email));
-              if (r.sent === 'failed') setError(t.emailFailed);
+              sendError(r.sent);
             }}
           >
             {t.useEmail}

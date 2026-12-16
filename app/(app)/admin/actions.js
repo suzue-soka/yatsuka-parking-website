@@ -29,6 +29,7 @@ import { addWorkingDays } from '@/lib/holidays';
 import { jstToday } from '@/lib/dates';
 import { sendDisableMail, mailCopy } from '@/lib/termination';
 import { untilText } from '@/lib/resubmit-dates';
+import { linkable, linkAccount } from '@/lib/partner-account';
 
 const back = (id, params) => redirect(`/admin/partners/${id}?${new URLSearchParams(params)}`);
 const s = (fd, k, max = 300) => String(fd.get(k) ?? '').trim().slice(0, max);
@@ -43,11 +44,15 @@ async function origin() {
 // Invite the partner's contact email to the portal and link the account to the partner.
 // The site sends its own invitation email with a one-time link (owner, 2026-12-06), so the shop reads the
 // next steps in it. If the link or the email cannot be made, Supabase's own invitation email goes out instead.
-async function invite(partner) {
+// Security audit findings 2, 7 and 8 (2026-12-16): an address that already belongs to an admin or to another
+// partner's account is refused before any email goes out; linking a new account removes the partner's earlier
+// accounts from it (public.link_partner_account).
+async function invite(partner, actorId) {
   const admin = createAdminClient();
   const base = await origin();
   const redirectTo = `${base}/auth/callback?next=password`;
   let user = null;
+  let link = null;
   try {
     let { data, error } = await admin.auth.admin.generateLink({ type: 'invite', email: partner.email, options: { redirectTo } });
     // An address that already has a confirmed account cannot be invited again: send a password link.
@@ -55,19 +60,28 @@ async function invite(partner) {
     const token = data?.properties?.hashed_token;
     if (error || !token || !data.user) throw new Error(error?.message || 'no link');
     const type = data.properties.verification_type === 'recovery' ? 'recovery' : 'invite';
-    const url = `${base}/auth/confirm?token_hash=${encodeURIComponent(token)}&type=${type}`;
-    await sendMail({ to: partner.email, ...partnerInviteMail(partner.applied_lang || 'ja', { name: partner.name, url }) });
     user = data.user;
+    link = `${base}/auth/confirm?token_hash=${encodeURIComponent(token)}&type=${type}`;
   } catch (e) {
-    console.error('own invitation email failed, using the Supabase invitation', e?.message);
+    console.error('invitation link could not be made', e?.message);
+  }
+  // Checked before any email goes out (audit findings 2 and 8).
+  if (user) await linkable(admin, user.id, partner.id);
+  let sent = false;
+  if (link) {
+    try {
+      await sendMail({ to: partner.email, ...partnerInviteMail(partner.applied_lang || 'ja', { name: partner.name, url: link }) });
+      sent = true;
+    } catch (e) {
+      console.error('own invitation email failed, using the Supabase invitation', e?.message);
+    }
+  }
+  if (!sent) {
     const { data, error } = await admin.auth.admin.inviteUserByEmail(partner.email, { redirectTo });
     if (error) throw new Error(error.message);
     user = data.user;
   }
-  const { error: pErr } = await admin
-    .from('profiles')
-    .upsert({ id: user.id, role: 'partner', partner_id: partner.id, preferred_lang: partner.applied_lang || null }, { onConflict: 'id' });
-  if (pErr) throw new Error(pErr.message);
+  await linkAccount(admin, user.id, partner, actorId);
 }
 
 // Owner's flow (2026-11-30): when 鈴江 approves a shop (or its extra machines), the shop's contact details
@@ -169,7 +183,7 @@ export async function sendAmanoOrder(fd) {
 }
 
 export async function approveApplication(fd) {
-  const { supabase } = await requireAdmin();
+  const { supabase, claims } = await requireAdmin();
   const id = s(fd, 'id', 40);
   const { error } = await supabase.rpc('approve_application', { p_partner: id });
   if (error) back(id, { err: error.message });
@@ -178,7 +192,7 @@ export async function approveApplication(fd) {
   const { data: partner } = await supabase.from('partners').select('id, name, email, applied_lang').eq('id', id).single();
   let inviteError = null;
   try {
-    await invite(partner);
+    await invite(partner, claims.sub);
   } catch (e) {
     inviteError = e.message;
   }
@@ -194,11 +208,11 @@ export async function approveApplication(fd) {
 }
 
 export async function resendInvite(fd) {
-  const { supabase } = await requireAdmin();
+  const { supabase, claims } = await requireAdmin();
   const id = s(fd, 'id', 40);
   const { data: partner } = await supabase.from('partners').select('id, name, email, applied_lang').eq('id', id).single();
   try {
-    await invite(partner);
+    await invite(partner, claims.sub);
   } catch (e) {
     back(id, { err: e.message });
   }
