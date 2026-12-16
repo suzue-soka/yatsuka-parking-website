@@ -5918,3 +5918,9 @@ p {
 
 /* One QR ticket sample per button (owner, 2026-12-17), side by side, wrapping on a phone */
 .ticket-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 16px; margin-top: 4px; }
+
+/* Remove-pattern × at the top right, on the line of the navy 来店パターンN tag, filled navy (owner, 2026-12-17) */
+.simx-type { position: relative; }
+.simx-type > .simx-remove { position: absolute; top: 6.4px; right: 10px; margin: 0; display: grid; place-items: center; border: 0; background: var(--navy); color: #fff; font-weight: 700; }
+.simx-type > .simx-remove:hover { background: var(--navy-2); }
+.simx-type > .simx-remove:focus-visible { outline: 3px solid var(--orange); outline-offset: 2px; }
