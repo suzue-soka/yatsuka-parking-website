@@ -77,8 +77,12 @@ export default function SignMap({ s, address, name, onState = () => {} }) {
       <div className="sign-map-box" ref={box} lang="ja">
         {tiles}
         {S && w > 0 && (
-          <span className="sign-map-pin is-shop" style={at(S)}>
-            {name || s.mapShop}
+          /* An orange pin at the shop, its name in a small tag above it (owner, 2026-12-17) */
+          <span className="sign-map-shop" style={at(S)}>
+            <span className="sign-map-tag">{name || s.mapShop}</span>
+            <svg className="sign-map-mark" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.6A2.6 2.6 0 1 1 12 6.4a2.6 2.6 0 0 1 0 5.2z" fill="currentColor" stroke="#fff" strokeWidth="1" />
+            </svg>
           </span>
         )}
       </div>
