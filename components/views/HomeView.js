@@ -24,15 +24,14 @@ const PAY_ICONS = ['card', 'emoney', 'cash'];
 const STEP_PICS = [
   <svg key="a" viewBox="0 0 56 56" fill="none" stroke="#003870" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="8" y="10" width="26" height="34" rx="4" /><path d="M16 34V20h6a4.5 4.5 0 0 1 0 9h-6" /><circle cx="38" cy="36" r="9" stroke="#f27420" fill="#fff" /><path d="M44.5 42.5 50 48" stroke="#f27420" /></svg>,
   <svg key="b" viewBox="0 0 56 56" fill="none" stroke="#003870" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="10" y="8" width="28" height="38" rx="4" /><path d="M17 18h14M17 25h14M17 32h8" /><path d="M30 44l3-9 13-13 6 6-13 13z" stroke="#f27420" fill="#fff" /></svg>,
-  <svg key="c" viewBox="0 0 56 56" fill="none" stroke="#003870" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 32l4-10a4 4 0 0 1 3.7-2.5h14.6A4 4 0 0 1 38 22l4 10" /><rect x="8" y="32" width="38" height="10" rx="3" /><path d="M14 42v4M40 42v4" /><circle cx="16" cy="37" r="1.4" /><circle cx="38" cy="37" r="1.4" /><circle cx="43" cy="15" r="9" stroke="#f27420" fill="#fff" /><path d="M38.8 15.2l3 3 5.4-6" stroke="#f27420" /></svg>,
+  <svg key="c" viewBox="0 0 56 56" fill="none" aria-hidden="true"><path transform="translate(7 6) scale(0.11)" fill="#003870" fillRule="evenodd" d="M0,180 V92 A145,92 0 0 1 290,92 V180 C262,154 196,152 153,175 L145,187 L137,175 C94,152 28,154 0,180 Z M106,37 Q106,32 111,32 H160 A34,34 0 0 1 160,100 H125 V131 Q125,136 120,136 H111 Q106,136 106,131 Z M125,51 H160 A15,15 0 0 1 160,81 H125 Z M84,188 H206 Q212,188 216,193 L276,256 Q290,258 290,274 V393 Q290,400 283,400 H225 Q218,400 218,393 V362 H72 V393 Q72,400 65,400 H7 Q0,400 0,393 V274 Q0,258 14,256 L74,193 Q78,188 84,188 Z M88,196 H202 L259,252 H31 Z M50,283 A24,24 0 1 0 98,283 A24,24 0 1 0 50,283 ZM55,283 A19,19 0 1 0 93,283 A19,19 0 1 0 55,283 ZM59,286 A15,15 0 0 1 89,286 H82 A8,8 0 0 0 66,286 Z M192,283 A24,24 0 1 0 240,283 A24,24 0 1 0 192,283 ZM197,283 A19,19 0 1 0 235,283 A19,19 0 1 0 197,283 ZM201,286 A15,15 0 0 1 231,286 H224 A8,8 0 0 0 208,286 Z M20,288 V300 A33,33 0 0 0 53,333 H237 A33,33 0 0 0 270,300 V288 A3,3 0 0 0 264,288 V300 A27,27 0 0 1 237,327 H53 A27,27 0 0 1 26,300 V288 A3,3 0 0 0 20,288 Z" /><circle cx="46" cy="12" r="8" stroke="#f27420" strokeWidth="2.2" fill="#fff" /><path d="M42.2 12.2l2.6 2.6 4.6-5.2" stroke="#f27420" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg>,
 ];
 
 // aside: shown on the title's row, aligned right (MONTHLY: Park Direct contact, owner 2026-12-04)
-function SectionHead({ kicker, title, id, aside }) {
+function SectionHead({ title, id, aside }) {
   if (!aside) {
     return (
       <div className="section-head">
-        <p className="kicker">{kicker}</p>
         <h2 id={id}>{title}</h2>
       </div>
     );
@@ -40,7 +39,6 @@ function SectionHead({ kicker, title, id, aside }) {
   return (
     <div className="section-head section-head-aside">
       <div>
-        <p className="kicker">{kicker}</p>
         <h2 id={id}>{title}</h2>
       </div>
       {aside}
@@ -120,7 +118,7 @@ export default function HomeView({ lang = 'ja' }) {
   // News list: phones keep it under the facility cards; PC shows it under MONTHLY (owner, 2026-11-20).
   const newsSection = (hid, cls) => (
         <section className={`wrap section ${cls}`} aria-labelledby={hid}>
-          <SectionHead kicker="NEWS" title={c.news.title} id={hid} />
+          <SectionHead title={c.news.title} id={hid} />
           <ul className="news-list">
             {news.map((n) => (
               <li key={n.slug}>
@@ -132,7 +130,7 @@ export default function HomeView({ lang = 'ja' }) {
               </li>
             ))}
           </ul>
-          <p className="small">
+          <p className="small news-all">
             <Link href={href(lang, '/news')}>{c.news.all}</Link>
           </p>
         </section>
@@ -181,7 +179,7 @@ export default function HomeView({ lang = 'ja' }) {
           (owner, 2026-12-14). FACILITY, ACCESS, NEWS and FAQ serve everyone and keep the plain one. */}
       <div className="service-area area-hourly">
       <section id="rates" className="wrap section" aria-labelledby="rates-h">
-        <SectionHead kicker="RATES" title={c.rates.title} id="rates-h" />
+        <SectionHead title={c.rates.title} id="rates-h" />
         <div className="rates-layout">
         <div className="rates-left">
         <p className="rates-sub rates-sub-row">
@@ -277,7 +275,7 @@ export default function HomeView({ lang = 'ja' }) {
       {/* Vehicle limits as on the entrance sign, right after RATES: drivers look for the price first
           (owner, 2026-12-10; was above RATES, owner 2026-11-27). */}
       <section id="vehicles" className="wrap section pc-only" aria-labelledby="veh-pc-h">
-        <SectionHead kicker="VEHICLES" title={c.vehicles.limitsTitle} id="veh-pc-h" />
+        <SectionHead title={c.vehicles.limitsTitle} id="veh-pc-h" />
         <div className="veh-strip">
           {c.vehicles.limits.map((v) => (
             <div key={v.icon} className="veh-tile">
@@ -306,7 +304,7 @@ export default function HomeView({ lang = 'ja' }) {
           part: RATES, the partners logo box, then this. The phone number and the site number stay
           together: both are needed to reach AMS. */}
       <section id="support" className="wrap section" aria-labelledby="sup-h">
-        <SectionHead kicker="SUPPORT" title={c.help.title} id="sup-h" />
+        <SectionHead title={c.help.title} id="sup-h" />
         <ServiceContact
           label={c.contactLabel}
           logo={<img className="co-img co-img-ams" src="/images/ams-support-center.png" alt={c.support.name} width={640} height={228} />}
@@ -322,7 +320,7 @@ export default function HomeView({ lang = 'ja' }) {
 
       <div className="service-area area-monthly">
       <section id="monthly" className="wrap section" aria-labelledby="monthly-h">
-        <SectionHead kicker="MONTHLY" title={c.monthly.title} id="monthly-h" />
+        <SectionHead title={c.monthly.title} id="monthly-h" />
         {/* Everything inside one frame (owner, 2026-11-27) */}
         <div className="card monthly-card">
           <div>
@@ -382,7 +380,7 @@ export default function HomeView({ lang = 'ja' }) {
       <div className="service-area area-partners">
       <section id="partners" className="wrap section" aria-labelledby="partners-h">
         {/* Title moved here from the drivers' partner-store card (owner, 2026-11-30) */}
-        <SectionHead kicker="PARTNER STORES" title={c.partnersPage.title} id="partners-h" />
+        <SectionHead title={c.partnersPage.title} id="partners-h" />
         {/* The whole program on the front page, as a bento of tiles; the form is the second page
             (owner, 2026-12-07). Before: a navy card with the headline, four benefits and one button.
             The four benefit tiles are gone: the navy card says them (owner, 2026-12-07). */}
@@ -405,7 +403,7 @@ export default function HomeView({ lang = 'ja' }) {
 
       {/* FACILITY placed above ACCESS (owner, 2026-11-30; directly above it, after the partner section, 2026-12-14) */}
       <section id="facility" className="wrap section" aria-labelledby="facility-h">
-        <SectionHead kicker="FACILITY" title={c.facility.title} id="facility-h" />
+        <SectionHead title={c.facility.title} id="facility-h" />
         <FacilityGrid
           items={c.facility.items.map((a) => ({ ...a, svg: facilityIconSvg(a.icon) }))}
           labels={{ showAll: c.facility.showAll(c.facility.items.filter((a) => !PAY_ICONS.includes(a.icon)).length), showLess: c.facility.showLess }}
@@ -413,7 +411,7 @@ export default function HomeView({ lang = 'ja' }) {
       </section>
 
       <section id="access" className="wrap section" aria-labelledby="access-h">
-        <SectionHead kicker="ACCESS" title={c.access.title} id="access-h" />
+        <SectionHead title={c.access.title} id="access-h" />
         <div className="grid" style={{ alignItems: 'start' }}>
           <div className="card">
             <p style={{ marginTop: 0 }}>
@@ -446,7 +444,7 @@ export default function HomeView({ lang = 'ja' }) {
       {news.length > 0 && newsSection('news-h-pc', 'rates-pc')}
 
       <section id="faq" className="wrap section faq" aria-labelledby="faq-h">
-        <SectionHead kicker="FAQ" title={c.faq.title} id="faq-h" />
+        <SectionHead title={c.faq.title} id="faq-h" />
         {/* Grouped by what the visitor is doing; each answer is short and links to the section that holds the facts (owner, 2026-12-10) */}
         <div className="faq-groups">
           {c.faq.groups.map((g, i) => (
