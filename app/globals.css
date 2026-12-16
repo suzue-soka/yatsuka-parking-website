@@ -4123,7 +4123,7 @@ p {
 .pp-hook-head { grid-column: 1 / -1; margin-bottom: -10px; }
 .pp-hook h2 { margin: 0 0 14px; font-size: 18px; font-weight: 700; letter-spacing: 0.04em; line-height: 1.4; color: var(--orange-on-navy); }
 .pp-catch, .pp-bill-hit, .pp-faq dt, .pp-perks li, .pp-need { word-break: auto-phrase; }
-.pp-catch { margin: 0; font-size: 30px; font-weight: 800; line-height: 1.45; color: var(--white); }
+.pp-catch { margin: 0; font-size: 38px; font-weight: 800; line-height: 1.35; color: var(--white); }
 .pp-catch > span { display: inline-block; }
 .pp-catch > span + span { margin-left: 0.3em; }
 :lang(ja) .pp-catch > span + span, :lang(zh) .pp-catch > span + span { margin-left: 0; }
@@ -4145,10 +4145,10 @@ p {
 .pp-bill-rule { margin: 0; font-size: 16px; line-height: 1.75; color: var(--grey-2); }
 .pp-bill-hit { margin: 12px 0 0; font-size: 22px; font-weight: 800; line-height: 1.5; color: var(--orange-text); }
 /* The three conveniences: a quiet row at the foot of the navy card */
-.pp-perks { grid-column: 1 / -1; list-style: none; margin: 4px -40px 0; padding: 20px 40px 24px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 28px; background: rgba(0, 0, 0, 0.18); }
-.pp-perks li { display: flex; align-items: flex-start; gap: 12px; font-size: 15px; line-height: 1.65; color: #dce3ee; }
+.pp-perks { grid-column: 1 / -1; list-style: none; margin: 4px -40px 0; padding: 22px 40px 26px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px 28px; background: rgba(0, 0, 0, 0.18); }
+.pp-perks li { display: flex; align-items: flex-start; gap: 12px; font-size: 16px; line-height: 1.6; color: #dce3ee; }
 .pp-perks strong { color: var(--white); }
-.pp-perk-icon { flex: none; width: 24px; height: 24px; margin-top: 1px; color: var(--orange-on-navy); }
+.pp-perk-icon { flex: none; width: 28px; height: 28px; color: var(--orange-on-navy); }
 /* The apply card (owner, 2026-12-16): the machine large on a tinted column, four reasons to start, the apply
    band along the bottom. Three sizes: 20 title, 17 band line, 16 everything else */
 .pp-info { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); grid-template-areas: 'machine points' 'end end'; padding: 0; overflow: hidden; background: var(--white); border: 1px solid var(--line); }
@@ -4172,13 +4172,14 @@ p {
 
 @media (max-width: 1000px) {
   .pp-hook { grid-template-columns: minmax(0, 1fr); padding: 32px 28px 0; }
-  .pp-perks { margin: 0 -28px; padding: 18px 28px 22px; grid-template-columns: minmax(0, 1fr); }
+  .pp-perks { margin: 0 -28px; padding: 18px 28px 22px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .pp-info { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'machine' 'points' 'end'; }
 }
 @media (max-width: 600px) {
   .pp { gap: 16px; }
   .pp-hook { padding: 26px 18px 0; gap: 22px; border-radius: 20px; }
-  .pp-catch { font-size: 23px; }
+  .pp-catch { font-size: 26px; }
+  .pp-perks { grid-template-columns: minmax(0, 1fr); }
   .pp-bill { padding: 20px 18px; }
   .pp-bill-hit { font-size: 19px; }
   .pp-perks { margin: 0 -18px; padding: 16px 18px 20px; }

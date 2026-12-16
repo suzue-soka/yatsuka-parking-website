@@ -1,5 +1,5 @@
 import Image from 'next/image';
-import { FileDown, ChartColumn, Landmark, ArrowRight, CalendarClock, SlidersHorizontal, Wrench, MailCheck } from 'lucide-react';
+import { FileDown, ChartColumn, Landmark, ArrowRight, CalendarClock, SlidersHorizontal, Wrench, MailCheck, Store } from 'lucide-react';
 import RevealOnScroll from '@/components/RevealOnScroll';
 import { SITE } from '@/lib/site';
 import { getContent } from '@/lib/content';
@@ -112,7 +112,7 @@ export default function PartnerProgram({ lang = 'ja' }) {
   // The full stop after the highlighted words stays with them
   const stop = billRest.match(/^[。.]/)?.[0] || '';
   const billAfter = billRest.slice(stop.length);
-  const MORE_ICONS = [FileDown, ChartColumn, Landmark];
+  const MORE_ICONS = [FileDown, ChartColumn, Landmark, Store];
   // Review, changing the discount, repairs, cancelling
   const FAQ_ICONS = [MailCheck, SlidersHorizontal, Wrench, CalendarClock];
   return (
@@ -184,8 +184,8 @@ export default function PartnerProgram({ lang = 'ja' }) {
             <span className="pp-fstep-pic" aria-hidden="true">
               {STEP_PICS[i]}
             </span>
+            {/* Title only on the home page: the section is read in seconds (owner, 2026-12-17) */}
             <strong className="pp-fstep-t">{s.t}</strong>
-            <p>{s.d}</p>
           </li>
         ))}
       </ol>
