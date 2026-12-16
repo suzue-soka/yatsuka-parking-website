@@ -5855,29 +5855,30 @@ p {
   background: #eef0ee;
 }
 .sign-map-box img { position: absolute; width: 256px; height: 256px; max-width: none; user-select: none; pointer-events: none; }
-.sign-map-pin {
+.sign-map-shop {
   position: absolute;
   transform: translate(-50%, -100%);
-  margin-top: -4px;
-  padding: 3px 10px;
-  border-radius: 999px;
-  color: #fff;
-  font-size: 13px;
-  font-weight: 700;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  pointer-events: none;
+}
+.sign-map-mark { display: block; width: 30px; height: 30px; margin-bottom: -2px; color: var(--orange); filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.35)); }
+.sign-map-tag {
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
-  box-shadow: 0 1px 4px rgb(0 0 0 / 0.3);
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: #fff;
+  border: 1px solid var(--orange);
+  color: var(--orange-text);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.4;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.25);
 }
-.sign-map-pin::after {
-  content: '';
-  position: absolute;
-  left: 50%;
-  bottom: -5px;
-  transform: translateX(-50%);
-  border: 5px solid transparent;
-  border-bottom: 0;
-  border-top-color: inherit;
-}
-.sign-map-pin.is-shop { background: var(--orange, #e8792b); border-color: var(--orange, #e8792b); max-width: 60%; overflow: hidden; text-overflow: ellipsis; }
 .sign-map-note { margin: 0; }
 .sign-ticket { display: flex; flex-direction: column; align-items: center; gap: 4px; }
 @media (max-width: 599px) {
