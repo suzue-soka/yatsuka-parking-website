@@ -28,11 +28,10 @@ const STEP_PICS = [
 ];
 
 // aside: shown on the title's row, aligned right (MONTHLY: Park Direct contact, owner 2026-12-04)
-function SectionHead({ kicker, title, id, aside }) {
+function SectionHead({ title, id, aside }) {
   if (!aside) {
     return (
       <div className="section-head">
-        <p className="kicker">{kicker}</p>
         <h2 id={id}>{title}</h2>
       </div>
     );
@@ -40,7 +39,6 @@ function SectionHead({ kicker, title, id, aside }) {
   return (
     <div className="section-head section-head-aside">
       <div>
-        <p className="kicker">{kicker}</p>
         <h2 id={id}>{title}</h2>
       </div>
       {aside}
@@ -120,7 +118,7 @@ export default function HomeView({ lang = 'ja' }) {
   // News list: phones keep it under the facility cards; PC shows it under MONTHLY (owner, 2026-11-20).
   const newsSection = (hid, cls) => (
         <section className={`wrap section ${cls}`} aria-labelledby={hid}>
-          <SectionHead kicker="NEWS" title={c.news.title} id={hid} />
+          <SectionHead title={c.news.title} id={hid} />
           <ul className="news-list">
             {news.map((n) => (
               <li key={n.slug}>
@@ -132,7 +130,7 @@ export default function HomeView({ lang = 'ja' }) {
               </li>
             ))}
           </ul>
-          <p className="small">
+          <p className="small news-all">
             <Link href={href(lang, '/news')}>{c.news.all}</Link>
           </p>
         </section>
@@ -181,7 +179,7 @@ export default function HomeView({ lang = 'ja' }) {
           (owner, 2026-12-14). FACILITY, ACCESS, NEWS and FAQ serve everyone and keep the plain one. */}
       <div className="service-area area-hourly">
       <section id="rates" className="wrap section" aria-labelledby="rates-h">
-        <SectionHead kicker="RATES" title={c.rates.title} id="rates-h" />
+        <SectionHead title={c.rates.title} id="rates-h" />
         <div className="rates-layout">
         <div className="rates-left">
         <p className="rates-sub rates-sub-row">
@@ -277,7 +275,7 @@ export default function HomeView({ lang = 'ja' }) {
       {/* Vehicle limits as on the entrance sign, right after RATES: drivers look for the price first
           (owner, 2026-12-10; was above RATES, owner 2026-11-27). */}
       <section id="vehicles" className="wrap section pc-only" aria-labelledby="veh-pc-h">
-        <SectionHead kicker="VEHICLES" title={c.vehicles.limitsTitle} id="veh-pc-h" />
+        <SectionHead title={c.vehicles.limitsTitle} id="veh-pc-h" />
         <div className="veh-strip">
           {c.vehicles.limits.map((v) => (
             <div key={v.icon} className="veh-tile">
@@ -306,7 +304,7 @@ export default function HomeView({ lang = 'ja' }) {
           part: RATES, the partners logo box, then this. The phone number and the site number stay
           together: both are needed to reach AMS. */}
       <section id="support" className="wrap section" aria-labelledby="sup-h">
-        <SectionHead kicker="SUPPORT" title={c.help.title} id="sup-h" />
+        <SectionHead title={c.help.title} id="sup-h" />
         <ServiceContact
           label={c.contactLabel}
           logo={<img className="co-img co-img-ams" src="/images/ams-support-center.png" alt={c.support.name} width={640} height={228} />}
@@ -322,7 +320,7 @@ export default function HomeView({ lang = 'ja' }) {
 
       <div className="service-area area-monthly">
       <section id="monthly" className="wrap section" aria-labelledby="monthly-h">
-        <SectionHead kicker="MONTHLY" title={c.monthly.title} id="monthly-h" />
+        <SectionHead title={c.monthly.title} id="monthly-h" />
         {/* Everything inside one frame (owner, 2026-11-27) */}
         <div className="card monthly-card">
           <div>
@@ -382,7 +380,7 @@ export default function HomeView({ lang = 'ja' }) {
       <div className="service-area area-partners">
       <section id="partners" className="wrap section" aria-labelledby="partners-h">
         {/* Title moved here from the drivers' partner-store card (owner, 2026-11-30) */}
-        <SectionHead kicker="PARTNER STORES" title={c.partnersPage.title} id="partners-h" />
+        <SectionHead title={c.partnersPage.title} id="partners-h" />
         {/* The whole program on the front page, as a bento of tiles; the form is the second page
             (owner, 2026-12-07). Before: a navy card with the headline, four benefits and one button.
             The four benefit tiles are gone: the navy card says them (owner, 2026-12-07). */}
@@ -405,7 +403,7 @@ export default function HomeView({ lang = 'ja' }) {
 
       {/* FACILITY placed above ACCESS (owner, 2026-11-30; directly above it, after the partner section, 2026-12-14) */}
       <section id="facility" className="wrap section" aria-labelledby="facility-h">
-        <SectionHead kicker="FACILITY" title={c.facility.title} id="facility-h" />
+        <SectionHead title={c.facility.title} id="facility-h" />
         <FacilityGrid
           items={c.facility.items.map((a) => ({ ...a, svg: facilityIconSvg(a.icon) }))}
           labels={{ showAll: c.facility.showAll(c.facility.items.filter((a) => !PAY_ICONS.includes(a.icon)).length), showLess: c.facility.showLess }}
@@ -413,7 +411,7 @@ export default function HomeView({ lang = 'ja' }) {
       </section>
 
       <section id="access" className="wrap section" aria-labelledby="access-h">
-        <SectionHead kicker="ACCESS" title={c.access.title} id="access-h" />
+        <SectionHead title={c.access.title} id="access-h" />
         <div className="grid" style={{ alignItems: 'start' }}>
           <div className="card">
             <p style={{ marginTop: 0 }}>
@@ -446,7 +444,7 @@ export default function HomeView({ lang = 'ja' }) {
       {news.length > 0 && newsSection('news-h-pc', 'rates-pc')}
 
       <section id="faq" className="wrap section faq" aria-labelledby="faq-h">
-        <SectionHead kicker="FAQ" title={c.faq.title} id="faq-h" />
+        <SectionHead title={c.faq.title} id="faq-h" />
         {/* Grouped by what the visitor is doing; each answer is short and links to the section that holds the facts (owner, 2026-12-10) */}
         <div className="faq-groups">
           {c.faq.groups.map((g, i) => (
