@@ -25,9 +25,13 @@ const GLASS = { fill: NAVY_L, ...LINE, strokeWidth: 1.5 };
 // Shirt colour of each customer type
 const TYPE_COLORS = [NAVY, ORANGE, '#7f9bb8', '#b8470b', '#5b6770'];
 // One loop of the walk, in seconds; the keyframes spend 16% of it walking (see globals.css)
-// One day of the drawing, in seconds (the same number as the sky animation in globals.css); it starts at 06:00
-const DAY = 40;
+// One day of the drawing (the same timing as the sky animation in globals.css); it starts at 06:00. The day
+// (06:00-18:00) takes DAY_S seconds and the night passes faster, in NIGHT_S seconds (owner, 2026-12-17)
+const DAY_S = 20;
+const NIGHT_S = 10;
+const LOOP = DAY_S + NIGHT_S;
 const DAWN = 360;
+const DUSK = 1080;
 // Time between two turns of the added pieces (store name, pin, telephone burst, envelope, cars)
 const TURN_MS = 3500;
 // Cars in the car park (owner, 2026-12-07): each car comes on its own: it parks in a free space chosen at
@@ -39,8 +43,21 @@ const TURN_MS = 3500;
 const ARRIVE = 0.9;
 const STROLL = 1;
 const DEPART = 0.9;
-// Minutes of the drawing's clock in one second
-const MIN_PER_S = 1440 / DAY;
+// Minutes of the drawing's clock in one second, by day and by night
+const MIN_PER_S = (DUSK - DAWN) / DAY_S;
+const NIGHT_MIN_PER_S = (1440 - DUSK + DAWN) / NIGHT_S;
+const isDay = (m) => m >= DAWN && m < DUSK;
+// The clock `t` seconds after the drawing started at 06:00
+const clockAt = (t) => {
+  const x = t % LOOP;
+  return x < DAY_S ? DAWN + x * MIN_PER_S : (DUSK + (x - DAY_S) * NIGHT_MIN_PER_S) % 1440;
+};
+// The clock `sec` seconds after minute `m`
+const clockLater = (m, sec) => {
+  let r = m;
+  for (let left = sec; left > 0; left -= 0.25) r = (r + Math.min(left, 0.25) * (isDay(r) ? MIN_PER_S : NIGHT_MIN_PER_S)) % 1440;
+  return r;
+};
 const BAYS = 10;
 
 /** 業種: second field of step 1 店舗・事業者の情報, so the shop drawing can match it (owner, 2026-12-07). */
@@ -540,7 +557,7 @@ export function StoreScene({ lang }) {
   // Customer types with a visit time and a number of customers
   // A fixed-amount pattern has no visit time; its customers stay 1 hour on the drawing's clock (owner, 2026-12-16)
   const types = s.rows.map((r, k) => ({ k, minutes: r.fixed ? 60 : r.minutes, n: r.count })).filter((r) => r.minutes > 0 && Number.isInteger(r.n) && r.n >= 1);
-  // The drawing's clock: one day in DAY seconds, starting at 06:00 when the hours are entered. The doors are
+  // The drawing's clock: one day in LOOP seconds, starting at 06:00 when the hours are entered. The doors are
   // open and customers come only inside the opening hours entered (every block, so a lunch break closes them).
   const [minute, setMinute] = useState(DAWN);
   // The added pieces take turns (owner, 2026-12-07: instead of the telephone burst alone, rotate through
@@ -576,7 +593,7 @@ export function StoreScene({ lang }) {
       return undefined;
     }
     const t0 = performance.now();
-    const id = setInterval(() => setMinute((DAWN + ((((performance.now() - t0) / 1000) % DAY) / DAY) * 1440) % 1440), 250);
+    const id = setInterval(() => setMinute(clockAt((performance.now() - t0) / 1000)), 250);
     return () => clearInterval(id);
   }, [s.ready]);
   const spans = s.periods.filter((x) => x.oh && x.ch).map((x) => [parseTime(`${x.oh}:${x.om}`), parseTime(`${x.ch}:${x.cm}`)]);
@@ -584,7 +601,7 @@ export function StoreScene({ lang }) {
   const openAt = (m) => spans.some(([a, b]) => (a < b ? m >= a && m < b : a === b || m >= a || m < b));
   // Asked by each car before it comes: open now and still open when it would leave
   const canCome = useRef(() => false);
-  canCome.current = (sec) => openNow && (minute == null || openAt((minute + sec * MIN_PER_S) % 1440));
+  canCome.current = (sec) => openNow && (minute == null || openAt(clockLater(minute, sec)));
   const clock = minute == null ? '' : `${String(Math.floor(minute / 60)).padStart(2, '0')}:${String(Math.floor((minute % 60) / 10) * 10).padStart(2, '0')}`;
     return (
     <div className={`sc${s.ready ? ' is-open' : ''}${openNow ? ' is-doors-open' : ''}`}>
