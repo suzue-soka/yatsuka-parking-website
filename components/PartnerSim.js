@@ -636,7 +636,7 @@ export function Simulator({ lang = 'ja', machines = true, apply = false, chips =
           )}
           {!apply && (
             <div className="sim-result" role="status" aria-live="polite">
-              <p className="sim-result-label">{t.estTitle}</p>
+              <p className="sim-result-label">{t.estTitle(s.rows.reduce((a, r) => a + r.count, 0).toLocaleString('ja-JP'))}</p>
               <p className="sim-result-value num">{t.estAvg(yen(s.estimate))}</p>
               <p className="small sim-note">{t.maxNote}</p>
             </div>
