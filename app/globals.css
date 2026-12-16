@@ -4151,7 +4151,8 @@ p {
 .pp-perk-icon { flex: none; width: 28px; height: 28px; color: var(--orange-on-navy); }
 /* The apply card (owner, 2026-12-16): the machine large on a tinted column, four reasons to start, the apply
    band along the bottom. Three sizes: 20 title, 17 band line, 16 everything else */
-.pp-info { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: 'machine points' 'end end'; padding: 0; overflow: hidden; background: var(--white); border: 1px solid var(--line); }
+.pp-info { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: 'machine points' 'end end'; padding: 0; overflow: hidden; background: var(--bg); border: 1px solid var(--line-2); }
+/* No white behind the key points (owner, 2026-12-17): one grey for the whole card; text stays navy / dark grey (contrast 7:1 or more) */
 .pp-info-machine { grid-area: machine; min-width: 0; padding: 36px 28px; display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: center; gap: 20px; background: var(--bg); text-align: center; }
 .pp-shot { margin: 0; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 14px; }
 .pp-shot figcaption strong { display: block; font-size: 16px; }
