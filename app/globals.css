@@ -5901,3 +5901,5 @@ p {
 .sign-frame .sign-head { order: 0; }
 .sign-frame .sign-map-line { order: -2; }
 .sign-map-box img { filter: grayscale(1) contrast(0.9); }
+/* Location marker in the card's circle while the shop applies (owner, 2026-12-16) */
+.sign-pin-mark { width: 6cqw; height: 6cqw; display: block; }
