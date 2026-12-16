@@ -5846,3 +5846,18 @@ p {
 .simx-type .simx-buy { flex-wrap: wrap; }
 .simx-type .simx-buy .simx-label { flex-basis: 100%; }
 .simx-type .simx-buy input { width: 8em; }
+
+/* Review before sending (audit, 2026-12-16): the shop, then what is paid once and each month */
+.apply-confirm { width: min(560px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); overflow: auto; border: 0; border-radius: var(--radius); padding: 22px 22px 18px; }
+.apply-confirm::backdrop { background: rgb(0 25 51 / 0.55); }
+.apply-confirm h2 { margin: 0 0 12px; font-size: 20px; color: var(--navy); }
+.apply-confirm-who { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; margin: 0 0 14px; }
+.apply-confirm-who dt { font-weight: 700; color: var(--navy); }
+.apply-confirm-who dd { margin: 0; overflow-wrap: anywhere; }
+.apply-confirm-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; margin-top: 16px; }
+@media (max-width: 420px) {
+  .apply-confirm { padding: 18px 14px 14px; }
+  .apply-confirm-who { grid-template-columns: 1fr; gap: 0; }
+  .apply-confirm-who dd { margin-bottom: 6px; }
+  .apply-confirm-actions .btn { flex: 1 1 100%; }
+}

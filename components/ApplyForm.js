@@ -5,7 +5,7 @@ import { submitApplication, resubmitApplication } from '@/lib/actions/apply';
 import { programText } from '@/lib/content/program';
 import { DOC_KINDS, MAX_DOC_BYTES } from '@/lib/program-data';
 import { href } from '@/lib/i18n';
-import { SavedFields, useSim } from '@/components/PartnerSim';
+import { Estimate, SavedFields, useSim } from '@/components/PartnerSim';
 import { CategoryField } from '@/components/SimScene';
 import { applyValuesText } from '@/lib/content/apply-values';
 import { FULL } from '@/lib/value-items';
@@ -62,6 +62,16 @@ const STEP_NUMBERS = [1, 2, 3, 4, 5];
 const DOC_TYPES = ['application/pdf', 'image/jpeg', 'image/png'];
 // The email check the server makes (lib/actions/apply.js), so an address it would refuse leaves the step open
 const EMAIL_PATTERN = '[^\\s@]+@[^\\s@]+\\.[^\\s@]+';
+
+// A phone number: digits (half or full width) with hyphens, spaces, brackets or +, 10 to 12 digits in all
+// (audit, 2026-12-16: letters were accepted). An empty optional field is fine.
+const phoneBad = (value) => {
+  const v = String(value || '').trim();
+  if (!v) return false;
+  if (!/^[0-9０-９+＋()（）\-‐－―ー\s　]+$/.test(v)) return true;
+  const n = v.replace(/[^0-9０-９]/g, '').length;
+  return n < 10 || n > 12;
+};
 
 // One row: label on the left, field on the right (stacked on phones). `changed` marks a value Suzue
 // corrected, on the re-submission form (owner, 2026-12-09)
@@ -132,7 +142,8 @@ export default function ApplyForm({ lang = 'ja', service = null, resubmit = null
   const formRef = useRef(null);
   const [done, setDone] = useState({});
   const [fileName, setFileName] = useState('');
-  const [fileTooBig, setFileTooBig] = useState(false);
+  // 'type' or 'size': the message says which (audit, 2026-12-16)
+  const [fileErr, setFileErr] = useState(null);
   // The number field asks for the 法人番号 or the invoice number, after the kind of document (owner, 2026-12-07)
   const [docKind, setDocKind] = useState(pre.doc_kind || '');
   // The proof document is required, except on a re-submission that keeps the one already sent
@@ -147,6 +158,25 @@ export default function ApplyForm({ lang = 'ja', service = null, resubmit = null
   // An email address that is not complete is named at the field once the shop leaves it
   const [emailBad, setEmailBad] = useState(false);
   const checkEmail = (el) => setEmailBad(Boolean(el.value) && !el.validity.valid);
+  // Phone numbers: the step stays open while one is wrong; the message shows once the shop leaves the field
+  const [phoneShown, setPhoneShown] = useState({});
+  const [phoneWrong, setPhoneWrong] = useState({});
+  const checkPhones = () => {
+    const form = formRef.current;
+    if (!form) return;
+    const next = {};
+    for (const k of ['public_phone', 'phone']) {
+      const el = form.elements.namedItem(k);
+      next[k] = Boolean(el) && phoneBad(el.value);
+      if (el) el.setCustomValidity(next[k] ? t.errors.phone : '');
+    }
+    setPhoneWrong((prev) => (prev.public_phone === next.public_phone && prev.phone === next.phone ? prev : next));
+  };
+  const phoneErr = (k) => Boolean(phoneShown[k] && phoneWrong[k]);
+  const showPhone = (e) => setPhoneShown((p) => ({ ...p, [e.target.name]: true }));
+  // Review before sending (audit, 2026-12-16): the button opens a summary; the application leaves only from it
+  const dialogRef = useRef(null);
+  const [review, setReview] = useState({ shop: '', email: '' });
   // Optional logo in step 6 (owner, 2026-12-07): shown on the sheet preview and in the drawing
   const [logo, setLogo] = useState(null);
   const [logoName, setLogoName] = useState('');
@@ -200,6 +230,9 @@ export default function ApplyForm({ lang = 'ja', service = null, resubmit = null
 
   // The kind of document decides how the number is checked: check the step again after it changed
   useEffect(() => check(), [docKind, check]);
+  // 業種 comes back from the tab after the other entries (the simulator restores it), so step 1 is checked
+  // again when it changes; it was shown as not filled in after a reload (audit, 2026-12-16)
+  useEffect(() => check(), [sim.category, check]);
 
   // The typed entries stay in this tab, so a reload does not empty the form (owner, 2026-12-06).
   // Not kept: the document file (a browser cannot) and the agreement ticks (given again on purpose).
@@ -219,6 +252,7 @@ export default function ApplyForm({ lang = 'ja', service = null, resubmit = null
         }
         if (kept.phone && kept.phone !== kept.public_phone) setSamePhone(false);
         checkEmail(form.elements.namedItem('email'));
+        checkPhones();
         check();
       }
       const sign = JSON.parse(window.sessionStorage.getItem(SIGN_KEY) || 'null');
@@ -296,6 +330,16 @@ export default function ApplyForm({ lang = 'ja', service = null, resubmit = null
   const terms = t.agreeTerms(t.termsLink);
   const privacy = t.agreePrivacy(t.privacyLink);
 
+  // Sent by hand (not the form action prop) so the entries stay if there is an error
+  const send = () => {
+    const form = formRef.current;
+    dialogRef.current?.close();
+    if (!form || blocked || pending) return;
+    const fd = new FormData(form);
+    setSent({ at: new Date().toLocaleString(lang === 'ja' ? 'ja-JP' : lang === 'zh' ? 'zh-CN' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short' }), shop: String(fd.get('company') || ''), email: String(fd.get('email') || '') });
+    startTransition(() => action(fd));
+  };
+
   return (
     <form
       id="apply-form"
@@ -304,14 +348,15 @@ export default function ApplyForm({ lang = 'ja', service = null, resubmit = null
       // A menu (select) is handled on change only: redrawing on its input event, before React has read the
       // new choice, put a controlled menu back to its old value (業種 could not be chosen when it completed
       // step 1; found 2026-12-08)
-      onInput={(e) => { if (e.target.tagName === 'SELECT') return; syncPhone(e); check(); keep(); readEntries(); }}
-      onChange={() => { check(); keep(); readEntries(); }}
+      onInput={(e) => { if (e.target.tagName === 'SELECT') return; syncPhone(e); checkPhones(); check(); keep(); readEntries(); }}
+      onChange={() => { checkPhones(); check(); keep(); readEntries(); }}
       onSubmit={(e) => {
-        // Submitted by hand (not the form action prop) so the entries stay if there is an error.
+        // The button opens the review; the application is sent from there (send)
         e.preventDefault();
+        if (pending) return;
         const fd = new FormData(e.currentTarget);
-        setSent({ at: new Date().toLocaleString(lang === 'ja' ? 'ja-JP' : lang === 'zh' ? 'zh-CN' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short' }), shop: String(fd.get('company') || ''), email: String(fd.get('email') || '') });
-        startTransition(() => action(fd));
+        setReview({ shop: String(fd.get('company') || ''), email: String(fd.get('email') || '') });
+        dialogRef.current?.showModal();
       }}
     >
       <input type="hidden" name="started" value={started} />
@@ -337,7 +382,14 @@ export default function ApplyForm({ lang = 'ja', service = null, resubmit = null
         </Field>
         {/* The number for the public, shown on the information sheet; the business number only if different (owner, 2026-12-07) */}
         <Field id="public_phone" label={t.f.publicPhone} req t={t} changed={ch('public_phone')}>
-          <input id="public_phone" name="public_phone" type="tel" required maxLength={30} autoComplete="tel" defaultValue={pre.public_phone} />
+          <div>
+            <input id="public_phone" name="public_phone" type="tel" required maxLength={30} autoComplete="tel" defaultValue={pre.public_phone} onBlur={showPhone} aria-invalid={phoneErr('public_phone') || undefined} aria-describedby={phoneErr('public_phone') ? 'public_phone-bad' : undefined} />
+            {phoneErr('public_phone') && (
+              <p id="public_phone-bad" className="small simx-warn" role="alert" style={{ margin: '4px 0 0' }}>
+                {t.errors.phone}
+              </p>
+            )}
+          </div>
         </Field>
         <Field id="website" label={t.f.website} t={t} changed={ch('website')}>
           <input id="website" name="website" type="text" inputMode="url" autoCapitalize="off" maxLength={300} placeholder="https://" defaultValue={pre.website} />
@@ -351,8 +403,9 @@ export default function ApplyForm({ lang = 'ja', service = null, resubmit = null
           <input id="contact" name="contact" required maxLength={200} autoComplete="name" defaultValue={pre.contact} />
         </Field>
         <Field id="phone" label={t.f.phone} t={t} changed={ch('phone')}>
+          <div>
           <div className="phone-same">
-            <input id="phone" name="phone" type="tel" maxLength={30} defaultValue={pre.phone} />
+            <input id="phone" name="phone" type="tel" maxLength={30} defaultValue={pre.phone} onBlur={showPhone} aria-invalid={phoneErr('phone') || undefined} aria-describedby={phoneErr('phone') ? 'phone-bad' : undefined} />
             <label className="check">
               <input
                 type="checkbox"
@@ -366,6 +419,12 @@ export default function ApplyForm({ lang = 'ja', service = null, resubmit = null
               />
               <span>{t.f.samePhone}</span>
             </label>
+          </div>
+          {phoneErr('phone') && (
+            <p id="phone-bad" className="small simx-warn" role="alert" style={{ margin: '4px 0 0' }}>
+              {t.errors.phone}
+            </p>
+          )}
           </div>
         </Field>
         <Field id="email" label={t.f.email} req t={t} changed={ch('email')}>
@@ -441,10 +500,10 @@ export default function ApplyForm({ lang = 'ja', service = null, resubmit = null
                 onChange={(e) => {
                   // Over the limit: say so now, not after sending (owner, 2026-12-06)
                   const f = e.target.files?.[0];
-                  const tooBig = Boolean(f) && (f.size > MAX_DOC_BYTES || !DOC_TYPES.includes(f.type));
-                  if (tooBig) e.target.value = '';
-                  setFileTooBig(tooBig);
-                  setFileName(tooBig ? '' : f?.name || '');
+                  const err = !f ? null : !DOC_TYPES.includes(f.type) ? 'type' : f.size > MAX_DOC_BYTES ? 'size' : null;
+                  if (err) e.target.value = '';
+                  setFileErr(err);
+                  setFileName(err ? '' : f?.name || '');
                 }}
               />
               <span className="file-btn" aria-hidden="true">
@@ -454,9 +513,9 @@ export default function ApplyForm({ lang = 'ja', service = null, resubmit = null
                 {fileName || t.f.fileNone}
               </span>
             </div>
-            {fileTooBig && (
+            {fileErr && (
               <p className="small simx-warn" role="alert">
-                {t.errors.file}
+                {fileErr === 'type' ? t.errors.fileType : t.errors.fileSize}
               </p>
             )}
             {/* Re-submission: the document already sent stays unless Suzue asked for a new one (owner, 2026-12-09) */}
@@ -607,6 +666,10 @@ export default function ApplyForm({ lang = 'ja', service = null, resubmit = null
             <a href="#reg_number" onClick={jump}>{t.errors.regNumber}</a>
           ) : emailBad && STEP_IDS[firstOpen] === 'step-contact' ? (
             <a href="#email" onClick={jump}>{t.errors.email}</a>
+          ) : phoneWrong.public_phone && STEP_IDS[firstOpen] === 'step-business' ? (
+            <a href="#public_phone" onClick={jump}>{t.errors.phone}</a>
+          ) : phoneWrong.phone && STEP_IDS[firstOpen] === 'step-contact' ? (
+            <a href="#phone" onClick={jump}>{t.errors.phone}</a>
           ) : (
             <a href={`#${STEP_IDS[firstOpen]}`} onClick={jump}>{t.missing(STEP_NUMBERS[firstOpen], STEP_TITLES[firstOpen])}</a>
           )}
@@ -616,6 +679,25 @@ export default function ApplyForm({ lang = 'ja', service = null, resubmit = null
       <button className={`btn btn-primary${blocked && !pending ? ' is-off' : ''}`} type="submit" disabled={pending || blocked}>
         {pending ? t.sending : resubmit ? t.resub.submit : t.submit}
       </button>
+      {/* Review before sending (audit, 2026-12-16): who applies, and what is paid once and each month */}
+      <dialog className="apply-confirm" ref={dialogRef} aria-labelledby="apply-confirm-title">
+        <h2 id="apply-confirm-title">{t.confirm.title}</h2>
+        <dl className="apply-confirm-who">
+          <dt>{t.f.company}</dt>
+          <dd>{review.shop}</dd>
+          <dt>{t.f.email}</dt>
+          <dd>{review.email}</dd>
+        </dl>
+        {sim.estimate != null && <Estimate lang={lang} />}
+        <div className="apply-confirm-actions">
+          <button type="button" className="btn btn-line" onClick={() => dialogRef.current?.close()}>
+            {t.confirm.back}
+          </button>
+          <button type="button" className="btn btn-primary" onClick={send} disabled={pending || blocked}>
+            {resubmit ? t.resub.submit : t.confirm.send}
+          </button>
+        </div>
+      </dialog>
     </form>
   );
 }

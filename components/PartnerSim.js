@@ -389,6 +389,9 @@ export function Simulator({ lang = 'ja', machines = true, apply = false, chips =
       </select>
     </span>
   );
+  // Each time menu is named with its day (and 2 for the second time of a split day), so a screen reader
+  // tells the 32 menus apart (audit, 2026-12-16)
+  const rowName = (row, j) => `${row.day === 'hol' ? t.holidayRow : dayName(lang, row.day)}${j > 0 ? ' 2' : ''}`;
   const periodDone = (x) => x.days.length > 0 && periodMinutes({ open: x.oh ? `${x.oh}:${x.om}` : '', close: x.ch ? `${x.ch}:${x.cm}` : '' }) > 0;
 
 
@@ -411,9 +414,9 @@ export function Simulator({ lang = 'ja', machines = true, apply = false, chips =
             {row.ranges.map((r, j) => (
               <span key={j} className={`hrs-range${isUsed(r) ? ' is-used' : ''}`}>
                 {j > 0 && <span className="hrs-and" aria-hidden="true">／</span>}
-                {rangeSelect(k, j, 'o', t.open)}
+                {rangeSelect(k, j, 'o', `${rowName(row, j)} ${t.open}`)}
                 <span aria-hidden="true">〜</span>
-                {rangeSelect(k, j, 'c', t.close)}
+                {rangeSelect(k, j, 'c', `${rowName(row, j)} ${t.close}`)}
                 {j > 0 && (
                   <button type="button" className="hrs-x" aria-label={t.removeSplit} onClick={() => setRow(k, row.ranges.slice(0, 1))}>
                     ×
@@ -710,7 +713,7 @@ function Cart({ lang, withPaper }) {
 
 // 概算見積もり (owner, 2026-12-07; under the cart since 2026-12-10, so − / + show the totals right below):
 // what is paid once to Amano (machines and the paper roll sets in the cart) and the monthly maximum
-function Estimate({ lang }) {
+export function Estimate({ lang }) {
   const c = getContent(lang);
   const v = applyValuesText(lang, 'apply');
   const s = useSim();
