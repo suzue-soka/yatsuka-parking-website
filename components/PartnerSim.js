@@ -604,6 +604,12 @@ export function Simulator({ lang = 'ja', machines = true, apply = false, chips =
           );
         })}
       </div>
+      {/* Under the last 来店パターン, above 追加 (owner, 2026-12-16); the cart's box keeps only machine and rolls */}
+      {apply && s.filled && (
+        <div className="apply-est apply-est-visits" role="status" aria-live="polite">
+          <MonthlyEstimate lang={lang} />
+        </div>
+      )}
       {s.types.length < MAX_TYPES && (
         <button type="button" className="simx-add" onClick={() => s.setTypes([...s.types, newType()])}>
           ＋ {t.addType}
@@ -711,9 +717,30 @@ function Cart({ lang, withPaper }) {
   );
 }
 
+// Monthly estimate from the visits the shop entered (owner, 2026-12-16): under the last 来店パターン on
+// /partners, and in the review window; the amount never breaks, 月額の目安 stays one word
+function MonthlyEstimate({ lang }) {
+  const c = getContent(lang);
+  const v = applyValuesText(lang, 'apply');
+  const s = useSim();
+  const yen = (n) => c.yen(n.toLocaleString('ja-JP'));
+  return (
+    <>
+      <p className="apply-est-month num">
+        {v.est.estimate(s.rows.reduce((a, r) => a + r.count, 0).toLocaleString('ja-JP')).map((x) => (lang === 'en' ? x : <span key={x} className="nowrap">{x}</span>))}
+        {lang === 'en' ? ': ' : ' '}
+        <span className="nowrap">{yen(s.estimate)}</span>
+      </p>
+      <p className="small muted" style={{ margin: 0 }}>
+        {v.est.note}{lang === 'en' ? ' ' : ''}{v.est.tax}
+      </p>
+    </>
+  );
+}
+
 // 概算見積もり (owner, 2026-12-07; under the cart since 2026-12-10, so − / + show the totals right below):
 // what is paid once to Amano (machines and the paper roll sets in the cart) and the monthly estimate
-export function Estimate({ lang }) {
+export function Estimate({ lang, monthly = true }) {
   const c = getContent(lang);
   const v = applyValuesText(lang, 'apply');
   const s = useSim();
@@ -750,15 +777,7 @@ export function Estimate({ lang }) {
         <dt className="apply-est-sum">{v.est.onceTotal}</dt>
         <dd className="apply-est-sum num nowrap">{papers.length ? yen(machine * n + paperYen) : '—'}</dd>
       </dl>
-      {/* No 毎月（当社からご請求） head above it (owner, 2026-12-16); the visits the shop entered, then the amount, which never breaks */}
-      <p className="apply-est-month num">
-        {v.est.estimate(s.rows.reduce((a, r) => a + r.count, 0).toLocaleString('ja-JP')).map((x) => (lang === 'en' ? x : <span key={x} className="nowrap">{x}</span>))}
-        {lang === 'en' ? ': ' : ' '}
-        <span className="nowrap">{yen(s.estimate)}</span>
-      </p>
-      <p className="small muted" style={{ margin: 0 }}>
-        {v.est.note}{lang === 'en' ? ' ' : ''}{v.est.tax}
-      </p>
+      {monthly && <MonthlyEstimate lang={lang} />}
     </div>
   );
 }
@@ -815,7 +834,7 @@ export function MachineFields({ lang = 'ja', mode = 'order', apply = false, esti
           {/* Equipment cart (owner, 2026-12-10): the machine and, on the application, the two paper roll sets,
               each with − / +; the machine never goes below what the visit patterns need, the rolls start at 0 */}
           <Cart lang={lang} withPaper={apply} />
-          {estimate && <Estimate lang={lang} />}
+          {estimate && <Estimate lang={lang} monthly={false} />}
           {Array.from({ length: count }, (_, i) => (
             <fieldset key={i} className="order-machine">
               <legend>{t.machine.replace('{n}', i + 1)}</legend>
