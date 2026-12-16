@@ -4605,6 +4605,10 @@ p {
 .sim-machines .apply-est { margin: 12px 0 16px; }
 @media (max-width: 420px) { .sim-machines .apply-est { padding: 12px 14px; } }
 .apply-est-month { margin: 12px 0 6px; font-size: 22px; font-weight: 800; color: var(--navy); }
+/* Monthly estimate under the last 来店パターン in step 1 (owner, 2026-12-16) */
+.apply-est-visits { margin: 12px 0; }
+.apply-est-visits .apply-est-month { margin-top: 0; }
+@media (max-width: 420px) { .apply-est-visits { padding: 12px 14px; } }
 /* Logo chosen in step 6, on the information sheet preview (owner, 2026-12-07) */
 .sign-logo { display: block; max-width: 100%; max-height: 64px; object-fit: contain; }
 
