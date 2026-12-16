@@ -538,7 +538,8 @@ export function StoreScene({ lang }) {
   const shop = s.shop || {};
   const kind = CATEGORIES.includes(s.category) ? s.category : 'other';
   // Customer types with a visit time and a number of customers
-  const types = s.rows.map((r, k) => ({ k, minutes: r.minutes, n: r.count })).filter((r) => r.minutes > 0 && Number.isInteger(r.n) && r.n >= 1);
+  // A fixed-amount pattern has no visit time; its customers stay 1 hour on the drawing's clock (owner, 2026-12-16)
+  const types = s.rows.map((r, k) => ({ k, minutes: r.fixed ? 60 : r.minutes, n: r.count })).filter((r) => r.minutes > 0 && Number.isInteger(r.n) && r.n >= 1);
   // The drawing's clock: one day in DAY seconds, starting at 06:00 when the hours are entered. The doors are
   // open and customers come only inside the opening hours entered (every block, so a lunch break closes them).
   const [minute, setMinute] = useState(DAWN);
