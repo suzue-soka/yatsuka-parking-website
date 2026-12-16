@@ -9,6 +9,7 @@ import { useEffect, useState } from 'react';
 import SignMap, { SignMapNote } from '@/components/SignMap';
 import { useSim } from '@/components/PartnerSim';
 import { programText } from '@/lib/content/program';
+import { applyValuesText } from '@/lib/content/apply-values';
 import { scheduleText, closedDaysText } from '@/lib/schedule';
 import { hoursForValue, parseTime } from '@/lib/partner-rate';
 import { FULL } from '@/lib/value-items';
@@ -155,7 +156,7 @@ const firstChars = (v, n) => [...String(v || '')].slice(0, n).join('');
  * (owner, 2026-12-11: "the store can see how its name is going to be displayed"). ②店舗名 holds 10 characters;
  * it starts from the store name and is changed on the ticket. ⑥ is button 1's value. An image, not the
  * exact print. */
-function TicketSample({ s, name, setName, value, cut = false }) {
+function TicketSample({ s, name, setName, value, cut = false, title }) {
   // Set in the browser: the server's clock is another minute and time zone, and React reports the difference
   const [date, setDate] = useState('\u00a0');
   useEffect(() => {
@@ -167,8 +168,7 @@ function TicketSample({ s, name, setName, value, cut = false }) {
   const discount = value == null ? '' : value === FULL ? s.ticketFull : `${Number(value).toLocaleString('ja-JP')}円`;
   return (
     <div className="ticket-wrap">
-      <p className="ticket-title">{s.ticketTitle}</p>
-      <input type="hidden" name="ticket_name" value={name} />
+      <p className="ticket-title">{title ?? s.ticketTitle}</p>
       <div className="ticket" lang="ja" aria-label={s.ticketTitle}>
         <p className="ticket-park">谷塚駅東口共同駐車場</p>
         <p className="ticket-shop">
@@ -315,12 +315,33 @@ export function ticketName(entries, edits) {
  * orange frame and a required tick, so a wrong print cannot go unnoticed (owner, 2026-12-16). */
 export function SignTicket({ lang, entries, edits, setEdits, confirmed = false, onConfirm }) {
   const s = programText(lang).sign;
-  const { saved, dirty } = useSim();
-  const ready = saved && !dirty;
+  const a = applyValuesText(lang);
+  const { ticketButtons } = useSim();
   const { name, cut } = ticketName(entries, edits);
+  // One sample per button (owner, 2026-12-17 "+++"): patterns with the same discount share a button and print
+  // the same ticket; the name is one setting, so editing it on one sample changes them all
+  const many = ticketButtons.length > 2;
+  const joint = lang === 'en' ? ', ' : '・';
+  const setName = (v) => setEdits({ ...edits, ticket: v });
+  if (!ticketButtons.length) return <input type="hidden" name="ticket_name" value={name} />;
+  const [l, r] = lang === 'en' ? [' (', ')'] : ['（', '）'];
   return (
     <div className={`sign-ticket${cut ? ' is-cut' : ''}`}>
-      <TicketSample s={s} name={name} setName={(v) => setEdits({ ...edits, ticket: v })} value={ready ? saved.machines[0]?.[0] : null} cut={cut} />
+      <input type="hidden" name="ticket_name" value={name} />
+      <p className="ticket-title">{s.ticketTitle}</p>
+      <div className="ticket-row">
+        {ticketButtons.map((b, k) => (
+          <TicketSample
+            key={b.value}
+            s={s}
+            name={name}
+            setName={setName}
+            value={b.value}
+            cut={cut}
+            title={`${many ? `${a.machine.replace('{n}', Math.floor(k / 2) + 1)} ` : ''}${a.button((k % 2) + 1)}${l}${a.type(b.types.map((i) => i + 1).join(joint))}${r}`}
+          />
+        ))}
+      </div>
       {cut && (
         <div className="ticket-confirm">
           <p className="small" style={{ margin: 0 }}>{s.ticketCut}</p>

@@ -169,6 +169,15 @@ export function SimProvider({ children, initial, persist, withCategory = false, 
     });
   }
   const buttonOf = (k) => buttons.findIndex((b) => b.types.includes(k));
+  // The buttons as the QR ticket samples show them (owner, 2026-12-17): a pattern counts as soon as its discount
+  // is set (visit time, or a fixed amount), without waiting for the number of customers
+  const ticketButtons = [];
+  rows.forEach((r, k) => {
+    if (!(r.fixed ? ready : r.cost > 0)) return;
+    const b = ticketButtons.find((x) => x.value === r.value);
+    if (b) b.types.push(k);
+    else ticketButtons.push({ value: r.value, types: [k] });
+  });
   const needed = Math.max(Math.ceil(buttons.length / 2), 1);
   const customers = filled ? String(rows.reduce((a, r) => a + r.count, 0)) : '';
   const estimate = filled ? rows.reduce((a, r) => a + r.total, 0) : null;
@@ -260,7 +269,7 @@ export function SimProvider({ children, initial, persist, withCategory = false, 
     }
   };
   return (
-    <Sim.Provider value={{ shop, setShop, closedNote, setClosedNote, category, setCategory, canSave, time, periods, setPeriods, schedule, longestIndex, types, setTypes, rows, buttons, buttonOf, needed, windowMin, needConfirm, confirmed, setConfirmed, allValues, setAllValues, forget, open, close, total, steps, max, ready, estimate, count, setCount: setExtra, values, setValues, second, setSecond, bound, hasSecond, machineValue, filled, current, saved, save, dirty, paper, setPaper }}>
+    <Sim.Provider value={{ shop, setShop, closedNote, setClosedNote, category, setCategory, canSave, time, periods, setPeriods, schedule, longestIndex, types, setTypes, rows, buttons, buttonOf, ticketButtons, needed, windowMin, needConfirm, confirmed, setConfirmed, allValues, setAllValues, forget, open, close, total, steps, max, ready, estimate, count, setCount: setExtra, values, setValues, second, setSecond, bound, hasSecond, machineValue, filled, current, saved, save, dirty, paper, setPaper }}>
       {children}
     </Sim.Provider>
   );
@@ -853,6 +862,8 @@ export function MachineFields({ lang = 'ja', mode = 'order', apply = false, esti
     <div className="sim-machines form">
       {/* The number 4 appears with step 3, once the simulator is filled in (owner, 2026-12-06: no 1, 2, 4) */}
       {s.filled && <p className="sim-step">{t.step4}</p>}
+      {/* The QR tickets show once one pattern has its discount, above the note on what is still missing (owner, 2026-12-17) */}
+      {!s.filled && apply && ticket}
       {!s.filled ? (
         <p className="alert" style={{ margin: 0 }}>
           {/* Name the box that is still empty (owner, 2026-12-10), where the texts have it (application page) */}
