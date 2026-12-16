@@ -230,7 +230,8 @@ export default function PartnerProgram({ lang = 'ja' }) {
         </div>
         <div className="pp-end">
           <p>{p.ctaLead}</p>
-          {cta(false)}
+          {/* Same large button as under the catch line (owner, 2026-12-17) */}
+          {cta(true)}
         </div>
       </div>
     </div>

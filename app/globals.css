@@ -4122,7 +4122,7 @@ p {
 .pp-hook { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 28px 40px; align-items: center; background: var(--navy); color: var(--white); padding: 40px 40px 0; overflow: hidden; }
 .pp-hook-head { grid-column: 1 / -1; margin-bottom: -10px; }
 .pp-hook h2 { margin: 0 0 14px; font-size: 18px; font-weight: 700; letter-spacing: 0.04em; line-height: 1.4; color: var(--orange-on-navy); }
-.pp-catch, .pp-bill-hit, .pp-faq dt, .pp-perks li, .pp-need { word-break: auto-phrase; }
+.pp-catch, .pp-bill-hit, .pp-faq dt, .pp-perks li, .pp-need, .pp-end p { word-break: auto-phrase; }
 .pp-catch { margin: 0; font-size: 38px; font-weight: 800; line-height: 1.35; color: var(--white); }
 .pp-catch > span { display: inline-block; }
 .pp-catch > span + span { margin-left: 0.3em; }
