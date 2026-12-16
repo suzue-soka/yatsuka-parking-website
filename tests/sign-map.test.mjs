@@ -9,13 +9,13 @@ test('world pixel of the car park at zoom 16 lands in its tile', () => {
 });
 
 test('a near shop gets a close zoom, a far one a wider zoom', () => {
-  const near = fitZoom([CAR_PARK, { lat: 35.8135, lng: 139.8015 }], 400, 260);
-  const far = fitZoom([CAR_PARK, { lat: 35.68, lng: 139.76 }], 400, 260);
+  const near = fitZoom(CAR_PARK, [{ lat: 35.8135, lng: 139.8015 }], 400, 260);
+  const far = fitZoom(CAR_PARK, [{ lat: 35.68, lng: 139.76 }], 400, 260);
   assert.ok(near >= 15, `near ${near}`);
   assert.ok(far < near, `far ${far}`);
 });
 
 test('the station stays in view: a shop next to the car park does not zoom in past the station', () => {
   const shop = { lat: 35.8149, lng: 139.8036 };
-  assert.ok(fitZoom([CAR_PARK, STATION, shop], 338, 219) < fitZoom([CAR_PARK, shop], 338, 219));
+  assert.ok(fitZoom(CAR_PARK, [STATION, shop], 338, 219) < fitZoom(CAR_PARK, [shop], 338, 219));
 });
