@@ -5,7 +5,7 @@ import { submitApplication, resubmitApplication } from '@/lib/actions/apply';
 import { programText } from '@/lib/content/program';
 import { DOC_KINDS, MAX_DOC_BYTES } from '@/lib/program-data';
 import { href } from '@/lib/i18n';
-import { Estimate, SavedFields, useSim } from '@/components/PartnerSim';
+import { Estimate, PatternValues, SavedFields, useSim } from '@/components/PartnerSim';
 import { CategoryField } from '@/components/SimScene';
 import { applyValuesText } from '@/lib/content/apply-values';
 import { FULL } from '@/lib/value-items';
@@ -150,6 +150,8 @@ export default function ApplyForm({ lang = 'ja', service = null, resubmit = null
   const docRequired = !resubmit || Boolean(resubmit.needDoc) || !resubmit.hasDoc;
   // The number is checked as the server checks it (digits and check digit); a wrong one leaves step 4 open
   const [regBad, setRegBad] = useState(false);
+  // Named at the field once the shop leaves it, as the email and phone numbers (owner, 2026-12-16)
+  const [regShown, setRegShown] = useState(false);
   const checkReg = (el) => {
     const bad = Boolean(parseRegNumber(el.value, docKind === 'registry')?.error);
     el.setCustomValidity(bad ? t.errors.regNumber : '');
@@ -474,7 +476,10 @@ export default function ApplyForm({ lang = 'ja', service = null, resubmit = null
                 id="reg_number"
                 name="reg_number"
                 onInput={(e) => checkReg(e.target)}
+                onBlur={(e) => setRegShown(Boolean(e.target.value))}
                 ref={(el) => el && checkReg(el)}
+                aria-invalid={(regShown && regBad) || undefined}
+                aria-describedby={regShown && regBad ? 'reg_number-bad' : undefined}
                 inputMode="text"
                 autoComplete="off"
                 maxLength={20}
@@ -482,6 +487,11 @@ export default function ApplyForm({ lang = 'ja', service = null, resubmit = null
                 style={{ maxWidth: 260 }}
                 placeholder={docKind === 'registry' ? '1234567890123' : 'T1234567890123'}
               />
+              {regShown && regBad && (
+                <p id="reg_number-bad" className="small simx-warn" role="alert" style={{ margin: '4px 0 0' }}>
+                  {t.errors.regNumber}
+                </p>
+              )}
               <p className="small muted" style={{ margin: '4px 0 0' }}>{docKind === 'registry' ? t.f.houjinNoHint : t.f.invoiceNoHint}</p>
             </div>
           </Field>
@@ -689,6 +699,7 @@ export default function ApplyForm({ lang = 'ja', service = null, resubmit = null
           <dt>{t.f.email}</dt>
           <dd>{review.email}</dd>
         </dl>
+        <PatternValues lang={lang} />
         {sim.estimate != null && <Estimate lang={lang} />}
         <div className="apply-confirm-actions">
           <button type="button" className="btn btn-line" onClick={() => dialogRef.current?.close()}>
