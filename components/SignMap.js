@@ -4,7 +4,7 @@
 // shop entered in step 1. Tiles: 地理院タイル (GSI, credit line only, no application: gsi.go.jp/LAW/2930-qa.html
 // Q1-12); the address is turned into a point by GSI's address search, from the visitor's browser.
 import { useEffect, useRef, useState } from 'react';
-import { CAR_PARK, STATION, TILE, worldPx, fitZoom } from '@/lib/map-tiles';
+import { CAR_PARK, TILE, worldPx } from '@/lib/map-tiles';
 
 const TILES = 'https://cyberjapandata.gsi.go.jp/xyz/std';
 const SEARCH = 'https://msearch.gsi.go.jp/address-search/AddressSearch?q=';
@@ -52,9 +52,10 @@ export default function SignMap({ s, address, name, onState = () => {} }) {
   }, [shop, onState]);
 
   const { w, h } = size;
-  // Centred on the car park with 谷塚駅 in view; the zoom does not change with the shop's address (owner,
-  // 2026-12-17 "don't change the zoom of the map"); only the shop has a tag
-  const z = fitZoom(CAR_PARK, [STATION], w, h);
+  // Centred on the car park; the zoom does not change with the shop's address (owner, 2026-12-17 "don't
+  // change the zoom of the map"); only the shop has a tag
+  // One zoom on every screen, as on a computer (owner, 2026-12-17 "more closer no shop is so far away")
+  const z = 16;
   const { x: cx, y: cy } = worldPx(CAR_PARK, z);
   const S = shop ? worldPx(shop, z) : null;
   const left = cx - w / 2;
