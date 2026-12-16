@@ -5938,3 +5938,6 @@ p {
 .simx-type .simx-all input { align-self: center; }
 /* Fixed amount: 円以上（税込） and the customers on the line of the amount box, under its label */
 .simx-type > .simx-buy, .simx-type > .simx-buy ~ .simx-field { align-self: last baseline; }
+/* A shop next to the car park: its label hangs below the point so both stay readable */
+.sign-map-pin.is-below { transform: translate(-50%, 0); margin-top: 6px; }
+.sign-map-pin.is-below::after { bottom: auto; top: -5px; border-top: 0; border-bottom: 5px solid; border-bottom-color: inherit; }

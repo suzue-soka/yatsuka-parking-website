@@ -4,7 +4,7 @@
 // shop entered in step 1. Tiles: 地理院タイル (GSI, credit line only, no application: gsi.go.jp/LAW/2930-qa.html
 // Q1-12); the address is turned into a point by GSI's address search, from the visitor's browser.
 import { useEffect, useRef, useState } from 'react';
-import { CAR_PARK, TILE, worldPx, fitZoom } from '@/lib/map-tiles';
+import { CAR_PARK, STATION, TILE, worldPx, fitZoom, centerPx } from '@/lib/map-tiles';
 
 const TILES = 'https://cyberjapandata.gsi.go.jp/xyz/std';
 const SEARCH = 'https://msearch.gsi.go.jp/address-search/AddressSearch?q=';
@@ -52,11 +52,12 @@ export default function SignMap({ s, address, name, onState = () => {} }) {
   }, [shop, onState]);
 
   const { w, h } = size;
-  const z = shop ? fitZoom(CAR_PARK, shop, w, h) : 16;
+  // The car park, 谷塚駅 and the shop are always in view (owner, 2026-12-17 "zoom out until Yatsuka station is shown")
+  const points = shop ? [CAR_PARK, STATION, shop] : [CAR_PARK, STATION];
+  const z = fitZoom(points, w, h);
   const P = worldPx(CAR_PARK, z);
   const S = shop ? worldPx(shop, z) : null;
-  const cx = S ? (P.x + S.x) / 2 : P.x;
-  const cy = S ? (P.y + S.y) / 2 : P.y;
+  const { x: cx, y: cy } = centerPx(points, z);
   const left = cx - w / 2;
   const top = cy - h / 2;
   const tiles = [];
@@ -83,7 +84,7 @@ export default function SignMap({ s, address, name, onState = () => {} }) {
           </span>
         )}
         {S && w > 0 && (
-          <span className="sign-map-pin is-shop" style={at(S)}>
+          <span className={`sign-map-pin is-shop${Math.abs(S.x - P.x) < 120 && Math.abs(S.y - P.y) < 40 ? ' is-below' : ''}`} style={at(S)}>
             {name || s.mapShop}
           </span>
         )}
