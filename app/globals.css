@@ -5645,9 +5645,10 @@ p {
     background: linear-gradient(to left, rgba(0, 56, 112, 0) 0%, rgba(0, 56, 112, 0.2) 40%, rgba(0, 56, 112, 0.9) 85%, var(--navy) 100%);
   }
 }
-/* Perspective photo of the building (owner, 2026-12-16): keep the converging floors and the entrance in view */
+/* Perspective photo of the building (owner, 2026-12-16): cropped so the entrance sits in the clear part
+   and the tree across the street is left out; anchored right and low so the entrance stays in view */
 .hero .hero-photo img {
-  object-position: 55% 80%;
+  object-position: 100% 85%;
 }
 
 /* QR discount ticket sample beside the partner sign sheet in step 6 (owner, 2026-12-11): above the sheet on
