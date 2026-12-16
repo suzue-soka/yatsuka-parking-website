@@ -261,6 +261,17 @@ export default async function AdminPartner({ params, searchParams }) {
           <div className="card">
             <h2 style={{ marginTop: 0, fontSize: 20 }}>{A.signSheet}</h2>
             <SignCard sheet={p.sign_sheet} code={p.partner_code} logo={p.logo_path ? logoUrl(p.logo_path) : p.logo_pending_path ? logoUrl(p.logo_pending_path) : null} website={p.website} />
+            {/* Files for the sticker printer (owner, 2026-12-16): the card at real size with the map page, and the logo */}
+            <div className="detail-actions" style={{ marginTop: 12 }}>
+              <a className="btn btn-primary" href={`/admin/partners/${p.id}/sticker`}>
+                {A.stickerPdf}
+              </a>
+              {(p.logo_path || p.logo_pending_path) && (
+                <a className="btn btn-line" href={`${logoUrl(p.logo_path || p.logo_pending_path)}?download=logo-${p.partner_code || 'new'}.${String(p.logo_path || p.logo_pending_path).split('.').pop()}`}>
+                  {A.logoFile}
+                </a>
+              )}
+            </div>
           </div>
         )}
 
