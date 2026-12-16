@@ -4160,11 +4160,12 @@ p {
 .pp-machine { width: 320px; max-width: 100%; height: auto; filter: drop-shadow(0 10px 14px rgba(16, 42, 86, 0.16)); }
 /* The ticket as a slip of paper beside the machine, as tall as the photo */
 .pp-ticket { width: 160px; height: auto; border-radius: 4px; background: var(--white); box-shadow: 0 8px 20px rgba(16, 42, 86, 0.18); transform: rotate(3deg); }
-.pp-info-points { grid-area: points; min-width: 0; padding: 36px 40px; display: flex; align-items: center; }
-.pp-faq { margin: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; }
+.pp-info-points { grid-area: points; min-width: 0; padding: 36px 40px; display: flex; }
+/* No title over the points: the four points share the column's height (owner, 2026-12-17) */
+.pp-faq { flex: 1; margin: 0; display: grid; grid-template-columns: minmax(0, 1fr); align-content: space-between; gap: 28px; }
 .pp-faq dt { display: flex; align-items: flex-start; gap: 10px; font-size: 16px; font-weight: 700; line-height: 1.5; }
 .pp-faq-icon { flex: none; width: 24px; height: 24px; color: var(--orange-text); }
-.pp-faq dd { margin: 4px 0 0 34px; font-size: 16px; line-height: 1.7; color: var(--grey-2); }
+.pp-faq dd { margin: 6px 0 0 34px; font-size: 16px; line-height: 1.7; color: var(--grey-2); }
 .pp-end { grid-area: end; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 20px; padding: 22px 40px; background: #e9eef6; }
 .pp-end p { margin: 0; font-weight: 700; font-size: 17px; }
 
