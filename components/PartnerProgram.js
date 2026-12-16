@@ -169,8 +169,8 @@ export default function PartnerProgram({ lang = 'ja' }) {
           line under it; equal cards joined by arrows, each with its number, who does it (icon or logo and name),
           a drawing, the step name on a navy bar and its text */}
       <div className="pp-flow-head">
-        <h3 className="pp-flow-title">{p.howTitle}</h3>
-        <p className="pp-flow-lead">{p.howLead}</p>
+        {/* One line only: the former grey line is the title, in the title's size and colour (owner, 2026-12-17) */}
+        <h3 className="pp-flow-title">{p.howLead}</h3>
       </div>
       <ol className="pp-flow">
         {t.how.map((s, i) => (
@@ -212,7 +212,7 @@ export default function PartnerProgram({ lang = 'ja' }) {
           </figure>
         </div>
         <div className="pp-info-points">
-          <h3 className="pp-info-title">{p.faqTitle}</h3>
+          {/* No title over the points (owner, 2026-12-17) */}
           <dl className="pp-faq">
             {p.faq.map((x, i) => {
               const Icon = FAQ_ICONS[i] || Wrench;
