@@ -32,6 +32,7 @@ function SectionHead({ kicker, title, id, aside }) {
   if (!aside) {
     return (
       <div className="section-head">
+        <p className="kicker">{kicker}</p>
         <h2 id={id}>{title}</h2>
       </div>
     );
@@ -39,6 +40,7 @@ function SectionHead({ kicker, title, id, aside }) {
   return (
     <div className="section-head section-head-aside">
       <div>
+        <p className="kicker">{kicker}</p>
         <h2 id={id}>{title}</h2>
       </div>
       {aside}

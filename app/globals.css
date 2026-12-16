@@ -1968,7 +1968,7 @@ th.sortable[aria-sort='descending']::after { content: ' ▼'; }
 }
 .veh-value {
   font-size: 16px;
-  font-weight: 800;
+  font-weight: 900;
   white-space: nowrap;
 }
 .veh-other {
@@ -5790,7 +5790,7 @@ p {
 }
 .choice-chip input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
 .choice-chip:has(input:checked) { background: var(--orange); color: var(--navy-on-orange); }
-.choice-chip:has(input:checked)::before { content: '✓'; font-weight: 800; }
+.choice-chip:has(input:checked)::before { content: '✓'; font-weight: 900; }
 .choice-chip:has(input:focus-visible) { outline: 3px solid var(--navy); outline-offset: 2px; }
 .choice-star { color: var(--orange-text); }
 .choice-chip:has(input:checked) .choice-star { color: var(--navy-on-orange); }
@@ -5813,43 +5813,3 @@ p {
 .simx-type .simx-buy { flex-wrap: wrap; }
 .simx-type .simx-buy .simx-label { flex-basis: 100%; }
 .simx-type .simx-buy input { width: 8em; }
-
-/* ---- Hallmark sample (2026-12-16): the audit's recommendations, for comparison only ---- */
-:root { --field-edge: #7d8798; }
-html, body { overflow-x: clip; }
-@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
-/* Focus ring at 3:1 or better on every band: navy on light surfaces, light orange on navy ones */
-:focus-visible { outline-color: var(--navy); }
-.langbar :focus-visible, .hero :focus-visible, .pp-hook :focus-visible, .footer :focus-visible { outline-color: var(--orange-on-navy); }
-.pp-hook .pp-bill :focus-visible { outline-color: var(--navy); }
-/* Field edges at 3:1 */
-.calc input[type='date'], .calc select { border-color: var(--field-edge); }
-/* No tracked or capital labels */
-.hero .eyebrow, .footer-h, .pp-hook h2 { letter-spacing: 0; }
-#monthly .monthly-apply li::before { content: counter(st); letter-spacing: 0; min-width: 28px; }
-/* One colour per heading */
-.pp-catch strong { color: inherit; }
-/* One containment layer: the simulator and the monthly block lose their outer card */
-.rates-calc .card, #monthly .monthly-card { background: transparent; border-color: transparent; box-shadow: none; padding-left: 0; padding-right: 0; }
-/* Controls 44 to 52px tall */
-.btn { min-height: 52px; max-height: 52px; padding-top: 0; padding-bottom: 0; line-height: 1.25; }
-/* More room above a heading than below it */
-.section[aria-labelledby] { padding-top: 56px; }
-.section[aria-labelledby] .section-head { margin-bottom: 20px; }
-/* Phone: tap targets and the smallest label */
-.menu-btn-label { font-size: 12px; }
-.pp-member a, .news-more, .fac-link { display: inline-block; padding-top: 12px; padding-bottom: 12px; }
-.pp-cost > div { min-width: 0; }
-@media (max-width: 360px) { #monthly .btn-ext { font-size: 14px; padding-left: 8px; padding-right: 8px; white-space: nowrap; } }
-/* The hero fills the first screen on a computer; the next section's heading shows at the fold */
-@media (min-width: 1000px) {
-  .hero { min-height: min(calc(100svh - 205px), 740px); display: flex; align-items: center; padding-top: 44px; }
-  .hero .hero-inner { width: 100%; }
-}
-.skip { left: 16px; top: 16px; transform: translateY(-300%); }
-.skip:focus { transform: none; }
-#monthly .btn-ext { white-space: nowrap; font-size: clamp(13px, 3.9vw, 16px); padding-left: 10px; padding-right: 10px; }
-@media (min-width: 1000px) {
-  .hero h1 { font-size: 80px; line-height: 1.2; }
-  .hero p.lead { font-size: 18px; }
-}
