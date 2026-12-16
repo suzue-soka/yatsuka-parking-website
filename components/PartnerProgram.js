@@ -1,12 +1,11 @@
 import Image from 'next/image';
-import { FileDown, ChartColumn, Landmark, ArrowRight } from 'lucide-react';
+import { FileDown, ChartColumn, Landmark, ArrowRight, CalendarClock, SlidersHorizontal, Wrench, MailCheck, Store } from 'lucide-react';
 import RevealOnScroll from '@/components/RevealOnScroll';
 import { SITE } from '@/lib/site';
 import { getContent } from '@/lib/content';
 import { programText } from '@/lib/content/program';
 import { partnerProgramText } from '@/lib/content/partner-program';
 import { href } from '@/lib/i18n';
-import { markDate } from '@/lib/mark-date';
 
 
 // First sentence end (。 or .) included in the first piece
@@ -107,20 +106,15 @@ export default function PartnerProgram({ lang = 'ja' }) {
       {big && <ArrowRight className="pp-cta-arrow" aria-hidden="true" strokeWidth={2.6} />}
     </a>
   );
-  const points = (list) => (
-    <ul className="pp-points">
-      {list.map((x) => (
-        <li key={x}>{x}</li>
-      ))}
-    </ul>
-  );
   // The billing row: its highlighted sentence is the program's main selling point, shown on its own line
   const billHit = p.marks.find((m) => billed.includes(m));
   const [billBefore, billRest] = billHit ? billed.split(billHit) : [billed, ''];
   // The full stop after the highlighted words stays with them
   const stop = billRest.match(/^[。.]/)?.[0] || '';
   const billAfter = billRest.slice(stop.length);
-  const MORE_ICONS = [FileDown, ChartColumn, Landmark];
+  const MORE_ICONS = [FileDown, ChartColumn, Landmark, Store];
+  // Review, changing the discount, repairs, cancelling
+  const FAQ_ICONS = [MailCheck, SlidersHorizontal, Wrench, CalendarClock];
   return (
     <div className="pp">
       <RevealOnScroll />
@@ -175,8 +169,8 @@ export default function PartnerProgram({ lang = 'ja' }) {
           line under it; equal cards joined by arrows, each with its number, who does it (icon or logo and name),
           a drawing, the step name on a navy bar and its text */}
       <div className="pp-flow-head">
-        <h3 className="pp-flow-title">{p.howTitle}</h3>
-        <p className="pp-flow-lead">{p.howLead}</p>
+        {/* One line only: the former grey line is the title, in the title's size and colour (owner, 2026-12-17) */}
+        <h3 className="pp-flow-title">{p.howLead}</h3>
       </div>
       <ol className="pp-flow">
         {t.how.map((s, i) => (
@@ -190,63 +184,55 @@ export default function PartnerProgram({ lang = 'ja' }) {
             <span className="pp-fstep-pic" aria-hidden="true">
               {STEP_PICS[i]}
             </span>
+            {/* Title only on the home page: the section is read in seconds (owner, 2026-12-17) */}
             <strong className="pp-fstep-t">{s.t}</strong>
-            <p>{s.d}</p>
           </li>
         ))}
       </ol>
 
-      {/* 3. Costs, what happens after applying and the key points on one quiet panel (owner, 2026-12-15) */}
+      {/* 3. One card whose job is the apply click (owner, 2026-12-16): the machine large, four short reasons
+          to start, then the simulator and apply button. No prices (they are in the /partners order step) and
+          no timeline tied to the February start */}
       <div className="pp-tile pp-info" data-reveal>
-        <h3 className="pp-info-title">{p.costTitle}</h3>
-        <div className="pp-costs">
-          <div className="pp-cost">
-            {/* Machine photo beside the price (owner, 2026-12-07) */}
-            <Image className="pp-machine" src={SITE.validatorImage} alt={c.validator.alt} width={440} height={440} sizes="104px" />
-            <div>
-              <p className="pp-label">{p.start.label}</p>
-              <p className="pp-big">
-                <span className="num nowrap">{c.yen(SITE.validatorPrice)}</span> <span className="pp-unit nowrap">{p.start.unit}</span>
-              </p>
-              <p className="pp-price-lead">{p.start.lead}</p>
-              {points(p.start.points(c.validator.paper.items[0].price))}
-            </div>
-          </div>
-          <div className="pp-cost">
-            <div>
-              <p className="pp-label">{p.pay.label}</p>
-              <p className="pp-big nowrap">{p.pay.price}</p>
-              <p className="pp-price-lead">{p.pay.lead}</p>
-              {points(p.pay.points)}
-            </div>
-          </div>
+        <div className="pp-info-machine">
+          {/* Machine photo kept large (owner, 2026-12-16), Amano's sample ticket beside it (owner, 2026-12-17) */}
+          <figure className="pp-shot">
+            {/* Cropped to the machine and enlarged (owner, 2026-12-17) */}
+            <Image className="pp-machine" src="/images/qr-validator-machine.png" alt={c.validator.alt} width={470} height={426} sizes="(max-width: 600px) 280px, 320px" />
+            <figcaption>
+              <strong>{p.machine.name}</strong>
+              <span>{p.machine.note}</span>
+            </figcaption>
+          </figure>
+          <figure className="pp-shot pp-shot-ticket">
+            <Image className="pp-ticket" src="/images/qr-ticket-sample.png" alt={p.ticket.alt} width={360} height={630} sizes="(max-width: 600px) 126px, 160px" />
+            <figcaption>
+              <strong>{p.ticket.name}</strong>
+            </figcaption>
+          </figure>
         </div>
-
-        <h3 className="pp-info-title">{p.nextTitle}</h3>
-        <ol className="pp-next">
-          {p.next.map((x) => (
-            <li key={x.n}>
-              <strong className="num nowrap">{markDate(x.n)}</strong>
-              <span>{x.t}</span>
-            </li>
-          ))}
-        </ol>
-
-        {/* Key points: conditions with a label each (owner, 2026-12-10: was a second よくあるご質問 on the page) */}
-        <h3 className="pp-info-title">{p.faqTitle}</h3>
-        <dl className="pp-faq">
-          {p.faq.map((x) => (
-            <div key={x.q}>
-              <dt>{x.q}</dt>
-              <dd>{x.a}</dd>
-            </div>
-          ))}
-        </dl>
-      </div>
-
-      <div className="pp-end" data-reveal>
-        <p>{p.ctaLead}</p>
-        {cta(false)}
+        <div className="pp-info-points">
+          {/* No title over the points (owner, 2026-12-17) */}
+          <dl className="pp-faq">
+            {p.faq.map((x, i) => {
+              const Icon = FAQ_ICONS[i] || Wrench;
+              return (
+                <div key={x.q}>
+                  <dt>
+                    <Icon className="pp-faq-icon" aria-hidden="true" strokeWidth={2} />
+                    {x.q}
+                  </dt>
+                  <dd>{x.a}</dd>
+                </div>
+              );
+            })}
+          </dl>
+        </div>
+        <div className="pp-end">
+          <p>{p.ctaLead}</p>
+          {/* Same large button as under the catch line (owner, 2026-12-17) */}
+          {cta(true)}
+        </div>
       </div>
     </div>
   );

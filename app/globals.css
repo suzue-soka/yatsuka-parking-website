@@ -4122,8 +4122,8 @@ p {
 .pp-hook { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 28px 40px; align-items: center; background: var(--navy); color: var(--white); padding: 40px 40px 0; overflow: hidden; }
 .pp-hook-head { grid-column: 1 / -1; margin-bottom: -10px; }
 .pp-hook h2 { margin: 0 0 14px; font-size: 18px; font-weight: 700; letter-spacing: 0.04em; line-height: 1.4; color: var(--orange-on-navy); }
-.pp-catch, .pp-bill-hit, .pp-next span, .pp-price-lead, .pp-perks li, .pp-need { word-break: auto-phrase; }
-.pp-catch { margin: 0; font-size: 30px; font-weight: 800; line-height: 1.45; color: var(--white); }
+.pp-catch, .pp-bill-hit, .pp-faq dt, .pp-perks li, .pp-need, .pp-end p { word-break: auto-phrase; }
+.pp-catch { margin: 0; font-size: 38px; font-weight: 800; line-height: 1.35; color: var(--white); }
 .pp-catch > span { display: inline-block; }
 .pp-catch > span + span { margin-left: 0.3em; }
 :lang(ja) .pp-catch > span + span, :lang(zh) .pp-catch > span + span { margin-left: 0; }
@@ -4145,40 +4145,29 @@ p {
 .pp-bill-rule { margin: 0; font-size: 16px; line-height: 1.75; color: var(--grey-2); }
 .pp-bill-hit { margin: 12px 0 0; font-size: 22px; font-weight: 800; line-height: 1.5; color: var(--orange-text); }
 /* The three conveniences: a quiet row at the foot of the navy card */
-.pp-perks { grid-column: 1 / -1; list-style: none; margin: 4px -40px 0; padding: 20px 40px 24px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 28px; background: rgba(0, 0, 0, 0.18); }
-.pp-perks li { display: flex; align-items: flex-start; gap: 12px; font-size: 15px; line-height: 1.65; color: #dce3ee; }
+.pp-perks { grid-column: 1 / -1; list-style: none; margin: 4px -40px 0; padding: 22px 40px 26px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px 28px; background: rgba(0, 0, 0, 0.18); }
+.pp-perks li { display: flex; align-items: flex-start; gap: 12px; font-size: 16px; line-height: 1.6; color: #dce3ee; }
 .pp-perks strong { color: var(--white); }
-.pp-perk-icon { flex: none; width: 24px; height: 24px; margin-top: 1px; color: var(--orange-on-navy); }
-/* Costs, after applying, key points: one panel, sections divided by rules */
-.pp-info { background: var(--white); border: 1px solid var(--line); padding: 8px 36px 32px; }
-.pp-info-title { display: flex; align-items: center; gap: 10px; margin: 26px 0 16px; font-size: 20px; line-height: 1.4; }
-.pp-info-title::before { content: ''; flex: none; width: 6px; height: 22px; border-radius: 3px; background: var(--orange); }
-.pp-info-title:not(:first-child) { margin-top: 30px; padding-top: 28px; border-top: 1px solid var(--line); }
-.pp-costs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 48px; }
-.pp-cost { display: flex; gap: 18px; align-items: flex-start; }
-/* The text column may shrink: at 320px it pushed the page 5px wider than the screen (2026-12-16) */
-.pp-cost > div { min-width: 0; }
-.pp-cost + .pp-cost { border-left: 1px solid var(--line); padding-left: 48px; margin-left: -24px; }
-.pp-machine { flex: none; width: 104px; height: 104px; border-radius: 14px; object-fit: cover; background: var(--bg); }
-.pp-label { margin: 0; font-size: 14px; font-weight: 700; color: var(--grey-2); }
-.pp-big { margin: 2px 0 6px; font-size: 40px; font-weight: 800; line-height: 1.2; color: var(--navy); }
-.pp-unit { font-size: 14px; font-weight: 700; color: var(--grey-2); }
-.pp-price-lead { margin: 0 0 10px; font-weight: 700; line-height: 1.6; }
-.pp-points { margin: 0; padding: 0; list-style: none; font-size: 14px; color: var(--grey-2); }
-.pp-points li { position: relative; padding-left: 16px; line-height: 1.7; }
-.pp-points li::before { content: ''; position: absolute; left: 2px; top: 0.75em; width: 6px; height: 6px; border-radius: 50%; background: var(--orange); }
-/* After applying: three stops on one line */
-.pp-next { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; position: relative; }
-.pp-next::before { content: ''; position: absolute; left: 8px; right: 33%; top: 8px; height: 3px; border-radius: 2px; background: var(--line-2); }
-.pp-next li { position: relative; display: flex; flex-direction: column; padding-top: 30px; }
-.pp-next li::before { content: ''; position: absolute; left: 0; top: 0; width: 19px; height: 19px; border-radius: 50%; background: var(--white); border: 4px solid var(--navy); box-sizing: border-box; }
-.pp-next li:last-child::before { background: var(--orange); border-color: var(--orange); }
-.pp-next strong { font-size: 22px; line-height: 1.3; }
-.pp-next span { font-size: 15px; color: var(--grey-2); }
-.pp-faq { margin: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px 28px; }
-.pp-faq dt { font-weight: 700; }
-.pp-faq dd { margin: 4px 0 0; font-size: 14px; line-height: 1.7; color: var(--grey-2); }
-.pp-end { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 20px; padding: 22px 28px; border-radius: 20px; background: #e9eef6; }
+.pp-perk-icon { flex: none; width: 28px; height: 28px; color: var(--orange-on-navy); }
+/* The apply card (owner, 2026-12-16): the machine large on a tinted column, four reasons to start, the apply
+   band along the bottom. Three sizes: 20 title, 17 band line, 16 everything else */
+.pp-info { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: 'machine points' 'end end'; padding: 0; overflow: hidden; background: var(--bg); border: 1px solid var(--line-2); }
+/* No white behind the key points (owner, 2026-12-17): one grey for the whole card; text stays navy / dark grey (contrast 7:1 or more) */
+.pp-info-machine { grid-area: machine; min-width: 0; padding: 36px 28px; display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: center; gap: 20px; background: var(--bg); text-align: center; }
+.pp-shot { margin: 0; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.pp-shot figcaption strong { display: block; font-size: 16px; }
+.pp-shot figcaption span { display: block; font-size: 16px; color: var(--grey-2); }
+/* The machine without a frame: its photo background made transparent */
+.pp-machine { width: 320px; max-width: 100%; height: auto; filter: drop-shadow(0 10px 14px rgba(16, 42, 86, 0.16)); }
+/* The ticket as a slip of paper beside the machine, as tall as the photo */
+.pp-ticket { width: 160px; height: auto; border-radius: 4px; background: var(--white); box-shadow: 0 8px 20px rgba(16, 42, 86, 0.18); transform: rotate(3deg); }
+.pp-info-points { grid-area: points; min-width: 0; padding: 36px 40px; display: flex; }
+/* No title over the points: the four points share the column's height (owner, 2026-12-17) */
+.pp-faq { flex: 1; margin: 0; display: grid; grid-template-columns: minmax(0, 1fr); align-content: space-between; gap: 28px; }
+.pp-faq dt { display: flex; align-items: flex-start; gap: 10px; font-size: 16px; font-weight: 700; line-height: 1.5; }
+.pp-faq-icon { flex: none; width: 24px; height: 24px; color: var(--orange-text); }
+.pp-faq dd { margin: 6px 0 0 34px; font-size: 16px; line-height: 1.7; color: var(--grey-2); }
+.pp-end { grid-area: end; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 20px; padding: 22px 40px; background: #e9eef6; }
 .pp-end p { margin: 0; font-weight: 700; font-size: 17px; }
 
 /* Scroll reveal: only once RevealOnScroll has put `reveal-on` on <html> */
@@ -4187,26 +4176,23 @@ p {
 
 @media (max-width: 1000px) {
   .pp-hook { grid-template-columns: minmax(0, 1fr); padding: 32px 28px 0; }
-  .pp-perks { margin: 0 -28px; padding: 18px 28px 22px; grid-template-columns: minmax(0, 1fr); }
-  .pp-costs { grid-template-columns: minmax(0, 1fr); }
-  .pp-cost + .pp-cost { border-left: 0; margin-left: 0; padding-left: 0; padding-top: 20px; border-top: 1px solid var(--line); }
-  .pp-faq { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pp-perks { margin: 0 -28px; padding: 18px 28px 22px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pp-info { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'machine' 'points' 'end'; }
 }
 @media (max-width: 600px) {
   .pp { gap: 16px; }
   .pp-hook { padding: 26px 18px 0; gap: 22px; border-radius: 20px; }
-  .pp-catch { font-size: 23px; }
+  .pp-catch { font-size: 26px; }
+  .pp-perks { grid-template-columns: minmax(0, 1fr); }
   .pp-bill { padding: 20px 18px; }
   .pp-bill-hit { font-size: 19px; }
   .pp-perks { margin: 0 -18px; padding: 16px 18px 20px; }
-  .pp-info { padding: 4px 18px 24px; border-radius: 20px; }
-  .pp-cost { gap: 12px; }
-  .pp-cost .pp-machine { width: 72px; height: 72px; }
-  .pp-big { font-size: 34px; }
-  .pp-next { grid-template-columns: minmax(0, 1fr); gap: 18px; }
-  .pp-next::before { left: 8px; right: auto; top: 8px; bottom: 30px; width: 3px; height: auto; }
-  .pp-next li { padding: 0 0 0 34px; }
-  .pp-faq { grid-template-columns: minmax(0, 1fr); }
+  .pp-info { border-radius: 20px; }
+  .pp-info-machine { padding: 26px 14px; gap: 14px; }
+  .pp-machine { width: 280px; }
+  .pp-ticket { width: 126px; }
+  .pp-info-points { padding: 24px 18px 26px; }
+  .pp-faq { grid-template-columns: minmax(0, 1fr); gap: 20px; }
   .pp-end { padding: 18px; }
   .pp-cta { width: 100%; text-align: center; }
   /* Phones: the label and the arrow stay on one line */
@@ -4331,9 +4317,8 @@ p {
 .btn-danger { background: #fff; color: #a3231b; border: 2px solid #a3231b; }
 .btn-danger:hover { background: #a3231b; color: #fff; }
 .pp-flow-head { grid-column: 1 / -1; text-align: center; margin: 18px 0 0; }
-.pp-flow-title { display: flex; align-items: center; justify-content: center; gap: 18px; margin: 0; font-size: 30px; font-weight: 800; line-height: 1.3; color: var(--navy); }
+.pp-flow-title { display: flex; align-items: center; justify-content: center; gap: 18px; margin: 0; font-size: 30px; font-weight: 800; line-height: 1.3; color: var(--navy); word-break: auto-phrase; text-wrap: balance; }
 .pp-flow-title::before, .pp-flow-title::after { content: ''; flex: 0 0 64px; height: 3px; border-radius: 2px; background: var(--orange); }
-.pp-flow-lead { margin: 6px 0 0; font-size: 16px; color: var(--grey-2); }
 .pp-flow { grid-column: 1 / -1; list-style: none; margin: 0; padding: 26px 0 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 30px; align-items: stretch; }
 .pp-fstep { position: relative; display: flex; flex-direction: column; align-items: center; background: var(--white); border: 2px solid var(--navy); border-radius: 18px; padding: 8px 8px 18px; box-shadow: 0 6px 14px rgba(16, 42, 86, 0.08); }
 /* Orange arrow between the cards */
@@ -4352,9 +4337,8 @@ p {
 .pp-fstep-t { align-self: stretch; display: block; margin: 0 2px 12px; padding: 9px 4px; border-radius: 8px; background: var(--navy); color: var(--white); font-size: 16px; line-height: 1.35; text-align: center; }
 .pp-fstep p { align-self: stretch; margin: 0; padding: 0 10px; font-size: 14px; line-height: 1.65; color: var(--grey-2); text-align: left; }
 @media (max-width: 1000px) {
-  .pp-flow-title { font-size: 23px; gap: 12px; }
-  .pp-flow-title::before, .pp-flow-title::after { flex-basis: 28px; }
-  .pp-flow-lead { font-size: 14px; }
+  .pp-flow-title { font-size: 21px; gap: 10px; }
+  .pp-flow-title::before, .pp-flow-title::after { display: none; }
   .pp-flow { grid-template-columns: 1fr; gap: 34px; padding-top: 22px; }
   .pp-fstep { display: grid; grid-template-columns: 56px minmax(0, 1fr); column-gap: 14px; align-items: center; padding: 8px 8px 16px; }
   .pp-fstep:not(:last-child)::after { top: auto; bottom: -24px; right: auto; left: 50%; transform: translateX(-50%) rotate(135deg); }
