@@ -5842,3 +5842,62 @@ p {
   .apply-confirm-who dd { margin-bottom: 6px; }
   .apply-confirm-actions .btn { flex: 1 1 100%; }
 }
+
+/* Step 6: the card beside a map, right under the car park sign tick (owner, 2026-12-16 "+++"). Dashed orange
+   frame; card and map side by side on a computer, the map under the card on a phone */
+.sign-frame {
+  border: 2px dashed var(--orange, #e8792b);
+  border-radius: 10px;
+  background: #fffaf5;
+  padding: 12px 14px;
+  margin: 4px 0 4px 37px;
+}
+.sign-map-line { margin: 0; }
+.sign-map-pair { align-items: stretch; }
+.sign-map { min-width: 0; }
+.sign-map-box {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 170 / 110;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #eef0ee;
+}
+.sign-map-box img { position: absolute; width: 256px; height: 256px; max-width: none; user-select: none; pointer-events: none; }
+.sign-map-pin {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  margin-top: -4px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.3);
+}
+.sign-map-pin::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -5px;
+  transform: translateX(-50%);
+  border: 5px solid transparent;
+  border-bottom: 0;
+  border-top-color: inherit;
+}
+.sign-map-pin.is-park { background: var(--navy, #0b2a5b); border-color: var(--navy, #0b2a5b); }
+.sign-map-pin.is-shop { background: var(--orange, #e8792b); border-color: var(--orange, #e8792b); max-width: 60%; overflow: hidden; text-overflow: ellipsis; }
+.sign-map-note { margin: 0; }
+.sign-ticket { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+@media (max-width: 599px) {
+  .sign-frame { margin-left: 0; padding: 10px; }
+}
+@media (min-width: 760px) {
+  .sign-map-pair { flex-direction: row; }
+  .sign-map-pair > .sign-card,
+  .sign-map-pair > .sign-map { flex: 1 1 0; align-self: center; }
+}
+.sign-frame .sign-head { order: 0; }
+.sign-frame .sign-map-line { order: -2; }
+.sign-map-box img { filter: grayscale(1) contrast(0.9); }

@@ -6,6 +6,7 @@
 // parking benefit (owner, 2026-12-08: no separate fields repeating the card; keep the editing). Drawn like
 // the cards posted today and always in Japanese.
 import { useEffect, useState } from 'react';
+import SignMap, { SignMapNote } from '@/components/SignMap';
 import { useSim } from '@/components/PartnerSim';
 import { programText } from '@/lib/content/program';
 import { scheduleText, closedDaysText } from '@/lib/schedule';
@@ -223,14 +224,14 @@ export default function SignSheet({ lang, entries, edits, setEdits, logo = null 
     <input className={`sign-in sign-in-${k}`} name={`sign_${k}`} maxLength={max} value={value(k)} aria-label={s[k]} onChange={(e) => setEdits({ ...edits, [k]: e.target.value })} {...extra} />
   );
   const benefit = ready ? benefitText(saved, s) : '';
-  // ②店舗名 on the ticket: the first 10 characters of the store name until the shop changes it
-  const ticketName = edits.ticket ?? firstChars(value('name'), 10);
-  const cut = edits.ticket == null && chars(value('name')) > 10;
   // The hours show as on the card; a click opens them for editing (one line per row)
   const [editHours, setEditHours] = useState(false);
+  const [mapState, setMapState] = useState('wait');
 
+  // Right under the car park sign tick, the card beside a map of the car park and the shop (owner, 2026-12-16 "+++")
   return (
-    <div className="sign-wrap">
+    <div className="sign-wrap sign-frame">
+      <p className="sign-map-line">{s.mapLine}</p>
       <div className="sign-head">
         <p className="sign-title">{s.title}</p>
         <p className="small muted">
@@ -239,9 +240,7 @@ export default function SignSheet({ lang, entries, edits, setEdits, logo = null 
         </p>
       </div>
       <input type="hidden" name="sign_benefit" value={benefit} />
-      {/* The QR ticket sample on the left of the sheet on a computer, above it on a phone (owner, 2026-12-11) */}
-      <div className="sign-pair">
-      <TicketSample s={s} name={ticketName} setName={(v) => setEdits({ ...edits, ticket: v })} value={ready ? saved.machines[0]?.[0] : null} />
+      <div className="sign-pair sign-map-pair">
       {/* The sheet as posted: number pin, name (logo) box, details box (lang="ja": always Japanese) */}
       <div className="sign-card" lang="ja" aria-label={s.title}>
         <CardLayout
@@ -286,9 +285,27 @@ export default function SignSheet({ lang, entries, edits, setEdits, logo = null 
           benefit={benefit}
         />
       </div>
+      <SignMap s={s} address={entries.address} name={value('name')} onState={setMapState} />
       </div>
-      {cut && <p className="small muted">{s.ticketCut}</p>}
+      <SignMapNote s={s} state={mapState} />
       {!ready && <p className="small simx-warn">{s.notSaved}</p>}
+    </div>
+  );
+}
+
+/** The QR ticket sample, under the logo field (owner, 2026-12-11; the card moved up beside the map 2026-12-16). */
+export function SignTicket({ lang, entries, edits, setEdits }) {
+  const s = programText(lang).sign;
+  const { saved, dirty } = useSim();
+  const ready = saved && !dirty;
+  const name = edits.name ?? entries.company ?? '';
+  // ②店舗名 on the ticket: the first 10 characters of the store name until the shop changes it
+  const ticketName = edits.ticket ?? firstChars(name, 10);
+  const cut = edits.ticket == null && chars(name) > 10;
+  return (
+    <div className="sign-ticket">
+      <TicketSample s={s} name={ticketName} setName={(v) => setEdits({ ...edits, ticket: v })} value={ready ? saved.machines[0]?.[0] : null} />
+      {cut && <p className="small muted">{s.ticketCut}</p>}
     </div>
   );
 }
