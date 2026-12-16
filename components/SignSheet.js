@@ -11,6 +11,7 @@ import { programText } from '@/lib/content/program';
 import { scheduleText, closedDaysText } from '@/lib/schedule';
 import { hoursForValue, parseTime } from '@/lib/partner-rate';
 import { FULL } from '@/lib/value-items';
+import { benefitItems, conditionText, hoursLines, hoursRows, hoursSize, offerSizes, fitSize } from '@/lib/sign-card';
 import qrcode from 'qrcode-generator';
 
 /** The website address as a URL to encode, or null while it is not a valid http(s) address. */
@@ -48,36 +49,98 @@ export function pinNumber(code) {
   return digits ? String(Number(digits)) : '–';
 }
 
+/**
+ * The card as posted on the map sign, 170 x 110 mm (owner, 2026-12-16): pin and name (logo) box on top; under
+ * them the details on the left (QR, business, phone, hours, closed days) and the discounts on the right, one
+ * per row with their purchase condition. Sizes are in percent of the card's width (cqw), so the preview and
+ * the admin copy keep the posted proportions. `hours`, `closed`, `name`, `line` and `phone` may be inputs.
+ */
+function CardLayout({ s, pin, name, qr, line, phone, hours, hoursText, closed, closedText, benefit }) {
+  const items = benefitItems(benefit);
+  const sizes = offerSizes(items);
+  const closedSize = fitSize(`定休日：${closedText || 'なし'}`, 52, 3.5);
+  return (
+    <>
+      <div className="sign-top">
+        <span className="sign-pin" aria-hidden={pin === '–' ? 'true' : undefined}>
+          {pin}
+        </span>
+        <span className="sign-name">{name}</span>
+      </div>
+      <div className="sign-body">
+        <div className="sign-main">
+          <div className="sign-who">
+            {qr && <span className="sign-qr">{qr}</span>}
+            <div className="sign-who-text">
+              <p className="sign-line">{line}</p>
+              <p className="sign-phone">☎ {phone}</p>
+            </div>
+          </div>
+          <hr />
+          {hours ?? <SignHours text={hoursText} />}
+          <p className="sign-closed" style={{ fontSize: `${closedSize}cqw` }}>
+            定休日：{closed}
+          </p>
+        </div>
+        <div className="sign-offer">
+          <p className="sign-offer-head">{s.visitors}</p>
+          <div className="sign-offer-items">
+            {items.map((i, k) => (
+              <p key={k} className="sign-benefit">
+                {i.cond && (
+                  <small className="sign-cond" style={{ fontSize: `${sizes.cond}cqw` }}>
+                    {i.cond}
+                  </small>
+                )}
+                <b style={{ fontSize: `${sizes.label}cqw` }}>{i.label}</b>
+              </p>
+            ))}
+          </div>
+        </div>
+      </div>
+    </>
+  );
+}
+
+/** The hours as rows of days and times, sized to fit their area. */
+function SignHours({ text, onClick }) {
+  const rows = hoursRows(text);
+  return (
+    <div className={`sign-hours${onClick ? ' sign-hours-edit' : ''}`} style={{ fontSize: `${hoursSize(rows)}cqw` }} onClick={onClick} role={onClick ? 'button' : undefined} tabIndex={onClick ? 0 : undefined} onKeyDown={onClick ? (e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), onClick()) : undefined}>
+      {rows.map((r, k) =>
+        r.wide != null ? (
+          <span key={k} className="sign-hours-wide">
+            {r.wide}
+          </span>
+        ) : (
+          <span key={k} className="sign-hours-row">
+            <span className="sign-hours-day">{r.day}</span>
+            <span>{r.time}</span>
+          </span>
+        ),
+      )}
+    </div>
+  );
+}
+
 /** The sheet as the shop left it under its consent, read-only, for the admin partner page (owner, 2026-12-08). */
 export function SignCard({ sheet, code, logo = null, website = '' }) {
   const s = programText('ja').sign;
   const url = websiteUrl(website);
   return (
     <div className="sign-card sign-card-print" lang="ja">
-      <div className="sign-top">
-        <span className="sign-pin">{pinNumber(code)}</span>
-        <span className="sign-name">{logo ? <img className="sign-logo" src={logo} alt={sheet.name || ''} /> : <span className="sign-text">{sheet.name}</span>}</span>
-      </div>
-      <div className="sign-body">
-        {url && (
-          <span className="sign-qr">
-            <WebsiteQr url={url} />
-          </span>
-        )}
-        <div className="sign-main">
-          <p className="sign-row">
-            <span className="sign-text">{sheet.line}</span>
-            {sheet.phone && <span className="sign-phone">☎ {sheet.phone}</span>}
-          </p>
-          <p className="sign-row sign-offer">
-            <span>{s.visitors}</span>
-            <span className="sign-benefit">{sheet.benefit}</span>
-          </p>
-          <hr />
-          <p className="sign-hours sign-text">{sheet.hours}</p>
-          <p className="sign-closed">定休日：{sheet.closed || 'なし'}</p>
-        </div>
-      </div>
+      <CardLayout
+        s={s}
+        pin={pinNumber(code)}
+        name={logo ? <img className="sign-logo" src={logo} alt={sheet.name || ''} /> : <span className="sign-text">{sheet.name}</span>}
+        qr={url && <WebsiteQr url={url} />}
+        line={sheet.line}
+        phone={sheet.phone}
+        hoursText={sheet.hours}
+        closed={sheet.closed || 'なし'}
+        closedText={sheet.closed}
+        benefit={sheet.benefit}
+      />
     </div>
   );
 }
@@ -130,13 +193,18 @@ function TicketSample({ s, name, setName, value }) {
 
 export const SIGN_FIELDS = ['name', 'line', 'phone', 'hours', 'closed'];
 
-/** Parking benefit line from the saved values: 「1時間割引」, 「駐車料金無料」, several joined with ／. */
+/**
+ * Parking benefit line from the saved values: 「1時間割引」, 「駐車料金無料」, several joined with ／. A button
+ * whose patterns all ask for a purchase gets its condition in front (owner, 2026-12-16):
+ * 「税込1,000円以上お買い上げで1時間割引」.
+ */
 export function benefitText(saved, s) {
   if (!saved) return '';
   const start = parseTime(saved.open);
   const values = [...new Set(saved.machines.flat().filter((v) => v != null))].sort((a, b) => (a === FULL ? 1 : b === FULL ? -1 : a - b));
+  const buy = new Map(Array.isArray(saved.buys) ? saved.buys : []);
   // The hours a value surely covers (a value at the daily maximum covers more; the sheet names the least)
-  return values.map((v) => (v === FULL ? s.free : s.hoursOff(hoursForValue(start, v)[0]))).join('／');
+  return values.map((v) => (buy.get(v) ? conditionText(buy.get(v)) : '') + (v === FULL ? s.free : s.hoursOff(hoursForValue(start, v)[0]))).join('／');
 }
 
 /** Text the form proposes, from the entries: { name, line, phone, hours, closed }. */
@@ -147,7 +215,7 @@ export function proposedSign(saved, entries) {
     name: entries.company || '',
     line: ja.categories[entries.category] || '',
     phone: entries.public_phone || '',
-    hours: saved ? scheduleText('ja', periods) || `${saved.open}〜${saved.close}` : '',
+    hours: saved ? hoursLines(scheduleText('ja', periods)) || `${saved.open}〜${saved.close}` : '',
     closed: saved ? [closedDaysText('ja', periods), saved.closedNote].filter(Boolean).join('、') : '',
   };
 }
@@ -167,6 +235,8 @@ export default function SignSheet({ lang, entries, edits, setEdits, logo = null 
   // ②店舗名 on the ticket: the first 10 characters of the store name until the shop changes it
   const ticketName = edits.ticket ?? firstChars(value('name'), 10);
   const cut = edits.ticket == null && chars(value('name')) > 10;
+  // The hours show as on the card; a click opens them for editing (one line per row)
+  const [editHours, setEditHours] = useState(false);
 
   return (
     <div className="sign-wrap">
@@ -183,52 +253,47 @@ export default function SignSheet({ lang, entries, edits, setEdits, logo = null 
       <TicketSample s={s} name={ticketName} setName={(v) => setEdits({ ...edits, ticket: v })} value={ready ? saved.machines[0]?.[0] : null} />
       {/* The sheet as posted: number pin, name (logo) box, details box (lang="ja": always Japanese) */}
       <div className="sign-card" lang="ja" aria-label={s.title}>
-        <div className="sign-top">
-          <span className="sign-pin" aria-hidden="true">
-            –
-          </span>
-          {/* The logo when the shop chose one in step 6, otherwise the name (owner, 2026-12-07) */}
-          <span className="sign-name">
-            {logo ? (
+        <CardLayout
+          s={s}
+          pin="–"
+          name={
+            /* The logo when the shop chose one in step 6, otherwise the name (owner, 2026-12-07) */
+            logo ? (
               <>
                 <img className="sign-logo" src={logo} alt={value('name')} />
                 <input type="hidden" name="sign_name" value={value('name')} />
               </>
             ) : (
               line('name', 100)
-            )}
-          </span>
-        </div>
-        <div className="sign-body">
-          {websiteUrl(entries.website) && (
-            <span className="sign-qr">
-              <WebsiteQr url={websiteUrl(entries.website)} />
-            </span>
-          )}
-          <div className="sign-main">
-            <p className="sign-row">
-              {line('line', 100)}
-              <span className="sign-phone">☎ {line('phone', 30, { inputMode: 'tel' })}</span>
-            </p>
-            <p className="sign-row sign-offer">
-              <span>{s.visitors}</span>
-              <span className="sign-benefit">{benefit}</span>
-            </p>
-            <hr />
-            <textarea
-              className="sign-in sign-hours"
-              name="sign_hours"
-              maxLength={300}
-              rows={Math.max(1, value('hours').split('\n').length)}
-              value={value('hours')}
-              aria-label={s.hours}
-              onChange={(e) => setEdits({ ...edits, hours: e.target.value })}
-            />
-            <p className="sign-closed">
-              定休日：{line('closed', 100, { placeholder: 'なし' })}
-            </p>
-          </div>
-        </div>
+            )
+          }
+          qr={websiteUrl(entries.website) && <WebsiteQr url={websiteUrl(entries.website)} />}
+          line={line('line', 100)}
+          phone={line('phone', 30, { inputMode: 'tel' })}
+          hours={
+            editHours ? (
+              <textarea
+                className="sign-in sign-hours sign-hours-input"
+                name="sign_hours"
+                maxLength={300}
+                rows={Math.max(1, value('hours').split('\n').length)}
+                value={value('hours')}
+                aria-label={s.hours}
+                autoFocus
+                onBlur={() => setEditHours(false)}
+                onChange={(e) => setEdits({ ...edits, hours: e.target.value })}
+              />
+            ) : (
+              <>
+                <input type="hidden" name="sign_hours" value={value('hours')} />
+                <SignHours text={value('hours')} onClick={() => setEditHours(true)} />
+              </>
+            )
+          }
+          closed={line('closed', 100, { placeholder: 'なし' })}
+          closedText={value('closed')}
+          benefit={benefit}
+        />
       </div>
       </div>
       {cut && <p className="small muted">{s.ticketCut}</p>}

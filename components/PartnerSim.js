@@ -199,6 +199,12 @@ export function SimProvider({ children, initial, persist, withCategory = false, 
         count,
         machines: Array.from({ length: count }, (_, i) => [machineValue(i, 0), hasSecond(i) ? machineValue(i, 1) : null]),
         types: rows.map((r) => ({ h: r.all || r.fixed ? '1' : r.h, m: '0', n: String(r.count), pick: r.pick, all: !r.fixed && !!r.all, basis: r.fixed ? 'fixed' : 'time', buy: r.fixed ? cleanBuy(r.buy) : '' })),
+        // The purchase condition of each button for the map sign card (owner, 2026-12-16): [value, yen], only
+        // when every pattern on that button asks for one (the lowest); a button any customer gets has none
+        buys: buttons.flatMap((b) => {
+          const yen = b.types.map((k) => (rows[k].fixed ? Number(cleanBuy(rows[k].buy)) || 0 : 0));
+          return yen.every((y) => y > 0) ? [[b.value, Math.min(...yen)]] : [];
+        }),
       }
     : null;
   // ご利用内容 is saved with a button and can be changed and saved again at any time (owner, 2026-12-04);
