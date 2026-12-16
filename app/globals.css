@@ -5924,3 +5924,12 @@ p {
 .simx-type > .simx-remove { position: absolute; top: 6.4px; right: 10px; margin: 0; display: grid; place-items: center; border: 0; background: var(--navy); color: #fff; font-weight: 700; }
 .simx-type > .simx-remove:hover { background: var(--navy-2); }
 .simx-type > .simx-remove:focus-visible { outline: 3px solid var(--orange); outline-offset: 2px; }
+
+/* 負担のしかた on the line of the 来店パターンN tag (owner, 2026-12-17); kept clear of the × at the top right */
+.simx-type > .simx-basis-label { margin-right: 40px; }
+
+/* Visit pattern rows: every word on one baseline (owner, 2026-12-17 "align all the text in one row") */
+.simx-type, .simx-type .simx-field, .simx-type .simx-all { align-items: baseline; }
+.simx-type .simx-all input { align-self: center; }
+/* Fixed amount: 円以上（税込） and the customers on the line of the amount box, under its label */
+.simx-type > .simx-buy, .simx-type > .simx-buy ~ .simx-field { align-self: last baseline; }

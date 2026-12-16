@@ -484,10 +484,15 @@ export function Simulator({ lang = 'ja', machines = true, apply = false, chips =
           return (
             <div key={k} className="simx-type" role="group" aria-label={name}>
               <span className="simx-tag">{name}</span>
+              {/* 負担のしかた on the tag's line, right of it (owner, 2026-12-17) */}
+              {chips && (
+                <span className="simx-label simx-basis-label" id={`basis-${k}`}>
+                  {t.basis}
+                </span>
+              )}
               {/* Time-based or a fixed amount (owner, 2026-12-15); orange = choosing */}
               {chips ? (
                 <div className="simx-field simx-pick simx-basis">
-                  <span className="simx-label" id={`basis-${k}`}>{t.basis}</span>
                   <ChoiceChips name={`basis_${k}`} labelledBy={`basis-${k}`} value={fixed ? 'fixed' : 'time'} onChange={(v) => setType(k, { basis: v, pick: null })} options={BASES.map((v) => ({ value: v, label: v === 'fixed' ? t.basisFixed : t.basisTime }))} />
                 </div>
               ) : (
