@@ -31,6 +31,7 @@ export default function AccountForms({ email }) {
       const r = await emailChangeSendCode();
       setBusy(false);
       if (r.sent === 'failed') return setMsg({ email: { err: A.codeFailed } });
+      if (r.sent === 'blocked') return setMsg({ email: { err: A.codeBlocked } });
       setEmailStep({ to: next });
       return setMsg({ email: { ok: r.sent === 'wait' ? A.codeWait : A.codeSent } });
     }
@@ -45,6 +46,10 @@ export default function AccountForms({ email }) {
       return setMsg({ email: { err: plainError(lang, r.detail, false) } });
     }
     if (r.error === 'wrong') return setMsg({ email: { err: A.codeWrong } });
+    if (r.error === 'blocked') {
+      setEmailStep(null);
+      return setMsg({ email: { err: A.codeBlocked } });
+    }
     setEmailStep(null);
     setMsg({ email: { err: A.codeExpired } });
   }
