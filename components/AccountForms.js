@@ -115,8 +115,9 @@ export default function AccountForms({ email }) {
         <PasswordInput id="pw2" name="pw2" required autoComplete="new-password" />
         {pwCode && (
           <>
-            <label htmlFor="pw-code">{A.codeLabel}</label>
-            <input id="pw-code" name="pw_code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required />
+            <label htmlFor="pw-code">{A.pwCodeLabel}</label>
+            {/* Supabase's own reauthentication code: its length is the project's email OTP length (8 on 2026-12-16) */}
+            <input id="pw-code" name="pw_code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6,10}" maxLength={10} required />
           </>
         )}
         <Msg m={msg.pw} />
