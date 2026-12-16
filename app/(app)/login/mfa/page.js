@@ -6,12 +6,14 @@ import { createClient } from '@/lib/supabase/client';
 import { useLang } from '@/components/LangProvider';
 import { appText } from '@/lib/content/app';
 import { readLangCookie, rememberLang } from '@/lib/lang';
-import { beginSecondStep, resendLoginCode, verifyLoginCode, rememberThisDevice } from '@/lib/actions/login';
+import { beginSecondStep, resendLoginCode, verifyLoginCode, confirmAppStep } from '@/lib/actions/login';
 
 // Second login step (owner, 2026-12-13).
 // Shops: a 6-digit code by email, or their authenticator app if they registered one; a remembered device skips
 // this screen for 30 days. Admins: authenticator app (TOTP) as before. First visit with the app: register it by
 // scanning the QR code. Afterwards: enter the 6-digit code.
+// Shops register the app only after the email code (security audit finding 1, 2026-12-16): an app registered from a
+// session that passed only the password is refused by the database (lib/actions/login.js confirmAppStep).
 function Mfa() {
   const router = useRouter();
   const params = useSearchParams();
@@ -26,6 +28,8 @@ function Mfa() {
   const [copied, setCopied] = useState(false);
   const [remember, setRemember] = useState(true);
   const [note, setNote] = useState('');
+  // A shop pressed "use an authenticator app" on the email step: the QR code follows the email code.
+  const [wantApp, setWantApp] = useState(false);
   useEffect(() => setTouch(window.matchMedia('(pointer: coarse)').matches), []);
 
   // Authenticator app: the registered factor, or a new registration (QR code).
@@ -54,6 +58,7 @@ function Mfa() {
       const r = await beginSecondStep();
       if (r.state === 'signedOut') return router.replace('/login');
       if (r.state === 'done') return finish();
+      if (r.state === 'app' && r.factorId) return setState({ mode: 'app', partner: true, factorId: r.factorId, enrolled: true });
       if (r.state === 'email') {
         setState({ mode: 'email', email: r.email });
         setNote(emailNote(r.sent, r.email));
@@ -83,6 +88,11 @@ function Mfa() {
         if (r.error === 'signedOut') return router.replace('/login');
         return setError(r.error === 'wrong' ? t.emailWrong : r.error === 'setup' ? t.setup : r.error === 'failed' ? t.failed : t.emailExpired);
       }
+      if (wantApp) {
+        setBusy(false);
+        setCode('');
+        return startApp(true);
+      }
       return finish();
     }
     const supabase = createClient();
@@ -91,7 +101,14 @@ function Mfa() {
       setBusy(false);
       return setError(t.wrong);
     }
-    if (state.partner && remember) await rememberThisDevice();
+    if (state.partner) {
+      // The device was already remembered with the email code when the app was registered right after it.
+      const r = await confirmAppStep(remember && !wantApp);
+      if (r.error) {
+        setBusy(false);
+        return setError(r.error === 'setup' ? t.setup : t.failed);
+      }
+    }
     return finish();
   }
 
@@ -145,6 +162,7 @@ function Mfa() {
     <div className="card">
       <h1 style={{ marginTop: 0, fontSize: 24 }}>{t.title}</h1>
       {isEmail && note && <p>{note}</p>}
+      {isEmail && wantApp && <p>{t.appAfterEmail}</p>}
       {!isEmail && !state.enrolled && (
         <>
           {touch && state.uri && (
@@ -208,7 +226,7 @@ function Mfa() {
             {t.emailLost[1]}
           </p>
           <p className="small">
-            <button className="btn btn-line" type="button" onClick={() => startApp(true)}>
+            <button className="btn btn-line" type="button" onClick={() => setWantApp(true)} disabled={wantApp}>
               {t.useApp}
             </button>
           </p>
@@ -224,6 +242,8 @@ function Mfa() {
               setError('');
               setCode('');
               const r = await beginSecondStep();
+              // Email code already entered: the app registration is skipped.
+              if (r.state === 'done') return finish();
               if (r.state !== 'email') return router.replace('/login');
               setState({ mode: 'email', email: r.email });
               setNote(emailNote(r.sent, r.email));
