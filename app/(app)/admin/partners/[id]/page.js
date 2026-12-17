@@ -199,6 +199,17 @@ export default async function AdminPartner({ params, searchParams }) {
                 {p.terms_agreed_at ? (
                   <>
                     {A.consentTerms} ✓ {A.consentPrivacy} ✓ {A.consentAntisocial} ✓
+                    {/* 関先生 FAX 2026-12-17: when the applicant agreed, and to which 約款 version */}
+                    <br />
+                    <span className="small">
+                      <span style={{ whiteSpace: 'nowrap' }}>{A.consentAt} {jstDateTime(p.terms_agreed_at)}</span>
+                      {p.terms_version && (
+                        <>
+                          {' · '}
+                          <span style={{ whiteSpace: 'nowrap' }}>{A.termsVersion(p.terms_version)}</span>
+                        </>
+                      )}
+                    </span>
                   </>
                 ) : null}
               </Row>
@@ -242,6 +253,7 @@ export default async function AdminPartner({ params, searchParams }) {
                 {!p.logo_path && !p.logo_pending_path && <span className="small muted">{A.logoNone}</span>}
               </Row>
               <Row label={A.applied}>{jstDateTime(p.created_at)}</Row>
+              {p.approved_at && <Row label={A.approvedAt}>{jstDateTime(p.approved_at)}</Row>}
               <Row label={A.lang}>{p.applied_lang}</Row>
               <Row label={A.account}>{(accounts || []).length ? `${accounts.length}` : A.noAccount}</Row>
               {p.review_note && <Row label={A.rejectNote}>{p.review_note}</Row>}
