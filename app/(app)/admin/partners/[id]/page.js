@@ -113,7 +113,7 @@ export default async function AdminPartner({ params, searchParams }) {
   const W = A.watch;
   const after = ['approved', 'active'].includes(p.status);
   const [{ data: amanoLog }, { data: usageRows }, { data: valueRows }] = await Promise.all([
-    supabase.from('amano_mails').select('id, kind, result, error, at, to_addr, cc_addr, subject, body').eq('partner_id', id).order('at', { ascending: false }),
+    supabase.from('amano_mails').select('id, kind, request_id, result, error, at, to_addr, cc_addr, subject, body').eq('partner_id', id).order('at', { ascending: false }),
     after ? supabase.rpc('partner_usage_watch') : Promise.resolve({ data: null }),
     after ? supabase.rpc('button_value_issues') : Promise.resolve({ data: null }),
   ]);
@@ -426,7 +426,7 @@ export default async function AdminPartner({ params, searchParams }) {
                   {amanoLog.map((r) => (
                     <li key={r.id} style={{ marginBottom: 8 }}>
                       <span className={r.result === 'sent' ? '' : 'warn'}>
-                        <span style={{ whiteSpace: 'nowrap' }}>{jstDateTime(r.at)}</span>　{r.kind === 'disable' ? TM.kindDisable : TM.kindOrder}：{amanoResult(r)}
+                        <span style={{ whiteSpace: 'nowrap' }}>{jstDateTime(r.at)}</span>　{r.kind === 'disable' ? TM.kindDisable : (requests || []).find((q) => q.id === r.request_id)?.kind === 'change' ? TM.kindChange : TM.kindOrder}：{amanoResult(r)}
                       </span>
                       {/* A copy of the email as sent (owner, 2026-12-11) */}
                       {r.subject ? (
