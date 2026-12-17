@@ -4144,6 +4144,8 @@ p {
 .pp-bill { background: var(--white); color: var(--navy); border-radius: 18px; border-top: 6px solid var(--orange); padding: 26px 26px 24px; box-shadow: 0 18px 40px rgba(0, 20, 50, 0.35); }
 .pp-bill-rule { margin: 0; font-size: 16px; line-height: 1.75; color: var(--grey-2); }
 .pp-bill-hit { margin: 12px 0 0; font-size: 22px; font-weight: 800; line-height: 1.5; color: var(--orange-text); }
+/* The amount billed, set apart on an orange tint (owner, 2026-12-17) */
+.pp-bill-amount { margin: 16px 0 0; padding: 12px 16px; border-left: 5px solid var(--orange); border-radius: 8px; background: #fff3e8; font-size: 18px; font-weight: 700; line-height: 1.6; color: var(--navy); word-break: auto-phrase; }
 /* The three conveniences: a quiet row at the foot of the navy card */
 .pp-perks { grid-column: 1 / -1; list-style: none; margin: 4px -40px 0; padding: 22px 40px 26px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px 28px; background: rgba(0, 0, 0, 0.18); }
 .pp-perks li { display: flex; align-items: flex-start; gap: 12px; font-size: 16px; line-height: 1.6; color: #dce3ee; }
@@ -4186,6 +4188,7 @@ p {
   .pp-perks { grid-template-columns: minmax(0, 1fr); }
   .pp-bill { padding: 20px 18px; }
   .pp-bill-hit { font-size: 19px; }
+  .pp-bill-amount { font-size: 16px; padding: 10px 12px; }
   .pp-perks { margin: 0 -18px; padding: 16px 18px 20px; }
   .pp-info { border-radius: 20px; }
   .pp-info-machine { padding: 26px 14px; gap: 14px; }
@@ -4577,6 +4580,10 @@ p {
 /* Monthly estimate under the last 来店パターン in step 1 (owner, 2026-12-16) */
 .apply-est-visits { margin: 12px 0; }
 .apply-est-visits .apply-est-month { margin-top: 0; }
+/* The billing rule beside the monthly estimate, on an orange tint (owner, 2026-12-17) */
+.apply-est-bill { margin: 4px 0 10px; padding: 12px 16px; border-left: 5px solid var(--orange); border-radius: 8px; background: #fff3e8; }
+.apply-est-bill-rule { margin: 0; font-size: 17px; font-weight: 700; line-height: 1.6; color: var(--navy); word-break: auto-phrase; }
+.apply-est-bill-ex { margin: 4px 0 0; font-size: 16px; font-weight: 700; line-height: 1.6; color: var(--orange-text); word-break: auto-phrase; }
 @media (max-width: 420px) { .apply-est-visits { padding: 12px 14px; } }
 /* Logo chosen in step 6, on the information sheet preview (owner, 2026-12-07) */
 
