@@ -755,6 +755,13 @@ function MonthlyEstimate({ lang }) {
         {lang === 'en' ? ': ' : ' '}
         <span className="nowrap">{yen(s.estimate)}</span>
       </p>
+      {/* The billing rule and its example stand out next to the estimate (owner, 2026-12-17) */}
+      {v.est.bill && (
+        <div className="apply-est-bill">
+          <p className="apply-est-bill-rule">{v.est.bill}</p>
+          <p className="apply-est-bill-ex">{v.est.example}</p>
+        </div>
+      )}
       <p className="small muted" style={{ margin: 0 }}>
         {v.est.note}{lang === 'en' ? ' ' : ''}{v.est.tax}
       </p>

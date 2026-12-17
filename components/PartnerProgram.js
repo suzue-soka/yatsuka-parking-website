@@ -150,7 +150,8 @@ export default function PartnerProgram({ lang = 'ja' }) {
           {/* The owner's billing sentences in their order; the second one highlighted (owner, 2026-12-07) */}
           <p className="pp-bill-rule">{billBefore.trim()}</p>
           {billHit && <p className="pp-bill-hit">{billHit + stop}</p>}
-          {billAfter.trim() && <p className="pp-bill-rule">{billAfter.trim()}</p>}
+          {/* What is billed: the actual fee up to the shop's discount, set apart so it stands out (owner, 2026-12-17) */}
+          {billAfter.trim() && <p className="pp-bill-amount">{billAfter.trim()}</p>}
         </div>
         <ul className="pp-perks">
           {p.more.map((x, i) => {
