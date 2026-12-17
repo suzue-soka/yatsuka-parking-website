@@ -884,7 +884,8 @@ export function MachineFields({ lang = 'ja', mode = 'order', apply = false, esti
         <>
           {/* Equipment cart (owner, 2026-12-10): the machine and, on the application, the two paper roll sets,
               each with − / +; the machine never goes below what the visit patterns need, the rolls start at 0 */}
-          <Cart lang={lang} withPaper={apply} />
+          {/* Settings change (owner, 2026-12-17): no machine price and no − / +; the shop pays Amano only for the change */}
+          {mode !== 'change' && <Cart lang={lang} withPaper={apply} />}
           {estimate && <Estimate lang={lang} monthly={false} />}
           {Array.from({ length: count }, (_, i) => (
             <fieldset key={i} className="order-machine">
