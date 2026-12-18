@@ -1,6 +1,7 @@
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import AuthLinkForwarder from '@/components/AuthLinkForwarder';
+import { Analytics } from '@vercel/analytics/next';
 import { SITE } from '@/lib/site';
 import { getContent } from '@/lib/content';
 import { LANG_META, alternates } from '@/lib/i18n';
@@ -20,6 +21,8 @@ export default function RootDocument({ lang, app = false, children }) {
         <main id="main">{children}</main>
         <Footer lang={lang} />
         <AuthLinkForwarder />
+        {/* Vercel Web Analytics (owner, 2026-12-18): public pages only, not the partner page or admin. */}
+        {!app && <Analytics />}
       </body>
     </html>
   );
