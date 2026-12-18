@@ -86,7 +86,8 @@ export default function PartnerProgram({ lang = 'ja' }) {
   const c = getContent(lang);
   const t = programText(lang);
   const p = partnerProgramText(lang);
-  // Lands at the top of the form page: title, start notice, step 1 (owner, 2026-12-18; replaces step 2 of 12-10)
+  // Lands at the top of the form page: title, start notice, step 1 (owner, 2026-12-18). It used to open the
+  // simulator step, from before the simulator became part of the application form
   const apply = href(lang, '/partners');
   const loginHref = lang === 'ja' ? '/login' : `/login?lang=${lang}`;
   // t.intro = [before the linked words, the linked words, after]; cut at the first sentence end of each part
