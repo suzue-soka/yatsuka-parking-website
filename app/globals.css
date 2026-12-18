@@ -5946,3 +5946,24 @@ p {
 .simx-type .simx-all input { align-self: center; }
 /* Fixed amount: 円以上（税込） and the customers on the line of the amount box, under its label */
 .simx-type > .simx-buy, .simx-type > .simx-buy ~ .simx-field { align-self: last baseline; }
+
+/* Admin website visits: period choice as links in the segmented control (owner, 2026-12-18) */
+.pd-seg a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 4px 12px;
+  border-radius: 8px;
+  color: var(--grey);
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+}
+.pd-seg a.is-on {
+  background: var(--white);
+  color: var(--navy);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+.st-table { min-width: 0; width: 100%; }
+.st-table td:first-child { white-space: normal; overflow-wrap: anywhere; }
+@media (max-width: 559px) { .st-table th, .st-table td { padding: 8px 6px; } }

@@ -6,13 +6,13 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { LayoutDashboard, Clock, CalendarDays, Store, Receipt, ChartLine, Menu, X, ChevronDown, LogOut } from 'lucide-react';
+import { LayoutDashboard, Clock, CalendarDays, Store, Receipt, ChartLine, Globe, Menu, X, ChevronDown, LogOut } from 'lucide-react';
 import IdleWatch from '@/components/IdleWatch';
 import { portalDash } from '@/lib/content/portal-dash';
 import { adminLinks, partnerTabs } from '@/lib/admin-links';
 import { appText } from '@/lib/content/app';
 
-const ICONS = { '/admin': LayoutDashboard, '/admin/hourly': Clock, '/admin/monthly': CalendarDays, '/admin/partners': Store, '/admin/invoices': Receipt, '/admin/revenue': ChartLine };
+const ICONS = { '/admin': LayoutDashboard, '/admin/hourly': Clock, '/admin/monthly': CalendarDays, '/admin/partners': Store, '/admin/invoices': Receipt, '/admin/revenue': ChartLine, '/admin/stats': Globe };
 
 export default function AdminFrame({ lang, email, children }) {
   const L = portalDash(lang);
