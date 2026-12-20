@@ -17,5 +17,5 @@ export async function proxy(request) {
 
 export const config = {
   // Only the pages that use sign-in; the public site is untouched.
-  matcher: ['/portal/:path*', '/admin/:path*', '/login/:path*', '/login', '/auth/:path*'],
+  matcher: ['/portal/:path*', '/admin/:path*', '/fleet/:path*', '/fleet', '/login/:path*', '/login', '/auth/:path*'],
 };

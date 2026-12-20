@@ -34,28 +34,27 @@ test('the same plate with or without leading zeros is one key', () => {
   assert.equal(plateText(car(1, 'suzue', 'active', '足立 331 ら 1507')), '足立 331 ら 1507');
 });
 
-test('active monthly contracts = active Park Direct cars + active 鈴江 cars', () => {
+test('active monthly contracts = active Park Direct cars + active 鈴江 cars (not Times or 鈴江 own car)', () => {
   const s = summarize([
     car(1, 'parkdirect', 'active', '足立 331 ら 1507'),
     car(2, 'parkdirect', 'active', null),
     car(3, 'suzue', 'active', '春日部 300 に 5307'),
-    car(4, 'suzue', 'moved', '春日部 330 つ 2812'),
+    car(4, 'times', 'active', '春日部 330 つ 2812'),
     car(5, 'suzue', 'cancelled', '春日部 302 せ 4826'),
     car(6, 'parkdirect', 'cancelled', '品川 303 ち 4669'),
   ]);
   assert.equal(s.activeParkDirect, 2);
   assert.equal(s.activeSuzue, 1);
   assert.equal(s.active, 3);
-  assert.equal(s.moved, 1);
   assert.equal(s.cancelled, 2);
   assert.deepEqual(s.noPlate, [2]);
   assert.equal(s.duplicateIds.size, 0);
 });
 
-test('a plate on two active rows is flagged; a moved row is not', () => {
+test('a plate on two active rows is flagged; a cancelled row is not', () => {
   const both = summarize([car(1, 'parkdirect', 'active', '足立 331 ら 1507'), car(2, 'suzue', 'active', '足立 331 ら 1507')]);
   assert.deepEqual([...both.duplicateIds].sort(), [1, 2]);
-  const moved = summarize([car(1, 'parkdirect', 'active', '足立 331 ら 1507'), car(2, 'suzue', 'moved', '足立 331 ら 1507')]);
+  const moved = summarize([car(1, 'parkdirect', 'active', '足立 331 ら 1507'), car(2, 'suzue', 'cancelled', '足立 331 ら 1507')]);
   assert.equal(moved.duplicateIds.size, 0);
   assert.equal(moved.active, 1);
 });
