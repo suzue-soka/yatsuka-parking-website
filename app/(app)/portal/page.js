@@ -13,7 +13,7 @@ import { getContent } from '@/lib/content';
 import { SITE } from '@/lib/site';
 import { fetchValidations } from '@/lib/portal-data';
 import { monthToDate, series, lastDays, byWeekday, byTwoHours, byDuration, peak, byButton, invoiceState, addMonths } from '@/lib/portal-analytics';
-import { sortedNews, formatNewsDate } from '@/lib/news';
+import { sortedNews } from '@/lib/news';
 import { ratesFor, toMinutes } from '@/lib/fees';
 import UsageChart from '@/components/portal/UsageChart';
 import { priceLabel, discountText } from '@/lib/price-label';
@@ -237,7 +237,7 @@ export default async function Portal() {
               <span className="small muted">{P.side}</span>
             </div>
             <div className="pd-patterns">
-              <Bars title={P.weekday} values={wk} labels={P.days} empty={P.empty} note={peak(wk) == null ? '' : P.peakDay(P.days[peak(wk)])} />
+              <Bars title={P.weekday} values={wk} labels={P.days} empty={P.empty} note={peak(wk) == null ? '' : P.peakDay((P.dayNames || P.days)[peak(wk)])} />
               <Bars title={P.entry} values={ent} labels={hours} empty={P.empty} note={peak(ent) == null ? '' : P.peakEntry(peak(ent) * 2, peak(ent) * 2 + 2)} />
               <Bars title={P.exit} values={ext} labels={hours} empty={P.empty} note={peak(ext) == null ? '' : P.peakExit(peak(ext) * 2, peak(ext) * 2 + 2)} />
               <Bars title={P.duration} values={dur} labels={P.durations} empty={P.empty} note={durTop == null ? '' : P.peakDuration(Math.round((dur[durTop] / durAll) * 100), P.durations[durTop])} />
@@ -296,7 +296,8 @@ export default async function Portal() {
           <ul>
             {news.map((n) => (
               <li key={n.slug}>
-                <time className="num">{formatNewsDate(n.date)}</time>
+                {/* Same date style as the rest of the portal: 2026-12-02 (dashboard audit 7) */}
+                <time className="num" dateTime={n.date}>{n.date}</time>
                 <Link href={`${newsBase}/${n.slug}`}>{n.title}</Link>
               </li>
             ))}

@@ -6,7 +6,9 @@ import { portalDash } from '@/lib/content/portal-dash';
 import { useEffect, useRef, useState } from 'react';
 
 const H = 220;
-const P = { l: 34, r: 52, t: 14, b: 26 };
+// One series at a time (dashboard audit 6): tickets or parking cost, with its own scale on the left. Bars, one per
+// day or month; the largest in the full colour, as in the usage-pattern charts (owner, 2026-12-20).
+const PAD = { r: 16, t: 14, b: 26 };
 
 function nice(max) {
   if (max <= 0) return 1;
@@ -18,6 +20,7 @@ function nice(max) {
 export default function UsageChart({ series, lang }) {
   const L = portalDash(lang);
   const [range, setRange] = useState('30d');
+  const [metric, setMetric] = useState('tickets');
   const box = useRef(null);
   const [W, setW] = useState(640);
   useEffect(() => {
@@ -29,13 +32,17 @@ export default function UsageChart({ series, lang }) {
   const [hover, setHover] = useState(null);
   const pts = series[range];
   const empty = pts.every((p) => p.tickets === 0);
-  // Four equal steps with round numbers on both axes.
-  const maxN = Math.max(4, nice(Math.max(...pts.map((p) => p.tickets)) / 4) * 4);
-  const maxY = Math.max(400, nice(Math.max(...pts.map((p) => p.cost)) / 4) * 4);
-  const X = (i) => P.l + ((W - P.l - P.r) * (pts.length === 1 ? 0.5 : i / (pts.length - 1)));
-  const Yn = (v) => H - P.b - ((H - P.t - P.b) * v) / maxN;
-  const Yy = (v) => H - P.b - ((H - P.t - P.b) * v) / maxY;
-  const line = (f) => pts.map((p, i) => `${i ? 'L' : 'M'}${X(i).toFixed(1)},${f(p).toFixed(1)}`).join('');
+  const isCost = metric === 'cost';
+  const val = (p) => (isCost ? p.cost : p.tickets);
+  // Four equal steps with round numbers.
+  const maxV = Math.max(isCost ? 400 : 4, nice(Math.max(...pts.map(val)) / 4) * 4);
+  const P = { ...PAD, l: isCost ? 52 : 34 };
+  const slot = (W - P.l - P.r) / pts.length;
+  const X = (i) => P.l + slot * (i + 0.5);
+  const bw = Math.min(36, Math.max(2, slot * 0.7));
+  // Every bar at the highest value is drawn in the full colour (several days can tie).
+  const best = Math.max(...pts.map(val));
+  const Y = (v) => H - P.b - ((H - P.t - P.b) * v) / maxV;
   const room = Math.max(1, Math.floor((W - P.l - P.r) / 48));
   const step = Math.max(1, Math.ceil(pts.length / room));
   const h = hover != null ? pts[hover] : null;
@@ -52,12 +59,21 @@ export default function UsageChart({ series, lang }) {
     <div className="pd-card pd-chart" ref={box}>
       <div className="pd-card-head">
         <h2>{L.chart.title}</h2>
+        <div className="pd-chart-tools">
+        <div className="pd-seg" role="group" aria-label={L.chart.showLabel}>
+          {[['tickets', L.chart.tickets], ['cost', L.chart.cost]].map(([k, v]) => (
+            <button key={k} type="button" className={k === metric ? 'is-on' : undefined} aria-pressed={k === metric} onClick={() => setMetric(k)}>
+              {v}
+            </button>
+          ))}
+        </div>
         <div className="pd-seg" role="group" aria-label={L.chart.rangeLabel}>
           {Object.entries(L.chart.ranges).map(([k, v]) => (
             <button key={k} type="button" className={k === range ? 'is-on' : undefined} aria-pressed={k === range} onClick={() => { setRange(k); setHover(null); }}>
               {v}
             </button>
           ))}
+        </div>
         </div>
       </div>
       {empty ? (
@@ -70,21 +86,24 @@ export default function UsageChart({ series, lang }) {
               return (
                 <g key={k}>
                   <line x1={P.l} x2={W - P.r} y1={y} y2={y} className="pd-grid" />
-                  <text x={P.l - 6} y={y + 4} textAnchor="end" className="pd-axis num">{Math.round(maxN * (1 - k / 4))}</text>
-                  <text x={W - P.r + 6} y={y + 4} className="pd-axis pd-axis-cost num">{Math.round(maxY * (1 - k / 4)).toLocaleString('ja-JP')}</text>
+                  <text x={P.l - 6} y={y + 4} textAnchor="end" className={`pd-axis num${isCost ? ' pd-axis-cost' : ''}`}>{Math.round(maxV * (1 - k / 4)).toLocaleString('ja-JP')}</text>
                 </g>
               );
             })}
-            <path d={`${line((p) => Yn(p.tickets))}L${X(pts.length - 1)},${H - P.b}L${X(0)},${H - P.b}Z`} className="pd-area" />
-            <path d={line((p) => Yn(p.tickets))} className="pd-line" />
-            <path d={line((p) => Yy(p.cost))} className="pd-line-cost" />
-            {hover != null && <line x1={X(hover)} x2={X(hover)} y1={P.t} y2={H - P.b} className="pd-cursor" />}
+            {pts.map((p, i) => {
+              const v = val(p);
+              const y = Y(v);
+              return v > 0 ? (
+                <rect key={p.key} x={X(i) - bw / 2} y={y} width={bw} height={H - P.b - y} rx={Math.min(3, bw / 4)} className={`pd-col${isCost ? ' is-cost' : ''}${best > 0 && v === best ? ' is-top' : ''}${i === hover ? ' is-hover' : ''}`} />
+              ) : null;
+            })}
             {pts.map((p, i) => (
               <g key={p.key}>
-                {(i % step === 0 || i === pts.length - 1) && (
+                {/* The last label is always shown; a regular one too close to it is left out, so they never overlap */}
+                {(i === pts.length - 1 || (i % step === 0 && pts.length - 1 - i >= step)) && (
                   <text x={X(i)} y={H - 8} textAnchor="middle" className="pd-axis num">{p.label}</text>
                 )}
-                <rect x={X(i) - (W - P.l - P.r) / pts.length / 2} y={P.t} width={(W - P.l - P.r) / pts.length} height={H - P.t - P.b} fill="transparent" onMouseEnter={() => setHover(i)} onClick={() => setHover(i)} />
+                <rect x={X(i) - slot / 2} y={P.t} width={slot} height={H - P.t - P.b} fill="transparent" onMouseEnter={() => setHover(i)} onClick={() => setHover(i)} />
               </g>
             ))}
           </svg>
@@ -97,10 +116,6 @@ export default function UsageChart({ series, lang }) {
           )}
         </div>
       )}
-      <div className="pd-legend">
-        <span>{L.chart.tickets}</span>
-        <span className="is-cost">{L.chart.cost}</span>
-      </div>
     </div>
   );
 }
