@@ -34,14 +34,24 @@ export default function AdminFrame({ lang, email, children }) {
     };
   }, [me]);
 
-  // Phone menu: the focus goes into it when it opens and back to its button on close; Escape closes it.
+  // Phone menu: the focus goes into it when it opens and back to its button on close; Escape closes it; Tab stays inside it.
   const burgerRef = useRef(null);
   const closeRef = useRef(null);
   useEffect(() => {
     if (!menu) return undefined;
     const burger = burgerRef.current;
     closeRef.current?.focus();
-    const onKey = (e) => e.key === 'Escape' && setMenu(false);
+    const onKey = (e) => {
+      if (e.key === 'Escape') return setMenu(false);
+      if (e.key !== 'Tab') return undefined;
+      // Tab stays inside the open menu: after the last item it goes back to the first, and the other way round.
+      const items = [...document.querySelectorAll('#pd-side a, #pd-side button')];
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+      return undefined;
+    };
     document.addEventListener('keydown', onKey);
     return () => {
       document.removeEventListener('keydown', onKey);

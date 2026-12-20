@@ -77,7 +77,7 @@ export default function Columns({ cols, th, legend, hint, openLabel, tableOrder 
             </svg>
           )}
           {cols.map((c, i) => (
-            <button key={c.key} type="button" className={`dz-day${hover === c.key ? ' on' : ''}`} aria-label={`${c.name} ${c.read}`}
+            <button key={c.key} type="button" tabIndex={-1} className={`dz-day${hover === c.key ? ' on' : ''}`} aria-label={`${c.name} ${c.read}`}
               onMouseEnter={() => setHover(c.key)} onFocus={() => setHover(c.key)} onBlur={() => setHover(null)}
               onClick={() => { setHover(c.key); if (c.detail) { setShowTable(true); setOpen(open === c.key && showTable ? null : c.key); } }}>
               {line ? (
