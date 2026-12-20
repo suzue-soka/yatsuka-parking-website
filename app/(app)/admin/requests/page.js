@@ -47,10 +47,12 @@ export default async function AdminRequests({ searchParams }) {
       <PageTitle title={A.requests} />
       <Notice lang={lang} sp={sp} o={O} />
 
-      <h2 style={{ fontSize: 20 }}>{A.inquiries}</h2>
-      {(inquiries || []).length === 0 && <p className="muted">{A.noneOpen}</p>}
+      <div className="panel">
+        <div className="panel-bar"><h2>{A.inquiries}</h2></div>
+        <div className="panel-body">
+      {(inquiries || []).length === 0 && <p className="muted" style={{ margin: 0 }}>{A.noneOpen}</p>}
       {(inquiries || []).map((q) => (
-        <div key={q.id} className="card" style={{ marginBottom: 12 }}>
+        <div key={q.id} className="rq-item">
           <p className="small muted" style={{ margin: 0 }}>
             {jstDateTime(q.created_at)} · <Link href={`/admin/partners/${q.partners?.id}`}>{q.partners?.partner_code} {q.partners?.name}</Link>
           </p>
@@ -67,10 +69,15 @@ export default async function AdminRequests({ searchParams }) {
         </div>
       ))}
 
-      <h2 style={{ fontSize: 20, marginTop: 32 }}>{A.changes}</h2>
-      {(changes || []).length === 0 && <p className="muted">{A.noneOpen}</p>}
+        </div>
+      </div>
+
+      <div className="panel">
+        <div className="panel-bar"><h2>{A.changes}</h2></div>
+        <div className="panel-body">
+      {(changes || []).length === 0 && <p className="muted" style={{ margin: 0 }}>{A.noneOpen}</p>}
       {(changes || []).map((r) => (
-        <div key={r.id} className="card" style={{ marginBottom: 12 }}>
+        <div key={r.id} className="rq-item">
           <p className="small muted" style={{ margin: 0 }}>
             {jstDateTime(r.created_at)} · <Link href={`/admin/partners/${r.partners?.id}`}>{r.partners?.partner_code} {r.partners?.name}</Link>
           </p>
@@ -112,10 +119,15 @@ export default async function AdminRequests({ searchParams }) {
         </div>
       ))}
 
-      <h2 style={{ fontSize: 20, marginTop: 32 }}>{G.admin.title}</h2>
-      {(reports || []).length === 0 ? <p className="muted">{A.noneOpen}</p> : <p className="small muted">{G.admin.hint}</p>}
+        </div>
+      </div>
+
+      <div className="panel">
+        <div className="panel-bar"><h2>{G.admin.title}</h2></div>
+        <div className="panel-body">
+      {(reports || []).length === 0 ? <p className="muted" style={{ margin: 0 }}>{A.noneOpen}</p> : <p className="small muted">{G.admin.hint}</p>}
       {(reports || []).map((r) => (
-        <div key={r.id} className="card" style={{ marginBottom: 12 }}>
+        <div key={r.id} className="rq-item">
           <p className="small muted" style={{ margin: 0 }}>
             {jstDateTime(r.created_at)} · <Link href={`/admin/partners/${r.partners?.id}`}>{r.partners?.partner_code} {r.partners?.name}</Link>
           </p>
@@ -137,6 +149,8 @@ export default async function AdminRequests({ searchParams }) {
           </form>
         </div>
       ))}
+        </div>
+      </div>
     </section>
   );
 }

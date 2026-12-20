@@ -13,7 +13,7 @@ export default function CustomerListForm() {
   const t = parkDirectText(useLang()).customers;
   const [state, action, pending] = useActionState(loadCustomerList, null);
   return (
-    <div className="card" style={{ marginBottom: 16 }}>
+    <div className="card">
       <h2 style={{ marginTop: 0, fontSize: 18 }}>{t.title}</h2>
       <p className="small muted">{t.intro}</p>
       <form action={action} className="form">

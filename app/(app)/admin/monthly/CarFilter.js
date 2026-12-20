@@ -12,6 +12,8 @@ export default function CarFilter({ F, status, lang, children }) {
   const [q, setQ] = useState('');
   const [st, setSt] = useState('');
   const [n, setN] = useState([0, 0]);
+  // Cars per status, shown on each chip (owner, 2026-12-21, UI UX Pro Max audit item 5)
+  const [per, setPer] = useState({});
 
   // After every render, so that rows changed by an action are filtered too
   useEffect(() => {
@@ -25,6 +27,9 @@ export default function CarFilter({ F, status, lang, children }) {
       if (on) shown += 1;
     });
     if (n[0] !== shown || n[1] !== rows.length) setN([shown, rows.length]);
+    const c = {};
+    rows.forEach((tr) => { c[tr.dataset.status] = (c[tr.dataset.status] || 0) + 1; });
+    if (Object.keys(status).some((k) => (c[k] || 0) !== (per[k] || 0))) setPer(c);
   });
 
   return (
@@ -35,6 +40,7 @@ export default function CarFilter({ F, status, lang, children }) {
           {[['', F.all], ...Object.entries(status)].map(([k, v]) => (
             <button key={k} type="button" className={st === k ? 'is-on' : undefined} aria-pressed={st === k} onClick={() => setSt(k)}>
               {v}
+              <span className="chip-n num">{k ? per[k] || 0 : n[1]}</span>
             </button>
           ))}
         </div>

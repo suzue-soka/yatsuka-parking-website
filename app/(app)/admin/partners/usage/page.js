@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import SortableTable from '@/components/SortableTable';
+import Columns from '@/components/dash/Columns';
 import { requireAdmin } from '@/lib/admin-guard';
 import PageTitle from '@/components/portal/PageTitle';
 import { monthParam, shiftMonth, yen } from '@/lib/dates';
@@ -26,10 +27,34 @@ export default async function PartnerUsage({ searchParams }) {
   const sp = await searchParams;
   const ym = monthParam(sp?.m);
   const { partners, charges, totalCount, totalYen } = await loadPartnerUsage(supabase, ym);
+  // The 11 months before, for the trend chart (owner, 2026-12-21, UI UX Pro Max audit): same counts as the table
+  const earlier = Array.from({ length: 11 }, (_, i) => shiftMonth(ym, i - 11));
+  const past = await Promise.all(earlier.map((m) => loadPartnerUsage(supabase, m)));
+  const trend = [...earlier.map((m, i) => [m, past[i].totalCount]), [ym, totalCount]];
+  // A bar in each count cell: the counts are compared without repeating them in a second chart
+  const shopMax = Math.max(1, ...charges.map((c) => c.validation_count));
 
   return (
     <section className="wrap section app-page pd-page svc-partners">
       <PageTitle title={t.tabs.usage} />
+      <div className="card" style={{ marginBottom: 16 }}>
+        <h2 style={{ marginTop: 0, fontSize: 20 }}>{t.trendTitle(T.month(ym))}</h2>
+        <Columns
+          cols={trend.map(([m, n], i) => ({
+            key: m,
+            axis: String(Number(m.slice(5))),
+            year: i === 0 || m.endsWith('-01') ? m.slice(0, 4) : undefined,
+            name: T.month(m),
+            read: String(n),
+            parts: [{ tone: m === ym ? 'orange' : 'navy', value: n }],
+            cells: [T.month(m), String(n)],
+          }))}
+          th={t.trendTh}
+          hint={t.trendHint}
+          tableOrder={-1}
+          tableToggle={t.trendTable}
+        />
+      </div>
       <div className="card">
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
           <h2 style={{ margin: 0, fontSize: 20 }}>{t.byPartner(T.month(ym))}</h2>
@@ -60,8 +85,8 @@ export default async function PartnerUsage({ searchParams }) {
               <tbody>
                 {partners.map((p, i) => (
                   <tr key={p.id}>
-                    <td className="num nowrap c-a" data-label={t.th[0]}>{p.partner_code}</td>
-                    <td data-label={t.th[1]}>
+                    <td className="num nowrap" data-label={t.th[0]}>{p.partner_code}</td>
+                    <td className="c-a" data-label={t.th[1]}>
                       {p.name}
                       {p.flat && <div className="small muted">{FT.usageCell(T.yen(yen(charges[i].total_yen)), T.yen(yen(charges[i].gross_yen)))}</div>}
                     </td>
@@ -78,7 +103,9 @@ export default async function PartnerUsage({ searchParams }) {
                         <div key={`${l.store_no}-${l.lent_on}`}>{L.shopLoan(l.store_no, l.lent_on, l.returned_on)}</div>
                       ))}
                     </td>
-                    <td className="right num nowrap" data-label={t.th[3]}>{charges[i].validation_count}</td>
+                    <td className="right num nowrap" data-label={t.th[3]}>
+                      <span className="cell-bar" style={{ '--w': `${(charges[i].validation_count / shopMax) * 100}%` }}>{charges[i].validation_count}</span>
+                    </td>
                     <td className="right num nowrap" data-label={t.th[4]}>
                       <strong>{T.yen(yen(charges[i].total_yen))}</strong>
                     </td>

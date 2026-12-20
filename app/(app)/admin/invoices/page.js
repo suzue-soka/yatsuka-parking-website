@@ -49,7 +49,7 @@ export default async function GeneralInvoices({ searchParams }) {
             ))}
           </select>
           <label htmlFor="postal">{A.postal}</label>
-          <input id="postal" name="postal" inputMode="numeric" />
+          <input id="postal" name="postal" inputMode="numeric" autoComplete="postal-code" className="w-postal" />
           <label htmlFor="address">{A.address}</label>
           <input id="address" name="address" />
           <InvoiceLines mode="free" A={invLabels(lang)} due={balanceDueDate(jstToday())} />

@@ -131,20 +131,34 @@ export default async function LoanersPage({ searchParams }) {
               <input id="lm_model" name="model" type="text" maxLength={100} defaultValue={editMachine?.model ?? ''} />
               <label htmlFor="lm_serial">{R.serial}</label>
               <input id="lm_serial" name="serial_no" type="text" maxLength={100} defaultValue={editMachine?.serial_no ?? ''} />
-              <label htmlFor="lm_store_no">{R.id1}</label>
-              <input id="lm_store_no" name="store_no" type="number" min={1} max={99} step={1} required defaultValue={editMachine?.store_no ?? ''} />
-              <label htmlFor="lm_b1">{R.button1}</label>
-              <input id="lm_b1" name="button1_yen" type="number" min={1} step={1} defaultValue={editMachine?.button1_yen ?? ''} />
-              <label className="check">
-                <input type="checkbox" name="button1_full" defaultChecked={!!editMachine?.button1_full} /> {R.full1}
-              </label>
-              <label htmlFor="lm_store_no2">{R.id2}</label>
-              <input id="lm_store_no2" name="store_no2" type="number" min={1} max={99} step={1} defaultValue={editMachine?.store_no2 ?? ''} />
-              <label htmlFor="lm_b2">{R.button2}</label>
-              <input id="lm_b2" name="button2_yen" type="number" min={1} step={1} defaultValue={editMachine?.button2_yen ?? ''} />
-              <label className="check">
-                <input type="checkbox" name="button2_full" defaultChecked={!!editMachine?.button2_full} /> {R.full2}
-              </label>
+              {/* One button's ID, amount and 全額無料 side by side (owner, 2026-12-21, UI UX Pro Max audit item 6) */}
+              <div className="btn-set">
+                <div>
+                  <label htmlFor="lm_store_no">{R.id1}</label>
+                  <input id="lm_store_no" name="store_no" type="number" min={1} max={99} step={1} required defaultValue={editMachine?.store_no ?? ''} className="w-id" />
+                </div>
+                <div>
+                  <label htmlFor="lm_b1">{R.button1}</label>
+                  <input id="lm_b1" name="button1_yen" type="number" min={1} step={1} defaultValue={editMachine?.button1_yen ?? ''} className="w-yen" />
+                </div>
+                <label className="check">
+                  <input type="checkbox" name="button1_full" defaultChecked={!!editMachine?.button1_full} /> {R.full1}
+                </label>
+              </div>
+              {/* One button's ID, amount and 全額無料 side by side (owner, 2026-12-21, UI UX Pro Max audit item 6) */}
+              <div className="btn-set">
+                <div>
+                  <label htmlFor="lm_store_no2">{R.id2}</label>
+                  <input id="lm_store_no2" name="store_no2" type="number" min={1} max={99} step={1} defaultValue={editMachine?.store_no2 ?? ''} className="w-id" />
+                </div>
+                <div>
+                  <label htmlFor="lm_b2">{R.button2}</label>
+                  <input id="lm_b2" name="button2_yen" type="number" min={1} step={1} defaultValue={editMachine?.button2_yen ?? ''} className="w-yen" />
+                </div>
+                <label className="check">
+                  <input type="checkbox" name="button2_full" defaultChecked={!!editMachine?.button2_full} /> {R.full2}
+                </label>
+              </div>
               <label htmlFor="lm_note">{R.note}</label>
               <input id="lm_note" name="note" type="text" maxLength={500} defaultValue={editMachine?.note ?? ''} />
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>

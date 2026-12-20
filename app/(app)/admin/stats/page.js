@@ -43,23 +43,56 @@ export default async function SiteStatsPage({ searchParams }) {
     </div>
   );
 
-  const list = (title, rows, th, label) => (
+  // Sorted bars inside the table (owner, 2026-12-21, UI UX Pro Max audit): the longest bar is the most viewed row.
+  // Devices (2 or 3 kinds) also get one bar split by share above the table.
+  const tones = ['navy', 'orange', 'grey'];
+  const list = (title, rows, th, label, split) => (
     <div className="panel">
       <div className="panel-bar"><h2>{title}</h2></div>
       <div className="panel-body">
         {!rows?.length ? (
           <p className="muted" style={{ margin: 0 }}>{S.none}</p>
         ) : (
+          <>
+          {split && (() => {
+            const sum = rows.reduce((t, r) => t + Number(r.pageviews || 0), 0) || 1;
+            return (
+              <>
+                <div className="dz-stack st-split" aria-hidden="true">
+                  {rows.slice(0, 3).map((r, i) => (
+                    <span key={i} className={`dz-seg dz-${tones[i]}`} style={{ flexGrow: Number(r.pageviews || 0), flexBasis: 0 }} />
+                  ))}
+                </div>
+                <ul className="dz-legend st-legend">
+                  {rows.slice(0, 3).map((r, i) => (
+                    <li key={i}>
+                      <span className={`dz-key dz-${tones[i]}`} aria-hidden="true" />
+                      <span className="dz-legend-label">{label(r)}</span>
+                      <span className="num">{Math.round((Number(r.pageviews || 0) / sum) * 100)}%</span>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            );
+          })()}
           <div className="table-wrap">
             <table className="st-table">
               <thead><tr><th scope="col">{th}</th><th scope="col" className="right">{S.th.views}</th><th scope="col" className="right">{S.th.visitors}</th></tr></thead>
               <tbody>
-                {rows.map((r, i) => (
-                  <tr key={i}><td>{label(r)}</td><td className="right num">{n(r.pageviews)}</td><td className="right num">{n(r.visitors)}</td></tr>
+                {[...rows].sort((x, y) => Number(y.pageviews || 0) - Number(x.pageviews || 0)).map((r, i, all) => (
+                  <tr key={i}>
+                    <td className="st-name">
+                      <span className="st-bar" style={{ width: `${(Number(r.pageviews || 0) / Math.max(1, Number(all[0].pageviews || 0))) * 100}%` }} aria-hidden="true" />
+                      <span className="st-label">{label(r)}</span>
+                    </td>
+                    <td className="right num">{n(r.pageviews)}</td>
+                    <td className="right num">{n(r.visitors)}</td>
+                  </tr>
                 ))}
               </tbody>
             </table>
           </div>
+          </>
         )}
       </div>
     </div>
@@ -95,6 +128,7 @@ export default async function SiteStatsPage({ searchParams }) {
                 }))}
                 th={S.thDay}
                 hint={S.hint}
+                line={days !== 7}
                 tableOrder={-1}
                 tableToggle={S.dayTable}
               />
@@ -106,12 +140,12 @@ export default async function SiteStatsPage({ searchParams }) {
             {list(S.referrers, st.referrers, S.th.site, (r) => (r.referrerHostname ? (r.referrerHostname === 'Others' ? S.others : r.referrerHostname) : S.direct))}
             {list(S.countries, st.countries, S.th.country, (r) => region(r.country))}
           </div>
-          {list(S.devices, st.devices, S.th.device, (r) => S.device[String(r.deviceType).toLowerCase()] || (r.deviceType === 'Others' ? S.others : r.deviceType))}
+          {list(S.devices, st.devices, S.th.device, (r) => S.device[String(r.deviceType).toLowerCase()] || (r.deviceType === 'Others' ? S.others : r.deviceType), true)}
         </>
       )}
 
       <p className="small muted">{S.note}</p>
-      <p className="small"><a href={VERCEL_URL} target="_blank" rel="noopener noreferrer">{S.vercel}</a></p>
+      <p className="small"><a className="tap" href={VERCEL_URL} target="_blank" rel="noopener noreferrer">{S.vercel}</a></p>
     </section>
   );
 }

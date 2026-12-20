@@ -12,6 +12,7 @@ export default function ImportForm() {
 
   return (
     <div className="card">
+      <h2 style={{ marginTop: 0, fontSize: 20 }}>{t.uploadTitle}</h2>
       <form action={action} className="form">
         <label htmlFor="file">{t.file}</label>
         <input id="file" name="file" type="file" accept=".csv,text/csv" required />
