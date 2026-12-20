@@ -6211,3 +6211,50 @@ p {
 .pd-wrap .st-icon svg { display: block; }
 /* Year buttons on 請求書・お支払い */
 .pd-years { margin-bottom: var(--space-xl); }
+
+/* Interactive components audit (owner, 2026-12-21): H1 sidebar below the sticky top bar, H2 phone menu scroll lock,
+   H3 invoice line editor on phones, M1 row hover, M2 narrow tables, M3 44 px period buttons, M5 loading boxes, M6 reduced motion */
+/* H1 */
+@media (min-width: 900px) {
+  .pd-side { top: calc(var(--toolbar-h, 61px) + var(--space-xl)); max-height: calc(100vh - var(--toolbar-h, 61px) - var(--space-2xl)); overflow-y: auto; }
+}
+/* H2 */
+html:has(.pd-shell.is-menu) { overflow: hidden; }
+/* H3 */
+@media (max-width: 560px) {
+  .inv-lines { width: 100%; }
+  .inv-lines tr { grid-template-columns: minmax(0, 1fr) 4.5em 7em; }
+  .inv-lines th { white-space: normal; }
+  .inv-sums th { padding-right: var(--space-md); white-space: normal; }
+}
+/* M1 */
+@media (hover: hover) and (pointer: fine) {
+  .pd-shell .dz-open-table tbody tr:hover td,
+  .pd-shell table:not([class]) tbody tr:hover td { background: var(--color-row-hover); }
+}
+/* M2 */
+@container admtable (max-width: 300px) {
+  .pd-admin .adm-table td.c-p > span:first-child { font-size: var(--text-md); }
+}
+@media (max-width: 559px) {
+  .dz-open-table th, .dz-open-table td { padding-inline: var(--space-sm); }
+  .dz-open-table th { white-space: normal; }
+  .dz-open-table th:first-child, .dz-open-table td:first-child { padding-left: 0; }
+  .dz-open-table th:last-child, .dz-open-table td:last-child { padding-inline: 0; }
+  .pd-admin .table-wrap > table:not([class]) th { white-space: normal; }
+}
+.pd-admin #issued .adm-table th,
+.pd-admin #issued .adm-table td { padding-inline: var(--space-md); }
+/* M3 */
+.pd-seg button, .pd-seg a { min-width: 44px; justify-content: center; }
+/* M5 */
+.pd-skel { display: grid; gap: var(--space-xl); }
+.pd-skel span { display: block; border-radius: var(--radius-lg); background: linear-gradient(90deg, var(--color-muted) 0%, var(--white) 50%, var(--color-muted) 100%); background-size: 200% 100%; animation: pd-skel 1.2s linear infinite; }
+.pd-skel-title { width: 40%; height: 28px; }
+.pd-skel-card { height: 180px; }
+@keyframes pd-skel { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+@media (prefers-reduced-motion: reduce) { .pd-skel span { animation: none; } }
+/* M6 */
+@media (prefers-reduced-motion: reduce) {
+  .pd-shell *, .pd-shell *::before, .pd-shell *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; }
+}

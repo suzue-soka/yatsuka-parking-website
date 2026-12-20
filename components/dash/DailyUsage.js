@@ -54,7 +54,7 @@ export default function DailyUsage({ days, monthDays, ym, th, none, openLabel, z
         {slots.map((d, i) => {
           const v = by.get(d)?.count || 0;
           return (
-            <button key={d} type="button" className={`dz-day${hover === d ? ' on' : ''}`} onMouseEnter={() => setHover(d)} onFocus={() => setHover(d)} onBlur={() => setHover(null)}
+            <button key={d} type="button" tabIndex={-1} className={`dz-day${hover === d ? ' on' : ''}`} onMouseEnter={() => setHover(d)} onFocus={() => setHover(d)} onBlur={() => setHover(null)}
               onClick={() => { if (!v) return; fromBar.current = open !== d; setOpen(open === d ? null : d); }} aria-label={`${d} ${v}`}>
               <span className="dz-day-bar" style={{ height: `${(v / max) * 100}%`, animationDelay: `${i * 12}ms` }} />
               <span className="dz-day-n num">{(i + 1) % 5 === 0 || i === 0 ? i + 1 : ''}</span>
