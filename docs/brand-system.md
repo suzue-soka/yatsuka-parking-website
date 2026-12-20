@@ -1,4 +1,4 @@
-# Brand system: dashboards (partner portal and admin)
+# Brand system: logo and dashboards (partner portal and admin)
 
 The partner portal (`/portal`, owner 2026-12-10, PR 187) and the admin (`/admin`, owner 2026-12-11) use
 one frame and one set of components. The styles are in `app/globals.css`, in the block
@@ -8,6 +8,35 @@ classes; do not add a second style for the same thing.
 ![Admin home, 1280 px](brand-system/admin-home-1280.jpg)
 ![Partner portal home, 1280 px](brand-system/portal-home-1280.jpg)
 ![Admin menu on a phone, 375 px](brand-system/admin-menu-375.jpg)
+
+## Logo (official mark from 2026-12-20, owner)
+
+A car under an umbrella with a P: the car park is under a roof. Navy on white or white on navy only.
+Source of every logo file: `scripts/make-logo.py` (the `MARK` paths). The same car is drawn on the
+facade sign v21 and the other sign drafts.
+
+![Logo mark: navy, white, outline, lockups](brand-system/logo-mark.png)
+
+| File (`public/images/`) | Use |
+| --- | --- |
+| `logo-mark.svg`, `logo-mark-white.svg`, `logo-mark-outline.svg` | Mark alone (navy / white / ink-saving outline); `logo-mark.svg` is also the browser icon |
+| `logo-lockup*.svg` | Mark + name, name as tall as the car (phone header) |
+| `logo-lockup-level*.svg` | Mark + name, name as tall as the whole mark (PC header, footer, invoice page) |
+| `logo-lockup.png`, `logo-lockup-level.png` | PDF invoices and documents (`lib/pdf/assets.js`) |
+| `logo-navy.png`, `logo-white.png`, `apple-icon.png` | Bitmap mark, home-screen icon (180 px) |
+| inline copy in `STEP_PICS` (`components/views/HomeView.js`) | Home 月極 step 3 icon |
+
+Construction (mark box 290 × 400 units; on the signs 1 unit = 2.5 mm, so 12 units = 30 mm):
+
+- Windscreen frame: 12 units on the roof and on both sides (uniform, no taper).
+- Smile line (bumper groove): 6 units thick, 12 units from the body edge.
+- Headlights (2017 style): white disc r 27; navy half-ring centred on the disc, outer r 20.944,
+  inner r 10.472 (half), so the white margin around it is even (6 units = 15 mm). Disc edge
+  12 units from the smile line.
+- Corners: shoulders and wheel bottoms radius 12 units.
+- Umbrella: the lower edge is two even arcs (r 135.65) meeting at one centre point, 8 units above
+  the roof; no straight segments.
+- Colour: `--navy` #003870 or white. No other colours, no outline on the solid mark.
 
 ## Colours (`:root` in `app/globals.css`)
 

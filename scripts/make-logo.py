@@ -16,27 +16,32 @@ def ring(cx, cy, r):
     return f'M{cx-r},{cy} A{r},{r} 0 1 0 {cx+r},{cy} A{r},{r} 0 1 0 {cx-r},{cy} Z'
 
 def lamp(cx, cy):
-    # white ring (r 24→19) and a white half-ring (r 15→8) inside the navy centre
-    return (ring(cx, cy, 24) + ring(cx, cy, 19) +
-            f'M{cx-15},{cy+3} A15,15 0 0 1 {cx+15},{cy+3} H{cx+8} A8,8 0 0 0 {cx-8},{cy+3} Z')
+    # 2017-style headlamp: navy half-ring centred on a white disc (the disc is a ring() hole),
+    # outer radius 20.944, inner half of it, so the white margin around it is even
+    ro, ri = 20.944, 10.472
+    return f'M{cx-ro:.3f},{cy} A{ro},{ro} 0 0 1 {cx+ro:.3f},{cy} H{cx+ri:.3f} A{ri},{ri} 0 0 0 {cx-ri:.3f},{cy} Z'
 
+# Official mark from 2026-12-20 (owner): the car of the facade sign v21. In sign scale
+# (1 unit = 2.5 mm) the windscreen frame is 30 mm on all three sides, the smile line 30 mm
+# from the body edge, wheel bottoms and shoulders rounded 30 mm, umbrella = two even arcs.
 MARK = [
-    # canopy: elliptical top, straight sides, open-book lower edge meeting at the spine
-    'M0,180 V92 A145,92 0 0 1 290,92 V180 C262,154 196,152 153,175 L145,187 L137,175 C94,152 28,154 0,180 Z',
+    # canopy: elliptical top, straight sides, lower edge = two even arcs meeting at the centre
+    'M0,180 V92 A145,92 0 0 1 290,92 V180 A135.65,135.65 0 0 0 145,180 A135.65,135.65 0 0 0 0,180 Z',
     # letter P (outer contour, then its counter)
     'M106,37 Q106,32 111,32 H160 A34,34 0 0 1 160,100 H125 V131 Q125,136 120,136 H111 Q106,136 106,131 Z',
     'M125,51 H160 A15,15 0 0 1 160,81 H125 Z',
-    # car body with roof, two wheels
-    'M84,188 H206 Q212,188 216,193 L276,256 Q290,258 290,274 V393 Q290,400 283,400 H225 Q218,400 218,393 V362 '
-    'H72 V393 Q72,400 65,400 H7 Q0,400 0,393 V274 Q0,258 14,256 L74,193 Q78,188 84,188 Z',
-    # windscreen
-    'M88,196 H202 L259,252 H31 Z',
-    # headlamps
-    lamp(74, 283), lamp(216, 283),
-    # bumper line (a U-shaped groove, 6 wide)
-    'M20,288 V300 A33,33 0 0 0 53,333 H237 A33,33 0 0 0 270,300 V288 A3,3 0 0 0 264,288 V300 '
-    'A27,27 0 0 1 237,327 H53 A27,27 0 0 1 26,300 V288 A3,3 0 0 0 20,288 Z',
+    # car body with roof, two wheels (radius 12 on shoulders and wheel bottoms)
+    'M84,188 H206 Q212,188 216,193 L276,256 L279.69,256.53 A12,12 0 0 1 290,268.41 V274 V388 A12,12 0 0 1 278,400 '
+    'H230 A12,12 0 0 1 218,388 V362 H72 V388 A12,12 0 0 1 60,400 H12 A12,12 0 0 1 0,388 V268.41 '
+    'A12,12 0 0 1 10.31,256.53 L14,256 L74,193 Q78,188 84,188 Z',
+    # windscreen (frame 12 wide on roof and both sides)
+    'M83.95,200.11 H206.05 L255.47,252 H34.53 Z',
+    # bumper line (a U-shaped groove, 6 wide, 12 from the body edge)
+    'M12.11,288 V300 A33,33 0 0 0 45.11,333 H244.89 A33,33 0 0 0 277.89,300 V288 A3,3 0 0 0 271.89,288 V300 '
+    'A27,27 0 0 1 244.89,327 H45.11 A27,27 0 0 1 18.11,300 V288 A3,3 0 0 0 12.11,288 Z',
 ]
+# headlamps: white discs (r 27), then the navy half-rings inside them
+MARK += [ring(57.22, 286, 27), ring(232.78, 286, 27), lamp(57.22, 286), lamp(232.78, 286)]
 
 # ---------------------------------------------------------------- wordmark from font outlines
 font = TTCollection('/usr/share/fonts/opentype/noto/NotoSansCJK-Black.ttc').fonts[0]
