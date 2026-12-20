@@ -122,8 +122,8 @@ export default async function AdminBilling({ searchParams }) {
       />
       <p className="small muted">{t.rule}</p>
 
-      <div className="card" style={{ marginBottom: 16 }}>
-        <h2 style={{ marginTop: 0, fontSize: 20 }}>{t.autoTitle}</h2>
+      <div className="card">
+        <h2 style={{ marginTop: 0 }}>{t.autoTitle}</h2>
         <AutoPublishToggle action={saveAutoPublish} on={!!settings?.auto_publish} label={t.auto} yes={dashText(lang).yes} no={dashText(lang).no} ask={Q.autoOn} askYes={Q.autoYes} back={Q.back} />
         <p className="small muted" style={{ marginBottom: 0 }}>
           {t.autoHint}
@@ -131,7 +131,7 @@ export default async function AdminBilling({ searchParams }) {
       </div>
 
       {sections.length === 0 && (
-        <div className="card" style={{ marginBottom: 16 }}>
+        <div className="card">
           <p style={{ marginTop: 0 }}>{t.noDrafts}</p>
           {canCreate && (
             <form action={createDraftsNow} className="form" style={{ marginBottom: 0 }}>
@@ -146,8 +146,8 @@ export default async function AdminBilling({ searchParams }) {
       )}
 
       {sections.map(({ m, rows, prevBy, checks }) => (
-        <div key={m} className="card" style={{ marginBottom: 16, borderColor: 'var(--orange)' }}>
-          <h2 style={{ marginTop: 0, fontSize: 20 }}>{t.draftsTitle(m, rows.length)}</h2>
+        <div key={m} className="card" style={{ borderColor: 'var(--orange)' }}>
+          <h2 style={{ marginTop: 0 }}>{t.draftsTitle(m, rows.length)}</h2>
           {checks.missing_days?.length > 0 && <p className="small warn">{t.missingDays(checks.missing_days.map(md).join('、'))}</p>}
           {checks.unknown_stores?.length > 0 && <p className="small warn">{t.unknownStores(checks.unknown_stores.join('、'))}</p>}
           {!checks.missing_days?.length && !checks.unknown_stores?.length && <p className="small ok">{t.checksOk}</p>}
@@ -209,8 +209,8 @@ export default async function AdminBilling({ searchParams }) {
       ))}
 
       {(balanceDrafts || []).length > 0 && (
-        <div className="card" style={{ marginBottom: 16, borderColor: 'var(--orange)' }}>
-          <h2 style={{ marginTop: 0, fontSize: 20 }}>{t.balanceTitle}</h2>
+        <div className="card" style={{ borderColor: 'var(--orange)' }}>
+          <h2 style={{ marginTop: 0 }}>{t.balanceTitle}</h2>
           <p className="small muted">{t.balanceHint(balDue)}</p>
           {balanceDrafts.map((b) => (
             <div key={b.id} style={{ borderTop: '1px solid var(--line)', padding: '10px 0', display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
@@ -240,14 +240,14 @@ export default async function AdminBilling({ searchParams }) {
       <ScrollToHash token={`${sp?.paid || ''}${sp?.perr || ''}${sp?.unpaid || ''}`} />
       <div id="issued" className="card table-wrap" style={{ scrollMarginTop: 90 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', flexWrap: 'wrap', gap: 8 }}>
-          <h2 style={{ marginTop: 0, fontSize: 20 }}>{t.recentTitle}</h2>
+          <h2 style={{ marginTop: 0 }}>{t.recentTitle}</h2>
           <Link className="chip" href={unpaidOnly ? '/admin/billing#issued' : '/admin/billing?unpaid=1#issued'}>
             {unpaidOnly ? t.showAll : t.unpaidOnly}
           </Link>
         </div>
         {sp?.paid && <p className="ok small" style={{ marginTop: 0 }}>{t.paidDone(sp.paid)}</p>}
         {sp?.settled && <p className="ok small" style={{ marginTop: 0 }}>{t.settledDone(sp.settled)}</p>}
-        {sp?.perr && <p className="alert small" role="alert" style={{ marginTop: 0 }}>{friendlyError(sp.perr)}</p>}
+        {sp?.perr && <p className="alert is-error small" role="alert" style={{ marginTop: 0 }}>{friendlyError(sp.perr)}</p>}
         {issued.length === 0 ? (
           <p className="small muted">{t.noRecent}</p>
         ) : (

@@ -17,6 +17,47 @@
   --radius: 16px;
   --font-sans: var(--font-noto), 'Hiragino Sans', 'Yu Gothic', sans-serif;
   --font-num: var(--font-inter), var(--font-noto), sans-serif;
+
+  /* Design tokens (owner, 2026-12-21, UI UX Pro Max design-system audit H1). Role names from the skill's
+     generated system; the values are the brand colours and the sizes already in use, so adding them changes nothing. */
+  --color-primary: var(--navy);
+  --color-on-primary: var(--white);
+  --color-secondary: var(--navy-2);
+  --color-accent: var(--orange);
+  --color-on-accent: var(--navy-on-orange);
+  --color-background: var(--bg);
+  --color-foreground: var(--navy);
+  --color-card: var(--white);
+  --color-muted: #eef1f5;
+  --color-muted-foreground: var(--grey);
+  --color-border: var(--line);
+  --color-border-strong: var(--line-2);
+  --color-input: var(--field-edge);
+  --color-ring: var(--navy);
+  --color-row-hover: #f7f9fc;
+  --color-destructive: #b42318;
+  --color-destructive-bg: #fde7e5;
+  --color-warning: #8a5a00;
+  --color-warning-bg: #fdf0d5;
+  --color-success: #17603a;
+  --color-success-bg: #e3f4ea;
+  --space-xs: 2px;
+  --space-sm: 4px;
+  --space-md: 8px;
+  --space-lg: 12px;
+  --space-xl: 16px;
+  --space-2xl: 24px;
+  --space-3xl: 32px;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-pill: 999px;
+  --text-xs: 12px;
+  --text-sm: 13px;
+  --text-base: 14px;
+  --text-md: 16px;
+  --text-lg: 18px;
+  --text-xl: 20px;
 }
 
 *,
@@ -5717,13 +5758,13 @@ p {
 .tick { display: inline-grid; place-items: center; min-width: 44px; min-height: 44px; margin: -10px 0 -10px -10px; cursor: pointer; }
 .tick input { width: 22px; height: 22px; accent-color: var(--navy); }
 .pay-inline summary { min-height: 44px; display: inline-flex; align-items: center; margin: -10px 0; white-space: nowrap; }
-.car-filter { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 12px; }
-.car-filter input { flex: 1 1 260px; max-width: 420px; min-width: 0; min-height: 44px; padding: 0 12px; border: 1.5px solid var(--line-2); border-radius: 10px; font: inherit; }
+.car-filter { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: var(--space-lg); }
+.car-filter input { flex: 1 1 260px; max-width: 420px; min-width: 0; min-height: 44px; padding: 0 var(--space-lg); border: 1.5px solid var(--line-2); border-radius: var(--radius-md); font: inherit; }
 .car-filter .pd-filters button { min-height: 44px; }
 .adm-table tr.row-form { border-top: 0; }
 .adm-table tr.row-form td { padding-top: 0; padding-bottom: 14px; }
-.flat-pay { display: flex !important; flex-wrap: wrap; gap: 8px; align-items: center; }
-.flat-pay input { min-height: 44px; width: 10em; padding: 0 10px; border: 1.5px solid var(--line-2); border-radius: 10px; font: inherit; }
+.flat-pay { display: flex !important; flex-wrap: wrap; gap: var(--space-md); align-items: center; }
+.flat-pay input { min-height: 44px; width: 10em; padding: 0 10px; border: 1.5px solid var(--line-2); border-radius: var(--radius-md); font: inherit; }
 /* The width available to the table decides, not the screen */
 .table-wrap:has(.adm-table) { container: admtable / inline-size; }
 @container admtable (max-width: 640px) {
@@ -5734,12 +5775,12 @@ p {
   .adm-table tfoot { display: block; }
   .adm-table thead { display: none; }
   .adm-table tr { display: flex; flex-direction: column; gap: 6px; padding: 14px 0; }
-  .adm-table td { display: grid; grid-template-columns: 40% minmax(0, 1fr); gap: 0 12px; padding: 0; order: 3; text-align: right; overflow-wrap: anywhere; }
-  .adm-table td::before { content: attr(data-label); text-align: left; white-space: normal; color: var(--grey); font-size: 13px; font-weight: 400; }
+  .adm-table td { display: grid; grid-template-columns: 40% minmax(0, 1fr); gap: 0 var(--space-lg); padding: 0; order: 3; text-align: right; overflow-wrap: anywhere; }
+  .adm-table td::before { content: attr(data-label); text-align: left; white-space: normal; color: var(--grey); font-size: var(--text-sm); font-weight: 400; }
   .adm-table td > * { grid-column: 2; }
   .adm-table td:not([data-label]) { display: block; text-align: left; }
   .adm-table td:empty { display: none; }
-  .adm-table td.c-a { order: 0; font-size: 16px; font-weight: 700; display: block; text-align: left; }
+  .adm-table td.c-a { order: 0; font-size: var(--text-md); font-weight: 700; display: block; text-align: left; }
   .adm-table td.c-s { order: 1; display: block; text-align: left; }
   .adm-table td.c-x { order: 2; display: block; text-align: left; }
   .adm-table td.c-a::before,
@@ -5967,7 +6008,7 @@ p {
 @media (max-width: 559px) { .st-table th, .st-table td { padding: 8px 6px; } }
 
 /* Admin home, UI UX Pro Max audit (owner, 2026-12-20, items 2 to 7) */
-.dz-asof { display: block; margin-top: 2px; }
+.dz-asof { display: block; margin-top: var(--space-xs); }
 /* 3: links at least 44 px tall to tap */
 .pd-admin .panel-bar-side,
 .pd-admin .dz-call a,
@@ -5987,10 +6028,10 @@ p {
 /* ---------- Admin menu pages, UI UX Pro Max audit (owner, 2026-12-21, items 1 to 8) ---------- */
 /* 1 Monthly: Park Direct mail and file loading above the list of cars; the plate right under the name on phone cards;
    フリガナを修正 and its box big enough to tap and type (16 px stops the iPhone zoom) */
-.mc-tools { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); align-items: start; }
+.mc-tools { display: grid; gap: var(--space-xl); grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); align-items: start; }
 .mc-tools > .card { margin: 0; min-width: 0; }
 .pd-admin .adm-table details > summary { display: inline-flex; align-items: center; min-height: 44px; cursor: pointer; }
-.pd-admin .adm-table details input:not([type='hidden']) { font: inherit; font-size: 16px; min-height: 44px; padding: 0 10px; border: 1.5px solid var(--line-2); border-radius: 10px; flex: 1 1 10em; }
+.pd-admin .adm-table details input:not([type='hidden']) { font: inherit; font-size: var(--text-md); min-height: 44px; padding: 0 10px; border: 1.5px solid var(--line-2); border-radius: var(--radius-md); flex: 1 1 10em; }
 @container admtable (max-width: 640px) {
   .adm-table td.c-p { order: 0; }
   .adm-table td.c-p > span:first-child { font-size: 17px; font-weight: 700; }
@@ -6003,7 +6044,7 @@ p {
 .pd-admin th a.th-sort,
 .pd-admin .rq-item a,
 .pd-admin a.tap { display: inline; padding-block: 14px; }
-.pd-admin .form .inv-lines input { min-height: 44px; font-size: 16px; }
+.pd-admin .form .inv-lines input { min-height: 44px; font-size: var(--text-md); }
 .pd-admin .form .inv-lines input.inv-qty { min-width: 3.4em; }
 .pd-admin .app-page .card > div:first-child:has(> h2:first-child) .chip { min-height: 44px; }
 .pd-admin .form label.check { min-height: 44px; align-items: center; margin-top: 0; }
@@ -6012,21 +6053,21 @@ p {
 .pd-admin .form .inv-tax input[type='radio'] { width: 22px; height: 22px; margin: 0; accent-color: var(--navy); }
 
 /* 3 Billing: the payment boxes as tall as other fields with 16 px text; a shop name breaks between words only */
-.pd-admin .pay-inline-form label { font-size: 14px; }
-.pd-admin .pay-inline-form input { font-size: 16px; min-height: 44px; padding: 0 10px; border: 1.5px solid var(--line-2); border-radius: 10px; }
+.pd-admin .pay-inline-form label { font-size: var(--text-base); }
+.pd-admin .pay-inline-form input { font-size: var(--text-md); min-height: 44px; padding: 0 10px; border: 1.5px solid var(--line-2); border-radius: var(--radius-md); }
 .pd-admin .pay-inline-form .btn { min-height: 44px; }
-.pd-admin .adm-table td.shop { word-break: keep-all; overflow-wrap: anywhere; min-width: 11em; }
+.pd-admin .adm-table td.shop { word-break: keep-all; overflow-wrap: break-word; min-width: 11em; }
 .pd-admin .adm-table th.nowrap { white-space: nowrap; }
 
 /* 4 Charts: a scale with gridlines on the left, month numbers 12 px with the year under them, a line for many days */
-.ch-plot { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px; }
+.ch-plot { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-md); }
 .ch-y { position: relative; margin: 14px 0 14px; min-width: 3.2em; }
 .ch-area { margin-top: 14px; }
-.ch-y span { position: absolute; right: 0; transform: translateY(50%); font-size: 12px; line-height: 1; color: var(--grey); white-space: nowrap; }
+.ch-y span { position: absolute; right: 0; transform: translateY(50%); font-size: var(--text-xs); line-height: 1; color: var(--grey); white-space: nowrap; }
 .ch-area { padding-bottom: var(--axis, 20px); border-bottom: 0; }
 .ch-grid { position: absolute; left: 0; right: 0; height: 0; border-top: 1px dashed var(--line); pointer-events: none; }
 .ch-grid.is-zero { border-top: 1px solid var(--line-2); }
-.ch-area .dz-day-n { bottom: calc(-1 * var(--axis, 20px)); display: flex; flex-direction: column; align-items: center; font-size: 12px; line-height: 16px; }
+.ch-area .dz-day-n { bottom: calc(-1 * var(--axis, 20px)); display: flex; flex-direction: column; align-items: center; font-size: var(--text-xs); line-height: 16px; }
 .ch-yr { color: var(--grey-2); font-weight: 700; }
 .ch-area .dz-day { z-index: 1; }
 .ch-line { position: absolute; left: 0; right: 0; top: 0; bottom: var(--axis, 20px); width: 100%; height: calc(100% - var(--axis, 20px)); overflow: visible; pointer-events: none; }
@@ -6041,21 +6082,21 @@ p {
 .st-name { position: relative; }
 .st-bar { position: absolute; left: 0; top: 6px; bottom: 6px; border-radius: 4px; background: #e3ebf5; }
 .st-label { position: relative; }
-.st-split { margin-bottom: 4px; }
-.st-legend { margin: 6px 0 12px; }
-.st-legend li { display: flex; align-items: center; gap: 8px; }
+.st-split { margin-bottom: var(--space-sm); }
+.st-legend { margin: 6px 0 var(--space-lg); }
+.st-legend li { display: flex; align-items: center; gap: var(--space-md); }
 .st-legend .dz-legend-label { flex: none; }
-.cell-bar { display: inline-block; width: 8em; padding: 2px 6px; background: linear-gradient(to left, #e3ebf5 var(--w, 0%), transparent var(--w, 0%)); border-radius: 4px; }
+.cell-bar { display: inline-block; width: 8em; padding: var(--space-xs) 6px; background: linear-gradient(to left, #e3ebf5 var(--w, 0%), transparent var(--w, 0%)); border-radius: 4px; }
 
 /* 5 Filters show how many rows each holds; phones get one scrolling row of filters and the sort links */
-.chip-n { display: inline-block; min-width: 1.6em; margin-left: 6px; padding: 0 6px; border-radius: 999px; background: var(--bg); font-size: 13px; text-align: center; }
+.chip-n { display: inline-block; min-width: 1.6em; margin-left: 6px; padding: 0 6px; border-radius: var(--radius-pill); background: var(--bg); font-size: var(--text-sm); text-align: center; }
 .chip.active .chip-n, .is-on > .chip-n { background: rgba(255, 255, 255, 0.25); }
 .chip.is-zero { color: var(--grey); }
 .sort-phone { display: none; }
 @media (max-width: 699px) {
-  .svc-partners > .chips { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; scrollbar-width: thin; }
+  .svc-partners > .chips { flex-wrap: nowrap; overflow-x: auto; padding-bottom: var(--space-sm); scrollbar-width: thin; }
   .svc-partners > .chips .chip { flex: none; }
-  .sort-phone { display: flex; gap: 8px; align-items: center; overflow-x: auto; margin: 0 0 12px; padding-bottom: 4px; }
+  .sort-phone { display: flex; gap: var(--space-md); align-items: center; overflow-x: auto; margin: 0 0 var(--space-lg); padding-bottom: var(--space-sm); }
   .sort-phone .chip { flex: none; }
   .sort-phone > span { flex: none; }
 }
@@ -6066,10 +6107,74 @@ p {
 .pd-admin .form input.w-postal { max-width: 10em; }
 .pd-admin .form input.w-id { max-width: 7em; }
 .pd-admin .form input.w-yen { max-width: 11em; }
-.btn-set { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: flex-end; margin-top: 6px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; }
+.btn-set { display: flex; flex-wrap: wrap; gap: var(--space-md) var(--space-xl); align-items: flex-end; margin-top: 6px; padding: 10px var(--space-lg); border: 1px solid var(--line); border-radius: var(--radius-md); }
 .btn-set > div { display: flex; flex-direction: column; gap: 6px; }
 .btn-set > div > label { margin-top: 0; }
 
 /* 7 Same layout on every page: a main button as wide as its words (not the whole card); request lists in titled panels */
 .pd-admin .form > .btn { align-self: flex-start; min-width: 12em; }
-.rq-item + .rq-item { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); }
+.rq-item + .rq-item { margin-top: var(--space-xl); padding-top: var(--space-xl); border-top: 1px solid var(--line); }
+
+/* ---------- Admin design system, UI UX Pro Max design-system audit (owner, 2026-12-21, H2 to M5) ----------
+   Uses the tokens in :root (H1). */
+/* H2 One size for every section heading in a card or panel; smaller headings inside a section one step down */
+.pd-admin .card > h2,
+.pd-admin .card > div:first-child > h2,
+.pd-admin .panel-bar h2 { font-size: var(--text-lg); line-height: 1.4; }
+.pd-admin .card h3,
+.pd-admin .panel-body h3 { font-size: var(--text-md); }
+
+/* H3 One colour per meaning: errors red, warnings amber, done green (notices that are not errors keep the orange box) */
+.pd-admin .alert.is-error { background: var(--color-destructive-bg); color: var(--color-destructive); }
+.pd-admin .warn { color: var(--color-warning); }
+.pd-admin .ok { color: var(--color-success); }
+.pd-admin .btn-danger { color: var(--color-destructive); border-color: var(--color-destructive); }
+.pd-admin .btn-danger:hover { background: var(--color-destructive); color: var(--color-on-primary); }
+.pd-admin .pd-pill.is-paid { background: var(--color-success-bg); color: var(--color-success); }
+.pd-admin .pd-pill.is-unpaid { background: var(--color-warning-bg); color: var(--color-warning); }
+.pd-admin .pd-pill.is-overdue { background: var(--color-destructive-bg); color: var(--color-destructive); }
+.pd-admin .adm-table .is-late { color: var(--color-destructive); }
+
+/* H4 Computers (mouse): rows about 36 px, and long tables scroll in their own box so the column names stay on top.
+   Phones and tablets keep 44 px rows. */
+@media (hover: hover) and (pointer: fine) and (min-width: 1024px) {
+  .pd-admin .adm-table th,
+  .pd-admin .adm-table td { padding: var(--space-md) var(--space-lg); line-height: 1.45; }
+  .pd-admin .table-wrap:has(> .adm-table),
+  .pd-admin .table-wrap:has(> * > .adm-table),
+  .pd-admin .table-wrap:has(> * > * > .adm-table) { max-height: 70vh; overflow: auto; }
+  .pd-admin .adm-table thead th { position: sticky; top: 0; z-index: 2; background: var(--bg); box-shadow: inset 0 -1px 0 var(--color-border); }
+}
+
+/* M1 Digits of equal width, so amounts line up in their column */
+.pd-admin .num,
+.pd-admin td.right { font-variant-numeric: tabular-nums; }
+
+/* M2 The row under the mouse is highlighted */
+@media (hover: hover) {
+  .pd-admin .adm-table tbody tr:hover td { background: var(--color-row-hover); transition: background-color 0.15s; }
+}
+
+/* M3 Four radii: boxes, fields and buttons, small marks, chips */
+.pd-admin .app-page .card,
+.pd-admin .panel,
+.pd-admin .tile { border-radius: var(--radius-lg); }
+.pd-admin .btn,
+.pd-admin .alert,
+.pd-admin .form input,
+.pd-admin .form select,
+.pd-admin .form textarea,
+.pd-admin .car-filter input { border-radius: var(--radius-md); }
+.pd-admin .rv-col,
+.pd-admin .cell-bar,
+.pd-admin .st-bar { border-radius: var(--radius-sm); }
+.pd-admin .chip,
+.pd-admin .pd-pill { border-radius: var(--radius-pill); }
+
+/* M5 The same gap under every box on a page (inline margins removed from the admin pages) */
+:where(.pd-admin .pd-page) .card:not(.stat) { margin-bottom: var(--space-xl); }
+:where(.pd-admin .pd-page) .panel { margin-bottom: var(--space-xl); }
+.pd-admin .mc-tools { margin-bottom: var(--space-xl); }
+.pd-admin .mc-tools > .card,
+.pd-admin .svc-pair .card,
+.pd-admin .grid .card { margin-bottom: 0; }

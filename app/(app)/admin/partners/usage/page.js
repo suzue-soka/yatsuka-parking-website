@@ -37,8 +37,8 @@ export default async function PartnerUsage({ searchParams }) {
   return (
     <section className="wrap section app-page pd-page svc-partners">
       <PageTitle title={t.tabs.usage} />
-      <div className="card" style={{ marginBottom: 16 }}>
-        <h2 style={{ marginTop: 0, fontSize: 20 }}>{t.trendTitle(T.month(ym))}</h2>
+      <div className="card">
+        <h2 style={{ marginTop: 0 }}>{t.trendTitle(T.month(ym))}</h2>
         <Columns
           cols={trend.map(([m, n], i) => ({
             key: m,
@@ -57,7 +57,7 @@ export default async function PartnerUsage({ searchParams }) {
       </div>
       <div className="card">
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
-          <h2 style={{ margin: 0, fontSize: 20 }}>{t.byPartner(T.month(ym))}</h2>
+          <h2 style={{ margin: 0 }}>{t.byPartner(T.month(ym))}</h2>
           <div style={{ display: 'flex', gap: 8 }}>
             <Link className="chip" href={`/admin/partners/usage?m=${shiftMonth(ym, -1)}`}>
               {T.prev}

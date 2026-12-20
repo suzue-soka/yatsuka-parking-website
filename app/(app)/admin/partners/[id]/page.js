@@ -142,7 +142,7 @@ export default async function AdminPartner({ params, searchParams }) {
     <section className="wrap section app-page pd-page svc-partners">
       <PageTitle title={`${p.name}${p.partner_code ? `（${p.partner_code}）` : ''}`} />
       <p className="small">
-        <Link href="/admin/partners">{A.back}</Link>
+        <Link className="tap" href="/admin/partners">{A.back}</Link>
       </p>
       <Notice lang={lang} sp={sp} o={O} extra={{ invited: A.invited, warnPrefix: A.approvedNoInvite, storesSaved: A.storesSaved, reqDecided: A.reqDecided, reqNoMail: A.reqNoMail, mfaReset: A.mfaResetDone, mfaResetNoMail: A.mfaResetNoMail, rejectNoMail: A.rejectNoMail, fixSent: A.review.fixSent, fixNoMail: A.review.fixNoMail, resubSent: RT.sent, resubNoMail: RT.noMail, callSaved: A.calls.saved, serviceStarted: A.serviceStarted, usageReset: W.resetDone, termSaved: TM.saved, termCancelled: TM.cancelled, terminated: TM.done, regChecked: A.reg.checked, regBad: A.reg.bad, ...FT.saved }} />
 
@@ -151,7 +151,7 @@ export default async function AdminPartner({ params, searchParams }) {
       {/* An applied shop opens on the review panel (owner, 2026-12-11): first on phones, right column on computers */}
       <div className={p.status === 'applied' ? 'detail-layout review-first' : 'detail-layout'}>
         <div className="card">
-          <h2 style={{ marginTop: 0, fontSize: 20 }}>{A.application}</h2>
+          <h2 style={{ marginTop: 0 }}>{A.application}</h2>
           <table className="kv">
             <tbody>
               <Row label={F.status}>
@@ -271,7 +271,7 @@ export default async function AdminPartner({ params, searchParams }) {
             (owner, 2026-12-08: the number is shown here after approval) */}
         {p.sign_sheet && (
           <div className="card">
-            <h2 style={{ marginTop: 0, fontSize: 20 }}>{A.signSheet}</h2>
+            <h2 style={{ marginTop: 0 }}>{A.signSheet}</h2>
             <SignCard sheet={p.sign_sheet} code={p.partner_code} logo={p.logo_path ? logoUrl(p.logo_path) : p.logo_pending_path ? logoUrl(p.logo_pending_path) : null} website={p.website} />
             {/* Files for the sticker printer (owner, 2026-12-16): the card at real size with the map page, and the logo */}
             <div className="detail-actions" style={{ marginTop: 12 }}>
@@ -385,8 +385,8 @@ export default async function AdminPartner({ params, searchParams }) {
 
           {/* The shop buys from Amano, so 鈴江 records the start of service by hand (owner, 2026-12-06) */}
           {p.status === 'approved' && (
-            <div className="card" style={{ marginBottom: 16 }}>
-              <h2 style={{ marginTop: 0, fontSize: 20 }}>{A.serviceTitle}</h2>
+            <div className="card">
+              <h2 style={{ marginTop: 0 }}>{A.serviceTitle}</h2>
               <p className="small muted" style={{ marginTop: 0 }}>{W.serviceAuto} {A.serviceHint}</p>
               <form action={putInService} className="form">
                 <input type="hidden" name="id" value={p.id} />
@@ -400,7 +400,7 @@ export default async function AdminPartner({ params, searchParams }) {
           )}
 
           {p.partner_code && p.email && !['active', 'rejected', 'terminated'].includes(p.status) && (
-            <div className="card" style={{ marginBottom: 16 }}>
+            <div className="card">
               <form action={resendInvite} className="form">
                 <input type="hidden" name="id" value={p.id} />
                 <p className="small muted" style={{ margin: 0 }}>
@@ -429,10 +429,10 @@ export default async function AdminPartner({ params, searchParams }) {
 
           {/* Owner's flow (2026-11-30): the approval emails Amano automatically; this sends it again. */}
           {(requests || []).some((r) => r.status === 'approved') && (
-            <div className="card" style={{ marginBottom: 16 }}>
-              <h2 style={{ marginTop: 0, fontSize: 20 }}>{A.amanoTitle2}</h2>
+            <div className="card">
+              <h2 style={{ marginTop: 0 }}>{A.amanoTitle2}</h2>
               <p className="small muted">{A.amanoResendHint}</p>
-              <h3 style={{ fontSize: 15, margin: '8px 0 4px' }}>{W.amanoLog}</h3>
+              <h3 style={{ margin: '8px 0 4px' }}>{W.amanoLog}</h3>
               {(amanoLog || []).length ? (
                 <ul className="small" style={{ paddingLeft: 20, margin: '0 0 12px' }}>
                   {amanoLog.map((r) => (
@@ -470,8 +470,8 @@ export default async function AdminPartner({ params, searchParams }) {
           )}
 
           {(accounts || []).length > 0 && (
-            <div className="card" style={{ marginBottom: 16 }}>
-              <h2 style={{ marginTop: 0, fontSize: 20 }}>{A.mfaTitle}</h2>
+            <div className="card">
+              <h2 style={{ marginTop: 0 }}>{A.mfaTitle}</h2>
               <p className="small muted">{A.mfaHint}</p>
               <form action={resetPartnerMfa} className="form" style={{ marginBottom: 0 }}>
                 <input type="hidden" name="id" value={p.id} />
@@ -483,8 +483,8 @@ export default async function AdminPartner({ params, searchParams }) {
           )}
 
           {(requests || []).length > 0 && (
-            <div className="card" style={{ marginBottom: 16 }}>
-              <h2 style={{ marginTop: 0, fontSize: 20 }}>{A.reqTitle}</h2>
+            <div className="card">
+              <h2 style={{ marginTop: 0 }}>{A.reqTitle}</h2>
               {requests.map((r) => (
                 <div key={r.id} className={`request-row${r.status === 'pending' && r.kind !== 'application' ? ' request-box' : ''}`}>
                   <p style={{ margin: 0 }}>
@@ -537,8 +537,8 @@ export default async function AdminPartner({ params, searchParams }) {
           )}
 
           {unpaidList.length > 0 && (
-            <div className="card" style={{ marginBottom: 16 }}>
-              <h2 style={{ marginTop: 0, fontSize: 20 }}>{A.payTitle}</h2>
+            <div className="card">
+              <h2 style={{ marginTop: 0 }}>{A.payTitle}</h2>
               {unpaidList.map((inv) => (
                 <form key={inv.id} action={confirmPayment} className="form" style={{ borderTop: '1px solid var(--line)', paddingTop: 10 }}>
                   <p className="small" style={{ margin: 0 }}>
@@ -563,7 +563,7 @@ export default async function AdminPartner({ params, searchParams }) {
           {/* Termination (owner, 2026-12-09) */}
           {(['approved', 'active'].includes(p.status) || p.termination_on) && (
             <div className={`card${p.termination_on && p.status !== 'terminated' ? ' card-warn' : ''}`} style={{ marginBottom: 16 }}>
-              <h2 style={{ marginTop: 0, fontSize: 20 }}>{p.status === 'terminated' ? TM.endedTitle : TM.title}</h2>
+              <h2 style={{ marginTop: 0 }}>{p.status === 'terminated' ? TM.endedTitle : TM.title}</h2>
               {p.termination_on && (
                 <p className="small" style={{ margin: '0 0 8px' }}>
                   {TM.notice}：<span style={{ whiteSpace: 'nowrap' }}>{p.termination_notice_on}</span>　{TM.end}：<strong style={{ whiteSpace: 'nowrap' }}>{p.termination_on}</strong>　{TM.by}：{p.termination_by === 'shop' ? TM.byShop : TM.bySuzue}
@@ -619,8 +619,8 @@ export default async function AdminPartner({ params, searchParams }) {
           )}
 
           {afterUse.length > 0 && (
-            <div className="card card-warn table-wrap" style={{ marginBottom: 16 }}>
-              <h2 style={{ marginTop: 0, fontSize: 20 }}>⚠ {TM.afterTitle}</h2>
+            <div className="card card-warn table-wrap">
+              <h2 style={{ marginTop: 0 }}>⚠ {TM.afterTitle}</h2>
               <p className="small muted" style={{ marginTop: 0 }}>{TM.afterHint}</p>
               <table className="small">
                 <thead>
@@ -642,7 +642,7 @@ export default async function AdminPartner({ params, searchParams }) {
 
           {usage && (
             <div className={`card${usage.no_usage ? ' card-warn' : ''}`} style={{ marginBottom: 16 }}>
-              <h2 style={{ marginTop: 0, fontSize: 20 }}>{W.usageTitle}</h2>
+              <h2 style={{ marginTop: 0 }}>{W.usageTitle}</h2>
               <p style={{ margin: '0 0 4px' }}><strong className={usage.no_usage ? 'warn' : ''}>{usage.no_usage ? `⚠ ${W.noUsage}` : W.usageOk}</strong></p>
               <p className="small" style={{ margin: 0 }}>
                 {W.lastUsed}：<span style={{ whiteSpace: 'nowrap' }}>{usage.last_used || W.never}</span>　{W.countedFrom}：<span style={{ whiteSpace: 'nowrap' }}>{usage.counted_from}</span>
@@ -660,8 +660,8 @@ export default async function AdminPartner({ params, searchParams }) {
           )}
 
           {valueIssues.length > 0 && (
-            <div className="card card-warn table-wrap" style={{ marginBottom: 16 }}>
-              <h2 style={{ marginTop: 0, fontSize: 20 }}>⚠ {W.valueTitle}</h2>
+            <div className="card card-warn table-wrap">
+              <h2 style={{ marginTop: 0 }}>⚠ {W.valueTitle}</h2>
               <p className="small muted" style={{ marginTop: 0 }}>{W.valueHint}</p>
               <table className="small">
                 <thead>
@@ -683,8 +683,8 @@ export default async function AdminPartner({ params, searchParams }) {
           )}
 
           {(stores || []).length > 0 && (
-            <div className="card" style={{ marginBottom: 16 }}>
-              <h2 style={{ marginTop: 0, fontSize: 20 }}>{A.stores}</h2>
+            <div className="card">
+              <h2 style={{ marginTop: 0 }}>{A.stores}</h2>
               <ul className="small" style={{ paddingLeft: 20, margin: 0 }}>
                 {btnMachines.map((m) => (
                   <li key={`m${m.no}`}>
@@ -701,8 +701,8 @@ export default async function AdminPartner({ params, searchParams }) {
           )}
 
           {(loans || []).length > 0 && (
-            <div className="card" style={{ marginBottom: 16 }}>
-              <h2 style={{ marginTop: 0, fontSize: 20 }}>{LT.shopLoans}</h2>
+            <div className="card">
+              <h2 style={{ marginTop: 0 }}>{LT.shopLoans}</h2>
               <ul className="small" style={{ paddingLeft: 20, margin: 0 }}>
                 {loans.map((l) => (
                   <li key={l.id}>
@@ -715,7 +715,7 @@ export default async function AdminPartner({ params, searchParams }) {
 
           {(invoices || []).length > 0 && (
             <div className="card table-wrap">
-              <h2 style={{ marginTop: 0, fontSize: 20 }}>{A.invoices}</h2>
+              <h2 style={{ marginTop: 0 }}>{A.invoices}</h2>
               <table className="adm-table">
                 <tbody>
                   {invoices.map((i) => (

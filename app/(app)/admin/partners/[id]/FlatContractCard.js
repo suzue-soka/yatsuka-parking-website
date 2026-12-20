@@ -18,7 +18,7 @@ export default function FlatContractCard({ p, contracts, accounts, rows = [], sp
   const inline = { marginRight: 6 };
   return (
     <div className="card" id="flat" style={{ marginBottom: 16 }}>
-      <h2 style={{ marginTop: 0, fontSize: 20 }}>{F.title}</h2>
+      <h2 style={{ marginTop: 0 }}>{F.title}</h2>
       <p className="small muted">{F.intro}</p>
       {sp?.flatErr && (
         <p className="alert" role="alert">
@@ -84,7 +84,7 @@ export default function FlatContractCard({ p, contracts, accounts, rows = [], sp
 
       {rows.length > 0 && (
         <>
-          <h3 style={{ margin: '16px 0 4px', fontSize: 17 }}>{F.monthsTitle}</h3>
+          <h3 style={{ margin: '16px 0 4px' }}>{F.monthsTitle}</h3>
           <p className="small muted" style={{ marginTop: 0 }}>{F.monthsIntro}</p>
           <div className="table-wrap">
             <table className="adm-table">
@@ -153,7 +153,7 @@ export default function FlatContractCard({ p, contracts, accounts, rows = [], sp
       )}
 
       <form action={saveFlatContract} className="form" style={{ marginTop: 16 }} key={edit?.id ?? 'new'}>
-        <h3 style={{ margin: 0, fontSize: 17 }}>{edit ? F.editTitle : F.addTitle}</h3>
+        <h3 style={{ margin: 0 }}>{edit ? F.editTitle : F.addTitle}</h3>
         <input type="hidden" name="id" value={p.id} />
         {edit && <input type="hidden" name="contract" value={edit.id} />}
         <label htmlFor="ff_from">{F.from}</label>
@@ -207,7 +207,7 @@ export default function FlatContractCard({ p, contracts, accounts, rows = [], sp
 
       {contracts.length > 0 && (
         <form action={inviteFlatPartner} className="form" style={{ marginTop: 16, marginBottom: 0 }}>
-          <h3 style={{ margin: 0, fontSize: 17 }}>{F.portalTitle}</h3>
+          <h3 style={{ margin: 0 }}>{F.portalTitle}</h3>
           <input type="hidden" name="id" value={p.id} />
           <p className="small muted" style={{ margin: 0 }}>
             {accounts > 0 ? F.portalHas(accounts) : F.portalNone}

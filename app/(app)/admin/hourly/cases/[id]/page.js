@@ -55,15 +55,15 @@ export default async function AmsCase({ params, searchParams }) {
   return (
     <section className="wrap section app-page pd-page svc-hourly">
       <PageTitle title={A.caseTitle(c.reception_no)} />
-      <p><Link href="/admin/hourly">{A.back}</Link></p>
+      <p><Link className="tap" href="/admin/hourly">{A.back}</Link></p>
       {okMsg && <p className="ok">{okMsg}</p>}
-      {errMsg && <p className="alert" role="alert">{errMsg}</p>}
+      {errMsg && <p className="alert is-error" role="alert">{errMsg}</p>}
 
-      <div className="card" style={{ marginBottom: 16 }}>
-        <h2 style={{ marginTop: 0, fontSize: 20 }}>
+      <div className="card">
+        <h2 style={{ marginTop: 0 }}>
           {A.kind[c.kind]}　<span className="small muted">{A.status[c.status]}</span>
         </h2>
-        <h3 style={{ fontSize: 16 }}>{A.report}</h3>
+        <h3>{A.report}</h3>
         <div className="table-wrap">
           <table className="kv">
             <tbody>
@@ -78,7 +78,7 @@ export default async function AmsCase({ params, searchParams }) {
           </table>
         </div>
 
-        <h3 style={{ fontSize: 16 }}>{A.person}</h3>
+        <h3>{A.person}</h3>
         {!c.personal_fetched_at ? (
           <>
             <p className="small muted">{A.personNone}</p>
@@ -115,8 +115,8 @@ export default async function AmsCase({ params, searchParams }) {
         )}
       </div>
 
-      <div className="card" style={{ marginBottom: 16 }}>
-        <h2 style={{ marginTop: 0, fontSize: 20 }}>{A.statusTitle}</h2>
+      <div className="card">
+        <h2 style={{ marginTop: 0 }}>{A.statusTitle}</h2>
         {STATUSES.filter((s) => s !== c.status).map((s) => (
           <form key={s} action={setCaseStatus} style={{ display: 'inline-block', margin: '0 6px 6px 0' }}>
             <input type="hidden" name="id" value={c.id} />
@@ -126,8 +126,8 @@ export default async function AmsCase({ params, searchParams }) {
         ))}
       </div>
 
-      <div className="card" style={{ marginBottom: 16 }}>
-        <h2 style={{ marginTop: 0, fontSize: 20 }}>{A.invoiceTitle}</h2>
+      <div className="card">
+        <h2 style={{ marginTop: 0 }}>{A.invoiceTitle}</h2>
         <form action={issueDriverInvoice} className="form" style={{ marginBottom: 0 }}>
           <input type="hidden" name="id" value={c.id} />
           <label htmlFor="name">{A.recipient}</label>
@@ -153,7 +153,7 @@ export default async function AmsCase({ params, searchParams }) {
 
       {(invoices || []).length > 0 && (
         <div className="card">
-          <h2 style={{ marginTop: 0, fontSize: 20 }}>{A.invoices}</h2>
+          <h2 style={{ marginTop: 0 }}>{A.invoices}</h2>
           <div className="table-wrap">
             <table className="adm-table">
               <tbody>
