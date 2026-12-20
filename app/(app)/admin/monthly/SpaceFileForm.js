@@ -88,7 +88,8 @@ export default function SpaceFileForm() {
   const [state, action, pending] = useActionState(readSpaceFile, null);
   return (
     <div className="card">
-      <p style={{ marginTop: 0 }}>{t.intro}</p>
+      <h2 style={{ marginTop: 0, fontSize: 18 }}>{t.spaceTitle}</h2>
+      <p className="small muted">{t.intro}</p>
       <p className="small muted">{t.how}</p>
       <form action={action} className="form">
         <label htmlFor="file">{t.file}</label>

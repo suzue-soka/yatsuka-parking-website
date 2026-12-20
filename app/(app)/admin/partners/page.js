@@ -19,6 +19,7 @@ const FILTERS = ['applied', 'machine_request', 'logo_check', 'amano_unsent', 'no
 // Sortable columns, in the same order as O.admin.th. Status sorts by workflow order, not alphabetically.
 const COLS = ['partner_code', 'name', 'category', 'status', 'created_at'];
 const STATUS_ORDER = ['applied', 'approved', 'active', 'terminated', 'rejected'];
+const SORT_LABEL = { ja: '並び替え', en: 'Sort by', zh: '排序' };
 
 export default async function AdminPartners({ searchParams }) {
   const { supabase, claims } = await requireAdmin();
@@ -43,6 +44,24 @@ export default async function AdminPartners({ searchParams }) {
     q = q.in('id', w[{ amano_unsent: 'amano', no_usage: 'noUsage', value_check: 'value', after_end: 'after' }[status]]);
   } else if (status) q = q.eq('status', status);
   const { data: list } = await q;
+
+  // How many shops each filter holds, shown on its chip (owner, 2026-12-21, UI UX Pro Max audit item 5)
+  const [{ data: allRows }, { data: pendingReqs }, watch] = await Promise.all([
+    supabase.from('partners').select('id, status, logo_pending_path'),
+    supabase.from('machine_requests').select('partner_id').eq('kind', 'additional').eq('status', 'pending'),
+    loadPartnerWatch(supabase),
+  ]);
+  const everyone = allRows || [];
+  const count = {
+    all: everyone.length,
+    machine_request: new Set((pendingReqs || []).map((r) => r.partner_id)).size,
+    logo_check: everyone.filter((r) => r.logo_pending_path).length,
+    amano_unsent: watch.amano.length,
+    no_usage: watch.noUsage.length,
+    value_check: watch.value.length,
+    after_end: watch.after.length,
+  };
+  for (const st of STATUS_ORDER) count[st] = everyone.filter((r) => r.status === st).length;
 
   const sort = COLS.includes(sp?.sort) ? sp.sort : 'partner_code';
   const dir = sp?.dir === 'asc' || sp?.dir === 'desc' ? sp.dir : sort === 'created_at' ? 'desc' : 'asc';
@@ -81,10 +100,22 @@ export default async function AdminPartners({ searchParams }) {
       <div className="chips" style={{ marginBottom: 12 }}>
         <Link className={`chip${status ? '' : ' active'}`} href={chipHref(null)}>
           {O.admin.all}
+          <span className="chip-n num">{count.all}</span>
         </Link>
         {FILTERS.map((f) => (
-          <Link key={f} className={`chip${status === f ? ' active' : ''}`} href={chipHref(f)}>
+          <Link key={f} className={`chip${status === f ? ' active' : ''}${count[f] ? '' : ' is-zero'}`} href={chipHref(f)}>
             {O.status[f]}
+            <span className="chip-n num">{count[f]}</span>
+          </Link>
+        ))}
+      </div>
+      {/* Phones: the column headers are hidden, so the sort links come here */}
+      <div className="sort-phone" role="group" aria-label={SORT_LABEL[lang] || SORT_LABEL.ja}>
+        <span className="small muted">{SORT_LABEL[lang] || SORT_LABEL.ja}</span>
+        {O.admin.th.map((h, i) => (
+          <Link key={h} className={`chip${COLS[i] === sort ? ' active' : ''}`} href={sortHref(COLS[i])} aria-current={COLS[i] === sort ? 'true' : undefined}>
+            {h}
+            {COLS[i] === sort ? (dir === 'asc' ? ' ▲' : ' ▼') : ''}
           </Link>
         ))}
       </div>

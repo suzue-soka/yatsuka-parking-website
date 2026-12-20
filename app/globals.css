@@ -5983,3 +5983,93 @@ p {
 .pd-admin .dz-seg { min-width: 8px; }
 /* 7: frames keep their own height on computers instead of stretching to the taller one */
 .pd-admin .svc-pair { align-items: start; }
+
+/* ---------- Admin menu pages, UI UX Pro Max audit (owner, 2026-12-21, items 1 to 8) ---------- */
+/* 1 Monthly: Park Direct mail and file loading above the list of cars; the plate right under the name on phone cards;
+   フリガナを修正 and its box big enough to tap and type (16 px stops the iPhone zoom) */
+.mc-tools { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); align-items: start; }
+.mc-tools > .card { margin: 0; min-width: 0; }
+.pd-admin .adm-table details > summary { display: inline-flex; align-items: center; min-height: 44px; cursor: pointer; }
+.pd-admin .adm-table details input:not([type='hidden']) { font: inherit; font-size: 16px; min-height: 44px; padding: 0 10px; border: 1.5px solid var(--line-2); border-radius: 10px; flex: 1 1 10em; }
+@container admtable (max-width: 640px) {
+  .adm-table td.c-p { order: 0; }
+  .adm-table td.c-p > span:first-child { font-size: 17px; font-weight: 700; }
+  /* 8 Every card: what the row is about first, its buttons last */
+  .adm-table td.c-x { order: 9; padding-top: 6px; }
+}
+
+/* 2 Tap targets of at least 44 px: text links in tables and sort links grow their tap area without moving the text */
+.pd-admin .adm-table td a:not(.btn):not(.chip),
+.pd-admin th a.th-sort,
+.pd-admin .rq-item a,
+.pd-admin a.tap { display: inline; padding-block: 14px; }
+.pd-admin .form .inv-lines input { min-height: 44px; font-size: 16px; }
+.pd-admin .form .inv-lines input.inv-qty { min-width: 3.4em; }
+.pd-admin .app-page .card > div:first-child:has(> h2:first-child) .chip { min-height: 44px; }
+.pd-admin .form label.check { min-height: 44px; align-items: center; margin-top: 0; }
+.pd-admin .form label.check input { margin-top: 0; width: 22px; height: 22px; }
+.pd-admin .form .inv-tax label { min-height: 44px; }
+.pd-admin .form .inv-tax input[type='radio'] { width: 22px; height: 22px; margin: 0; accent-color: var(--navy); }
+
+/* 3 Billing: the payment boxes as tall as other fields with 16 px text; a shop name breaks between words only */
+.pd-admin .pay-inline-form label { font-size: 14px; }
+.pd-admin .pay-inline-form input { font-size: 16px; min-height: 44px; padding: 0 10px; border: 1.5px solid var(--line-2); border-radius: 10px; }
+.pd-admin .pay-inline-form .btn { min-height: 44px; }
+.pd-admin .adm-table td.shop { word-break: keep-all; overflow-wrap: anywhere; min-width: 11em; }
+.pd-admin .adm-table th.nowrap { white-space: nowrap; }
+
+/* 4 Charts: a scale with gridlines on the left, month numbers 12 px with the year under them, a line for many days */
+.ch-plot { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px; }
+.ch-y { position: relative; margin: 14px 0 14px; min-width: 3.2em; }
+.ch-area { margin-top: 14px; }
+.ch-y span { position: absolute; right: 0; transform: translateY(50%); font-size: 12px; line-height: 1; color: var(--grey); white-space: nowrap; }
+.ch-area { padding-bottom: var(--axis, 20px); border-bottom: 0; }
+.ch-grid { position: absolute; left: 0; right: 0; height: 0; border-top: 1px dashed var(--line); pointer-events: none; }
+.ch-grid.is-zero { border-top: 1px solid var(--line-2); }
+.ch-area .dz-day-n { bottom: calc(-1 * var(--axis, 20px)); display: flex; flex-direction: column; align-items: center; font-size: 12px; line-height: 16px; }
+.ch-yr { color: var(--grey-2); font-weight: 700; }
+.ch-area .dz-day { z-index: 1; }
+.ch-line { position: absolute; left: 0; right: 0; top: 0; bottom: var(--axis, 20px); width: 100%; height: calc(100% - var(--axis, 20px)); overflow: visible; pointer-events: none; }
+.ch-line polyline { fill: none; stroke: var(--navy-2); stroke-width: 2.5; stroke-linejoin: round; }
+.ch-area.is-line .dz-day { align-items: stretch; }
+.ch-dot { position: absolute; left: 50%; width: 8px; height: 8px; margin: 0 0 -4px -4px; border-radius: 50%; background: var(--navy-2); opacity: 0; }
+.ch-area.is-line .dz-day.on .ch-dot { opacity: 1; background: var(--orange); outline: 2px solid var(--white); }
+/* Monthly contracts next to hourly sales: stripes, so the two dark colours are told apart (colour kept from the brand) */
+.rv-cols .dz-monthly,
+.rv-legend .dz-monthly { background: repeating-linear-gradient(135deg, var(--grey-2) 0 4px, #6b7686 4px 7px); }
+/* Rows of a ranking table with a bar behind the name, and one bar split by share (site statistics); a bar in a count cell */
+.st-name { position: relative; }
+.st-bar { position: absolute; left: 0; top: 6px; bottom: 6px; border-radius: 4px; background: #e3ebf5; }
+.st-label { position: relative; }
+.st-split { margin-bottom: 4px; }
+.st-legend { margin: 6px 0 12px; }
+.st-legend li { display: flex; align-items: center; gap: 8px; }
+.st-legend .dz-legend-label { flex: none; }
+.cell-bar { display: inline-block; width: 8em; padding: 2px 6px; background: linear-gradient(to left, #e3ebf5 var(--w, 0%), transparent var(--w, 0%)); border-radius: 4px; }
+
+/* 5 Filters show how many rows each holds; phones get one scrolling row of filters and the sort links */
+.chip-n { display: inline-block; min-width: 1.6em; margin-left: 6px; padding: 0 6px; border-radius: 999px; background: var(--bg); font-size: 13px; text-align: center; }
+.chip.active .chip-n, .is-on > .chip-n { background: rgba(255, 255, 255, 0.25); }
+.chip.is-zero { color: var(--grey); }
+.sort-phone { display: none; }
+@media (max-width: 699px) {
+  .svc-partners > .chips { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; scrollbar-width: thin; }
+  .svc-partners > .chips .chip { flex: none; }
+  .sort-phone { display: flex; gap: 8px; align-items: center; overflow-x: auto; margin: 0 0 12px; padding-bottom: 4px; }
+  .sort-phone .chip { flex: none; }
+  .sort-phone > span { flex: none; }
+}
+
+/* 6 Short values get short boxes; one machine button's ID, amount and 全額無料 on one row */
+.pd-admin .form input[type='number'],
+.pd-admin .form input[type='date'] { width: 100%; max-width: 14em; }
+.pd-admin .form input.w-postal { max-width: 10em; }
+.pd-admin .form input.w-id { max-width: 7em; }
+.pd-admin .form input.w-yen { max-width: 11em; }
+.btn-set { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: flex-end; margin-top: 6px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; }
+.btn-set > div { display: flex; flex-direction: column; gap: 6px; }
+.btn-set > div > label { margin-top: 0; }
+
+/* 7 Same layout on every page: a main button as wide as its words (not the whole card); request lists in titled panels */
+.pd-admin .form > .btn { align-self: flex-start; min-width: 12em; }
+.rq-item + .rq-item { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); }

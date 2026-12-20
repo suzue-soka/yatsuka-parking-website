@@ -175,7 +175,7 @@ export default async function AdminBilling({ searchParams }) {
                           </label>
                         </td>
                         <td className="num nowrap" data-label={t.th[1]}>{r.partners?.partner_code}</td>
-                        <td className="c-s" data-label={t.th[2]}>{r.partners?.name}</td>
+                        <td className="c-s shop" data-label={t.th[2]}>{r.partners?.name}</td>
                         <td className="right num" data-label={t.th[3]}>{r.validation_count}</td>
                         <td className="right num nowrap" data-label={t.th[4]}>
                           <strong>{T.yen(yen(r.total_yen))}</strong>
@@ -256,7 +256,7 @@ export default async function AdminBilling({ searchParams }) {
               <thead>
                 <tr>
                   {t.recentTh.map((h, i) => (
-                    <th key={h} scope="col" className={i === 1 ? 'right' : undefined}>
+                    <th key={h} scope="col" className={i === 1 ? 'right nowrap' : undefined}>
                       {h}
                     </th>
                   ))}
@@ -375,7 +375,7 @@ export default async function AdminBilling({ searchParams }) {
                           );
                         })()}
                     </td>
-                    <td data-label={t.recentTh[4]}>
+                    <td className="shop" data-label={t.recentTh[4]}>
                       {i.partners?.partner_code} {i.partners?.name}
                     </td>
                     <td className="num nowrap" data-label={t.recentTh[5]}>{i.kind === 'balance' ? t.balanceKind : i.period_month?.slice(0, 7)}</td>

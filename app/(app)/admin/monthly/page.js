@@ -54,7 +54,7 @@ export default async function MonthlyPage({ searchParams }) {
       <input type="hidden" name="source" value={c.source} />
       <input type="hidden" name="status" value={status} />
       <SubmitButton
-        className="btn btn-line"
+        className={status === 'cancelled' ? 'btn btn-danger' : 'btn btn-line'}
         confirm={status === 'moved' ? Q.carMoved(c.customer_name || '') : status === 'cancelled' ? Q.carCancelled(c.customer_name || '') : undefined}
       >
         {label}
@@ -106,114 +106,120 @@ export default async function MonthlyPage({ searchParams }) {
                 <SubmitButton>{L.apply(s.active)}</SubmitButton>
               </form>
             )}
-
-            {list.length > 0 && (
-              <CarFilter F={{ search: Q.filter.search, all: Q.filter.all, none: Q.filter.none }} status={L.status} lang={lang}>
-              <div className="table-wrap">
-                <table className="adm-table">
-                  <thead>
-                    <tr>
-                      {L.th.map((h) => (
-                        <th key={h}>{h}</th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {list.map((c) => (
-                      <tr key={c.id} data-status={c.status} className={c.status === 'active' ? undefined : 'is-ended'}>
-                        <td style={num} data-label={L.th[0]}>{L[c.source]}</td>
-                        <td className="c-a" data-label={L.th[1]}>
-                          {c.customer_name}
-                          {c.source === 'parkdirect' && (
-                            <div className="small muted">
-                              {c.customer_kana || L.kanaNone}
-                              {c.customer_kana && c.kana_auto && <span className="warn">（{L.kanaAuto}）</span>}
-                            </div>
-                          )}
-                          {c.moved_from && <div className="small muted">{L.movedFrom(c.moved_from)}</div>}
-                          {c.source === 'parkdirect' && c.status === 'active' && (
-                            <details className="small">
-                              <summary>{L.kanaEdit}</summary>
-                              <form action={setCarKana} style={{ display: 'flex', gap: 6, marginTop: 4 }}>
-                                <input type="hidden" name="id" value={c.id} />
-                                <input name="kana" defaultValue={c.customer_kana || ''} aria-label={L.kanaEdit} lang="ja" style={{ minWidth: 0 }} />
-                                <SubmitButton className="btn btn-line">{L.kanaSave}</SubmitButton>
-                              </form>
-                            </details>
-                          )}
-                        </td>
-                        <td style={num} data-label={L.th[2]}>{c.space_no || ''}</td>
-                        <td data-label={L.th[3]}>{c.vehicle || ''}</td>
-                        <td data-label={L.th[4]}>
-                          <span style={num}>{plateText(c)}</span>
-                          {noMonitor.has(c.id) ? (
-                            <strong className="warn" style={{ display: 'block' }}>{L.noMonitor}</strong>
-                          ) : (
-                            c.status === 'active' && !plateText(c) && <span className="warn">{L.noPlateMark}</span>
-                          )}
-                          {noteValue(c, 'plate-text') && <div className="small muted">{L.pageShows(noteValue(c, 'plate-text'))}</div>}
-                          {s.duplicateIds.has(c.id) && <strong className="warn">　{L.duplicateMark}</strong>}
-                        </td>
-                        <td style={num} data-label={L.th[5]}>{c.start_date ? c.start_date.replaceAll('-', '/') : ''}</td>
-                        <td className="c-s" data-label={L.th[6]}>{L.status[c.status]}</td>
-                        <td className="c-x">
-                          {c.status === 'active' ? (
-                            <>
-                              {c.source === 'suzue' && statusButton(c, 'moved', L.toMoved)}
-                              {statusButton(c, 'cancelled', L.toCancelled)}
-                            </>
-                          ) : (
-                            statusButton(c, 'active', L.toActive)
-                          )}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-              </CarFilter>
-            )}
           </>
         )}
       </div>
 
-      <div className="card" style={{ marginBottom: 16 }}>
-        <h2 style={{ marginTop: 0, fontSize: 18 }}>{N.title}</h2>
-        <p className="small muted">{N.intro}</p>
-        {!notices?.length ? (
-          <p className="small muted" style={{ marginBottom: 0 }}>{N.none}</p>
-        ) : (
-          <div className="table-wrap">
-            <table className="adm-table">
-              <thead>
-                <tr>
-                  {N.th.map((h) => (
-                    <th key={h}>{h}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {notices.map((n) => (
-                  <tr key={n.id}>
-                    <td className="c-a" style={num} data-label={N.th[0]}>{jst(n.received_at)}</td>
-                    <td className="c-s" data-label={N.th[1]}>{N.kind[n.kind]}</td>
-                    <td style={num} data-label={N.th[2]}>{n.space_no || ''}</td>
-                    <td style={num} data-label={N.th[3]}>{n.date_text || ''}</td>
-                    <td data-label={N.th[4]}>{n.synced_at ? N.synced(jst(n.synced_at)) : <span className="warn">{n.sync_detail?.error ? N.failed : N.pending}</span>}</td>
+      {/* Loading and Park Direct mail come before the long list of cars (owner, 2026-12-21, audit item 1) */}
+      <div className="mc-tools">
+        <div className="card">
+          <h2 style={{ marginTop: 0, fontSize: 18 }}>{N.title}</h2>
+          <p className="small muted">{N.intro}</p>
+          {!notices?.length ? (
+            <p className="small muted" style={{ marginBottom: 0 }}>{N.none}</p>
+          ) : (
+            <div className="table-wrap">
+              <table className="adm-table">
+                <thead>
+                  <tr>
+                    {N.th.map((h) => (
+                      <th key={h}>{h}</th>
+                    ))}
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
+                </thead>
+                <tbody>
+                  {notices.map((n) => (
+                    <tr key={n.id}>
+                      <td className="c-a" style={num} data-label={N.th[0]}>{jst(n.received_at)}</td>
+                      <td className="c-s" data-label={N.th[1]}>{N.kind[n.kind]}</td>
+                      <td style={num} data-label={N.th[2]}>{n.space_no || ''}</td>
+                      <td style={num} data-label={N.th[3]}>{n.date_text || ''}</td>
+                      <td data-label={N.th[4]}>{n.synced_at ? N.synced(jst(n.synced_at)) : <span className="warn">{n.sync_detail?.error ? N.failed : N.pending}</span>}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+
+        <CustomerListForm />
+        <SpaceFileForm />
+        <div className="card">
+          <h2 style={{ marginTop: 0, fontSize: 18 }}>{t.platesTitle}</h2>
+          <p className="small" style={{ marginBottom: 0 }}>{t.plates}</p>
+        </div>
       </div>
 
-      <CustomerListForm />
-      <SpaceFileForm />
-      <div className="card" style={{ marginTop: 16 }}>
-        <h2 style={{ marginTop: 0, fontSize: 18 }}>{t.platesTitle}</h2>
-        <p className="small" style={{ marginBottom: 0 }}>{t.plates}</p>
-      </div>
+      {!error && list.length > 0 && (
+        <div className="card" style={{ marginTop: 16 }}>
+          <h2 style={{ marginTop: 0, fontSize: 20 }}>{L.listTitle}</h2>
+                  <CarFilter F={{ search: Q.filter.search, all: Q.filter.all, none: Q.filter.none }} status={L.status} lang={lang}>
+                  <div className="table-wrap">
+                    <table className="adm-table">
+                      <thead>
+                        <tr>
+                          {L.th.map((h) => (
+                            <th key={h}>{h}</th>
+                          ))}
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {list.map((c) => (
+                          <tr key={c.id} data-status={c.status} className={c.status === 'active' ? undefined : 'is-ended'}>
+                            <td style={num} data-label={L.th[0]}>{L[c.source]}</td>
+                            <td className="c-a" data-label={L.th[1]}>
+                              {c.customer_name}
+                              {c.source === 'parkdirect' && (
+                                <div className="small muted">
+                                  {c.customer_kana || L.kanaNone}
+                                  {c.customer_kana && c.kana_auto && <span className="warn">（{L.kanaAuto}）</span>}
+                                </div>
+                              )}
+                              {c.moved_from && <div className="small muted">{L.movedFrom(c.moved_from)}</div>}
+                              {c.source === 'parkdirect' && c.status === 'active' && (
+                                <details className="small">
+                                  <summary>{L.kanaEdit}</summary>
+                                  <form action={setCarKana} style={{ display: 'flex', gap: 6, marginTop: 4 }}>
+                                    <input type="hidden" name="id" value={c.id} />
+                                    <input name="kana" defaultValue={c.customer_kana || ''} aria-label={L.kanaEdit} lang="ja" style={{ minWidth: 0 }} />
+                                    <SubmitButton className="btn btn-line">{L.kanaSave}</SubmitButton>
+                                  </form>
+                                </details>
+                              )}
+                            </td>
+                            <td style={num} data-label={L.th[2]}>{c.space_no || ''}</td>
+                            <td data-label={L.th[3]}>{c.vehicle || ''}</td>
+                            <td className="c-p" data-label={L.th[4]}>
+                              <span style={num}>{plateText(c)}</span>
+                              {noMonitor.has(c.id) ? (
+                                <strong className="warn" style={{ display: 'block' }}>{L.noMonitor}</strong>
+                              ) : (
+                                c.status === 'active' && !plateText(c) && <span className="warn">{L.noPlateMark}</span>
+                              )}
+                              {noteValue(c, 'plate-text') && <div className="small muted">{L.pageShows(noteValue(c, 'plate-text'))}</div>}
+                              {s.duplicateIds.has(c.id) && <strong className="warn">　{L.duplicateMark}</strong>}
+                            </td>
+                            <td style={num} data-label={L.th[5]}>{c.start_date ? c.start_date.replaceAll('-', '/') : ''}</td>
+                            <td className="c-s" data-label={L.th[6]}>{L.status[c.status]}</td>
+                            <td className="c-x">
+                              {c.status === 'active' ? (
+                                <>
+                                  {c.source === 'suzue' && statusButton(c, 'moved', L.toMoved)}
+                                  {statusButton(c, 'cancelled', L.toCancelled)}
+                                </>
+                              ) : (
+                                statusButton(c, 'active', L.toActive)
+                              )}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                  </CarFilter>
+        </div>
+      )}
     </section>
   );
 }

@@ -28,9 +28,11 @@ export default async function RevenuePage() {
   const cur = rev.months[rev.months.length - 1];
   const mName = monthName(rev.month, lang);
 
-  const monthCols = rev.months.map((m) => ({
+  const monthCols = rev.months.map((m, i) => ({
     key: m.ym,
     axis: String(Number(m.ym.slice(5))),
+    // The year under the first month and under every January
+    year: i === 0 || m.ym.endsWith('-01') ? m.ym.slice(0, 4) : undefined,
     name: monthName(m.ym, lang),
     read: Y(m.total),
     parts: [
@@ -70,7 +72,7 @@ export default async function RevenuePage() {
       <div className="panel">
         <div className="panel-bar rv-bar"><h2>{R.byMonth}</h2><span className="panel-bar-side">{R.taxNote}</span></div>
         <div className="panel-body">
-          <Columns cols={monthCols} th={R.thMonth} hint={R.hint} openLabel={R.open} tableOrder={-1} tableToggle={R.monthTable}
+          <Columns cols={monthCols} unit="yen" th={R.thMonth} hint={R.hint} openLabel={R.open} tableOrder={-1} tableToggle={R.monthTable}
             legend={[{ tone: 'navy', label: R.series.hourly }, { tone: 'monthly', label: R.series.monthly }, { tone: 'orange', label: R.series.partners }, { tone: 'grey', label: R.series.other }]} />
         </div>
       </div>
