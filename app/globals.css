@@ -5160,34 +5160,36 @@ p {
 .pd-axis-cost {
   fill: var(--orange-text);
 }
-.pd-area {
-  fill: var(--navy);
-  opacity: 0.08;
+/* Bars of the QR tickets chart: light, the largest in the full colour, the pointed one darker (owner, 2026-12-20) */
+.pd-col {
+  fill: #cbd8e8;
 }
-.pd-area.is-cost {
+.pd-col.is-top {
+  fill: var(--navy);
+}
+.pd-col.is-cost {
+  fill: #f9cfae;
+}
+.pd-col.is-cost.is-top {
   fill: var(--orange);
 }
-.pd-line {
-  fill: none;
-  stroke: var(--navy);
-  stroke-width: 2.2;
-  stroke-linejoin: round;
+.pd-col.is-hover {
+  fill: #6f8fb6;
 }
-.pd-line-cost {
-  fill: none;
-  stroke: var(--orange);
-  stroke-width: 2.2;
-  stroke-linejoin: round;
+.pd-col.is-cost.is-hover {
+  fill: #f6a066;
+}
+.pd-col.is-top.is-hover {
+  fill: var(--navy-2);
+}
+.pd-col.is-cost.is-top.is-hover {
+  fill: var(--orange-text);
 }
 /* Two switches in the chart head: what to show, and the period (dashboard audit 6) */
 .pd-chart-tools {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-}
-.pd-cursor {
-  stroke: var(--line-2);
-  stroke-dasharray: 3 3;
 }
 .pd-tip {
   position: absolute;
