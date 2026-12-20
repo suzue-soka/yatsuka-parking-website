@@ -69,3 +69,16 @@ test('Control Monitor row: Amano format', () => {
   assert.equal(t.name, '担当');
   assert.equal(t.start, '270201');
 });
+
+test('Times / 鈴江 dates: 1-month term renewed until a cancellation date (owner, 2026-12-21)', async () => {
+  const { termEnd, fleetEndDate } = await import('../lib/monthly-requests.js');
+  assert.equal(termEnd('2027-02-01'), '2027-02-28');
+  assert.equal(termEnd('2027-01-15'), '2027-02-28');
+  assert.equal(termEnd('2027-02-01', 12), '2028-01-31'); // PD pattern with a 12-month term
+  assert.equal(termEnd('2026-07-15', 12), '2027-07-31');
+  assert.equal(termEnd(null), null);
+  assert.equal(fleetEndDate('2027-02-01', null, '2027-02-10'), '2027-02-28');
+  assert.equal(fleetEndDate('2027-02-01', null, '2027-03-01'), '2027-03-31');
+  assert.equal(fleetEndDate('2027-02-01', null, '2027-12-31'), '2027-12-31');
+  assert.equal(fleetEndDate('2027-02-01', '2027-05-31', '2027-03-01'), '2027-05-31');
+});

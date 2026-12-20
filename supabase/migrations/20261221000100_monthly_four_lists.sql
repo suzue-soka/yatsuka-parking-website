@@ -23,7 +23,7 @@ create table if not exists public.fleet_accounts (
   phone text,
   max_active int not null default 1 check (max_active between 0 and 8),
   start_date date,                      -- 利用開始日 for every car of the account
-  end_date date,                        -- 有効終了日
+  cancel_date date,                     -- 解約日 (owner 2026-12-21: 1-month term renewed automatically until this date is entered)
   email text,                           -- login (Times only)
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
@@ -266,11 +266,11 @@ begin
     end if;
     insert into public.monthly_cars (source, status, fleet_account_id, vehicle_id, customer_name, customer_kana, vehicle,
                                      plate_office, plate_class, plate_kana, plate_number, length_mm, width_mm, height_mm,
-                                     weight_kg, start_date, end_date, postal_code, address, phone, pass_no, contract_code,
+                                     weight_kg, start_date, cancel_date, postal_code, address, phone, pass_no, contract_code,
                                      monitor_pending, car_changed_at, updated_by)
     values (r.source, 'active', a.id, r.vehicle_id, coalesce(a.contact_name, a.name), a.contact_kana, r.vehicle,
             r.plate_office, r.plate_class, r.plate_kana, r.plate_number, r.length_mm, r.width_mm, r.height_mm,
-            r.weight_kg, a.start_date, a.end_date, a.postal_code, a.address, a.phone, v_pass,
+            r.weight_kg, a.start_date, a.cancel_date, a.postal_code, a.address, a.phone, v_pass,
             case when a.kind = 'sze' then 'S' else 'T' end || v_pass, true, now(), p_actor)
     returning id into v_car;
   end if;

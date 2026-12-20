@@ -4,7 +4,7 @@ do $$
 declare v_t bigint; v_s bigint; v_r bigint; v_car bigint; v_car2 bigint; v_pd bigint; v_count int; v_ok boolean;
 begin
   insert into public.parking_occupancy (id) values (1) on conflict (id) do nothing;
-  insert into public.fleet_accounts (kind, name, contact_name, contact_kana, max_active, start_date, end_date)
+  insert into public.fleet_accounts (kind, name, contact_name, contact_kana, max_active, start_date, cancel_date)
   values ('times', 'Times', '担当 太郎', 'タントウ タロウ', 2, '2027-02-01', '2028-01-31') returning id into v_t;
   insert into public.fleet_accounts (kind, name, contact_name, contact_kana, max_active)
   values ('sze', '株式会社鈴江', '鈴江 花子', 'スズエ ハナコ', 1) returning id into v_s;

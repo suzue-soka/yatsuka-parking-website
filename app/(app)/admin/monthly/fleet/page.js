@@ -3,6 +3,7 @@ import { requireAdmin } from '@/lib/admin-guard';
 import { getAppLang } from '@/lib/app-lang';
 import { fleetText, monthlyListsText } from '@/lib/content/monthly-lists';
 import { fleetData } from '@/lib/fleet';
+import { fleetEndDate } from '@/lib/monthly-requests';
 import PageTitle from '@/components/portal/PageTitle';
 import HelpTitle from '@/components/HelpTitle';
 import SubmitButton from '@/components/SubmitButton';
@@ -48,7 +49,8 @@ export default async function FleetAdminPage({ searchParams }) {
                 <label className="fleet-field"><span>{S.name}</span><input name="name" defaultValue={a.name} maxLength={60} required /></label>
                 <label className="fleet-field"><span>{S.max}</span><input name="max_active" type="number" min={0} max={a.kind === 'sze' ? 1 : 8} defaultValue={a.max_active} required /></label>
                 <label className="fleet-field"><span>{S.start}</span><input name="start_date" type="date" defaultValue={a.start_date || ''} /></label>
-                <label className="fleet-field"><span>{S.end}</span><input name="end_date" type="date" defaultValue={a.end_date || ''} /></label>
+                <label className="fleet-field"><span>{S.cancel}</span><input name="cancel_date" type="date" defaultValue={a.cancel_date || ''} /></label>
+                <div className="fleet-field"><span>{S.end}</span><output className="nowrap">{fleetEndDate(a.start_date, a.cancel_date) || '—'}</output></div>
                 <label className="fleet-field"><span>{S.postal}</span><input name="postal_code" defaultValue={a.postal_code || ''} maxLength={10} autoComplete="off" /></label>
                 <label className="fleet-field fleet-wide"><span>{S.address}</span><input name="address" defaultValue={a.address || ''} maxLength={120} autoComplete="off" /></label>
                 <label className="fleet-field"><span>{S.phone}</span><input name="phone" defaultValue={a.phone || ''} maxLength={20} autoComplete="off" /></label>

@@ -37,7 +37,7 @@ export async function saveFleetSettings(fd) {
     name: str(fd, 'name', 60) || '—',
     max_active: max,
     start_date: date(fd, 'start_date'),
-    end_date: date(fd, 'end_date'),
+    cancel_date: date(fd, 'cancel_date'),
     postal_code: str(fd, 'postal_code', 10),
     address: str(fd, 'address', 120),
     phone: str(fd, 'phone', 20),
@@ -50,7 +50,7 @@ export async function saveFleetSettings(fd) {
   // The account's dates and contact details are the Control Monitor values of every car it has.
   await db
     .from('monthly_cars')
-    .update({ start_date: patch.start_date, end_date: patch.end_date, postal_code: patch.postal_code, address: patch.address, phone: patch.phone })
+    .update({ start_date: patch.start_date, cancel_date: patch.cancel_date, postal_code: patch.postal_code, address: patch.address, phone: patch.phone })
     .eq('fleet_account_id', id)
     .eq('status', 'active');
   await db.from('audit_log').insert({ actor: claims.sub, action: 'fleet_settings', entity: 'fleet_account', entity_id: String(id), detail: patch });
