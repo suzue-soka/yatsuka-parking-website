@@ -24,17 +24,17 @@ export default function CustomerListForm() {
         </button>
       </form>
       {state?.error && (
-        <div className="alert is-error" role="alert" style={{ marginTop: 12 }}>
+        <div className="alert is-error" role="alert" style={{ marginTop: 'var(--space-lg)' }}>
           {state.error}
         </div>
       )}
       {state?.ok && (
-        <div style={{ marginTop: 12 }} aria-live="polite">
-          <p className="ok" style={{ marginBottom: 8 }}>{t.done(state)}</p>
+        <div style={{ marginTop: 'var(--space-lg)' }} aria-live="polite">
+          <p className="ok" style={{ marginBottom: 'var(--space-md)' }}>{t.done(state)}</p>
           {state.missingList.length > 0 && (
             <div className="alert" role="alert">
               {t.missing(state.missingList.length)}
-              <ul className="small" style={{ margin: '4px 0 0' }}>
+              <ul className="small" style={{ margin: 'var(--space-sm) 0 0' }}>
                 {state.missingList.map((m, i) => (
                   <li key={i}>
                     <span style={num}>{m.space}</span>　{m.name}

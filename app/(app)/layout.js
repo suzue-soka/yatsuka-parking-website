@@ -2,6 +2,7 @@ import RootDocument, { rootMetadata, viewport as baseViewport } from '@/componen
 import { LangProvider } from '@/components/LangProvider';
 import { getAppLang } from '@/lib/app-lang';
 import '../globals.css';
+import './dashboard.css';
 
 // Sign-in pages, partner portal and admin: one set of URLs, shown in the language
 // the user last chose (cookie, and their profile once signed in).

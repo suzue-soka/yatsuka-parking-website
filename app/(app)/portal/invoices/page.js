@@ -57,7 +57,7 @@ export default async function Invoices({ searchParams }) {
         <>
       <YearPicker years={years} year={year} lang={lang} href={(y) => (y === thisYear ? '/portal/invoices' : `/portal/invoices?year=${y}`)} />
       <InvoiceTable rows={rows} lang={lang} title={B.invoicesTitle} />
-      <div className="pd-card" style={{ marginTop: 16 }}>
+      <div className="pd-card" style={{ marginTop: 'var(--space-xl)' }}>
         <div className="pd-card-head">
           <h2>{B.paymentsTitle}</h2>
         </div>

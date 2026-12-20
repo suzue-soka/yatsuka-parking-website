@@ -47,10 +47,10 @@ export default async function Invoice({ params }) {
   return (
     <section className="wrap section app-page" style={{ maxWidth: 860 }}>
       <IdleWatch />
-      <div className="no-print" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 16 }}>
+      <div className="no-print" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 'var(--space-md)', flexWrap: 'wrap', marginBottom: 'var(--space-xl)' }}>
         <BackButton label={L.back} fallback={backTo} />
         {!isDraft && (
-          <span style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          <span style={{ display: 'flex', gap: 'var(--space-md)', flexWrap: 'wrap' }}>
             <PrintButton label={L.print} />
             <a className="btn btn-line" href={`/portal/invoices/${id}/pdf`} download>
               {L.pdf}

@@ -56,7 +56,7 @@ export default async function AdminRequests({ searchParams }) {
           <p className="small muted" style={{ margin: 0 }}>
             {jstDateTime(q.created_at)} · <Link href={`/admin/partners/${q.partners?.id}`}>{q.partners?.partner_code} {q.partners?.name}</Link>
           </p>
-          <h3 style={{ margin: '4px 0' }}>{q.subject}</h3>
+          <h3 style={{ margin: 'var(--space-sm) 0' }}>{q.subject}</h3>
           <p style={{ whiteSpace: 'pre-wrap' }}>{q.body}</p>
           <form action={closeInquiry} className="form">
             <input type="hidden" name="inquiry" value={q.id} />
@@ -107,7 +107,7 @@ export default async function AdminRequests({ searchParams }) {
             <input type="hidden" name="request" value={r.id} />
             <label htmlFor={`n${r.id}`}>{A.note}</label>
             <input id={`n${r.id}`} name="note" type="text" maxLength={1000} />
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            <div style={{ display: 'flex', gap: 'var(--space-md)', flexWrap: 'wrap' }}>
               <SubmitButton className="btn btn-primary" name="decision" value="approve" confirm={Q.approveChange}>
                 {A.approveChange}
               </SubmitButton>
@@ -131,7 +131,7 @@ export default async function AdminRequests({ searchParams }) {
           <p className="small muted" style={{ margin: 0 }}>
             {jstDateTime(r.created_at)} · <Link href={`/admin/partners/${r.partners?.id}`}>{r.partners?.partner_code} {r.partners?.name}</Link>
           </p>
-          <h3 style={{ margin: '4px 0' }}>
+          <h3 style={{ margin: 'var(--space-sm) 0' }}>
             {r.machines?.machine_code} · {G.report.kinds[r.kind]} · {r.happened_on}
           </h3>
           <p className="small" style={{ margin: 0 }}>

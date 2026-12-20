@@ -33,7 +33,7 @@ export default function CarFilter({ F, status, lang, children }) {
   });
 
   return (
-    <div ref={ref} style={{ marginTop: 16 }}>
+    <div ref={ref} style={{ marginTop: 'var(--space-xl)' }}>
       <div className="car-filter">
         <input type="search" value={q} onChange={(e) => setQ(e.target.value)} aria-label={F.search} placeholder={F.search} />
         <div className="pd-filters" role="group">

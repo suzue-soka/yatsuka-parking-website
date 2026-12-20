@@ -17,7 +17,7 @@ export default function FlatContractCard({ p, contracts, accounts, rows = [], sp
   const bySpaces = edit ? edit.spaces != null : false;
   const inline = { marginRight: 6 };
   return (
-    <div className="card" id="flat" style={{ marginBottom: 16 }}>
+    <div className="card" id="flat" style={{ marginBottom: 'var(--space-xl)' }}>
       <h2 style={{ marginTop: 0 }}>{F.title}</h2>
       <p className="small muted">{F.intro}</p>
       {sp?.flatErr && (
@@ -84,7 +84,7 @@ export default function FlatContractCard({ p, contracts, accounts, rows = [], sp
 
       {rows.length > 0 && (
         <>
-          <h3 style={{ margin: '16px 0 4px' }}>{F.monthsTitle}</h3>
+          <h3 style={{ margin: 'var(--space-xl) 0 var(--space-sm)' }}>{F.monthsTitle}</h3>
           <p className="small muted" style={{ marginTop: 0 }}>{F.monthsIntro}</p>
           <div className="table-wrap">
             <table className="adm-table">
@@ -152,7 +152,7 @@ export default function FlatContractCard({ p, contracts, accounts, rows = [], sp
         </>
       )}
 
-      <form action={saveFlatContract} className="form" style={{ marginTop: 16 }} key={edit?.id ?? 'new'}>
+      <form action={saveFlatContract} className="form" style={{ marginTop: 'var(--space-xl)' }} key={edit?.id ?? 'new'}>
         <h3 style={{ margin: 0 }}>{edit ? F.editTitle : F.addTitle}</h3>
         <input type="hidden" name="id" value={p.id} />
         {edit && <input type="hidden" name="contract" value={edit.id} />}
@@ -195,7 +195,7 @@ export default function FlatContractCard({ p, contracts, accounts, rows = [], sp
         <label htmlFor="ff_note">{F.note}</label>
         <input id="ff_note" name="note" type="text" maxLength={500} defaultValue={edit?.note ?? ''} />
         {edit && <p className="small muted" style={{ margin: 0 }}>{F.changeNote}</p>}
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', gap: 'var(--space-md)', flexWrap: 'wrap' }}>
           <SubmitButton className="btn btn-primary">{edit ? F.update : F.save}</SubmitButton>
           {edit && (
             <Link className="btn btn-line" href={`/admin/partners/${p.id}#flat`}>
@@ -206,7 +206,7 @@ export default function FlatContractCard({ p, contracts, accounts, rows = [], sp
       </form>
 
       {contracts.length > 0 && (
-        <form action={inviteFlatPartner} className="form" style={{ marginTop: 16, marginBottom: 0 }}>
+        <form action={inviteFlatPartner} className="form" style={{ marginTop: 'var(--space-xl)', marginBottom: 0 }}>
           <h3 style={{ margin: 0 }}>{F.portalTitle}</h3>
           <input type="hidden" name="id" value={p.id} />
           <p className="small muted" style={{ margin: 0 }}>

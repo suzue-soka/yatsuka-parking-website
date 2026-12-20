@@ -18,9 +18,9 @@ export default async function Account() {
       <StoreTabs store={O.nav.company} account={O.nav.account} />
       <PageTitle title={A.title} />
       <AccountForms email={claims.email} />
-      <div className="card" style={{ marginTop: 16 }}>
+      <div className="card" style={{ marginTop: 'var(--space-xl)' }}>
         <p className="small" style={{ margin: 0 }}>{A.mfa}</p>
-        <p className="small" style={{ margin: '8px 0 0' }}>{A.language}</p>
+        <p className="small" style={{ margin: 'var(--space-md) 0 0' }}>{A.language}</p>
       </div>
     </section>
   );

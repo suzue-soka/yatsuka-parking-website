@@ -219,7 +219,7 @@ export default async function AdminHome({ searchParams }) {
         </div>
       </div>
 
-      <p className="small" style={{ marginTop: 16 }}>{guideText(lang).admin.amsLine.split(/(\d{4}-\d{3}-\d{3})/).map((x, i) => (i % 2 ? <span key={i} style={nowrap}>{x}</span> : x))}</p>
+      <p className="small" style={{ marginTop: 'var(--space-xl)' }}>{guideText(lang).admin.amsLine.split(/(\d{4}-\d{3}-\d{3})/).map((x, i) => (i % 2 ? <span key={i} style={nowrap}>{x}</span> : x))}</p>
     </section>
   );
 }

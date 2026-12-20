@@ -49,7 +49,7 @@ export default async function MonthlyPage({ searchParams }) {
   const noteValue = (c, key) => new RegExp(`${key}:(.+)`).exec(c.note || '')?.[1] || null;
 
   const statusButton = (c, status, label) => (
-    <form action={setCarStatus} style={{ display: 'inline-block', margin: '0 6px 6px 0' }}>
+    <form action={setCarStatus}>
       <input type="hidden" name="id" value={c.id} />
       <input type="hidden" name="source" value={c.source} />
       <input type="hidden" name="status" value={status} />
@@ -80,7 +80,7 @@ export default async function MonthlyPage({ searchParams }) {
           <p className="alert is-error" role="alert">{L.notReady}</p>
         ) : (
           <>
-            <div className="grid compact" style={{ marginBottom: 12 }}>
+            <div className="grid compact" style={{ marginBottom: 'var(--space-lg)' }}>
               {[
                 [L.parkdirect, s.activeParkDirect],
                 [L.suzue, s.activeSuzue],
@@ -96,7 +96,7 @@ export default async function MonthlyPage({ searchParams }) {
             {s.duplicateIds.size > 0 && <p className="alert" role="alert">{L.duplicate}</p>}
             {noMonitor.size > 0 && <p className="alert" role="alert">{L.noMonitorList(noMonitor.size)}</p>}
 
-            <p style={{ marginBottom: 8 }}>{panel == null ? L.panelNone : L.panelNow(panel)}</p>
+            <p style={{ marginBottom: 'var(--space-md)' }}>{panel == null ? L.panelNone : L.panelNow(panel)}</p>
             {list.length === 0 ? (
               <p className="small muted" style={{ marginBottom: 0 }}>{L.empty}</p>
             ) : panel === s.active ? (
@@ -180,7 +180,7 @@ export default async function MonthlyPage({ searchParams }) {
                               {c.source === 'parkdirect' && c.status === 'active' && (
                                 <details className="small">
                                   <summary>{L.kanaEdit}</summary>
-                                  <form action={setCarKana} style={{ display: 'flex', gap: 6, marginTop: 4 }}>
+                                  <form action={setCarKana} style={{ display: 'flex', gap: 6, marginTop: 'var(--space-sm)' }}>
                                     <input type="hidden" name="id" value={c.id} />
                                     <input name="kana" defaultValue={c.customer_kana || ''} aria-label={L.kanaEdit} lang="ja" style={{ minWidth: 0 }} />
                                     <SubmitButton className="btn btn-line">{L.kanaSave}</SubmitButton>

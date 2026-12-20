@@ -34,7 +34,7 @@ export default async function SiteStatsPage({ searchParams }) {
   const md = (d) => `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}`;
 
   const periods = (
-    <div className="pd-seg" role="group" aria-label={S.periodLabel} style={{ marginBottom: 16 }}>
+    <div className="pd-seg" role="group" aria-label={S.periodLabel} style={{ marginBottom: 'var(--space-xl)' }}>
       {STAT_PERIODS.map((p) => (
         <Link key={p} href={`/admin/stats?days=${p}`} className={p === days ? 'is-on' : ''} aria-current={p === days ? 'true' : undefined}>
           {S.period(p)}
@@ -107,7 +107,7 @@ export default async function SiteStatsPage({ searchParams }) {
         <div className="panel"><div className="panel-body"><p style={{ margin: 0 }}>{st.error === 'token' ? S.errToken : S.errApi}</p></div></div>
       ) : (
         <>
-          <div className="tiles" style={{ marginBottom: 16 }}>
+          <div className="tiles" style={{ marginBottom: 'var(--space-xl)' }}>
             <div className="tile"><span className="tile-label">{S.tiles.pageviews}</span><span className="tile-value num">{n(st.total?.pageviews)}</span></div>
             <div className="tile"><span className="tile-label">{S.tiles.visitors}</span><span className="tile-value num">{n(st.total?.visitors)}</span></div>
             <div className="tile"><span className="tile-label">{S.tiles.perDay}</span><span className="tile-value num">{n(Math.round((st.total?.pageviews ?? 0) / days))}</span></div>
@@ -136,7 +136,7 @@ export default async function SiteStatsPage({ searchParams }) {
           </div>
 
           {list(S.pages, st.pages, S.th.page, (r) => <span className="num">{r.requestPath}</span>)}
-          <div className="rv-two" style={{ marginBottom: 16 }}>
+          <div className="rv-two" style={{ marginBottom: 'var(--space-xl)' }}>
             {list(S.referrers, st.referrers, S.th.site, (r) => (r.referrerHostname ? (r.referrerHostname === 'Others' ? S.others : r.referrerHostname) : S.direct))}
             {list(S.countries, st.countries, S.th.country, (r) => region(r.country))}
           </div>
