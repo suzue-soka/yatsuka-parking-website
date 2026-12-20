@@ -5,6 +5,7 @@ import { revalidatePath } from 'next/cache';
 import { createClient, getClaims } from '@/lib/supabase/server';
 import { requireAdmin } from '@/lib/admin-guard';
 import { STATUSES } from '@/lib/monthly-cars';
+import { toKatakana, isKatakana } from '@/lib/kana-auto';
 import { decodeReport } from '@/lib/parkingweb';
 import { parseSpaceStatus } from '@/lib/parkdirect';
 import { applyCustomerList } from '@/lib/parkdirect-sync';
@@ -78,6 +79,19 @@ export async function setCarStatus(fd) {
   revalidatePath('/admin'); // the full-sign panel's monthly contracts follow the list (database trigger)
   revalidatePath('/admin/monthly');
   to(status === 'cancelled' && fd.get('source') === 'suzue' ? { ok: 'release' } : { ok: 'status' });
+}
+
+// Correct a Park Direct car's フリガナ (owner, 2026-12-20): hiragana is turned into katakana; the
+// database accepts full-width katakana, ー, ・ and spaces only.
+export async function setCarKana(fd) {
+  const { supabase } = await requireAdmin();
+  const id = Number(fd.get('id'));
+  const kana = toKatakana(String(fd.get('kana') || '').normalize('NFKC').replace(/\s+/g, ' ').trim());
+  if (!Number.isInteger(id) || (kana && !isKatakana(kana))) to({ err: 'kana' });
+  const { error } = await supabase.rpc('set_monthly_car_kana', { p_id: id, p_kana: kana });
+  if (error) to({ err: /katakana/.test(error.message) ? 'kana' : error.message.slice(0, 200) });
+  revalidatePath('/admin/monthly');
+  to({ ok: 'kana' });
 }
 
 // Put the number of active cars into the full-sign panel's monthly contracts.

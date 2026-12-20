@@ -35,7 +35,11 @@ const nextConfig = {
     '/portal/invoices/**': ['./assets/fonts/ipag.ttf', './public/images/logo-lockup.png', './public/images/stamp.png'],
     '/admin/partners/**': ['./assets/fonts/ipag.ttf', './public/images/logo-lockup.png', './public/images/stamp.png'],
     '/admin/hourly/**': ['./assets/fonts/ipag.ttf', './public/images/logo-lockup.png', './public/images/stamp.png'],
+    // Automatic フリガナ for monthly cars reads the kuromoji dictionary from disk (owner, 2026-12-20).
+    '/admin/monthly/**': ['./node_modules/kuromoji/dict/**'],
+    '/api/parkdirect/**': ['./node_modules/kuromoji/dict/**'],
   },
+  serverExternalPackages: ['kuromoji'],
   // One 404 page for the whole site (the site has a root layout per language).
   experimental: {
     globalNotFound: true,
