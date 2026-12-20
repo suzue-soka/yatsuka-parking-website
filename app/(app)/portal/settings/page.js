@@ -42,7 +42,7 @@ export default async function Settings({ searchParams }) {
           </>
         ) : (
           <p style={{ margin: 0 }}>
-            {C.notNow} <Link href="/portal/billing">{O.nav.billing}</Link>
+            {C.notNow} <Link className="tap" href="/portal/billing">{O.nav.billing}</Link>
           </p>
         )}
       </div>

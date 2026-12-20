@@ -12,6 +12,7 @@ import { jstDateTime } from '@/lib/dates';
 import { saveContact, requestChange, uploadLogo } from '../actions';
 import { logoUrl } from '@/components/PartnerLogoBox';
 import Switch from '@/components/Switch';
+import StatusBadge from '@/components/StatusBadge';
 import { dashText } from '@/lib/content/dashboard';
 
 export const dynamic = 'force-dynamic';
@@ -50,7 +51,7 @@ export default async function Company({ searchParams }) {
       <StoreTabs store={O.nav.company} account={O.nav.account} />
       <PageTitle title={C.title} />
       {sp?.ok !== 'logoSent' && <Notice sp={sp} o={O} extra={{ sent: O.sent }} lang={lang} detail={false} />}
-      {sp?.logoErr && C.logoErr[sp.logoErr] && <p className="alert" role="alert">{C.logoErr[sp.logoErr]}</p>}
+      {sp?.logoErr && C.logoErr[sp.logoErr] && <p className="alert is-error" role="alert">{C.logoErr[sp.logoErr]}</p>}
       <div className="grid" style={{ alignItems: 'start' }}>
         <div>
         <div className="card">
@@ -117,7 +118,7 @@ export default async function Company({ searchParams }) {
                 <div key={k} className="form">
                   <label htmlFor={k}>
                     {F[k]}
-                    {asked[k] && <span className="pd-pill is-unpaid field-tag">{C.reqStatus.pending}</span>}
+                    {asked[k] && <span className="field-tag"><StatusBadge status="pending" label={C.reqStatus.pending} /></span>}
                   </label>
                   <input id={k} name={k} type="text" maxLength={300} defaultValue={p[k] || ''} aria-describedby={asked[k] ? `${k}-asked` : undefined} />
                   {asked[k] && <p id={`${k}-asked`} className="small field-asked">{C.asked(asked[k])}</p>}
@@ -126,7 +127,7 @@ export default async function Company({ searchParams }) {
               {/* Signs inside the car park: asked here, Suzue confirms (owner, 2026-12-15) */}
               <Switch name="permission_b" defaultChecked={p.permission_b} yes={D.yes} no={D.no}>
                 {C.signRequest}
-                {'permission_b' in asked && <span className="pd-pill is-unpaid field-tag">{C.reqStatus.pending}</span>}
+                {'permission_b' in asked && <span className="field-tag"><StatusBadge status="pending" label={C.reqStatus.pending} /></span>}
               </Switch>
               <p className="small muted" style={{ margin: 0 }}>{C.signNote}</p>
               <SubmitButton className="btn btn-line">
@@ -135,14 +136,14 @@ export default async function Company({ searchParams }) {
             </form>
           </div>
           <div className="card" style={{ marginTop: 16 }}>
-            <h2 style={{ marginTop: 0, fontSize: 18 }}>{C.history}</h2>
+            <h2 style={{ marginTop: 0 }}>{C.history}</h2>
             {(history || []).length === 0 ? (
               <p className="small muted">{C.none}</p>
             ) : (
               <ul className="small" style={{ paddingLeft: 20 }}>
                 {history.map((h) => (
                   <li key={h.id}>
-                    {jstDateTime(h.created_at)} · {C.reqStatus[h.status]} ·{' '}
+                    {jstDateTime(h.created_at)} <StatusBadge status={h.status} label={C.reqStatus[h.status]} />{' '}
                     {Object.entries(h.changes)
                       .map(([k, v]) => `${F[k] || k}: ${typeof v === 'boolean' ? C.signValue[v] : v}`)
                       .join(' / ')}

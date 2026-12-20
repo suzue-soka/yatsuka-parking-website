@@ -48,7 +48,7 @@ export default function SubmitButton({ children, className = 'btn btn-primary', 
     return false;
   };
   const missingNote = missing && requireMsg ? (
-    <p className="alert small" role="alert" style={{ margin: '6px 0 0', flex: '1 1 100%' }}>
+    <p className="alert is-error small" role="alert" style={{ margin: '6px 0 0', flex: '1 1 100%' }}>
       {requireMsg}
     </p>
   ) : null;

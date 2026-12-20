@@ -1,3 +1,4 @@
+import YearPicker, { yearsFrom, pickYear } from '@/components/YearPicker';
 import SortableTable from '@/components/SortableTable';
 import { jstToday, yen } from '@/lib/dates';
 import { getAppLang } from '@/lib/app-lang';
@@ -14,7 +15,9 @@ export async function generateMetadata() {
 export const dynamic = 'force-dynamic';
 
 // Invoices & payments (owner, 2026-12-10): every invoice with the status filter, and the payment history.
-export default async function Invoices() {
+// One year at a time, current year first (owner, 2026-12-21): the lists grow by about 12 rows a year.
+export default async function Invoices({ searchParams }) {
+  const sp = await searchParams;
   const { supabase, partner: me, T, O, lang } = await requirePartner('/portal/invoices');
   if (!me) return <p className="section app-page">{T.portal.noPartner}</p>;
   const L = portalDash(lang);
@@ -27,7 +30,14 @@ export default async function Invoices() {
   ]);
   // A flat-fee shop gets no invoice: say so instead of "no invoices yet" (audit P12)
   const noInvoices = !(invoices || []).length && !(payments || []).length && flatShop(flatContracts, today);
-  const rows = (invoices || []).map((i) => ({
+  const thisYear = Number(today.slice(0, 4));
+  const invYear = (i) => i.issued_on || i.due_on;
+  const years = yearsFrom([...(invoices || []).map(invYear), ...(payments || []).map((x) => x.paid_on)], thisYear);
+  const year = pickYear(sp?.year, years, thisYear);
+  const inYear = (d) => Number(String(d || '').slice(0, 4)) === year;
+  const yearInvoices = (invoices || []).filter((i) => inYear(invYear(i)));
+  const yearPayments = (payments || []).filter((x) => inYear(x.paid_on));
+  const rows = yearInvoices.map((i) => ({
     id: i.id,
     no: i.invoice_no,
     issued: i.issued_on,
@@ -45,6 +55,7 @@ export default async function Invoices() {
         </div>
       ) : (
         <>
+      <YearPicker years={years} year={year} lang={lang} href={(y) => (y === thisYear ? '/portal/invoices' : `/portal/invoices?year=${y}`)} />
       <InvoiceTable rows={rows} lang={lang} title={B.invoicesTitle} />
       <div className="pd-card" style={{ marginTop: 16 }}>
         <div className="pd-card-head">
@@ -61,12 +72,12 @@ export default async function Invoices() {
                 </tr>
               </thead>
               <tbody>
-                {(payments || []).length === 0 && (
+                {yearPayments.length === 0 && (
                   <tr>
                     <td colSpan={4} className="muted">{B.noPayments}</td>
                   </tr>
                 )}
-                {(payments || []).map((x) => (
+                {yearPayments.map((x) => (
                   <tr key={x.id}>
                     <td className="num nowrap i-date">{x.paid_on}</td>
                     <td className="num nowrap i-no">{x.invoices?.invoice_no}</td>

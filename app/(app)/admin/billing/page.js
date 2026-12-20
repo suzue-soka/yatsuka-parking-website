@@ -17,6 +17,7 @@ import AutoPublishToggle from './AutoPublishToggle';
 import { askText, plainError } from '@/lib/content/admin-ask';
 import { dashText } from '@/lib/content/dashboard';
 import ScrollToHash from '@/components/ScrollToHash';
+import YearPicker, { yearsFrom } from '@/components/YearPicker';
 import { saveAutoPublish, createDraftsNow, publishDrafts, redoDrafts, confirmPaymentInline, settleShortfallAction, settleExcessAction, publishBalanceAction, discardBalanceAction } from './actions';
 
 export const dynamic = 'force-dynamic';
@@ -36,6 +37,11 @@ export default async function AdminBilling({ searchParams }) {
   const A = O.admin;
   const Q = askText(lang);
   const unpaidOnly = sp?.unpaid === '1';
+  // Issued invoices one year at a time (owner, 2026-12-21; it used to load only the newest 300).
+  // 「未払いのみ表示」 keeps every year, so an old unpaid invoice is never hidden.
+  const thisYear = Number(today.slice(0, 4));
+  const asked = Number(sp?.year);
+  const year = Number.isInteger(asked) && asked >= 2000 && asked <= thisYear ? asked : thisYear;
   // Database messages in the admin's language (owner, 2026-11-16: a refused write-off was easy to miss)
   const friendlyError = (m) => {
     if (/please enter a note/.test(m)) return t.writeOffNoteMissing;
@@ -44,7 +50,7 @@ export default async function AdminBilling({ searchParams }) {
     return plainError(lang, m);
   };
 
-  const [{ data: settings }, { data: drafts }, { data: recent }, { data: runs }] = await Promise.all([
+  const [{ data: settings }, { data: drafts }, { data: recent }, { data: runs }, { data: firstIssued }] = await Promise.all([
     supabase.from('billing_settings').select('auto_publish').eq('id', 1).maybeSingle(),
     supabase
       .from('invoices')
@@ -56,10 +62,13 @@ export default async function AdminBilling({ searchParams }) {
       .select('id, invoice_no, kind, period_month, total_yen, issued_on, due_on, status, settlement, settled_yen, settled_note, settled_ref, partners(partner_code, name), payments(amount_yen)')
       .in('kind', ['monthly', 'balance'])
       .in('status', ['published', 'paid', 'cancelled'])
-      .order('issued_on', { ascending: false })
-      .limit(300),
+      .gte('issued_on', unpaidOnly ? '2000-01-01' : `${year}-01-01`)
+      .lte('issued_on', unpaidOnly ? `${thisYear}-12-31` : `${year}-12-31`)
+      .order('issued_on', { ascending: false }),
     supabase.from('billing_runs').select('month'),
+    supabase.from('invoices').select('issued_on').in('kind', ['monthly', 'balance']).not('issued_on', 'is', null).order('issued_on').limit(1),
   ]);
+  const years = yearsFrom((firstIssued || []).map((r) => r.issued_on), thisYear);
   const due = dueDate(today);
   // Payment state of each issued invoice: paid so far, shortfall (一部入金) or open overpayment (過入金).
   const allIssued = (recent || []).map((i) => {
@@ -245,6 +254,7 @@ export default async function AdminBilling({ searchParams }) {
             {unpaidOnly ? t.showAll : t.unpaidOnly}
           </Link>
         </div>
+        {!unpaidOnly && <YearPicker years={years} year={year} lang={lang} href={(y) => (y === thisYear ? '/admin/billing#issued' : `/admin/billing?year=${y}#issued`)} />}
         {sp?.paid && <p className="ok small" style={{ marginTop: 0 }}>{t.paidDone(sp.paid)}</p>}
         {sp?.settled && <p className="ok small" style={{ marginTop: 0 }}>{t.settledDone(sp.settled)}</p>}
         {sp?.perr && <p className="alert is-error small" role="alert" style={{ marginTop: 0 }}>{friendlyError(sp.perr)}</p>}

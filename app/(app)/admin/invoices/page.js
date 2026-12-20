@@ -3,6 +3,7 @@ import PageTitle from '@/components/portal/PageTitle';
 import ConfirmButton from '@/components/ConfirmButton';
 import InvoiceLines from '@/components/InvoiceLines';
 import TableSearch from '@/components/admin/TableSearch';
+import YearPicker, { yearsFrom } from '@/components/YearPicker';
 import { getAppLang } from '@/lib/app-lang';
 import { amsText, invLabels } from '@/lib/content/ams';
 import { askText, plainError } from '@/lib/content/admin-ask';
@@ -23,12 +24,21 @@ export default async function GeneralInvoices({ searchParams }) {
   const lang = await getAppLang();
   const A = amsText(lang);
   const sp = await searchParams;
-  const { data: invoices } = await supabase
-    .from('driver_invoices')
-    .select('id, invoice_no, status, issued_on, due_on, total_yen, recipient_name')
-    .like('invoice_no', 'GN%')
-    .order('created_at', { ascending: false })
-    .limit(200);
+  // One year at a time (owner, 2026-12-21; it used to load only the newest 200).
+  const thisYear = Number(jstToday().slice(0, 4));
+  const asked = Number(sp?.year);
+  const year = Number.isInteger(asked) && asked >= 2000 && asked <= thisYear ? asked : thisYear;
+  const [{ data: invoices }, { data: first }] = await Promise.all([
+    supabase
+      .from('driver_invoices')
+      .select('id, invoice_no, status, issued_on, due_on, total_yen, recipient_name')
+      .like('invoice_no', 'GN%')
+      .gte('issued_on', `${year}-01-01`)
+      .lte('issued_on', `${year}-12-31`)
+      .order('created_at', { ascending: false }),
+    supabase.from('driver_invoices').select('issued_on').like('invoice_no', 'GN%').not('issued_on', 'is', null).order('issued_on').limit(1),
+  ]);
+  const years = yearsFrom((first || []).map((r) => r.issued_on), thisYear);
   const okMsg = sp?.ok === 'issued' ? A.issuedOk(sp.no || '') : sp?.ok === 'cancelled' ? askText(lang).cancelled : sp?.ok === 'paid' ? A.invStatus.paid : null;
   const errMsg = sp?.err ? A.errors[sp.err] || plainError(lang, sp.err) : null;
 
@@ -60,6 +70,7 @@ export default async function GeneralInvoices({ searchParams }) {
 
       <div className="card">
         <h2 style={{ marginTop: 0 }}>{A.invoices}</h2>
+        <YearPicker years={years} year={year} lang={lang} href={(y) => (y === thisYear ? '/admin/invoices' : `/admin/invoices?year=${y}`)} />
         {(invoices || []).length === 0 ? (
           <p className="muted" style={{ marginBottom: 0 }}>{A.genNone}</p>
         ) : (

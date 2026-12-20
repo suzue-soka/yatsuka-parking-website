@@ -83,7 +83,7 @@ export default async function Terms() {
             ))}
           </ul>
           <p>
-            <a href={href(lang, '/partners/terms')}>{R.termsLink}</a>
+            <a className="tap" href={href(lang, '/partners/terms')}>{R.termsLink}</a>
           </p>
         </div>
       </div>
