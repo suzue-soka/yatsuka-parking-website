@@ -85,7 +85,7 @@ export default function AccountForms({ email }) {
     setMsg({ pw: error ? { err: plainError(lang, error.code || error.message, false) } : { ok: A.pwDone } });
   }
 
-  const Msg = ({ m }) => (m ? <p className={m.ok ? 'ok' : 'alert'} role={m.err ? 'alert' : 'status'}>{m.ok || m.err}</p> : null);
+  const Msg = ({ m }) => (m ? <p className={m.ok ? 'ok' : 'alert is-error'} role={m.err ? 'alert' : 'status'}>{m.ok || m.err}</p> : null);
 
   return (
     <div className="grid" style={{ alignItems: 'start' }}>

@@ -45,7 +45,7 @@ export default function InvoiceTable({ rows, lang, title, more }) {
             {shown.map((r) => (
               <tr key={r.id}>
                 <td className="num nowrap i-no">
-                  <Link href={`/portal/invoices/${r.id}`}>{r.no}</Link>
+                  <Link className="tap" href={`/portal/invoices/${r.id}`}>{r.no}</Link>
                 </td>
                 <td className="num nowrap pd-hide-sm">{r.issued || '—'}</td>
                 <td className="nowrap i-desc">{r.desc}</td>
@@ -67,7 +67,7 @@ export default function InvoiceTable({ rows, lang, title, more }) {
       </div>
       {more && (
         <p className="pd-more">
-          <Link href={more.href}>{more.label} ›</Link>
+          <Link className="tap" href={more.href}>{more.label} ›</Link>
         </p>
       )}
     </div>

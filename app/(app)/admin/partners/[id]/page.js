@@ -14,6 +14,7 @@ import { onbText } from '@/lib/content/onboarding';
 import { programText } from '@/lib/content/program';
 import { discountText } from '@/lib/price-label';
 import { jstDateTime, jstToday, yen, monthParam, shiftMonth } from '@/lib/dates';
+import YearPicker, { yearsFrom, pickYear } from '@/components/YearPicker';
 import { contractFor } from '@/lib/flat-fee';
 import { approveApplication, rejectApplication, addApplicationCall, resendInvite, putInService, confirmPayment, decideMachineRequest, resetPartnerMfa, sendAmanoOrder, resetUsageCheck, scheduleTermination, cancelTermination, sendAmanoDisable, terminatePartner } from '../../actions';
 import { loanerText } from '@/lib/content/loaners';
@@ -138,6 +139,12 @@ export default async function AdminPartner({ params, searchParams }) {
     .map((i) => ({ ...i, rest: i.total_yen - (i.payments || []).reduce((a, p) => a + p.amount_yen, 0) }))
     .reverse();
   const B = O.billing;
+  // Invoices one year at a time (owner, 2026-12-21); unpaid ones of any year stay in the list above.
+  const thisYear = Number(jstToday().slice(0, 4));
+  const invYear = (i) => i.issued_on || i.due_on;
+  const invYears = yearsFrom((invoices || []).map(invYear), thisYear);
+  const invYearShown = pickYear(sp?.year, invYears, thisYear);
+  const yearInvoices = (invoices || []).filter((i) => Number(String(invYear(i) || '').slice(0, 4)) === invYearShown);
   return (
     <section className="wrap section app-page pd-page svc-partners">
       <PageTitle title={`${p.name}${p.partner_code ? `（${p.partner_code}）` : ''}`} />
@@ -714,11 +721,12 @@ export default async function AdminPartner({ params, searchParams }) {
           )}
 
           {(invoices || []).length > 0 && (
-            <div className="card table-wrap">
+            <div id="invoices" className="card table-wrap">
               <h2 style={{ marginTop: 0 }}>{A.invoices}</h2>
+              <YearPicker years={invYears} year={invYearShown} lang={lang} href={(y) => `/admin/partners/${id}${y === thisYear ? '' : `?year=${y}`}#invoices`} />
               <table className="adm-table">
                 <tbody>
-                  {invoices.map((i) => (
+                  {yearInvoices.map((i) => (
                     <tr key={i.id}>
                       <td className="num nowrap c-a">
                         <Link href={`/portal/invoices/${i.id}`}>{i.invoice_no}</Link>
