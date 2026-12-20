@@ -32,7 +32,7 @@ export default async function ImportPage() {
       <div className="card">
         <h2 style={{ marginTop: 0 }}>{a.runs}</h2>
         <div className="table-wrap">
-          <TableSearch>
+          <TableSearch count={(runs || []).length}>
 <SortableTable>
             <table className="adm-table">
               <thead>

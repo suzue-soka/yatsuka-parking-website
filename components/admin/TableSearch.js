@@ -13,12 +13,13 @@ const T = {
 };
 const norm = (s) => s.normalize('NFKC').toLowerCase().replace(/\s+/g, '');
 
-export default function TableSearch({ children }) {
+// count: the number of rows, from the server, so the box is in the first HTML and the table does not jump (owner, 2026-12-21, CSS audit M1).
+export default function TableSearch({ count = 0, children }) {
   const lang = useLang();
   const t = T[lang] || T.ja;
   const ref = useRef(null);
   const [q, setQ] = useState('');
-  const [n, setN] = useState([0, 0]);
+  const [n, setN] = useState([count, count]);
 
   useEffect(() => {
     const rows = [...(ref.current?.querySelectorAll('tbody tr') || [])].filter((tr) => !tr.querySelector('td[colspan]'));
