@@ -13,11 +13,11 @@ function Result({ state }) {
   const t = parkDirectText(useLang());
   const s = state.summary;
   return (
-    <div style={{ marginTop: 16 }} aria-live="polite">
-      <p className="small muted" style={{ marginBottom: 8 }}>
+    <div style={{ marginTop: 'var(--space-xl)' }} aria-live="polite">
+      <p className="small muted" style={{ marginBottom: 'var(--space-md)' }}>
         {state.fileName}　{s.sites.map((x) => t.site(x)).join('　')}
       </p>
-      <div className="grid compact" style={{ marginBottom: 12 }}>
+      <div className="grid compact" style={{ marginBottom: 'var(--space-lg)' }}>
         {[
           [t.spaces, s.total],
           [t.occupied, s.occupied],
@@ -30,7 +30,7 @@ function Result({ state }) {
         ))}
       </div>
 
-      <h3 style={{ marginBottom: 4 }}>{t.reasonsTitle}</h3>
+      <h3 style={{ marginBottom: 'var(--space-sm)' }}>{t.reasonsTitle}</h3>
       <ul className="small" style={{ marginTop: 0 }}>
         {s.reasons.map((r) => (
           <li key={r.name}>
@@ -42,7 +42,7 @@ function Result({ state }) {
       {s.other.length > 0 && (
         <div className="alert" role="alert">
           <strong>{t.otherTitle}</strong>
-          <ul className="small" style={{ margin: '4px 0 0' }}>
+          <ul className="small" style={{ margin: 'var(--space-sm) 0 0' }}>
             {s.other.map((r) => (
               <li key={r.name}>
                 {r.name}：<span style={num}>{t.cars(r.count)}</span>
@@ -52,7 +52,7 @@ function Result({ state }) {
         </div>
       )}
 
-      <h3 style={{ marginBottom: 4 }}>{t.cancelTitle}</h3>
+      <h3 style={{ marginBottom: 'var(--space-sm)' }}>{t.cancelTitle}</h3>
       {s.cancellations.length === 0 ? (
         <p className="small muted" style={{ marginTop: 0 }}>{t.cancelNone}</p>
       ) : (
@@ -99,7 +99,7 @@ export default function SpaceFileForm() {
         </button>
       </form>
       {state?.error && (
-        <div className="alert is-error" role="alert" style={{ marginTop: 12 }}>
+        <div className="alert is-error" role="alert" style={{ marginTop: 'var(--space-lg)' }}>
           {state.error}
         </div>
       )}

@@ -97,7 +97,7 @@ export default async function AdminPartners({ searchParams }) {
       <PageTitle title={O.admin.partners} />
       <Notice lang={lang} sp={sp} o={O} extra={{ invited: `${sp?.name ? `${sp.name}：` : ''}${O.admin.invited}`, rejected: O.admin.rejectedDone }} />
       <AmanoNotice sp={sp} A={O.admin} />
-      <div className="chips" style={{ marginBottom: 12 }}>
+      <div className="chips" style={{ marginBottom: 'var(--space-lg)' }}>
         <Link className={`chip${status ? '' : ' active'}`} href={chipHref(null)}>
           {O.admin.all}
           <span className="chip-n num">{count.all}</span>

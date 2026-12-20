@@ -123,7 +123,7 @@ export default async function LoanersPage({ searchParams }) {
               </div>
             )}
 
-            <form action={saveLoanerMachine} className="form" style={{ marginTop: 16 }} key={editMachine?.store_no ?? 'new'}>
+            <form action={saveLoanerMachine} className="form" style={{ marginTop: 'var(--space-xl)' }} key={editMachine?.store_no ?? 'new'}>
               <p className="small muted" style={{ marginTop: 0 }}>
                 {R.intro}
               </p>
@@ -161,7 +161,7 @@ export default async function LoanersPage({ searchParams }) {
               </div>
               <label htmlFor="lm_note">{R.note}</label>
               <input id="lm_note" name="note" type="text" maxLength={500} defaultValue={editMachine?.note ?? ''} />
-              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+              <div style={{ display: 'flex', gap: 'var(--space-md)', flexWrap: 'wrap', alignItems: 'center' }}>
                 <SubmitButton className="btn btn-primary">{R.save}</SubmitButton>
                 {editMachine && (
                   <Link className="chip" href="?">
@@ -203,7 +203,7 @@ export default async function LoanersPage({ searchParams }) {
                 <input id="ml_returned" name="returned_on" type="date" defaultValue={editLoan?.returned_on ?? ''} />
                 <label htmlFor="ml_note">{L.note}</label>
                 <input id="ml_note" name="note" type="text" maxLength={500} defaultValue={editLoan?.note ?? ''} />
-                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+                <div style={{ display: 'flex', gap: 'var(--space-md)', flexWrap: 'wrap', alignItems: 'center' }}>
                   <SubmitButton className="btn btn-primary">{editLoan ? L.update : L.save}</SubmitButton>
                   {editLoan && (
                     <Link className="chip" href="?">

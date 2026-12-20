@@ -248,7 +248,7 @@ export default async function AdminBilling({ searchParams }) {
 
       <ScrollToHash token={`${sp?.paid || ''}${sp?.perr || ''}${sp?.unpaid || ''}`} />
       <div id="issued" className="card table-wrap" style={{ scrollMarginTop: 90 }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', flexWrap: 'wrap', gap: 8 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 'var(--space-md)' }}>
           <h2 style={{ marginTop: 0 }}>{t.recentTitle}</h2>
           <Link className="chip" href={unpaidOnly ? '/admin/billing#issued' : '/admin/billing?unpaid=1#issued'}>
             {unpaidOnly ? t.showAll : t.unpaidOnly}

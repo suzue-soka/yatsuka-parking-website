@@ -55,7 +55,7 @@ export default async function Company({ searchParams }) {
       <div className="grid" style={{ alignItems: 'start' }}>
         <div>
         <div className="card">
-          <h2 style={{ marginTop: 0, fontSize: 20 }}>{C.contactTitle}</h2>
+          <h2 style={{ marginTop: 0 }}>{C.contactTitle}</h2>
           <p className="small muted">
             {F.partner_code}: <strong className="num">{p.partner_code}</strong> · {F.category}: {P.categories[p.category] || p.category || '—'} · {F.status}:{' '}
             {O.status[p.status]}
@@ -83,8 +83,8 @@ export default async function Company({ searchParams }) {
         </div>
 
           {/* Logo for the home page logo box; Suzue approves it before it shows (owner, 2026-12-04) */}
-          <div id="logo" className="card" style={{ marginTop: 16 }}>
-            <h2 style={{ marginTop: 0, fontSize: 20 }}>{C.logoTitle}</h2>
+          <div id="logo" className="card" style={{ marginTop: 'var(--space-xl)' }}>
+            <h2 style={{ marginTop: 0 }}>{C.logoTitle}</h2>
             <p className="small muted">{C.logoNote}</p>
             {sp?.ok === 'logoSent' && <p className="ok">{C.logoSent}</p>}
             <div className="logo-previews">
@@ -111,7 +111,7 @@ export default async function Company({ searchParams }) {
 
         <div>
           <div className="card">
-            <h2 style={{ marginTop: 0, fontSize: 20 }}>{C.billingTitle}</h2>
+            <h2 style={{ marginTop: 0 }}>{C.billingTitle}</h2>
             <p className="small muted">{C.billingNote}</p>
             <form action={requestChange} className="form">
               {billingFields.map((k) => (
@@ -135,7 +135,7 @@ export default async function Company({ searchParams }) {
               </SubmitButton>
             </form>
           </div>
-          <div className="card" style={{ marginTop: 16 }}>
+          <div className="card" style={{ marginTop: 'var(--space-xl)' }}>
             <h2 style={{ marginTop: 0 }}>{C.history}</h2>
             {(history || []).length === 0 ? (
               <p className="small muted">{C.none}</p>

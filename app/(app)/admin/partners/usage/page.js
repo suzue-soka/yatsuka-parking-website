@@ -56,9 +56,9 @@ export default async function PartnerUsage({ searchParams }) {
         />
       </div>
       <div className="card">
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 'var(--space-md)' }}>
           <h2 style={{ margin: 0 }}>{t.byPartner(T.month(ym))}</h2>
-          <div style={{ display: 'flex', gap: 8 }}>
+          <div style={{ display: 'flex', gap: 'var(--space-md)' }}>
             <Link className="chip" href={`/admin/partners/usage?m=${shiftMonth(ym, -1)}`}>
               {T.prev}
             </Link>

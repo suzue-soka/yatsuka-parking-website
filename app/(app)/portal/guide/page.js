@@ -63,7 +63,7 @@ export default async function Guide({ searchParams }) {
             const List = s.ordered ? 'ol' : 'ul';
             return (
               <div key={s.h} id={s.shop ? 'paper' : `s${i + 1}`} className="guide-sec">
-                <h2 style={{ fontSize: 20 }}>{s.h}</h2>
+                <h2>{s.h}</h2>
                 <List>
                   {s.items.map((x) => (
                     <li key={x}>{noBreak(x)}</li>
@@ -89,7 +89,7 @@ export default async function Guide({ searchParams }) {
             before that stay visible to the shop that sent them. */}
         {(reports || []).length > 0 && (
           <div className="card" id="report">
-            <h2 style={{ marginTop: 0, fontSize: 20 }}>{R.list}</h2>
+            <h2 style={{ marginTop: 0 }}>{R.list}</h2>
             {(reports || []).map((r) => (
               <div
                 key={r.id}
@@ -105,17 +105,17 @@ export default async function Guide({ searchParams }) {
                   {r.machines?.machine_code} · {R.kinds[r.kind]}
                 </strong>
                 {r.new_serial && (
-                  <p className="small" style={{ margin: '4px 0 0' }}>
+                  <p className="small" style={{ margin: 'var(--space-sm) 0 0' }}>
                     {R.serial}：{r.new_serial}
                   </p>
                 )}
                 {r.note && (
-                  <p className="small" style={{ whiteSpace: 'pre-wrap', margin: '4px 0 0' }}>
+                  <p className="small" style={{ whiteSpace: 'pre-wrap', margin: 'var(--space-sm) 0 0' }}>
                     {r.note}
                   </p>
                 )}
                 {r.admin_note && (
-                  <p className="small" style={{ whiteSpace: 'pre-wrap', margin: '4px 0 0' }}>
+                  <p className="small" style={{ whiteSpace: 'pre-wrap', margin: 'var(--space-sm) 0 0' }}>
                     <strong>{R.reply}</strong>
                     {r.admin_note}
                   </p>

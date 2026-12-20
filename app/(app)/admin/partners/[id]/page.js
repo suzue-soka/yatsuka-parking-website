@@ -244,7 +244,7 @@ export default async function AdminPartner({ params, searchParams }) {
                   )}
                 </div>
                 {p.logo_pending_path && (
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-md)' }}>
                     <form action={approveLogo}>
                       <input type="hidden" name="id" value={p.id} />
                       <SubmitButton className="btn btn-primary">{A.logoApprove}</SubmitButton>
@@ -281,7 +281,7 @@ export default async function AdminPartner({ params, searchParams }) {
             <h2 style={{ marginTop: 0 }}>{A.signSheet}</h2>
             <SignCard sheet={p.sign_sheet} code={p.partner_code} logo={p.logo_path ? logoUrl(p.logo_path) : p.logo_pending_path ? logoUrl(p.logo_pending_path) : null} website={p.website} />
             {/* Files for the sticker printer (owner, 2026-12-16): the card at real size with the map page, and the logo */}
-            <div className="detail-actions" style={{ marginTop: 12 }}>
+            <div className="detail-actions" style={{ marginTop: 'var(--space-lg)' }}>
               <a className="btn btn-primary" href={`/admin/partners/${p.id}/sticker`}>
                 {A.stickerPdf}
               </a>
@@ -439,11 +439,11 @@ export default async function AdminPartner({ params, searchParams }) {
             <div className="card">
               <h2 style={{ marginTop: 0 }}>{A.amanoTitle2}</h2>
               <p className="small muted">{A.amanoResendHint}</p>
-              <h3 style={{ margin: '8px 0 4px' }}>{W.amanoLog}</h3>
+              <h3 style={{ margin: 'var(--space-md) 0 var(--space-sm)' }}>{W.amanoLog}</h3>
               {(amanoLog || []).length ? (
-                <ul className="small" style={{ paddingLeft: 20, margin: '0 0 12px' }}>
+                <ul className="small" style={{ paddingLeft: 20, margin: '0 0 var(--space-lg)' }}>
                   {amanoLog.map((r) => (
-                    <li key={r.id} style={{ marginBottom: 8 }}>
+                    <li key={r.id} style={{ marginBottom: 'var(--space-md)' }}>
                       <span className={r.result === 'sent' ? '' : 'warn'}>
                         <span style={{ whiteSpace: 'nowrap' }}>{jstDateTime(r.at)}</span>　{r.kind === 'disable' ? TM.kindDisable : (requests || []).find((q) => q.id === r.request_id)?.kind === 'change' ? TM.kindChange : TM.kindOrder}：{amanoResult(r)}
                       </span>
@@ -455,7 +455,7 @@ export default async function AdminPartner({ params, searchParams }) {
                           <div>{W.mailSubject}：{r.subject}</div>
                           <details>
                             <summary style={{ cursor: 'pointer' }}>{W.mailBody}</summary>
-                            <pre style={{ whiteSpace: 'pre-wrap', fontFamily: 'inherit', background: '#f6f8fa', padding: 12, borderRadius: 8, margin: '6px 0 0' }}>{r.body}</pre>
+                            <pre style={{ whiteSpace: 'pre-wrap', fontFamily: 'inherit', background: '#f6f8fa', padding: 'var(--space-lg)', borderRadius: 8, margin: '6px 0 0' }}>{r.body}</pre>
                           </details>
                         </div>
                       ) : r.result !== 'unset' ? (
@@ -503,14 +503,14 @@ export default async function AdminPartner({ params, searchParams }) {
                     ))}
                   </div>
                   {r.kind === 'change' && (
-                    <p className="small" style={{ margin: '2px 0 0' }}>
+                    <p className="small" style={{ margin: 'var(--space-xs) 0 0' }}>
                       {A.reqTarget}：{r.target || A.reqTargetAll}　{A.reqHours}：{r.open_time}〜{r.close_time}　{A.reqStart}：{r.start_on}
                     </p>
                   )}
-                  {r.note && <p className="small muted" style={{ margin: '2px 0 0' }}>{r.note}</p>}
-                  {r.status === 'pending' && r.kind === 'application' && <p className="small muted" style={{ margin: '2px 0 0' }}>{A.reqPendingWithApp}</p>}
+                  {r.note && <p className="small muted" style={{ margin: 'var(--space-xs) 0 0' }}>{r.note}</p>}
+                  {r.status === 'pending' && r.kind === 'application' && <p className="small muted" style={{ margin: 'var(--space-xs) 0 0' }}>{A.reqPendingWithApp}</p>}
                   {r.status === 'pending' && r.kind !== 'application' && (
-                    <form action={decideMachineRequest} className="form" style={{ marginTop: 8, marginBottom: 0 }}>
+                    <form action={decideMachineRequest} className="form" style={{ marginTop: 'var(--space-md)', marginBottom: 0 }}>
                       <input type="hidden" name="id" value={p.id} />
                       <input type="hidden" name="request" value={r.id} />
                       {r.kind === 'change' && r.target && btnMachines.length > 1 && (
@@ -528,7 +528,7 @@ export default async function AdminPartner({ params, searchParams }) {
                       )}
                       <label htmlFor={`rq_${r.id}`}>{A.reqNote}</label>
                       <input id={`rq_${r.id}`} name="note" type="text" maxLength={500} />
-                      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                      <div style={{ display: 'flex', gap: 'var(--space-md)', flexWrap: 'wrap' }}>
                         <ConfirmButton className="btn btn-primary" name="decision" value="approve" message={A.reqApproveConfirm}>
                           {A.reqApprove}
                         </ConfirmButton>
@@ -569,10 +569,10 @@ export default async function AdminPartner({ params, searchParams }) {
 
           {/* Termination (owner, 2026-12-09) */}
           {(['approved', 'active'].includes(p.status) || p.termination_on) && (
-            <div className={`card${p.termination_on && p.status !== 'terminated' ? ' card-warn' : ''}`} style={{ marginBottom: 16 }}>
+            <div className={`card${p.termination_on && p.status !== 'terminated' ? ' card-warn' : ''}`} style={{ marginBottom: 'var(--space-xl)' }}>
               <h2 style={{ marginTop: 0 }}>{p.status === 'terminated' ? TM.endedTitle : TM.title}</h2>
               {p.termination_on && (
-                <p className="small" style={{ margin: '0 0 8px' }}>
+                <p className="small" style={{ margin: '0 0 var(--space-md)' }}>
                   {TM.notice}：<span style={{ whiteSpace: 'nowrap' }}>{p.termination_notice_on}</span>　{TM.end}：<strong style={{ whiteSpace: 'nowrap' }}>{p.termination_on}</strong>　{TM.by}：{p.termination_by === 'shop' ? TM.byShop : TM.bySuzue}
                   {p.termination_note ? <><br />{p.termination_note}</> : null}
                 </p>
@@ -588,7 +588,7 @@ export default async function AdminPartner({ params, searchParams }) {
                     <input id="term_notice" name="notice" type="date" required defaultValue={p.termination_notice_on || jstToday()} style={{ maxWidth: 220 }} />
                     <label htmlFor="term_end">{TM.end}</label>
                     <input id="term_end" name="end" type="date" required defaultValue={p.termination_on || ''} style={{ maxWidth: 220 }} />
-                    <fieldset style={{ border: 0, padding: 0, margin: '8px 0' }}>
+                    <fieldset style={{ border: 0, padding: 0, margin: 'var(--space-md) 0' }}>
                       <legend style={{ fontWeight: 700 }}>{TM.by}</legend>
                       <label className="check"><input type="radio" name="by" value="shop" required defaultChecked={p.termination_by === 'shop'} /> <span>{TM.byShop}</span></label>
                       <label className="check"><input type="radio" name="by" value="suzue" defaultChecked={p.termination_by === 'suzue'} /> <span>{TM.bySuzue}</span></label>
@@ -598,13 +598,13 @@ export default async function AdminPartner({ params, searchParams }) {
                     <SubmitButton className="btn btn-line" confirm={TM.saveConfirm}>{TM.save}</SubmitButton>
                   </form>
                   {p.termination_on && p.termination_on <= jstToday() && (
-                    <form action={sendAmanoDisable} className="form" style={{ marginTop: 8 }}>
+                    <form action={sendAmanoDisable} className="form" style={{ marginTop: 'var(--space-md)' }}>
                       <input type="hidden" name="id" value={p.id} />
                       <ConfirmButton className="btn btn-line" message={TM.mailNowConfirm}>{TM.mailNow}</ConfirmButton>
                     </form>
                   )}
                   {p.termination_on && (
-                    <form action={cancelTermination} className="form" style={{ marginTop: 8 }}>
+                    <form action={cancelTermination} className="form" style={{ marginTop: 'var(--space-md)' }}>
                       <input type="hidden" name="id" value={p.id} />
                       <ConfirmButton className="btn btn-line" message={TM.cancelConfirm}>{TM.cancel}</ConfirmButton>
                     </form>
@@ -648,9 +648,9 @@ export default async function AdminPartner({ params, searchParams }) {
           )}
 
           {usage && (
-            <div className={`card${usage.no_usage ? ' card-warn' : ''}`} style={{ marginBottom: 16 }}>
+            <div className={`card${usage.no_usage ? ' card-warn' : ''}`} style={{ marginBottom: 'var(--space-xl)' }}>
               <h2 style={{ marginTop: 0 }}>{W.usageTitle}</h2>
-              <p style={{ margin: '0 0 4px' }}><strong className={usage.no_usage ? 'warn' : ''}>{usage.no_usage ? `⚠ ${W.noUsage}` : W.usageOk}</strong></p>
+              <p style={{ margin: '0 0 var(--space-sm)' }}><strong className={usage.no_usage ? 'warn' : ''}>{usage.no_usage ? `⚠ ${W.noUsage}` : W.usageOk}</strong></p>
               <p className="small" style={{ margin: 0 }}>
                 {W.lastUsed}：<span style={{ whiteSpace: 'nowrap' }}>{usage.last_used || W.never}</span>　{W.countedFrom}：<span style={{ whiteSpace: 'nowrap' }}>{usage.counted_from}</span>
               </p>

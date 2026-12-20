@@ -22,7 +22,7 @@ export default function ImportForm() {
       </form>
 
       {state?.error && (
-        <div className="alert is-error" role="alert" style={{ marginTop: 12 }}>
+        <div className="alert is-error" role="alert" style={{ marginTop: 'var(--space-lg)' }}>
           {state.error}
           {state.problems && (
             <ul className="small">
@@ -35,7 +35,7 @@ export default function ImportForm() {
       )}
 
       {state?.ok && (
-        <div style={{ marginTop: 12 }} aria-live="polite">
+        <div style={{ marginTop: 'var(--space-lg)' }} aria-live="polite">
           <p className="ok">{t.done}</p>
           <ul>
             <li>
@@ -62,10 +62,10 @@ export default function ImportForm() {
               !b.count ? B.none(m) :
               b.status === 'published' ? B.published(m, b.count) : B.drafted(m, b.count);
             return (
-              <div className={b.status === 'error' || b.status === 'incomplete' ? 'alert' : 'ok'} style={{ marginTop: 8 }}>
+              <div className={b.status === 'error' || b.status === 'incomplete' ? 'alert' : 'ok'} style={{ marginTop: 'var(--space-md)' }}>
                 <p style={{ margin: 0 }}>{msg}</p>
-                {b.mailErrors?.length > 0 && <p className="small" style={{ margin: '4px 0 0' }}>{B.mailErrors(b.mailErrors.join('、'))}</p>}
-                {b.error && b.status === 'published' && <p className="small" style={{ margin: '4px 0 0' }}>{B.error(b.error)}</p>}
+                {b.mailErrors?.length > 0 && <p className="small" style={{ margin: 'var(--space-sm) 0 0' }}>{B.mailErrors(b.mailErrors.join('、'))}</p>}
+                {b.error && b.status === 'published' && <p className="small" style={{ margin: 'var(--space-sm) 0 0' }}>{B.error(b.error)}</p>}
                 {b.status !== 'incomplete' && (
                   <p style={{ margin: '6px 0 0' }}>
                     <Link href="/admin/billing">{B.open}</Link>

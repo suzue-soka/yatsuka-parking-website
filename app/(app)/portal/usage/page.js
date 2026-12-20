@@ -73,7 +73,7 @@ export default async function Usage({ searchParams }) {
               <span className="tile-value num">{T.yen(yen(sumMonth.cost))}</span>
             </div>
           </div>
-          <p className="small muted" style={{ margin: '8px 0 12px' }}>{ym === thisMonth && (flat ? L.usage.provisional : t.provisional)}</p>
+          <p className="small muted" style={{ margin: 'var(--space-md) 0 var(--space-lg)' }}>{ym === thisMonth && (flat ? L.usage.provisional : t.provisional)}</p>
           <DailyUsage
             days={days}
             monthDays={monthDays}

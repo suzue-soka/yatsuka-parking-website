@@ -19,7 +19,7 @@ export default function FlatContractView({ c, F, T, billing = false, receipts = 
   ];
   return (
     <div className="card" style={{ marginBottom: 16 }}>
-      <h2 style={{ marginTop: 0, fontSize: 20 }}>{F.title}</h2>
+      <h2 style={{ marginTop: 0 }}>{F.title}</h2>
       <table className="kv">
         <tbody>
           {rows.map(([k, v]) => (

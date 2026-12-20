@@ -29,7 +29,7 @@ export default function OccupancyPanel({ lang, action, initial, countsNote }) {
 
   return (
     <div className="card" style={{ marginBottom: 16, ...(r.full ? { borderColor: 'var(--orange)' } : {}) }}>
-      <h2 style={{ marginTop: 0, fontSize: 20 }}>{t.title}</h2>
+      <h2 style={{ marginTop: 0 }}>{t.title}</h2>
       <div className="grid compact" style={{ marginBottom: 12 }}>
         <div className="card stat">
           <span className="small muted">{t.capacity}</span>

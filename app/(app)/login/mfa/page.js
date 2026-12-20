@@ -143,7 +143,7 @@ function Mfa() {
   if (state.loading) return <p>{t.loading}</p>;
   // Signing out first: /login sends a signed-in visitor straight back to this page (audit L2, 2026-12-13)
   const back = (
-    <form action="/auth/signout" method="post" className="form" style={{ marginTop: 12 }}>
+    <form action="/auth/signout" method="post" className="form" style={{ marginTop: 'var(--space-lg)' }}>
       <button className="btn btn-line" type="submit">{t.back}</button>
     </form>
   );
@@ -183,7 +183,7 @@ function Mfa() {
           )}
           <p>{t.scan}</p>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={state.qr} alt={t.qrAlt} width={200} height={200} style={{ background: '#fff', padding: 8, borderRadius: 8 }} />
+          <img src={state.qr} alt={t.qrAlt} width={200} height={200} style={{ background: '#fff', padding: 'var(--space-md)', borderRadius: 8 }} />
           <p className="small muted">
             {t.manual}
             <br />

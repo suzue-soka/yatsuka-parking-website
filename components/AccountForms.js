@@ -90,7 +90,7 @@ export default function AccountForms({ email }) {
   return (
     <div className="grid" style={{ alignItems: 'start' }}>
       <form className="card form" onSubmit={changeEmail}>
-        <h2 style={{ marginTop: 0, fontSize: 20 }}>{A.changeEmail}</h2>
+        <h2 style={{ marginTop: 0 }}>{A.changeEmail}</h2>
         <p className="small muted" style={{ margin: 0 }}>
           {A.email}：{email}
         </p>
@@ -108,7 +108,7 @@ export default function AccountForms({ email }) {
         </button>
       </form>
       <form className="card form" onSubmit={changePassword}>
-        <h2 style={{ marginTop: 0, fontSize: 20 }}>{A.changePw}</h2>
+        <h2 style={{ marginTop: 0 }}>{A.changePw}</h2>
         <label htmlFor="pw">{A.newPw}</label>
         <PasswordInput id="pw" name="pw" required autoComplete="new-password" />
         <label htmlFor="pw2">{A.newPw2}</label>

@@ -53,7 +53,7 @@ export default async function Billing({ searchParams }) {
 
       <div>
         <div className="card">
-          <h2 style={{ marginTop: 0, fontSize: 20 }}>{B.machineTitle}</h2>
+          <h2 style={{ marginTop: 0 }}>{B.machineTitle}</h2>
           {openList.map((open) => (
             <div className="request-box" key={open.id}>
               <h3 className="shipment-title">{open.status === 'approved' ? (open.kind === 'change' ? B.change.approvedTitle : B.approvedTitle) : open.kind === 'change' ? B.change.pendingTitle : B.pendingTitle}</h3>
@@ -61,7 +61,7 @@ export default async function Billing({ searchParams }) {
                   details and these settings go to Amano, and the shop orders from and pays Amano directly. */}
               <p className="small">{open.status === 'approved' ? (open.kind === 'change' ? B.change.approvedText : B.approvedText) : open.kind === 'change' ? B.change.pendingText : B.pendingText}</p>
               {open.kind === 'change' && (
-                <p className="small" style={{ margin: '0 0 4px' }}>
+                <p className="small" style={{ margin: '0 0 var(--space-sm)' }}>
                   {B.change.targetLabel}：{open.target || B.change.scopeAll}　{B.change.hours}：<span style={{ whiteSpace: 'nowrap' }}>{open.open_time}〜{open.close_time}</span>　{B.change.start}：<span style={{ whiteSpace: 'nowrap' }}>{open.start_on}</span>
                 </p>
               )}
@@ -74,7 +74,7 @@ export default async function Billing({ searchParams }) {
               </ul>
               {/* An approved request has already gone to Amano, so only a request still under review can be withdrawn here. */}
               {open.status === 'pending' && (
-                <form action={withdrawRequest} style={{ marginTop: 8 }}>
+                <form action={withdrawRequest} style={{ marginTop: 'var(--space-md)' }}>
                   <input type="hidden" name="request" value={open.id} />
                   <ConfirmButton className="btn btn-line" message={B.withdrawConfirm}>
                     {B.withdraw}
@@ -87,7 +87,7 @@ export default async function Billing({ searchParams }) {
             <>
               {lastRejected && <p className="small warn">{(lastRejected.kind === 'change' ? B.change.lastRejected : B.lastRejected)(lastRejected.note)}</p>}
               {/* Settings change with the simulator (owner, 2026-12-06) */}
-              <p style={{ margin: '0 0 12px' }}>
+              <p style={{ margin: '0 0 var(--space-lg)' }}>
                 <Link className="btn btn-outline-navy" href="/portal/settings">
                   {B.change.button}
                 </Link>

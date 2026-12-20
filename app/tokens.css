@@ -1,0 +1,94 @@
+/* Design tokens: every colour, size, layer and timing the site uses by name. Loaded first by globals.css.
+   Values are the brand colours and the sizes already in use (owner, 2026-12-21: keep colours, numbers and fonts). */
+:root {
+  --navy: #003870;
+  --navy-2: #0e4a8a;
+  --orange: #f27420;
+  --orange-text: #b8470b;
+  /* Text contrast of at least 4.5 (design audit, 2026-12-13): navy text on orange, orange text on navy */
+  --navy-on-orange: #002b57;
+  --orange-on-navy: #ff8a3d;
+  --grey: #5b6472;
+  --grey-2: #3a4556;
+  --line: #e3e7ed;
+  --line-2: #c3cad5;
+  /* Edge of an input field: at least 3:1 against white (Hallmark audit, 2026-12-16) */
+  --field-edge: #7d8798;
+  --bg: #f4f6f9;
+  --white: #ffffff;
+  --radius: 16px;
+  --font-sans: var(--font-noto), 'Hiragino Sans', 'Yu Gothic', sans-serif;
+  --font-num: var(--font-inter), var(--font-noto), sans-serif;
+
+  /* Design tokens (owner, 2026-12-21, UI UX Pro Max design-system audit H1). Role names from the skill's
+     generated system; the values are the brand colours and the sizes already in use, so adding them changes nothing. */
+  --color-primary: var(--navy);
+  --color-on-primary: var(--white);
+  --color-secondary: var(--navy-2);
+  --color-accent: var(--orange);
+  --color-on-accent: var(--navy-on-orange);
+  --color-background: var(--bg);
+  --color-foreground: var(--navy);
+  --color-card: var(--white);
+  --color-muted: #eef1f5;
+  --color-muted-foreground: var(--grey);
+  --color-border: var(--line);
+  --color-border-strong: var(--line-2);
+  --color-input: var(--field-edge);
+  --color-ring: var(--navy);
+  --color-row-hover: #f7f9fc;
+  --color-destructive: #b42318;
+  --color-destructive-bg: #fde7e5;
+  --color-warning: #8a5a00;
+  --color-warning-bg: #fdf0d5;
+  --color-success: #17603a;
+  --color-success-bg: #e3f4ea;
+  --space-xs: 2px;
+  --space-sm: 4px;
+  --space-md: 8px;
+  --space-lg: 12px;
+  --space-xl: 16px;
+  --space-2xl: 24px;
+  --space-3xl: 32px;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-pill: 999px;
+  --text-xs: 12px;
+  --text-sm: 13px;
+  --text-base: 14px;
+  --text-md: 16px;
+  --text-lg: 18px;
+  --text-xl: 20px;
+  --text-2xl: 22px; /* page title */
+  --text-3xl: 30px; /* KPI numbers */
+
+  /* Semantic tokens added in the CSS structure audit (owner, 2026-12-21): names for values the dashboards already
+     used as plain numbers. Every value is the one that was there, so nothing on screen changes. */
+  --toolbar-h: 61px;
+  --z-raised: 1;
+  --z-sticky: 2;
+  --z-popover: 30;
+  --z-overlay: 50;
+  --z-scrim: 55;
+  --z-drawer: 60;
+  --duration-fast: 0.15s;
+  --duration-base: 0.2s;
+  --duration-slow: 0.4s;
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.08);
+  --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.18);
+  --color-warning-text: #8f3708;
+  --color-warning-tint: #fff1e6;
+  --color-accent-tint: #fff8f2;
+  --color-changed-tint: #fff3e6;
+  --color-success-tint: #e6f3ec;
+  --color-success-border: #9fcdb3;
+  --color-danger: #a3231b;
+  --color-error-text: #b3261e;
+  --color-declined: #8a1f1f;
+  --color-chart-bar: #cbd8e8;
+  --color-chart-bar-hover: #6f8fb6;
+  --color-bar-track: #e3ebf5;
+  --color-surface-pale: #f3f5f8;
+  --color-on-navy-muted: #dce3ee;
+}

@@ -37,7 +37,7 @@ export default function AutoPublishToggle({ action, on, label, yes, no, ask, ask
       {asking && (
         <div className="confirm-box" role="alertdialog" aria-label={ask}>
           <p style={{ margin: '0 0 10px', fontWeight: 700 }}>{ask}</p>
-          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', gap: 'var(--space-md)', flexWrap: 'wrap' }}>
             <button type="submit" className="btn btn-primary">{askYes}</button>
             <button type="button" className="btn btn-line" autoFocus onClick={cancel}>{back}</button>
           </div>

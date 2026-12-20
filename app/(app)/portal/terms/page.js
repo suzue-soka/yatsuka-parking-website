@@ -37,7 +37,7 @@ export default async function Terms() {
       {flat && <FlatContractView c={flat} F={FP} T={T} billing />}
       <div className="grid" style={{ alignItems: 'start' }}>
         <div className="card">
-          <h2 style={{ marginTop: 0, fontSize: 20 }}>{current.length ? R.yourDiscounts : R.requested}</h2>
+          <h2 style={{ marginTop: 0 }}>{current.length ? R.yourDiscounts : R.requested}</h2>
           <ul>
             {current.length
               ? current.map((s) => (
@@ -57,7 +57,7 @@ export default async function Terms() {
           {/* Rule B (owner, 2026-11-30): replaces the volume-discount table. Not for flat-fee partners. */}
           {!flat && (
             <>
-              <h2 style={{ fontSize: 20 }}>{P.billing.title}</h2>
+              <h2>{P.billing.title}</h2>
               <ul>
                 {P.portalBilling.map((x) => (
                   <li key={x}>{x}</li>
@@ -67,14 +67,14 @@ export default async function Terms() {
           )}
         </div>
         <div className="card">
-          <h2 style={{ marginTop: 0, fontSize: 20 }}>{R.paymentTitle}</h2>
+          <h2 style={{ marginTop: 0 }}>{R.paymentTitle}</h2>
           <ul>
             {/* The first line is about the monthly invoice, which a flat-fee shop does not get (audit P12) */}
             {(flat ? R.payment.slice(1) : R.payment).map((x) => (
               <li key={x}>{x}</li>
             ))}
           </ul>
-          <h2 style={{ fontSize: 20 }}>{P.conditionsTitle}</h2>
+          <h2>{P.conditionsTitle}</h2>
           <ul>
             {/* The last two conditions (month-end transfer, cancellation after 2 months unpaid) are already
                 under お支払い on this page (owner, 2026-12-06: each fact once on a page) */}

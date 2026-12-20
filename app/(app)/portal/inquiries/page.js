@@ -38,7 +38,7 @@ export default async function Inquiries({ searchParams }) {
           </form>
         </div>
         <div className="card">
-          <h2 style={{ marginTop: 0, fontSize: 20 }}>{Q.list}</h2>
+          <h2 style={{ marginTop: 0 }}>{Q.list}</h2>
           {(list || []).length === 0 && <p className="small muted">{Q.none}</p>}
           {(list || []).map((q) => (
             <div key={q.id} style={{ borderTop: '1px solid var(--line)', padding: '10px 0' }}>
@@ -46,7 +46,7 @@ export default async function Inquiries({ searchParams }) {
                 {jstDateTime(q.created_at)} · <span className={q.status === 'closed' ? 'ok' : 'warn'}>{Q.st[q.status]}</span>
               </p>
               <strong>{q.subject}</strong>
-              <p className="small" style={{ whiteSpace: 'pre-wrap', margin: '4px 0' }}>
+              <p className="small" style={{ whiteSpace: 'pre-wrap', margin: 'var(--space-sm) 0' }}>
                 {q.body}
               </p>
               {q.admin_note && (
