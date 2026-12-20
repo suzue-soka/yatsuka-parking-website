@@ -14,6 +14,7 @@ import TableSearch from '@/components/admin/TableSearch';
 import { amsText } from '@/lib/content/ams';
 import { canInvoice } from '@/lib/ams-report';
 import { yen } from '@/lib/dates';
+import HelpTitle from '@/components/HelpTitle';
 
 const nowrap = { whiteSpace: 'nowrap' };
 
@@ -45,8 +46,7 @@ export default async function HourlyPage({ searchParams }) {
 
       {/* AMS reports: unpaid exits and accidents (owner, 2026-12-02) */}
       <div className="card">
-        <h2 style={{ marginTop: 0 }}>{A.title}</h2>
-        <p className="small muted" style={{ marginTop: 0 }}>{A.intro}</p>
+        <HelpTitle help={A.intro} style={{ marginTop: 0 }}>{A.title}</HelpTitle>
         <div className="table-wrap">
           <TableSearch count={(cases || []).length}>
 <table className="adm-table">

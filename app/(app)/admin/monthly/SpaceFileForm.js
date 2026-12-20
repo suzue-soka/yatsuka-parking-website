@@ -6,6 +6,7 @@ import { useActionState } from 'react';
 import { readSpaceFile } from './actions';
 import { useLang } from '@/components/LangProvider';
 import { parkDirectText } from '@/lib/content/parkdirect';
+import HelpTitle from '@/components/HelpTitle';
 
 const num = { whiteSpace: 'nowrap' };
 
@@ -88,9 +89,7 @@ export default function SpaceFileForm() {
   const [state, action, pending] = useActionState(readSpaceFile, null);
   return (
     <div className="card">
-      <h2 style={{ marginTop: 0 }}>{t.spaceTitle}</h2>
-      <p className="small muted">{t.intro}</p>
-      <p className="small muted">{t.how}</p>
+      <HelpTitle help={[t.intro, t.how]} style={{ marginTop: 0 }}>{t.spaceTitle}</HelpTitle>
       <form action={action} className="form">
         <label htmlFor="file">{t.file}</label>
         <input id="file" name="file" type="file" accept=".csv,text/csv" required />

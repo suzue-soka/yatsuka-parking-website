@@ -108,6 +108,10 @@ Service colours in the admin: hourly navy, monthly `--grey-2`, partner stores or
   transition is switched off under `prefers-reduced-motion: reduce`.
 - Phone menu open: the page behind does not scroll (`is-menu`) and Tab stays inside the menu.
 - A phone number, ID or amount never breaks across lines (`white-space: nowrap`).
+- Help text under a title (owner, 2026-12-21): an explanation of how a card or page works goes behind a (?)
+  button after the title, never as a paragraph under it. Use `components/HelpTitle.js` (`help` = text or list
+  of paragraphs; `PageTitle` takes `help` too). Click or tap opens the box under the title; a second click, Esc
+  or a click outside closes it. Status lines, empty states, warnings and field notes stay visible.
 - Errors: `.alert.is-error` (destructive colours). Status labels: `pd-pill` with `is-paid` / `is-unpaid` /
   `is-overdue` / `is-cancelled`.
 - Lists of invoices that grow every year get the year selector `components/YearPicker.js` (shown from 2 years).
@@ -186,6 +190,7 @@ Components: `components/portal/PortalFrame.js`, `components/admin/AdminFrame.js`
 | Quick actions, fault line, news | `pd-actions`, `pd-action`, `pd-fault`, `pd-news` |
 | Key-value list, split bar | `pd-kv`, `pd-split`, `pd-sw` (`c0`-`c3`) |
 | Empty state, loading | `pd-empty`, `pd-skel` |
+| Help behind (?) | `help-btn`, `help-box` (`components/HelpTitle.js`) |
 | Tabs (pill style) | `pd-tabs` |
 | Year selector | `pd-years` (`components/YearPicker.js`) |
 | Yes / no switch | `switch-row`, `switch` (`components/Switch.js`) |
@@ -205,6 +210,7 @@ once); KPI tiles = numbers only. No bullet bar for monthly vs 128 (owner: Park D
 | 2026-12-21 | Interactive: layering, phone menu, focus, 44 px, hover, loading, reduced motion | PR 293 |
 | 2026-12-21 | CSS structure (`--stack nextjs`): skeleton jump, TableSearch jump | PR 294 |
 | 2026-12-21 | CSS structure: `tokens.css`, `dashboard.css` split, `!important` removed | PR 295 |
+| 2026-12-21 | Long texts under titles moved behind (?); Park Direct emails card overlap | this PR |
 
 Known and left as is: about 190 inline layout styles in admin pages; off-scale values that are not on the
 token steps; Noto Sans SC font CSS loads on every page (not raised with the owner yet).

@@ -6,6 +6,7 @@ import { useActionState } from 'react';
 import { loadCustomerList } from './actions';
 import { useLang } from '@/components/LangProvider';
 import { parkDirectText } from '@/lib/content/parkdirect';
+import HelpTitle from '@/components/HelpTitle';
 
 const num = { whiteSpace: 'nowrap' };
 
@@ -14,8 +15,7 @@ export default function CustomerListForm() {
   const [state, action, pending] = useActionState(loadCustomerList, null);
   return (
     <div className="card">
-      <h2 style={{ marginTop: 0 }}>{t.title}</h2>
-      <p className="small muted">{t.intro}</p>
+      <HelpTitle help={t.intro} style={{ marginTop: 0 }}>{t.title}</HelpTitle>
       <form action={action} className="form">
         <label htmlFor="customer-file">{t.file}</label>
         <input id="customer-file" name="file" type="file" accept=".csv,text/csv" required />
