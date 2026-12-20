@@ -10,6 +10,7 @@ import { occupancyText } from '@/lib/content/occupancy';
 import { loadOccupancy } from '@/lib/occupancy';
 import { saveOccupancy } from '../actions';
 import Link from 'next/link';
+import TableSearch from '@/components/admin/TableSearch';
 import { amsText } from '@/lib/content/ams';
 import { canInvoice } from '@/lib/ams-report';
 import { yen } from '@/lib/dates';
@@ -43,11 +44,12 @@ export default async function HourlyPage({ searchParams }) {
       <OccupancyPanel lang={lang} action={saveOccupancy} initial={occ} countsNote={countsNote} />
 
       {/* AMS reports: unpaid exits and accidents (owner, 2026-12-02) */}
-      <div className="card" style={{ marginTop: 16 }}>
-        <h2 style={{ marginTop: 0, fontSize: 20 }}>{A.title}</h2>
+      <div className="card">
+        <h2 style={{ marginTop: 0 }}>{A.title}</h2>
         <p className="small muted" style={{ marginTop: 0 }}>{A.intro}</p>
         <div className="table-wrap">
-          <table className="adm-table">
+          <TableSearch>
+<table className="adm-table">
             <thead>
               <tr>
                 {A.th.map((h) => (
@@ -81,6 +83,7 @@ export default async function HourlyPage({ searchParams }) {
               ))}
             </tbody>
           </table>
+</TableSearch>
         </div>
       </div>
     </section>

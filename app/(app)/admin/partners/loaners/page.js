@@ -71,8 +71,8 @@ export default async function LoanersPage({ searchParams }) {
         </p>
       ) : (
         <>
-          <div className="card" style={{ marginBottom: 16 }}>
-            <h2 style={{ marginTop: 0, fontSize: 20 }}>{R.title}</h2>
+          <div className="card">
+            <h2 style={{ marginTop: 0 }}>{R.title}</h2>
             {list.length === 0 ? (
               <p className="small muted">{R.empty}</p>
             ) : (
@@ -172,8 +172,8 @@ export default async function LoanersPage({ searchParams }) {
             </form>
           </div>
 
-          <div className="card" style={{ marginBottom: 16 }} id="lend">
-            <h2 style={{ marginTop: 0, fontSize: 20 }}>{editLoan ? L.editTitle : L.title}</h2>
+          <div className="card" id="lend">
+            <h2 style={{ marginTop: 0 }}>{editLoan ? L.editTitle : L.title}</h2>
             {list.length === 0 ? (
               <p className="small muted">{L.needMachine}</p>
             ) : (
@@ -216,7 +216,7 @@ export default async function LoanersPage({ searchParams }) {
           </div>
 
           <div className="card">
-            <h2 style={{ marginTop: 0, fontSize: 20 }}>{H.title}</h2>
+            <h2 style={{ marginTop: 0 }}>{H.title}</h2>
             {loanList.length === 0 ? (
               <p className="small muted" style={{ marginBottom: 0 }}>
                 {H.empty}

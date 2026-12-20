@@ -30,7 +30,7 @@ function Result({ state }) {
         ))}
       </div>
 
-      <h3 style={{ fontSize: 16, marginBottom: 4 }}>{t.reasonsTitle}</h3>
+      <h3 style={{ marginBottom: 4 }}>{t.reasonsTitle}</h3>
       <ul className="small" style={{ marginTop: 0 }}>
         {s.reasons.map((r) => (
           <li key={r.name}>
@@ -52,7 +52,7 @@ function Result({ state }) {
         </div>
       )}
 
-      <h3 style={{ fontSize: 16, marginBottom: 4 }}>{t.cancelTitle}</h3>
+      <h3 style={{ marginBottom: 4 }}>{t.cancelTitle}</h3>
       {s.cancellations.length === 0 ? (
         <p className="small muted" style={{ marginTop: 0 }}>{t.cancelNone}</p>
       ) : (
@@ -88,7 +88,7 @@ export default function SpaceFileForm() {
   const [state, action, pending] = useActionState(readSpaceFile, null);
   return (
     <div className="card">
-      <h2 style={{ marginTop: 0, fontSize: 18 }}>{t.spaceTitle}</h2>
+      <h2 style={{ marginTop: 0 }}>{t.spaceTitle}</h2>
       <p className="small muted">{t.intro}</p>
       <p className="small muted">{t.how}</p>
       <form action={action} className="form">
@@ -99,7 +99,7 @@ export default function SpaceFileForm() {
         </button>
       </form>
       {state?.error && (
-        <div className="alert" role="alert" style={{ marginTop: 12 }}>
+        <div className="alert is-error" role="alert" style={{ marginTop: 12 }}>
           {state.error}
         </div>
       )}

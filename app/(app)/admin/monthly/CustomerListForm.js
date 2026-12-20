@@ -14,7 +14,7 @@ export default function CustomerListForm() {
   const [state, action, pending] = useActionState(loadCustomerList, null);
   return (
     <div className="card">
-      <h2 style={{ marginTop: 0, fontSize: 18 }}>{t.title}</h2>
+      <h2 style={{ marginTop: 0 }}>{t.title}</h2>
       <p className="small muted">{t.intro}</p>
       <form action={action} className="form">
         <label htmlFor="customer-file">{t.file}</label>
@@ -24,7 +24,7 @@ export default function CustomerListForm() {
         </button>
       </form>
       {state?.error && (
-        <div className="alert" role="alert" style={{ marginTop: 12 }}>
+        <div className="alert is-error" role="alert" style={{ marginTop: 12 }}>
           {state.error}
         </div>
       )}

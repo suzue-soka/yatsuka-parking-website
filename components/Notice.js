@@ -5,7 +5,7 @@ import { plainError } from '@/lib/content/admin-ask';
 export default function Notice({ sp, o, extra = {}, lang, detail = true }) {
   if (sp?.ok) return <p className="ok">{extra[sp.ok] || o.saved}</p>;
   if (sp?.warn) return <p className="alert" role="alert">{(extra[sp.wk] || extra.warnPrefix || o.error) + sp.warn}</p>;
-  if (sp?.err) return <p className="alert" role="alert">{lang ? plainError(lang, sp.err, detail) : o.error + sp.err}</p>;
+  if (sp?.err) return <p className="alert is-error" role="alert">{lang ? plainError(lang, sp.err, detail) : o.error + sp.err}</p>;
   return null;
 }
 
@@ -13,6 +13,6 @@ export default function Notice({ sp, o, extra = {}, lang, detail = true }) {
 export function AmanoNotice({ sp, A }) {
   if (sp?.amano === 'sent') return <p className="ok">{A.amanoSent}</p>;
   if (sp?.amano === 'unset') return <p className="alert" role="alert">{A.amanoUnset}</p>;
-  if (sp?.amano === 'failed') return <p className="alert" role="alert">{A.amanoFailed + (sp.amanoErr || '')}</p>;
+  if (sp?.amano === 'failed') return <p className="alert is-error" role="alert">{A.amanoFailed + (sp.amanoErr || '')}</p>;
   return null;
 }

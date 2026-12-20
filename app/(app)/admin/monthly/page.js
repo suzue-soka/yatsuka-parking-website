@@ -70,14 +70,14 @@ export default async function MonthlyPage({ searchParams }) {
       {sp?.ok === 'status' && <p className="ok">{L.statusSaved}</p>}
       {sp?.ok === 'applied' && <p className="ok">{L.applied(Number(sp.n) || 0)}</p>}
       {sp?.ok === 'kana' && <p className="ok">{L.kanaSaved}</p>}
-      {sp?.err === 'kana' && <p className="alert" role="alert">{L.kanaBad}</p>}
-      {sp?.err && sp.err !== 'kana' && <p className="alert" role="alert">{plainError(lang, sp.err)}</p>}
+      {sp?.err === 'kana' && <p className="alert is-error" role="alert">{L.kanaBad}</p>}
+      {sp?.err && sp.err !== 'kana' && <p className="alert is-error" role="alert">{plainError(lang, sp.err)}</p>}
 
-      <div className="card" style={{ marginBottom: 16 }}>
-        <h2 style={{ marginTop: 0, fontSize: 20 }}>{L.title}</h2>
+      <div className="card">
+        <h2 style={{ marginTop: 0 }}>{L.title}</h2>
         <p className="small muted" style={{ marginTop: 0 }}>{L.formula}</p>
         {error ? (
-          <p className="alert" role="alert">{L.notReady}</p>
+          <p className="alert is-error" role="alert">{L.notReady}</p>
         ) : (
           <>
             <div className="grid compact" style={{ marginBottom: 12 }}>
@@ -113,7 +113,7 @@ export default async function MonthlyPage({ searchParams }) {
       {/* Loading and Park Direct mail come before the long list of cars (owner, 2026-12-21, audit item 1) */}
       <div className="mc-tools">
         <div className="card">
-          <h2 style={{ marginTop: 0, fontSize: 18 }}>{N.title}</h2>
+          <h2 style={{ marginTop: 0 }}>{N.title}</h2>
           <p className="small muted">{N.intro}</p>
           {!notices?.length ? (
             <p className="small muted" style={{ marginBottom: 0 }}>{N.none}</p>
@@ -146,14 +146,14 @@ export default async function MonthlyPage({ searchParams }) {
         <CustomerListForm />
         <SpaceFileForm />
         <div className="card">
-          <h2 style={{ marginTop: 0, fontSize: 18 }}>{t.platesTitle}</h2>
+          <h2 style={{ marginTop: 0 }}>{t.platesTitle}</h2>
           <p className="small" style={{ marginBottom: 0 }}>{t.plates}</p>
         </div>
       </div>
 
       {!error && list.length > 0 && (
-        <div className="card" style={{ marginTop: 16 }}>
-          <h2 style={{ marginTop: 0, fontSize: 20 }}>{L.listTitle}</h2>
+        <div className="card">
+          <h2 style={{ marginTop: 0 }}>{L.listTitle}</h2>
                   <CarFilter F={{ search: Q.filter.search, all: Q.filter.all, none: Q.filter.none }} status={L.status} lang={lang}>
                   <div className="table-wrap">
                     <table className="adm-table">

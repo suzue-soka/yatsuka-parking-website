@@ -2,6 +2,7 @@ import { requireAdmin } from '@/lib/admin-guard';
 import PageTitle from '@/components/portal/PageTitle';
 import ConfirmButton from '@/components/ConfirmButton';
 import InvoiceLines from '@/components/InvoiceLines';
+import TableSearch from '@/components/admin/TableSearch';
 import { getAppLang } from '@/lib/app-lang';
 import { amsText, invLabels } from '@/lib/content/ams';
 import { askText, plainError } from '@/lib/content/admin-ask';
@@ -35,10 +36,10 @@ export default async function GeneralInvoices({ searchParams }) {
     <section className="wrap section app-page pd-page">
       <PageTitle title={A.genTitle} />
       {okMsg && <p className="ok">{okMsg}</p>}
-      {errMsg && <p className="alert" role="alert">{errMsg}</p>}
+      {errMsg && <p className="alert is-error" role="alert">{errMsg}</p>}
 
-      <div className="card" style={{ marginBottom: 16 }}>
-        <h2 style={{ marginTop: 0, fontSize: 20 }}>{A.genCreate}</h2>
+      <div className="card">
+        <h2 style={{ marginTop: 0 }}>{A.genCreate}</h2>
         <form action={issueGeneralInvoice} className="form" style={{ marginBottom: 0 }}>
           <label htmlFor="name">{A.recipient}</label>
           <input id="name" name="name" required />
@@ -58,11 +59,12 @@ export default async function GeneralInvoices({ searchParams }) {
       </div>
 
       <div className="card">
-        <h2 style={{ marginTop: 0, fontSize: 20 }}>{A.invoices}</h2>
+        <h2 style={{ marginTop: 0 }}>{A.invoices}</h2>
         {(invoices || []).length === 0 ? (
           <p className="muted" style={{ marginBottom: 0 }}>{A.genNone}</p>
         ) : (
-          <div className="table-wrap">
+          <TableSearch>
+<div className="table-wrap">
             <table className="adm-table">
               <tbody>
                 {invoices.map((i) => (
@@ -92,6 +94,7 @@ export default async function GeneralInvoices({ searchParams }) {
               </tbody>
             </table>
           </div>
+</TableSearch>
         )}
       </div>
     </section>

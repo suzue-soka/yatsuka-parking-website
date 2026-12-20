@@ -1,6 +1,7 @@
 import { requireAdmin } from '@/lib/admin-guard';
 import PageTitle from '@/components/portal/PageTitle';
 import SortableTable from '@/components/SortableTable';
+import TableSearch from '@/components/admin/TableSearch';
 import ImportForm from './ImportForm';
 import { jstDateTime } from '@/lib/dates';
 import { getAppLang } from '@/lib/app-lang';
@@ -28,10 +29,11 @@ export default async function ImportPage() {
     <section className="wrap section app-page pd-page svc-partners">
       <PageTitle title={t.title} />
       <ImportForm />
-      <div className="card" style={{ marginTop: 16 }}>
-        <h2 style={{ marginTop: 0, fontSize: 20 }}>{a.runs}</h2>
+      <div className="card">
+        <h2 style={{ marginTop: 0 }}>{a.runs}</h2>
         <div className="table-wrap">
-          <SortableTable>
+          <TableSearch>
+<SortableTable>
             <table className="adm-table">
               <thead>
                 <tr>
@@ -72,10 +74,11 @@ export default async function ImportPage() {
               </tbody>
             </table>
           </SortableTable>
+</TableSearch>
         </div>
       </div>
-      <div className="card" style={{ marginTop: 16 }}>
-        <h2 style={{ marginTop: 0, fontSize: 18 }}>{t.rulesTitle}</h2>
+      <div className="card">
+        <h2 style={{ marginTop: 0 }}>{t.rulesTitle}</h2>
         <ul className="small">
           {t.rules.map((r) => (
             <li key={r}>{r}</li>
