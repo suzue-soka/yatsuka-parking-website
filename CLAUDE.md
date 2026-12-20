@@ -58,6 +58,7 @@ The aim is to follow the rules that exist, not to add new ones.
 
 ## Website
 
+- Before any UI or CSS work, read `design-system/MASTER.md` (plain CSS only, tokens, rules, audit history).
 - Each fact appears once on a page. Before adding text, read the whole page in ja/en/zh, including
   conditional notes; remove the older copy or do not add the new one.
 - When a text changes, change every copy of it (Claude Doc, sign PDF, site) before reporting done.
