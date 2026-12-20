@@ -210,7 +210,7 @@ once); KPI tiles = numbers only. No bullet bar for monthly vs 128 (owner: Park D
 | 2026-12-21 | Interactive: layering, phone menu, focus, 44 px, hover, loading, reduced motion | PR 293 |
 | 2026-12-21 | CSS structure (`--stack nextjs`): skeleton jump, TableSearch jump | PR 294 |
 | 2026-12-21 | CSS structure: `tokens.css`, `dashboard.css` split, `!important` removed | PR 295 |
-| 2026-12-21 | Long texts under titles moved behind (?); Park Direct emails card overlap | this PR |
+| 2026-12-21 | Long texts under titles moved behind (?); Park Direct emails card overlap | PR 297 |
 
 Known and left as is: about 190 inline layout styles in admin pages; off-scale values that are not on the
 token steps; Noto Sans SC font CSS loads on every page (not raised with the owner yet).
