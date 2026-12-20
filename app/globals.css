@@ -5965,3 +5965,21 @@ p {
 .st-table { min-width: 0; width: 100%; }
 .st-table td:first-child { white-space: normal; overflow-wrap: anywhere; }
 @media (max-width: 559px) { .st-table th, .st-table td { padding: 8px 6px; } }
+
+/* Admin home, UI UX Pro Max audit (owner, 2026-12-20, items 2 to 7) */
+.dz-asof { display: block; margin-top: 2px; }
+/* 3: links at least 44 px tall to tap */
+.pd-admin .panel-bar-side,
+.pd-admin .dz-call a,
+.pd-admin .dz-import > a { display: inline-flex; align-items: center; min-height: 44px; }
+.pd-admin .pd-nav-item.pd-nav-sub { min-height: 44px; }
+/* 4: one menu on phones; the admin menu (☰) and its profile menu replace the site menu and footer */
+@media (max-width: 899px) {
+  body:has(.pd-admin) .menu-btn,
+  body:has(.pd-admin) .footer { display: none; }
+}
+/* 5: the free spaces part is hatched, like its key beside the big number; small parts stay visible */
+.pd-admin .dz-rest { background: repeating-linear-gradient(135deg, #d5dce6 0 3px, #f3f5f8 3px 7px); }
+.pd-admin .dz-seg { min-width: 8px; }
+/* 7: frames keep their own height on computers instead of stretching to the taller one */
+.pd-admin .svc-pair { align-items: start; }

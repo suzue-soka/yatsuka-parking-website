@@ -83,6 +83,8 @@ export default async function AdminHome({ searchParams }) {
   const month = T.month(ym);
   const D = dashText(lang);
   const ot = occupancyText(lang);
+  // When the counts behind the spaces left were taken (typed by hand until Amano's data comes in), as on /admin/hourly.
+  const countsAsOf = occ.countsAt ? (occ.source === 'amano' ? ot.amanoAt : ot.manualAt)(jstDateTime(occ.countsAt)) : null;
   const timesOwn = occ.timesCars == null || occ.ownCars == null ? null : occ.timesCars + occ.ownCars;
   // All 300 spaces: kept for monthly contracts, kept for the car share and 鈴江 cars, hourly cars inside. What is left of the bar is the hourly spaces left (the big number).
   const spaces = [
@@ -123,6 +125,7 @@ export default async function AdminHome({ searchParams }) {
               {o2.hourlyLeft == null ? '—' : Math.max(o2.hourlyLeft, 0)}
               {o2.full && <span className="dz-big-note">{t.hourlyFull}</span>}
             </span>
+            {countsAsOf && <span className="small muted dz-asof">{countsAsOf}</span>}
           </div>
           <StackBar total={TOTAL_SPACES} parts={spaces} label={D.spaces(TOTAL_SPACES)} />
           <h3 className="panel-sub">{t.noticesTitle}</h3>
