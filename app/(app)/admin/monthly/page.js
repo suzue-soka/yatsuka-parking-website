@@ -3,12 +3,12 @@ import PageTitle from '@/components/portal/PageTitle';
 import SubmitButton from '@/components/SubmitButton';
 import SpaceFileForm from './SpaceFileForm';
 import CustomerListForm from './CustomerListForm';
-import { setCarStatus, applyCount } from './actions';
+import { setCarStatus, applyCount, setCarKana } from './actions';
 import CarFilter from './CarFilter';
 import { askText, plainError } from '@/lib/content/admin-ask';
 import { getAppLang } from '@/lib/app-lang';
 import { parkDirectText } from '@/lib/content/parkdirect';
-import { summarize, plateText } from '@/lib/monthly-cars';
+import { summarize, plateText, plateKey } from '@/lib/monthly-cars';
 
 export async function generateMetadata() {
   return { title: parkDirectText(await getAppLang()).title, robots: { index: false, follow: false } };
@@ -30,7 +30,7 @@ export default async function MonthlyPage({ searchParams }) {
 
   const { data: cars, error } = await supabase
     .from('monthly_cars')
-    .select('id, source, status, customer_name, space_no, vehicle, plate_office, plate_class, plate_kana, plate_number, start_date, note')
+    .select('id, source, status, customer_name, customer_kana, kana_auto, moved_from, space_no, vehicle, plate_office, plate_class, plate_kana, plate_number, start_date, note')
     .order('source')
     .order('id');
   const { data: occ } = await supabase.from('parking_occupancy').select('monthly_contracts').eq('id', 1).maybeSingle();
@@ -43,6 +43,10 @@ export default async function MonthlyPage({ searchParams }) {
   const N = t.notices;
   const list = cars || [];
   const s = summarize(list);
+  // Park Direct's list is what goes to Amano's Control monitor (owner, 2026-12-20): without a whole plate
+  // a car is not a monthly car there. Only the plate is flagged.
+  const noMonitor = new Set(list.filter((c) => c.source === 'parkdirect' && c.status === 'active' && !plateKey(c)).map((c) => c.id));
+  const noteValue = (c, key) => new RegExp(`${key}:(.+)`).exec(c.note || '')?.[1] || null;
 
   const statusButton = (c, status, label) => (
     <form action={setCarStatus} style={{ display: 'inline-block', margin: '0 6px 6px 0' }}>
@@ -65,7 +69,9 @@ export default async function MonthlyPage({ searchParams }) {
       {sp?.ok === 'release' && <p className="alert" role="alert">{L.release}</p>}
       {sp?.ok === 'status' && <p className="ok">{L.statusSaved}</p>}
       {sp?.ok === 'applied' && <p className="ok">{L.applied(Number(sp.n) || 0)}</p>}
-      {sp?.err && <p className="alert" role="alert">{plainError(lang, sp.err)}</p>}
+      {sp?.ok === 'kana' && <p className="ok">{L.kanaSaved}</p>}
+      {sp?.err === 'kana' && <p className="alert" role="alert">{L.kanaBad}</p>}
+      {sp?.err && sp.err !== 'kana' && <p className="alert" role="alert">{plainError(lang, sp.err)}</p>}
 
       <div className="card" style={{ marginBottom: 16 }}>
         <h2 style={{ marginTop: 0, fontSize: 20 }}>{L.title}</h2>
@@ -88,7 +94,7 @@ export default async function MonthlyPage({ searchParams }) {
             </div>
             <p className="small" style={{ marginTop: 0 }}>{L.otherCounts(s.moved, s.cancelled)}</p>
             {s.duplicateIds.size > 0 && <p className="alert" role="alert">{L.duplicate}</p>}
-            {s.noPlate.length > 0 && <p className="small warn">{L.noPlate(s.noPlate.length)}</p>}
+            {noMonitor.size > 0 && <p className="alert" role="alert">{L.noMonitorList(noMonitor.size)}</p>}
 
             <p style={{ marginBottom: 8 }}>{panel == null ? L.panelNone : L.panelNow(panel)}</p>
             {list.length === 0 ? (
@@ -116,16 +122,37 @@ export default async function MonthlyPage({ searchParams }) {
                     {list.map((c) => (
                       <tr key={c.id} data-status={c.status} className={c.status === 'active' ? undefined : 'is-ended'}>
                         <td style={num} data-label={L.th[0]}>{L[c.source]}</td>
-                        <td className="c-a" data-label={L.th[1]}>{c.customer_name}</td>
+                        <td className="c-a" data-label={L.th[1]}>
+                          {c.customer_name}
+                          {c.source === 'parkdirect' && (
+                            <div className="small muted">
+                              {c.customer_kana || L.kanaNone}
+                              {c.customer_kana && c.kana_auto && <span className="warn">（{L.kanaAuto}）</span>}
+                            </div>
+                          )}
+                          {c.moved_from && <div className="small muted">{L.movedFrom(c.moved_from)}</div>}
+                          {c.source === 'parkdirect' && c.status === 'active' && (
+                            <details className="small">
+                              <summary>{L.kanaEdit}</summary>
+                              <form action={setCarKana} style={{ display: 'flex', gap: 6, marginTop: 4 }}>
+                                <input type="hidden" name="id" value={c.id} />
+                                <input name="kana" defaultValue={c.customer_kana || ''} aria-label={L.kanaEdit} lang="ja" style={{ minWidth: 0 }} />
+                                <SubmitButton className="btn btn-line">{L.kanaSave}</SubmitButton>
+                              </form>
+                            </details>
+                          )}
+                        </td>
                         <td style={num} data-label={L.th[2]}>{c.space_no || ''}</td>
                         <td data-label={L.th[3]}>{c.vehicle || ''}</td>
                         <td data-label={L.th[4]}>
                           <span style={num}>{plateText(c)}</span>
-                          {c.status === 'active' && !plateText(c) && <span className="warn">{L.noPlateMark}</span>}
-                          {s.duplicateIds.has(c.id) && <strong className="warn">　{L.duplicateMark}</strong>}
-                          {/plate-changed:(.+)/.exec(c.note || '') && (
-                            <div className="small warn">{L.plateChanged(/plate-changed:(.+)/.exec(c.note)[1])}</div>
+                          {noMonitor.has(c.id) ? (
+                            <strong className="warn" style={{ display: 'block' }}>{L.noMonitor}</strong>
+                          ) : (
+                            c.status === 'active' && !plateText(c) && <span className="warn">{L.noPlateMark}</span>
                           )}
+                          {noteValue(c, 'plate-text') && <div className="small muted">{L.pageShows(noteValue(c, 'plate-text'))}</div>}
+                          {s.duplicateIds.has(c.id) && <strong className="warn">　{L.duplicateMark}</strong>}
                         </td>
                         <td style={num} data-label={L.th[5]}>{c.start_date ? c.start_date.replaceAll('-', '/') : ''}</td>
                         <td className="c-s" data-label={L.th[6]}>{L.status[c.status]}</td>

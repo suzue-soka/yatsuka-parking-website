@@ -101,3 +101,12 @@ test('upload plan: insert new, update changed, report missing, never touch missi
   assert.deepEqual(plan.missing.map((m) => m.id), [3]);
   assert.equal(planUpload(cars, []).inserts.length, 2);
 });
+
+test('upload plan: an empty フリガナ in the file keeps the stored one; Park Direct’s replaces it', () => {
+  const { cars } = parseCustomerList(file([person('A1', '契約者')]), '2026-12-01');
+  const stored = { ...cars[0], id: 1, customer_kana: 'テスト' };
+  assert.equal(planUpload([{ ...cars[0], customer_kana: null }], [stored]).unchanged, 1);
+  assert.deepEqual(planUpload([{ ...cars[0], customer_kana: 'ヤマダ' }], [stored]).updates, [
+    { id: 1, patch: { customer_kana: 'ヤマダ', kana_auto: false }, statusChanged: false },
+  ]);
+});
