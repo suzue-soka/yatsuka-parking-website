@@ -1,6 +1,6 @@
 'use client';
 
-// Admin frame (owner, 2026-12-11): the same frame as the partner portal (docs/brand-system.md).
+// Admin frame (owner, 2026-12-11): the same frame as the partner portal (design-system/MASTER.md).
 // Sidebar on desktop, slide-in menu on phones; the partner store pages are indented under 提携店舗.
 // No bell: the to-do counts on the admin home are the notices. Profile menu: email and log out.
 import { useEffect, useRef, useState } from 'react';
