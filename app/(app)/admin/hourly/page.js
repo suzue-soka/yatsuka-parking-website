@@ -48,7 +48,7 @@ export default async function HourlyPage({ searchParams }) {
         <h2 style={{ marginTop: 0 }}>{A.title}</h2>
         <p className="small muted" style={{ marginTop: 0 }}>{A.intro}</p>
         <div className="table-wrap">
-          <TableSearch>
+          <TableSearch count={(cases || []).length}>
 <table className="adm-table">
             <thead>
               <tr>

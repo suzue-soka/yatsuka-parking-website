@@ -74,7 +74,7 @@ export default async function GeneralInvoices({ searchParams }) {
         {(invoices || []).length === 0 ? (
           <p className="muted" style={{ marginBottom: 0 }}>{A.genNone}</p>
         ) : (
-          <TableSearch>
+          <TableSearch count={invoices.length}>
 <div className="table-wrap">
             <table className="adm-table">
               <tbody>
