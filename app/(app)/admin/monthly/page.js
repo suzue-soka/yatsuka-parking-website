@@ -9,6 +9,7 @@ import { askText, plainError } from '@/lib/content/admin-ask';
 import { getAppLang } from '@/lib/app-lang';
 import { parkDirectText } from '@/lib/content/parkdirect';
 import { summarize, plateText, plateKey } from '@/lib/monthly-cars';
+import HelpTitle from '@/components/HelpTitle';
 
 export async function generateMetadata() {
   return { title: parkDirectText(await getAppLang()).title, robots: { index: false, follow: false } };
@@ -113,8 +114,7 @@ export default async function MonthlyPage({ searchParams }) {
       {/* Loading and Park Direct mail come before the long list of cars (owner, 2026-12-21, audit item 1) */}
       <div className="mc-tools">
         <div className="card">
-          <h2 style={{ marginTop: 0 }}>{N.title}</h2>
-          <p className="small muted">{N.intro}</p>
+          <HelpTitle help={N.intro} style={{ marginTop: 0 }}>{N.title}</HelpTitle>
           {!notices?.length ? (
             <p className="small muted" style={{ marginBottom: 0 }}>{N.none}</p>
           ) : (
@@ -146,8 +146,7 @@ export default async function MonthlyPage({ searchParams }) {
         <CustomerListForm />
         <SpaceFileForm />
         <div className="card">
-          <h2 style={{ marginTop: 0 }}>{t.platesTitle}</h2>
-          <p className="small" style={{ marginBottom: 0 }}>{t.plates}</p>
+          <HelpTitle help={t.plates} style={{ margin: 0 }}>{t.platesTitle}</HelpTitle>
         </div>
       </div>
 

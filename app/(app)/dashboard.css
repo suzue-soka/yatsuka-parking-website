@@ -3196,3 +3196,42 @@ html:has(.pd-shell.is-menu) { overflow: hidden; }
 .pd-skel-card { height: 180px; }
 @media (prefers-reduced-motion: reduce) { .pd-skel span { animation: none; }
   .pd-shell *, .pd-shell *::before, .pd-shell *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; } }
+/* ---------- Help behind a (?) button next to a title (owner, 2026-12-21) ----------
+   components/HelpTitle.js. The icon is 18 px, the tap area 44 px; negative margins keep the title line height. */
+.help-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin: -12px -10px -12px -6px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: none;
+  color: var(--grey);
+  vertical-align: middle;
+  cursor: pointer;
+}
+.help-btn:hover,
+.help-btn[aria-expanded='true'] { color: var(--navy); }
+.help-box {
+  margin: var(--space-md) 0 var(--space-lg);
+  padding: var(--space-md) var(--space-lg);
+  border-radius: var(--radius-md);
+  background: var(--color-muted);
+  color: var(--grey-2);
+  font-size: var(--text-sm);
+  line-height: 1.6;
+}
+.help-box[hidden] { display: none; }
+.help-box p { margin: 0; }
+.help-box p + p { margin-top: var(--space-md); }
+
+/* Park Direct emails card on /admin/monthly (owner, 2026-12-21): in a half-width card the table is drawn as cards
+   with no header row, so the 70vh scroll box only cut rows off under the card text. Below 641 px it grows instead. */
+.pd-admin .mc-tools > .card { container: mccard / inline-size; }
+@container mccard (max-width: 640px) {
+  .pd-admin .table-wrap:has(> .adm-table),
+  .pd-admin .table-wrap:has(> * > .adm-table),
+  .pd-admin .table-wrap:has(> * > * > .adm-table) { max-height: none; overflow: visible; }
+}

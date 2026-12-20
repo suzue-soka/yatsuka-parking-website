@@ -56,14 +56,13 @@ export default async function LoanersPage({ searchParams }) {
 
   return (
     <section className="wrap section app-page pd-page svc-partners">
-      <PageTitle title={t.title} />
+      <PageTitle title={t.title} help={t.intro} />
       {sp?.ok && t.saved[sp.ok] && <p className="ok">{t.saved[sp.ok]}</p>}
       {errMsg && (
         <p className="alert" role="alert">
           {errMsg}
         </p>
       )}
-      <p className="small muted">{t.intro}</p>
 
       {error ? (
         <p className="alert" role="alert">

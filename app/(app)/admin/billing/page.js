@@ -19,6 +19,7 @@ import { dashText } from '@/lib/content/dashboard';
 import ScrollToHash from '@/components/ScrollToHash';
 import YearPicker, { yearsFrom } from '@/components/YearPicker';
 import { saveAutoPublish, createDraftsNow, publishDrafts, redoDrafts, confirmPaymentInline, settleShortfallAction, settleExcessAction, publishBalanceAction, discardBalanceAction } from './actions';
+import HelpTitle from '@/components/HelpTitle';
 
 export const dynamic = 'force-dynamic';
 export async function generateMetadata() {
@@ -114,7 +115,7 @@ export default async function AdminBilling({ searchParams }) {
 
   return (
     <section className="wrap section app-page pd-page svc-partners">
-      <PageTitle title={t.title} />
+      <PageTitle title={t.title} help={t.rule} />
       <Notice
         lang={lang}
         sp={sp}
@@ -129,14 +130,10 @@ export default async function AdminBilling({ searchParams }) {
           mail: t.publishedMailErr(n, ''),
         }}
       />
-      <p className="small muted">{t.rule}</p>
 
       <div className="card">
-        <h2 style={{ marginTop: 0 }}>{t.autoTitle}</h2>
+        <HelpTitle help={t.autoHint} style={{ marginTop: 0 }}>{t.autoTitle}</HelpTitle>
         <AutoPublishToggle action={saveAutoPublish} on={!!settings?.auto_publish} label={t.auto} yes={dashText(lang).yes} no={dashText(lang).no} ask={Q.autoOn} askYes={Q.autoYes} back={Q.back} />
-        <p className="small muted" style={{ marginBottom: 0 }}>
-          {t.autoHint}
-        </p>
       </div>
 
       {sections.length === 0 && (

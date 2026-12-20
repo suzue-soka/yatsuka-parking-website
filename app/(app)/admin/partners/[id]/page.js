@@ -34,6 +34,7 @@ import { askText } from '@/lib/content/admin-ask';
 import { markDate } from '@/lib/mark-date';
 import { parsePaperQty, paperText, paperQtyOf } from '@/lib/paper-order';
 import { getContent } from '@/lib/content';
+import HelpTitle from '@/components/HelpTitle';
 
 const paperNames = (l) => getContent(l).validator.paper.items.map((x) => x.name);
 
@@ -393,8 +394,7 @@ export default async function AdminPartner({ params, searchParams }) {
           {/* The shop buys from Amano, so 鈴江 records the start of service by hand (owner, 2026-12-06) */}
           {p.status === 'approved' && (
             <div className="card">
-              <h2 style={{ marginTop: 0 }}>{A.serviceTitle}</h2>
-              <p className="small muted" style={{ marginTop: 0 }}>{W.serviceAuto} {A.serviceHint}</p>
+              <HelpTitle help={[W.serviceAuto, A.serviceHint]} style={{ marginTop: 0 }}>{A.serviceTitle}</HelpTitle>
               <form action={putInService} className="form">
                 <input type="hidden" name="id" value={p.id} />
                 <label htmlFor="service_from">{A.serviceFrom}</label>
@@ -437,8 +437,7 @@ export default async function AdminPartner({ params, searchParams }) {
           {/* Owner's flow (2026-11-30): the approval emails Amano automatically; this sends it again. */}
           {(requests || []).some((r) => r.status === 'approved') && (
             <div className="card">
-              <h2 style={{ marginTop: 0 }}>{A.amanoTitle2}</h2>
-              <p className="small muted">{A.amanoResendHint}</p>
+              <HelpTitle help={A.amanoResendHint} style={{ marginTop: 0 }}>{A.amanoTitle2}</HelpTitle>
               <h3 style={{ margin: 'var(--space-md) 0 var(--space-sm)' }}>{W.amanoLog}</h3>
               {(amanoLog || []).length ? (
                 <ul className="small" style={{ paddingLeft: 20, margin: '0 0 var(--space-lg)' }}>
@@ -478,8 +477,7 @@ export default async function AdminPartner({ params, searchParams }) {
 
           {(accounts || []).length > 0 && (
             <div className="card">
-              <h2 style={{ marginTop: 0 }}>{A.mfaTitle}</h2>
-              <p className="small muted">{A.mfaHint}</p>
+              <HelpTitle help={A.mfaHint} style={{ marginTop: 0 }}>{A.mfaTitle}</HelpTitle>
               <form action={resetPartnerMfa} className="form" style={{ marginBottom: 0 }}>
                 <input type="hidden" name="id" value={p.id} />
                 <ConfirmButton className="btn btn-line" message={A.mfaResetConfirm}>
@@ -570,7 +568,11 @@ export default async function AdminPartner({ params, searchParams }) {
           {/* Termination (owner, 2026-12-09) */}
           {(['approved', 'active'].includes(p.status) || p.termination_on) && (
             <div className={`card${p.termination_on && p.status !== 'terminated' ? ' card-warn' : ''}`} style={{ marginBottom: 'var(--space-xl)' }}>
-              <h2 style={{ marginTop: 0 }}>{p.status === 'terminated' ? TM.endedTitle : TM.title}</h2>
+              {p.status === 'terminated' ? (
+                <h2 style={{ marginTop: 0 }}>{TM.endedTitle}</h2>
+              ) : (
+                <HelpTitle help={TM.hint} style={{ marginTop: 0 }}>{TM.title}</HelpTitle>
+              )}
               {p.termination_on && (
                 <p className="small" style={{ margin: '0 0 var(--space-md)' }}>
                   {TM.notice}：<span style={{ whiteSpace: 'nowrap' }}>{p.termination_notice_on}</span>　{TM.end}：<strong style={{ whiteSpace: 'nowrap' }}>{p.termination_on}</strong>　{TM.by}：{p.termination_by === 'shop' ? TM.byShop : TM.bySuzue}
@@ -581,7 +583,7 @@ export default async function AdminPartner({ params, searchParams }) {
                 <p className="small" style={{ margin: 0 }}>{TM.ended(p.disabled_on)}</p>
               ) : !p.amano_disable_mailed_at ? (
                 <>
-                  <p className="small muted" style={{ marginTop: 0 }}>{p.termination_on ? TM.mailWait(p.termination_on) : TM.hint}</p>
+                  {p.termination_on && <p className="small muted" style={{ marginTop: 0 }}>{TM.mailWait(p.termination_on)}</p>}
                   <form action={scheduleTermination} className="form">
                     <input type="hidden" name="id" value={p.id} />
                     <label htmlFor="term_notice">{TM.notice}</label>

@@ -8,6 +8,7 @@ import { flatFee, flatTotal, toMonthInput, termInfo } from '@/lib/flat-fee';
 import { saveFlatContract, deleteFlatContract, inviteFlatPartner, confirmFlatReceipt, deleteFlatReceipt } from './flat-actions';
 import { jstToday } from '@/lib/dates';
 import { plainError } from '@/lib/content/admin-ask';
+import HelpTitle from '@/components/HelpTitle';
 
 // Admin: a partner's flat-fee contracts (owner, 2026-12-02), its real use for negotiation, and the
 // portal invitation for stores that never applied online.
@@ -18,8 +19,7 @@ export default function FlatContractCard({ p, contracts, accounts, rows = [], sp
   const inline = { marginRight: 6 };
   return (
     <div className="card" id="flat" style={{ marginBottom: 'var(--space-xl)' }}>
-      <h2 style={{ marginTop: 0 }}>{F.title}</h2>
-      <p className="small muted">{F.intro}</p>
+      <HelpTitle help={F.intro} style={{ marginTop: 0 }}>{F.title}</HelpTitle>
       {sp?.flatErr && (
         <p className="alert" role="alert">
           {F.errors[sp.flatErr] || plainError(lang, sp.flatErr)}

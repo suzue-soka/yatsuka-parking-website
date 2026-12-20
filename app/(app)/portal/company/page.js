@@ -14,6 +14,7 @@ import { logoUrl } from '@/components/PartnerLogoBox';
 import Switch from '@/components/Switch';
 import StatusBadge from '@/components/StatusBadge';
 import { dashText } from '@/lib/content/dashboard';
+import HelpTitle from '@/components/HelpTitle';
 
 export const dynamic = 'force-dynamic';
 export async function generateMetadata() {
@@ -84,8 +85,7 @@ export default async function Company({ searchParams }) {
 
           {/* Logo for the home page logo box; Suzue approves it before it shows (owner, 2026-12-04) */}
           <div id="logo" className="card" style={{ marginTop: 'var(--space-xl)' }}>
-            <h2 style={{ marginTop: 0 }}>{C.logoTitle}</h2>
-            <p className="small muted">{C.logoNote}</p>
+            <HelpTitle help={C.logoNote} style={{ marginTop: 0 }}>{C.logoTitle}</HelpTitle>
             {sp?.ok === 'logoSent' && <p className="ok">{C.logoSent}</p>}
             <div className="logo-previews">
               {p.logo_path && (
