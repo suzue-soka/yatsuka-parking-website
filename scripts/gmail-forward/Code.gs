@@ -7,8 +7,16 @@
 // Each sent thread gets a Gmail label (yatsuka/...), so it is sent once. A source whose secret is not set
 // in the script properties is skipped. Run setup() once to create the trigger.
 // Replaces scripts/parkdirect-gmail/Code.gs (PR 26): install only this one.
+//
+// The same file is installed in admin@suzue-soka.co.jp (owner, 2026-12-21). Only there:
+//   - mails that reached admin@ as automatic forwarding copies from suzue.soka@gmail.com are skipped (that
+//     mailbox keeps its copy and its own script already sends it); mails sent straight to admin@ are sent;
+//   - each sent thread also gets the mailbox's own label (adminLabel below; the labels already exist in admin@).
+// In suzue.soka@gmail.com the script does exactly what it did before.
 
 const SITE = 'https://www.yatsuka-parking.jp';
+const ADMIN_MAILBOX = 'admin@suzue-soka.co.jp';
+const FORWARDING_MAILBOX = 'suzue.soka@gmail.com';
 
 const SOURCES = [
   {
@@ -17,6 +25,7 @@ const SOURCES = [
     from: 'no-reply@amano-ams.jp',
     path: '/api/ams/ingest',
     secret: 'AMS_INGEST_SECRET',
+    adminLabel: '1 駐車場/AMS対応報告',
     payload: (m) => ({ gmailId: m.getId(), subject: m.getSubject(), body: m.getPlainBody() }),
   },
   {
@@ -25,6 +34,7 @@ const SOURCES = [
     from: 'notice@transfer.hennge.com',
     path: '/api/ams/hennge-code',
     secret: 'AMS_INGEST_SECRET',
+    adminLabel: '1 駐車場/AMS対応報告',
     payload: (m) => ({ gmailId: m.getId(), subject: m.getSubject(), body: m.getPlainBody(), date: m.getDate().toISOString() }),
   },
   {
@@ -33,12 +43,14 @@ const SOURCES = [
     from: 'no-reply@park-direct.jp',
     path: '/api/parkdirect/notify',
     secret: 'PARKDIRECT_SYNC_SECRET',
+    adminLabel: '1 駐車場/Park Direct',
     payload: (m) => ({ id: m.getId(), subject: m.getSubject(), body: m.getPlainBody(), date: m.getDate().toISOString() }),
   },
 ];
 
 function forwardAll() {
   const props = PropertiesService.getScriptProperties();
+  const inAdmin = String(Session.getEffectiveUser().getEmail() || '').toLowerCase() === ADMIN_MAILBOX;
   for (const s of SOURCES) {
     const secret = props.getProperty(s.secret);
     if (!secret) {
@@ -47,9 +59,16 @@ function forwardAll() {
     }
     const label = GmailApp.getUserLabelByName(s.label) || GmailApp.createLabel(s.label);
     const threads = GmailApp.search(`${s.query} -label:${s.label.replace(/\//g, '-')}`, 0, 20);
+    const adminLabel = inAdmin ? GmailApp.getUserLabelByName(s.adminLabel) : null;
+    if (inAdmin && !adminLabel) console.log(`label ${s.adminLabel} not found in ${ADMIN_MAILBOX}: not applied`);
     for (const thread of threads) {
       let ok = true;
+      let sent = false;
       for (const m of thread.getMessages()) {
+        if (inAdmin && forwardedFrom(m, FORWARDING_MAILBOX)) {
+          console.log(`skipped ${m.getId()}: copy forwarded from ${FORWARDING_MAILBOX}, sent by that mailbox's script`);
+          continue;
+        }
         // Security audit findings 9 and 11 (2026-12-16): the real sender address, not the From text, and a
         // DKIM signature of the sender's own domain that Gmail checked. Anything else is skipped and logged.
         if (!fromSender(m, s.from)) {
@@ -65,8 +84,10 @@ function forwardAll() {
         });
         console.log(`${s.path} ${m.getSubject()} -> ${res.getResponseCode()} ${res.getContentText().slice(0, 200)}`);
         if (res.getResponseCode() !== 200) ok = false;
+        else sent = true;
       }
       if (ok) thread.addLabel(label);
+      if (ok && sent && adminLabel) thread.addLabel(adminLabel);
     }
   }
 }
@@ -93,6 +114,19 @@ function fromSender(m, address) {
       const i = p.match(/header\.(?:i|d)=@?([a-z0-9.-]+)/);
       return p.startsWith('dkim=pass') && i && i[1] === domain;
     });
+}
+
+// True when the message reached this mailbox through Gmail's automatic forwarding from `address`. Gmail keeps the
+// original delivery headers on the forwarded copy (Delivered-To and "Received: ... for <address>") and adds
+// X-Forwarded-For / X-Forwarded-To; a mail sent straight to admin@ has none of them for `address`. Only these
+// delivery headers are read, never To/Cc, so a mail addressed to both mailboxes is still sent from both.
+function forwardedFrom(m, address) {
+  const raw = m.getRawContent();
+  const head = raw.slice(0, raw.search(/\r?\n\r?\n/)).replace(/\r?\n[ \t]+/g, ' ').toLowerCase();
+  const a = address.toLowerCase();
+  return head.split(/\r?\n/).some((l) =>
+    (/^(delivered-to|x-forwarded-for|x-forwarded-to):/.test(l) && l.includes(a)) ||
+    (/^received:/.test(l) && l.includes(`for <${a}>`)));
 }
 
 function setup() {
