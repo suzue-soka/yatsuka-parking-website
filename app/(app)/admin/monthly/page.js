@@ -1,15 +1,19 @@
+import Link from 'next/link';
 import { requireAdmin } from '@/lib/admin-guard';
 import PageTitle from '@/components/portal/PageTitle';
 import SubmitButton from '@/components/SubmitButton';
 import SpaceFileForm from './SpaceFileForm';
 import CustomerListForm from './CustomerListForm';
-import { setCarStatus, applyCount, setCarKana } from './actions';
-import CarFilter from './CarFilter';
-import { askText, plainError } from '@/lib/content/admin-ask';
+import { applyCount, setCarKana, setApprovalMode, approveRequest } from './actions';
+import TableSearch from '@/components/admin/TableSearch';
+import { plainError } from '@/lib/content/admin-ask';
 import { getAppLang } from '@/lib/app-lang';
 import { parkDirectText } from '@/lib/content/parkdirect';
-import { summarize, plateText, plateKey } from '@/lib/monthly-cars';
+import { monthlyListsText } from '@/lib/content/monthly-lists';
+import { summarize, plateText } from '@/lib/monthly-cars';
+import { flagContext, requestFlags, isClean, monitorRow, missingFields, MONITOR_REQUIRED } from '@/lib/monthly-requests';
 import HelpTitle from '@/components/HelpTitle';
+import { createAdminClient } from '@/lib/supabase/admin';
 
 export async function generateMetadata() {
   return { title: parkDirectText(await getAppLang()).title, robots: { index: false, follow: false } };
@@ -18,61 +22,97 @@ export const dynamic = 'force-dynamic';
 
 const num = { whiteSpace: 'nowrap' };
 const jst = (iso) => new Date(iso).toLocaleString('sv-SE', { timeZone: 'Asia/Tokyo' }).slice(0, 16).replaceAll('-', '/');
+const day = (iso) => (iso ? iso.replaceAll('-', '/') : '');
+const TABS = ['new', 'incomplete', 'cancel', 'active'];
+const MONITOR_SOURCES = ['parkdirect', 'times', 'sze'];
+const PD_MAIL = 'info_pd_cl@nealle.com';
 
-// Admin: monthly contract cars (owner, 2026-12-01). Park Direct's contracts and 鈴江's own monthly
-// customers in one list; active monthly contracts = active Park Direct cars + active 鈴江 cars.
+// Admin: monthly contracts as 4 lists (owner, 2026-12-21). 1 new applications (every source passes here),
+// 2 incomplete Park Direct data, 3 cancellations (information only), 4 active contracts = the Control Monitor
+// upload list (Park Direct + Times + 鈴江's own car). No row buttons: 鈴江 never cancels a contract.
 export default async function MonthlyPage({ searchParams }) {
-  const { supabase, claims } = await requireAdmin();
+  const { supabase } = await requireAdmin();
   const lang = await getAppLang();
   const t = parkDirectText(lang);
   const L = t.list;
-  const Q = askText(lang);
+  const M = monthlyListsText(lang);
   const sp = await searchParams;
+  const tab = TABS.includes(sp?.tab) ? sp.tab : 'new';
 
-  const { data: cars, error } = await supabase
-    .from('monthly_cars')
-    .select('id, source, status, customer_name, customer_kana, kana_auto, moved_from, space_no, vehicle, plate_office, plate_class, plate_kana, plate_number, start_date, note')
-    .order('source')
-    .order('id');
-  const { data: occ } = await supabase.from('parking_occupancy').select('monthly_contracts').eq('id', 1).maybeSingle();
+  const [{ data: cars, error }, { data: occ }, { data: notices }, { data: requests }, { data: settings }, ctx] = await Promise.all([
+    supabase.from('monthly_cars').select('*').order('id'),
+    supabase.from('parking_occupancy').select('monthly_contracts').eq('id', 1).maybeSingle(),
+    supabase.from('parkdirect_notices').select('id, kind, space_no, date_text, received_at, synced_at, sync_detail').order('received_at', { ascending: false }).limit(10),
+    supabase.from('monthly_requests').select('*').in('state', ['open', 'queued', 'sent']).order('created_at'),
+    supabase.from('monthly_settings').select('approval_mode, mode_changed_at, mode_changed_by').eq('id', 1).maybeSingle(),
+    flagContext(supabase),
+  ]);
   const panel = occ?.monthly_contracts ?? null;
-  const { data: notices } = await supabase
-    .from('parkdirect_notices')
-    .select('id, kind, space_no, date_text, received_at, synced_at, sync_detail')
-    .order('received_at', { ascending: false })
-    .limit(10);
   const N = t.notices;
   const list = cars || [];
   const s = summarize(list);
-  // Park Direct's list is what goes to Amano's Control monitor (owner, 2026-12-20): without a whole plate
-  // a car is not a monthly car there. Only the plate is flagged.
-  const noMonitor = new Set(list.filter((c) => c.source === 'parkdirect' && c.status === 'active' && !plateKey(c)).map((c) => c.id));
-  const noteValue = (c, key) => new RegExp(`${key}:(.+)`).exec(c.note || '')?.[1] || null;
+  const accounts = ctx.accounts;
 
-  const statusButton = (c, status, label) => (
-    <form action={setCarStatus}>
-      <input type="hidden" name="id" value={c.id} />
-      <input type="hidden" name="source" value={c.source} />
-      <input type="hidden" name="status" value={status} />
-      <SubmitButton
-        className={status === 'cancelled' ? 'btn btn-danger' : 'btn btn-line'}
-        confirm={status === 'moved' ? Q.carMoved(c.customer_name || '') : status === 'cancelled' ? Q.carCancelled(c.customer_name || '') : undefined}
-      >
-        {label}
-      </SubmitButton>
-    </form>
-  );
+  let changedBy = '';
+  if (settings?.mode_changed_by) {
+    const { data: u } = await createAdminClient().auth.admin.getUserById(settings.mode_changed_by);
+    changedBy = u?.user?.email || '';
+  }
+  const auto = settings?.approval_mode === 'auto';
+  const modeName = auto ? M.mode.auto : M.mode.manual;
+
+  // List 1: open requests with their flags, then approved Park Direct ones waiting for the PC or the contract.
+  const reqRows = (requests || []).map((r) => ({ r, flags: r.state === 'open' ? requestFlags(r, ctx.forRequest(r)) : [] }));
+  // List 2: active Park Direct contracts missing a Control Monitor field, or with a guessed reading.
+  const pdActive = list.filter((c) => c.source === 'parkdirect' && c.status === 'active');
+  const incomplete = pdActive
+    .map((c) => ({ c, missing: missingFields(c) }))
+    .filter((x) => x.missing.length || (x.c.customer_kana && x.c.kana_auto));
+  // List 3: Park Direct contracts with a cancellation date, newest first.
+  const cancels = list
+    .filter((c) => c.source === 'parkdirect' && (c.status === 'cancelled' || c.cancel_date))
+    .sort((a, b) => String(b.cancel_date || '').localeCompare(String(a.cancel_date || '')));
+  // List 4: the Control Monitor list.
+  const active = list.filter((c) => c.status === 'active' && MONITOR_SOURCES.includes(c.source)).sort((a, b) => (a.pass_no ?? 1e9) - (b.pass_no ?? 1e9));
+  const counts = { new: reqRows.length, incomplete: incomplete.length, cancel: cancels.length, active: active.length };
+
+  const flagText = (f) => {
+    const v = M.req.flags[f.code];
+    const names = (f.fields || []).map((k) => M.field[k]).join('、');
+    return typeof v === 'function' ? v(names) : v;
+  };
+  const sizeCell = (r) => {
+    if (r.source === 'parkdirect') {
+      return (
+        <>
+          {r.length_mm || r.width_mm ? <span style={num}>{`${r.length_mm ?? '—'} × ${r.width_mm ?? '—'} mm`}</span> : null}
+          {r.pd_fit && <div className="small">{M.req.pdFit(r.pd_fit)}</div>}
+          <div className="small muted">{M.req.notChecked}</div>
+        </>
+      );
+    }
+    return <span className="small">{M.req.sizeLine(r.length_mm ?? '—', r.width_mm ?? '—', r.height_mm ?? '—', r.weight_kg ?? '—')}</span>;
+  };
+  const mailHref = (() => {
+    const rows = incomplete
+      .filter((x) => x.missing.some((k) => k !== 'kana'))
+      .map((x) => M.inc.mailRow(x.c.space_no || '—', x.missing.filter((k) => k !== 'kana').map((k) => monthlyListsText('ja').monitorField[k]).join('、')))
+      .join('\n');
+    return rows ? `mailto:${PD_MAIL}?subject=${encodeURIComponent(M.inc.mailSubject)}&body=${encodeURIComponent(M.inc.mailBody(rows))}` : null;
+  })();
 
   return (
     <section className="wrap section app-page pd-page svc-monthly">
       <PageTitle title={t.title} />
 
-      {sp?.ok === 'release' && <p className="alert" role="alert">{L.release}</p>}
-      {sp?.ok === 'status' && <p className="ok">{L.statusSaved}</p>}
       {sp?.ok === 'applied' && <p className="ok">{L.applied(Number(sp.n) || 0)}</p>}
       {sp?.ok === 'kana' && <p className="ok">{L.kanaSaved}</p>}
+      {sp?.ok === 'approved' && <p className="ok">{M.req.approved}</p>}
+      {sp?.ok === 'mode' && <p className="ok">{M.mode.saved}</p>}
       {sp?.err === 'kana' && <p className="alert is-error" role="alert">{L.kanaBad}</p>}
-      {sp?.err && sp.err !== 'kana' && <p className="alert is-error" role="alert">{plainError(lang, sp.err)}</p>}
+      {sp?.err === 'flagged' && <p className="alert is-error" role="alert">{M.req.errFlagged}</p>}
+      {sp?.err === 'request' && <p className="alert is-error" role="alert">{M.req.errRequest}</p>}
+      {sp?.err && !['kana', 'flagged', 'request'].includes(sp.err) && <p className="alert is-error" role="alert">{plainError(lang, sp.err)}</p>}
 
       <div className="card">
         <h2 style={{ marginTop: 0 }}>{L.title}</h2>
@@ -93,10 +133,7 @@ export default async function MonthlyPage({ searchParams }) {
                 </div>
               ))}
             </div>
-            <p className="small" style={{ marginTop: 0 }}>{L.otherCounts(s.moved, s.cancelled)}</p>
-            {s.duplicateIds.size > 0 && <p className="alert" role="alert">{L.duplicate}</p>}
-            {noMonitor.size > 0 && <p className="alert" role="alert">{L.noMonitorList(noMonitor.size)}</p>}
-
+            <p className="small" style={{ marginTop: 0 }}>{L.otherCounts(0, s.cancelled)}</p>
             <p style={{ marginBottom: 'var(--space-md)' }}>{panel == null ? L.panelNone : L.panelNow(panel)}</p>
             {list.length === 0 ? (
               <p className="small muted" style={{ marginBottom: 0 }}>{L.empty}</p>
@@ -111,7 +148,7 @@ export default async function MonthlyPage({ searchParams }) {
         )}
       </div>
 
-      {/* Loading and Park Direct mail come before the long list of cars (owner, 2026-12-21, audit item 1) */}
+      {/* Loading and Park Direct mail come before the long lists (owner, 2026-12-21, audit item 1) */}
       <div className="mc-tools">
         <div className="card">
           <HelpTitle help={N.intro} style={{ marginTop: 0 }}>{N.title}</HelpTitle>
@@ -150,73 +187,230 @@ export default async function MonthlyPage({ searchParams }) {
         </div>
       </div>
 
-      {!error && list.length > 0 && (
+      <nav className="pd-tabs mc-tabs" aria-label={L.listTitle}>
+        {TABS.map((k) => (
+          <Link key={k} href={`/admin/monthly?tab=${k}`} className={k === tab ? 'is-current' : undefined} aria-current={k === tab ? 'page' : undefined}>
+            {M.tabs[k]} <span className="mc-count">{counts[k]}</span>
+          </Link>
+        ))}
+        <Link href="/admin/monthly/fleet" className="mc-fleet-link">{M.fleetLink}</Link>
+      </nav>
+
+      {tab === 'new' && (
         <div className="card">
-          <h2 style={{ marginTop: 0 }}>{L.listTitle}</h2>
-                  <CarFilter F={{ search: Q.filter.search, all: Q.filter.all, none: Q.filter.none }} status={L.status} lang={lang}>
-                  <div className="table-wrap">
-                    <table className="adm-table">
-                      <thead>
-                        <tr>
-                          {L.th.map((h) => (
-                            <th key={h}>{h}</th>
+          <HelpTitle help={M.req.help} style={{ marginTop: 0 }}>{M.req.title}</HelpTitle>
+          <div className="mc-mode">
+            <HelpTitle as="h3" help={M.mode.help} style={{ margin: 0 }}>{M.mode.title}</HelpTitle>
+            <p style={{ margin: 0 }}>
+              <strong>{settings?.mode_changed_at ? M.mode.changed(modeName, changedBy, jst(settings.mode_changed_at)) : M.mode.never}</strong>
+            </p>
+            <form action={setApprovalMode}>
+              <input type="hidden" name="mode" value={auto ? 'manual' : 'auto'} />
+              <SubmitButton className="btn btn-line" confirm={auto ? undefined : M.mode.switchTo(M.mode.auto)}>
+                {M.mode.switchTo(auto ? M.mode.manual : M.mode.auto)}
+              </SubmitButton>
+            </form>
+          </div>
+          {reqRows.length === 0 ? (
+            <p className="pd-empty">{M.req.none}</p>
+          ) : (
+            <div className="table-wrap">
+              <table className="adm-table mc-req">
+                <thead>
+                  <tr>
+                    {M.req.th.map((h) => (
+                      <th key={h}>{h}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {reqRows.map(({ r, flags }) => {
+                    const a = accounts.get(r.fleet_account_id);
+                    const car = r.car_id ? list.find((c) => c.id === r.car_id) : null;
+                    const clean = isClean(flags);
+                    return (
+                      <tr key={r.id}>
+                        <td style={num} data-label={M.req.th[0]}>
+                          {M.source[r.source]}
+                          <div className="small muted">{M.req.kind[r.kind]}</div>
+                        </td>
+                        <td style={num} data-label={M.req.th[1]}>{jst(r.created_at)}</td>
+                        <td className="c-a" data-label={M.req.th[2]}>
+                          {r.source === 'parkdirect' ? r.customer_name : a?.contact_name || a?.name || ''}
+                          <div className="small muted">{(r.source === 'parkdirect' ? r.customer_kana : a?.contact_kana) || ''}</div>
+                          {r.pd_status && <div className="small">{r.pd_status}</div>}
+                        </td>
+                        <td style={num} data-label={M.req.th[3]}>
+                          {r.space_no ? M.req.space(r.space_no) : car?.pass_no ? M.req.pass(car.pass_no) : ''}
+                        </td>
+                        <td data-label={M.req.th[4]}>
+                          <span style={num}>{plateText(r)}</span>
+                          {car && <div className="small muted" style={num}>← {plateText(car)}</div>}
+                          {r.vehicle && <div className="small muted">{r.vehicle}</div>}
+                        </td>
+                        <td data-label={M.req.th[5]}>{sizeCell(r)}</td>
+                        <td data-label={M.req.th[6]}>
+                          {r.state === 'open' ? (
+                            flags.length === 0 ? (
+                              <span className="pd-pill is-paid">{M.req.ok}</span>
+                            ) : (
+                              <ul className="mc-flags">
+                                {flags.map((f) => (
+                                  <li key={f.code} className={f.red ? 'is-red' : 'is-note'}>{flagText(f)}</li>
+                                ))}
+                              </ul>
+                            )
+                          ) : null}
+                        </td>
+                        <td className="c-x" data-label={M.req.th[7]}>
+                          {r.state === 'queued' ? (
+                            <span className="pd-pill is-unpaid">{M.req.queued}</span>
+                          ) : r.state === 'sent' ? (
+                            <span className="small">{M.req.sent(jst(r.sent_at || r.updated_at))}</span>
+                          ) : clean && !auto ? (
+                            <form action={approveRequest}>
+                              <input type="hidden" name="id" value={r.id} />
+                              <SubmitButton>{r.source === 'parkdirect' ? M.req.approve : M.req.approveFleet}</SubmitButton>
+                            </form>
+                          ) : null}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      )}
+
+      {tab === 'incomplete' && (
+        <div className="card">
+          <HelpTitle help={M.inc.help} style={{ marginTop: 0 }}>{M.inc.title}</HelpTitle>
+          {incomplete.length === 0 ? (
+            <p className="pd-empty">{M.inc.none}</p>
+          ) : (
+            <>
+              {mailHref && (
+                <p>
+                  <a className="btn btn-line" href={mailHref}>{M.inc.mail}</a>
+                </p>
+              )}
+              <div className="table-wrap">
+                <table className="adm-table">
+                  <thead>
+                    <tr>
+                      {M.inc.th.map((h) => (
+                        <th key={h}>{h}</th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {incomplete.map(({ c, missing }) => (
+                      <tr key={c.id}>
+                        <td style={num} data-label={M.inc.th[0]}>{c.space_no || ''}</td>
+                        <td className="c-a" data-label={M.inc.th[1]}>
+                          {c.customer_name}
+                          <div className="small muted">
+                            {c.customer_kana || L.kanaNone}
+                            {c.customer_kana && c.kana_auto && <span className="warn">（{M.inc.kanaAuto}）</span>}
+                          </div>
+                          <details className="small">
+                            <summary>{L.kanaEdit}</summary>
+                            <form action={setCarKana} style={{ display: 'flex', gap: 6, marginTop: 'var(--space-sm)' }}>
+                              <input type="hidden" name="id" value={c.id} />
+                              <input name="kana" defaultValue={c.customer_kana || ''} aria-label={L.kanaEdit} lang="ja" style={{ minWidth: 0 }} />
+                              <SubmitButton className="btn btn-line">{L.kanaSave}</SubmitButton>
+                            </form>
+                          </details>
+                        </td>
+                        <td style={num} data-label={M.inc.th[2]}>{plateText(c)}</td>
+                        <td data-label={M.inc.th[3]}>
+                          <span className="warn">{missing.length ? missing.map((k) => M.monitorField[k]).join('、') : M.monitorField.kana}</span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          )}
+        </div>
+      )}
+
+      {tab === 'cancel' && (
+        <div className="card">
+          <HelpTitle help={M.can.help} style={{ marginTop: 0 }}>{M.can.title}</HelpTitle>
+          {cancels.length === 0 ? (
+            <p className="pd-empty">{M.can.none}</p>
+          ) : (
+            <div className="table-wrap">
+              <table className="adm-table">
+                <thead>
+                  <tr>
+                    {M.can.th.map((h) => (
+                      <th key={h}>{h}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {cancels.map((c) => (
+                    <tr key={c.id} className={c.status === 'cancelled' ? 'is-ended' : undefined}>
+                      <td style={num} data-label={M.can.th[0]}>{c.space_no || ''}</td>
+                      <td className="c-a" data-label={M.can.th[1]}>{c.customer_name}</td>
+                      <td style={num} data-label={M.can.th[2]}>{plateText(c)}</td>
+                      <td style={num} data-label={M.can.th[3]}>{day(c.cancel_date)}</td>
+                      <td data-label={M.can.th[4]}>{c.status === 'cancelled' ? M.can.status.cancelled : M.can.status.active(day(c.cancel_date))}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      )}
+
+      {tab === 'active' && (
+        <div className="card">
+          <HelpTitle help={M.act.help} style={{ marginTop: 0 }}>{M.act.title}</HelpTitle>
+          {active.length === 0 ? (
+            <p className="pd-empty">{M.act.none}</p>
+          ) : (
+            <TableSearch count={active.length}>
+              <div className="table-wrap">
+                <table className="adm-table mc-monitor">
+                  <thead>
+                    <tr>
+                      {M.act.th.map((h, i) => (
+                        <th key={i}>{h}</th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {active.map((c) => {
+                      const row = monitorRow(c, accounts.get(c.fleet_account_id));
+                      const cells = [row.name, row.kana, row.passNo, row.passType, row.start, row.end, row.postal, row.address1, row.address2, row.phone, row.contractCode, row.division, row.office, row.cls, row.plateKana, row.number];
+                      const keys = ['name', 'kana', 'passNo', null, 'start', 'end', null, null, null, null, 'contractCode', null, 'office', 'cls', 'plateKana', 'number'];
+                      const lacks = MONITOR_REQUIRED.some((k) => row[k] === '' || row[k] === null);
+                      return (
+                        <tr key={c.id}>
+                          {cells.map((v, i) => (
+                            <td key={i} data-label={M.act.th[i]} style={i === 0 || i === 7 ? undefined : num} className={keys[i] && v === '' ? 'mc-gap' : undefined}>
+                              {v === '' && keys[i] ? '—' : v}
+                            </td>
                           ))}
+                          <td data-label="">
+                            {c.monitor_pending && <span className="pd-pill is-unpaid">{M.act.pending}</span>}
+                            {lacks && <span className="pd-pill is-overdue">{M.act.missing}</span>}
+                          </td>
                         </tr>
-                      </thead>
-                      <tbody>
-                        {list.map((c) => (
-                          <tr key={c.id} data-status={c.status} className={c.status === 'active' ? undefined : 'is-ended'}>
-                            <td style={num} data-label={L.th[0]}>{L[c.source]}</td>
-                            <td className="c-a" data-label={L.th[1]}>
-                              {c.customer_name}
-                              {c.source === 'parkdirect' && (
-                                <div className="small muted">
-                                  {c.customer_kana || L.kanaNone}
-                                  {c.customer_kana && c.kana_auto && <span className="warn">（{L.kanaAuto}）</span>}
-                                </div>
-                              )}
-                              {c.moved_from && <div className="small muted">{L.movedFrom(c.moved_from)}</div>}
-                              {c.source === 'parkdirect' && c.status === 'active' && (
-                                <details className="small">
-                                  <summary>{L.kanaEdit}</summary>
-                                  <form action={setCarKana} style={{ display: 'flex', gap: 6, marginTop: 'var(--space-sm)' }}>
-                                    <input type="hidden" name="id" value={c.id} />
-                                    <input name="kana" defaultValue={c.customer_kana || ''} aria-label={L.kanaEdit} lang="ja" style={{ minWidth: 0 }} />
-                                    <SubmitButton className="btn btn-line">{L.kanaSave}</SubmitButton>
-                                  </form>
-                                </details>
-                              )}
-                            </td>
-                            <td style={num} data-label={L.th[2]}>{c.space_no || ''}</td>
-                            <td data-label={L.th[3]}>{c.vehicle || ''}</td>
-                            <td className="c-p" data-label={L.th[4]}>
-                              <span style={num}>{plateText(c)}</span>
-                              {noMonitor.has(c.id) ? (
-                                <strong className="warn" style={{ display: 'block' }}>{L.noMonitor}</strong>
-                              ) : (
-                                c.status === 'active' && !plateText(c) && <span className="warn">{L.noPlateMark}</span>
-                              )}
-                              {noteValue(c, 'plate-text') && <div className="small muted">{L.pageShows(noteValue(c, 'plate-text'))}</div>}
-                              {s.duplicateIds.has(c.id) && <strong className="warn">　{L.duplicateMark}</strong>}
-                            </td>
-                            <td style={num} data-label={L.th[5]}>{c.start_date ? c.start_date.replaceAll('-', '/') : ''}</td>
-                            <td className="c-s" data-label={L.th[6]}>{L.status[c.status]}</td>
-                            <td className="c-x">
-                              {c.status === 'active' ? (
-                                <>
-                                  {c.source === 'suzue' && statusButton(c, 'moved', L.toMoved)}
-                                  {statusButton(c, 'cancelled', L.toCancelled)}
-                                </>
-                              ) : (
-                                statusButton(c, 'active', L.toActive)
-                              )}
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                  </CarFilter>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </TableSearch>
+          )}
         </div>
       )}
     </section>

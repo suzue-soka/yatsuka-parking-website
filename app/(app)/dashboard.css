@@ -3235,3 +3235,51 @@ html:has(.pd-shell.is-menu) { overflow: hidden; }
   .pd-admin .table-wrap:has(> * > .adm-table),
   .pd-admin .table-wrap:has(> * > * > .adm-table) { max-height: none; overflow: visible; }
 }
+
+/* Monthly contracts as 4 lists (owner, 2026-12-21): tabs with counts, approval switch, flags, Control Monitor list */
+.mc-tabs { align-items: center; }
+.mc-tabs a { display: inline-flex; align-items: center; gap: var(--space-md); min-height: 44px; }
+.mc-count { font-family: var(--font-num); font-variant-numeric: tabular-nums; }
+.mc-tabs a.mc-fleet-link { margin-left: auto; border-style: dashed; }
+.mc-mode { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-lg); padding: var(--space-lg) 0; margin-bottom: var(--space-lg); border-bottom: 1px solid var(--line); }
+.mc-flags { list-style: none; margin: 0; padding: 0; font-size: var(--text-sm); }
+.mc-flags li + li { margin-top: var(--space-sm); }
+.mc-flags .is-red { color: var(--color-destructive); font-weight: 700; }
+.mc-flags .is-red::before { content: '● '; }
+.mc-flags .is-note { color: var(--color-warning); }
+.mc-monitor td.mc-gap { color: var(--color-destructive); background: var(--color-destructive-bg); }
+.mc-monitor td, .mc-monitor th { font-size: var(--text-sm); }
+
+/* Times car share and 鈴江's own car: /fleet and /admin/monthly/fleet (owner, 2026-12-21) */
+.fleet-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-lg); margin-bottom: var(--space-xl); }
+.fleet-top .pd-page-title { margin: 0; }
+.fleet-signout { display: flex; align-items: center; gap: var(--space-lg); }
+.fleet-panel { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin-bottom: var(--space-2xl); }
+.fleet-panel > .card { margin: 0; }
+.fleet-form { display: grid; gap: var(--space-lg); grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); align-items: end; }
+.fleet-field { display: grid; gap: var(--space-sm); font-size: var(--text-sm); font-weight: 600; color: var(--grey-2); }
+.fleet-field input, .fleet-field select { min-height: 44px; width: 100%; }
+.fleet-wide { grid-column: 1 / -1; }
+.fleet-actions { display: flex; flex-wrap: wrap; gap: var(--space-lg); grid-column: 1 / -1; }
+.fleet-cards { display: grid; gap: var(--space-lg); grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); margin-bottom: var(--space-lg); }
+.fleet-car { border: 1px solid var(--line); border-radius: var(--radius-md); padding: var(--space-lg) var(--space-xl); }
+.fleet-car-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-md); }
+.fleet-plate { font-size: var(--text-lg); font-weight: 700; margin: var(--space-md) 0 var(--space-sm); }
+.fleet-car p { margin-bottom: var(--space-sm); }
+.fleet-change { margin-top: var(--space-md); }
+.fleet-change > summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 600; color: var(--navy); }
+.fleet-change .alert { margin: var(--space-md) 0; }
+.fleet-vehicles { list-style: none; margin: 0 0 var(--space-lg); padding: 0; }
+.fleet-vehicles li { display: flex; align-items: center; justify-content: space-between; gap: var(--space-lg); padding: var(--space-lg) 0; border-bottom: 1px solid var(--line); }
+.fleet-plate-in { display: grid; gap: var(--space-lg); grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); grid-column: 1 / -1; border: 1px solid var(--line); border-radius: var(--radius-md); padding: var(--space-lg); margin: 0; min-width: 0; }
+.fleet-plate-in legend { font-weight: 700; padding: 0 var(--space-sm); }
+.fleet-account { margin-bottom: var(--space-3xl); }
+.fleet-account-title { font-size: var(--text-lg); margin: var(--space-xl) 0 var(--space-lg); }
+.fleet-settings { margin-bottom: var(--space-lg); }
+.mc-req td.c-a { min-width: 9em; }
+.mc-req td:nth-child(5) { min-width: 9em; }
+.mc-req td:nth-child(7) { min-width: 12em; }
+.mc-req .c-x .btn { white-space: nowrap; }
+.mc-monitor td:first-child, .mc-monitor td:nth-child(2) { white-space: nowrap; }
+.mc-monitor td:nth-child(8) { min-width: 16em; }
+.fleet-vehicles .btn { white-space: nowrap; }

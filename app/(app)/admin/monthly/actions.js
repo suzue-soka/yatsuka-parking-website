@@ -4,7 +4,7 @@ import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { createClient, getClaims } from '@/lib/supabase/server';
 import { requireAdmin } from '@/lib/admin-guard';
-import { STATUSES } from '@/lib/monthly-cars';
+import { flagContext, requestFlags, isClean } from '@/lib/monthly-requests';
 import { toKatakana, isKatakana } from '@/lib/kana-auto';
 import { decodeReport } from '@/lib/parkingweb';
 import { parseSpaceStatus } from '@/lib/parkdirect';
@@ -67,18 +67,31 @@ export async function loadCustomerList(prevState, formData) {
 
 const to = (params) => redirect(`/admin/monthly?${new URLSearchParams(params)}`);
 
-// Mark a car active, moved to Park Direct or cancelled. Cancelling a 鈴江 car shows the reminder that
-// one space held in Park Direct can be released (owner, 2026-12-01).
-export async function setCarStatus(fd) {
+// Approval switch of list 1: Manual (default) or Automatic; the database logs who and when (owner, 2026-12-21).
+export async function setApprovalMode(fd) {
   const { supabase } = await requireAdmin();
-  const id = Number(fd.get('id'));
-  const status = String(fd.get('status') || '');
-  if (!Number.isInteger(id) || !STATUSES.includes(status)) to({ err: 'status' });
-  const { error } = await supabase.rpc('set_monthly_car_status', { p_id: id, p_status: status });
+  const mode = fd.get('mode') === 'auto' ? 'auto' : 'manual';
+  const { error } = await supabase.rpc('set_monthly_approval_mode', { p_mode: mode });
   if (error) to({ err: error.message.slice(0, 200) });
-  revalidatePath('/admin'); // the full-sign panel's monthly contracts follow the list (database trigger)
   revalidatePath('/admin/monthly');
-  to(status === 'cancelled' && fd.get('source') === 'suzue' ? { ok: 'release' } : { ok: 'status' });
+  to({ ok: 'mode' });
+}
+
+// "Send approval" on a request in list 1. Refused while the request has a red flag (checked again here).
+export async function approveRequest(fd) {
+  const { claims } = await requireAdmin();
+  const id = Number(fd.get('id'));
+  if (!Number.isInteger(id)) to({ err: 'request' });
+  const db = createAdminClient();
+  const { data: r } = await db.from('monthly_requests').select('*').eq('id', id).maybeSingle();
+  if (!r || r.state !== 'open') to({ err: 'request' });
+  const ctx = await flagContext(db);
+  if (!isClean(requestFlags(r, ctx.forRequest(r)))) to({ err: 'flagged' });
+  const { error } = await db.rpc('monthly_request_apply', { p_id: id, p_actor: claims.sub });
+  if (error) to({ err: error.message.slice(0, 200) });
+  revalidatePath('/admin');
+  revalidatePath('/admin/monthly');
+  to({ ok: 'approved' });
 }
 
 // Correct a Park Direct car's フリガナ (owner, 2026-12-20): hiragana is turned into katakana; the
@@ -87,11 +100,11 @@ export async function setCarKana(fd) {
   const { supabase } = await requireAdmin();
   const id = Number(fd.get('id'));
   const kana = toKatakana(String(fd.get('kana') || '').normalize('NFKC').replace(/\s+/g, ' ').trim());
-  if (!Number.isInteger(id) || (kana && !isKatakana(kana))) to({ err: 'kana' });
+  if (!Number.isInteger(id) || (kana && !isKatakana(kana))) to({ err: 'kana', tab: 'incomplete' });
   const { error } = await supabase.rpc('set_monthly_car_kana', { p_id: id, p_kana: kana });
-  if (error) to({ err: /katakana/.test(error.message) ? 'kana' : error.message.slice(0, 200) });
+  if (error) to({ err: /katakana/.test(error.message) ? 'kana' : error.message.slice(0, 200), tab: 'incomplete' });
   revalidatePath('/admin/monthly');
-  to({ ok: 'kana' });
+  to({ ok: 'kana', tab: 'incomplete' });
 }
 
 // Put the number of active cars into the full-sign panel's monthly contracts.
