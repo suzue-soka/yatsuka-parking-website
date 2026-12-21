@@ -1,6 +1,7 @@
 // A Park Direct application read by the office PC from its application page (detail_application), into list 1 of
 // /admin/monthly (owner, 2026-12-21). The page shows length × width and Park Direct's own size result
-// (収容可能); it has no height or maximum load. Sent again when the application changes (e.g. the guarantee check
+// (収容可能, judged on its 大型車・SUV category; our own 5.2 m × 2.0 m limits decide when both sizes are there);
+// it has no height or vehicle weight. Sent again when the application changes (e.g. the guarantee check
 // is approved); the row is matched by its 申込番号.
 // POST JSON { appNo, status, space, name, kana, vehicle, plate, lengthMm, widthMm, fit, postal, address, phone },
 // "Authorization: Bearer <PARKDIRECT_SYNC_SECRET>".

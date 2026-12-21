@@ -7,19 +7,25 @@ const plate = { plate_office: '足立', plate_class: '500', plate_kana: 'わ', p
 const size = { length_mm: 4995, width_mm: 1850, height_mm: 1950, weight_kg: 500 };
 const codes = (f) => f.map((x) => x.code);
 
-test('size against the terms: 5.0 m, 1.9 m, 2.10 m, 2.0 t', () => {
+test('size against the terms (owner, 2026-12-21): 5.2 m, 2.0 m, 2.10 m, 車両重量 3.0 t', () => {
   assert.deepEqual(sizeCheck(size), { over: [], missing: [] });
-  assert.deepEqual(sizeCheck({ ...size, length_mm: 5001, height_mm: 2101 }).over, ['length_mm', 'height_mm']);
-  assert.deepEqual(sizeCheck({ ...size, width_mm: 1900, weight_kg: 2000 }).over, []);
+  assert.deepEqual(sizeCheck({ ...size, length_mm: 5201, height_mm: 2101 }).over, ['length_mm', 'height_mm']);
+  assert.deepEqual(sizeCheck({ ...size, length_mm: 5200, width_mm: 2000, weight_kg: 3000 }).over, []);
+  assert.deepEqual(sizeCheck({ ...size, width_mm: 2001, weight_kg: 3001 }).over, ['width_mm', 'weight_kg']);
   assert.deepEqual(sizeCheck({ ...size, weight_kg: '' }).missing, ['weight_kg']);
 });
 
-test('Park Direct: PD 収容可能 is enough; height and load are not flagged', () => {
+test('Park Direct: our length/width limits decide; PD result only without sizes; height and weight not flagged', () => {
   const r = { source: 'parkdirect', ...plate, customer_kana: 'ヤマダ', pd_status: '保証審査が承認されました', pd_fit: '収容可能', length_mm: 4995, width_mm: 1850 };
   assert.deepEqual(requestFlags(r), []);
   assert.ok(isClean(requestFlags(r)));
-  assert.deepEqual(codes(requestFlags({ ...r, pd_fit: null })), ['sizeUnknown']);
-  assert.deepEqual(codes(requestFlags({ ...r, pd_fit: '収容不可' })), ['sizePd']);
+  // 5.0-5.2 m car: PD says 収容不可 (its 大型車・SUV category), our limits say it fits.
+  assert.deepEqual(requestFlags({ ...r, pd_fit: '収容不可', length_mm: 5170, width_mm: 2000 }), []);
+  assert.deepEqual(codes(requestFlags({ ...r, pd_fit: '収容不可', length_mm: 5400 })), ['sizeOver']);
+  const noSize = { ...r, length_mm: null, width_mm: null };
+  assert.deepEqual(requestFlags(noSize), []);
+  assert.deepEqual(codes(requestFlags({ ...noSize, pd_fit: null })), ['sizeUnknown']);
+  assert.deepEqual(codes(requestFlags({ ...noSize, pd_fit: '収容不可' })), ['sizePd']);
   assert.deepEqual(codes(requestFlags({ ...r, pd_status: '保証審査中' })), ['guarantee']);
   assert.deepEqual(codes(requestFlags({ ...r, customer_kana: null, plate_number: null })), ['plate', 'kana']);
 });
