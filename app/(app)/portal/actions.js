@@ -24,6 +24,8 @@ export async function saveContact(fd) {
       contact_name: s(fd, 'contact_name', 200),
       phone: s(fd, 'phone', 30),
       email: s(fd, 'email', 200),
+      // Invoices to another address (Jose 2026-12-22): empty when the box is unticked, so the contact email is used
+      invoice_email: fd.get('invoice_other') === 'on' ? s(fd, 'invoice_email', 200) : '',
       website: s(fd, 'website', 300),
       hours: s(fd, 'hours', 200),
       holidays: s(fd, 'holidays', 200),

@@ -11,6 +11,7 @@ import { applyValuesText } from '@/lib/content/apply-values';
 import { FULL } from '@/lib/value-items';
 import SignSheet, { SignTicket, ticketName } from '@/components/SignSheet';
 import { parseRegNumber } from '@/lib/nta';
+import InvoiceEmailField from '@/components/InvoiceEmailField';
 
 // Logos up to 2 MB, as in the portal (lib/partner-logos.js)
 const LOGO_MAX_BYTES = 2 * 1024 * 1024;
@@ -462,6 +463,11 @@ export default function ApplyForm({ lang = 'ja', service = null, resubmit = null
             )}
           </div>
         </Field>
+        {/* Invoices to another address, optional (Jose 2026-12-22) */}
+        <div className="apply-row">
+          <span className="apply-spacer" aria-hidden="true" />
+          <InvoiceEmailField t={t.f} defaultValue={pre.invoice_email} onChange={() => setTimeout(check)} />
+        </div>
       </Group>
 
       <Group title={t.sections.document} step="document" done={done.document}>

@@ -13,7 +13,7 @@ import { appText } from '@/lib/content/app';
 import { onbText } from '@/lib/content/onboarding';
 import { programText } from '@/lib/content/program';
 import { discountText } from '@/lib/price-label';
-import { jstDateTime, jstToday, yen, monthParam, shiftMonth } from '@/lib/dates';
+import { jstDate, jstDateTime, jstToday, yen, monthParam, shiftMonth } from '@/lib/dates';
 import YearPicker, { yearsFrom, pickYear } from '@/components/YearPicker';
 import { contractFor } from '@/lib/flat-fee';
 import { approveApplication, rejectApplication, addApplicationCall, resendInvite, putInService, confirmPayment, decideMachineRequest, resetPartnerMfa, sendAmanoOrder, resetUsageCheck, scheduleTermination, cancelTermination, sendAmanoDisable, terminatePartner } from '../../actions';
@@ -73,6 +73,8 @@ export default async function AdminPartner({ params, searchParams }) {
     supabase.from('store_numbers').select('store_no, discount_code, valid_from, valid_to, note, machine_no, button, value').eq('partner_id', id).order('store_no'),
     supabase.from('invoices').select('id, invoice_no, kind, status, total_yen, issued_on, due_on, payments(amount_yen, paid_on, method)').eq('partner_id', id).order('created_at', { ascending: false }),
   ]);
+  // Registered address from the National Tax Agency check, admin only (Jose 2026-12-22). Empty until its SQL is run.
+  const { data: regAddr } = await supabase.from('partner_registered_address').select('address, checked_at').eq('partner_id', id).maybeSingle();
   // Suzue's loaner machines this store has had (owner, 2026-12-02). Empty until the loaner SQL is run.
   const { data: loans } = await supabase.from('machine_loans').select('id, store_no, lent_on, returned_on').eq('partner_id', id).order('lent_on', { ascending: false });
   const LT = loanerText(lang);
@@ -171,8 +173,15 @@ export default async function AdminPartner({ params, searchParams }) {
               <Row label={F.representative}>{p.representative}</Row>
               <Row label={F.contact_name}>{p.contact_name}</Row>
               <Row label={F.address}>{p.address}</Row>
+              {/* From the National Tax Agency check, read only (Jose 2026-12-22) */}
+              {regAddr?.address && (
+                <Row label={A.reg.registered}>
+                  {regAddr.address} <span className="small muted nowrap">{A.reg.registeredAt(jstDate(regAddr.checked_at))}</span>
+                </Row>
+              )}
               <Row label={F.phone}>{p.phone}</Row>
               <Row label={F.email}>{p.email}</Row>
+              {p.invoice_email && <Row label={O.company.invoiceEmail}>{p.invoice_email}</Row>}
               <Row label={F.website}>
                 {p.website && (
                   <a href={p.website} target="_blank" rel="noopener noreferrer">

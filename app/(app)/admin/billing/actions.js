@@ -7,6 +7,8 @@ import { requireAdmin } from '@/lib/admin-guard';
 import { jstToday } from '@/lib/dates';
 import { dueDate, balanceDueDate } from '@/lib/holidays';
 import { sendMail } from '@/lib/mail';
+import { invoiceTo } from '@/lib/invoice-recipient';
+import { invoiceAttachment } from '@/lib/invoice-attachment';
 import { monthlyInvoiceMail } from '@/lib/content/mail';
 import { publishAndNotify } from '@/lib/billing';
 
@@ -147,15 +149,17 @@ export async function publishBalanceAction(fd) {
   try {
     const { data: i } = await supabase
       .from('invoices')
-      .select('invoice_no, total_yen, due_on, partner_id, balance_of, partners(name, email, applied_lang)')
+      .select('invoice_no, total_yen, due_on, partner_id, balance_of, partners(name, email, invoice_email, applied_lang)')
       .eq('id', id)
       .single();
     const { data: orig } = await supabase.from('invoices').select('invoice_no').eq('id', i.balance_of).maybeSingle();
     const { data: prof } = await supabase.from('profiles').select('preferred_lang').eq('partner_id', i.partner_id).limit(1).maybeSingle();
-    if (!i.partners?.email) throw new Error('no email address');
+    const to = invoiceTo(i.partners);
+    if (!to) throw new Error('no email address');
     const lang = prof?.preferred_lang || i.partners.applied_lang || 'ja';
     await sendMail({
-      to: i.partners.email,
+      to,
+      attachments: [await invoiceAttachment(supabase, id)],
       ...monthlyInvoiceMail(lang, {
         name: i.partners.name,
         month: null,
@@ -164,6 +168,7 @@ export async function publishBalanceAction(fd) {
         total: i.total_yen,
         due: i.due_on,
         url: `${await origin()}/portal/invoices/${id}`,
+        attached: true,
       }),
     });
   } catch (e) {
