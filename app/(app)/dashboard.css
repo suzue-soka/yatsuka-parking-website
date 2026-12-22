@@ -3061,8 +3061,13 @@ th.sortable[aria-sort='descending']::after { content: ' ▼'; }
 .pf-count { flex: none; min-width: 1.8em; padding: 1px var(--space-md); border-radius: var(--radius-pill); background: var(--orange); color: var(--navy-on-orange); font-weight: 700; text-align: center; }
 .pf-row.is-zero .pf-count { background: none; color: var(--grey); font-weight: 500; }
 .pf-row.is-on { background: var(--color-nav-current); box-shadow: inset 3px 0 0 var(--orange); }
-/* The chosen status looks like the current sidebar item too (owner, 2026-12-22); only on this page */
-.pf-status .pd-seg a.is-on { background: var(--color-nav-current); color: var(--navy); box-shadow: inset 3px 0 0 var(--orange); }
+/* Every chosen tab, period, year, filter or sort option looks like the current sidebar item: light navy and an
+   orange left edge (owner, 2026-12-22: admin first, then "toda el website"). */
+.pd-wrap .pd-seg a.is-on,
+.pd-wrap .pd-seg button.is-on,
+.pd-wrap .pd-tabs a.is-current,
+.pd-wrap .pd-filters button.is-on,
+.pd-wrap .sort-phone .chip.active { background: var(--color-nav-current); border-color: var(--line); color: var(--navy); box-shadow: inset 3px 0 0 var(--orange); }
 .sort-phone { display: none; }
 @media (max-width: 699px) {
   .pf-groups { grid-template-columns: minmax(0, 1fr); }

@@ -125,10 +125,12 @@ a {
   opacity: 1;
 }
 .langbar a.current {
-  background-color: var(--white);
+  /* Chosen language looks like the current sidebar item (owner, 2026-12-22) */
+  background-color: var(--color-nav-current);
   color: var(--navy);
   font-weight: 700;
   opacity: 1;
+  box-shadow: inset 3px 0 0 var(--orange);
 }
 .header-inner {
   display: flex;

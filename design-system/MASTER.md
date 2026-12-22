@@ -100,6 +100,8 @@ Service colours in the admin: hourly navy, monthly `--grey-2`, partner stores or
 - No inline `style={{}}` for colours, font sizes, spacing or alignment that a class can give; an inline value
   silently beats the stylesheet. Inline is fine for values computed at runtime (chart bar widths).
 - One rule per thing: before adding a selector, search both CSS files for it and change the existing rule.
+- Chosen item, whole site (owner, 2026-12-22): every chosen menu item, tab, period, year, filter, sort option and the
+  chosen language look like the current sidebar item: `--color-nav-current` background, navy text, 3 px orange left edge (`inset` shadow). Not on form answers (ticked choice chips, steps, Yes/No switches: owner).
 - Focus ring: `:focus-visible` 3 px solid navy, offset 2 px (light orange on navy bands). Never remove it.
 - Touch targets at least 44 × 44 px (buttons, links in tables, checkboxes with their label, segment buttons).
 - Numbers in tables and KPIs: `font-variant-numeric: tabular-nums`, right-aligned in tables.
