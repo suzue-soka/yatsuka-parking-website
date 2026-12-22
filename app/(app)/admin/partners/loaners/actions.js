@@ -3,6 +3,12 @@
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { requireAdmin } from '@/lib/admin-guard';
+import { createAdminClient } from '@/lib/supabase/admin';
+import { sendMail, ownAddress } from '@/lib/mail';
+import { amanoOrderMail } from '@/lib/content/mail';
+import { getContent } from '@/lib/content';
+import { paperText } from '@/lib/paper-order';
+import { SITE } from '@/lib/site';
 
 const BASE = '/admin/partners/loaners';
 const to = (params) => redirect(`${BASE}?${new URLSearchParams(params)}`);
@@ -19,6 +25,8 @@ function errCode(error) {
   if (error.code === '23514') return 'order'; // returned_on >= lent_on
   if (/loans on record/.test(error.message)) return 'hasLoans';
   if (/own store ID/.test(error.message)) return 'storeNoTaken';
+  if (/not received yet/.test(error.message)) return 'notReceived';
+  if (/no free loaner Btn/.test(error.message)) return 'noFreeIds';
   return null;
 }
 function fail(error) {
@@ -114,4 +122,84 @@ export async function deleteMachineLoan(fd) {
   const { error } = await supabase.rpc('delete_machine_loan', { p_id: id });
   if (error) fail(error);
   done('loanRemoved');
+}
+
+// Suzue's own QR割引発券機 ordered from Amano (owner, 2026-12-22). The machines go into the register as ordered,
+// with their Btn. IDs and values, and Amano gets the shops' order email. If the email cannot be sent, the
+// machines are taken out again so the order can simply be made again; the attempt stays in loaner_orders.
+const SUZUE = { name: '株式会社鈴江', address: '埼玉県草加市瀬崎1-7-20', phone: '048-924-2401' };
+const addressList = (v) => String(v || '').split(',').map((a) => a.trim()).filter(Boolean);
+const two = (n) => String(n).padStart(2, '0');
+
+export async function orderLoanerMachines(fd) {
+  const { supabase } = await requireAdmin();
+  const count = Number(fd.get('count'));
+  if (!Number.isInteger(count) || count < 1 || count > 4) to({ err: 'input' });
+  // One button: an amount, 'full' (全額無料) or '' (未使用)
+  const button = (k) => {
+    if (fd.get(`${k}_full`) === 'on') return 'full';
+    const v = String(fd.get(k) || '').trim();
+    return v === '' ? null : posInt(v) ?? false;
+  };
+  const machines = [];
+  for (let i = 1; i <= count; i++) {
+    const b1 = button(`m${i}_b1`);
+    const b2 = button(`m${i}_b2`);
+    if (b1 === false || b2 === false || (b1 === null && b2 === null)) to({ err: 'orderInput', o: count });
+    machines.push({ b1, b2 });
+  }
+  const qty = [posInt(fd.get('paper10')) || 0, posInt(fd.get('paper60')) || 0];
+  const toAddr = addressList(SITE.amanoOrderEmail);
+  if (!toAddr.length) to({ err: 'amanoUnset', o: count });
+
+  const { data: rows, error } = await supabase.rpc('order_loaner_machines', { p_machines: machines });
+  if (error) fail(error);
+  const orderId = rows?.[0]?.order_id;
+  const yen = (v) => (v === 'full' ? '全額無料' : v ? `${Number(v).toLocaleString('ja-JP')}円` : '未使用');
+  const lines = rows.map((r) => {
+    const m = machines[r.machine - 1];
+    return [`QR割引発券機${r.machine}`, `店No.${two(r.store_no)}：${yen(m.b1)}、店No.${two(r.store_no2)}：${yen(m.b2)}`];
+  });
+  const mail = amanoOrderMail({
+    own: true,
+    name: SUZUE.name,
+    representative: text(fd, 'representative', 100),
+    contact: text(fd, 'contact', 100),
+    address: SUZUE.address,
+    phone: SUZUE.phone,
+    email: text(fd, 'email', 200),
+    machines: lines,
+    ticketName: text(fd, 'ticket_name', 10) || null,
+    paper: paperText(qty, getContent('ja').validator.paper.items.map((x) => x.name)) || null,
+  });
+  const cc = [...new Set([...addressList(SITE.amanoOrderCc), ownAddress()].filter(Boolean))];
+  const envelope = { to: toAddr.join(', '), cc: cc.length ? cc.join(', ') : undefined };
+  let result = 'sent';
+  let errText = null;
+  try {
+    await sendMail({ ...envelope, ...mail });
+  } catch (e) {
+    result = 'failed';
+    errText = String(e?.message || e).slice(0, 500);
+  }
+  const admin = createAdminClient();
+  await admin.from('loaner_orders').update({ result, error: errText, to_addr: envelope.to, cc_addr: envelope.cc || null, subject: mail.subject, body: mail.text }).eq('id', orderId);
+  if (result !== 'sent') {
+    await admin.from('loaner_machines').delete().eq('order_id', orderId);
+    revalidatePath(BASE);
+    to({ err: 'orderFailed', m: errText || '', o: count });
+  }
+  done('ordered');
+}
+
+// A machine ordered from Amano has arrived: its serial number and the day it came.
+export async function receiveLoanerMachine(fd) {
+  const { supabase } = await requireAdmin();
+  const storeNo = posInt(fd.get('store_no'));
+  const serial = text(fd, 'serial_no', 100);
+  const day = text(fd, 'received_on', 10);
+  if (!storeNo || !serial || !DATE.test(day)) to({ err: 'receiveInput' });
+  const { error } = await supabase.rpc('receive_loaner_machine', { p_store_no: storeNo, p_serial_no: serial, p_received_on: day });
+  if (error) fail(error);
+  done('received');
 }
