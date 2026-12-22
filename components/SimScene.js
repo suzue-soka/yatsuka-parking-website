@@ -102,37 +102,10 @@ function CardLineFields({ lang, choose, required }) {
 }
 
 /** 業種: second field of step 1 店舗・事業者の情報, so the shop drawing can match it (owner, 2026-12-07). */
-// `changed` (the tag text, re-submission form, owner 2026-12-09) marks a business type Suzue corrected
+// `changed` (the tag text, re-submission form, owner 2026-12-09) marks a business type Suzue corrected;
+// `chips` (application page) adds the card choices under it
 export function CategoryField({ label, choose, options, required, lang, changed = null, chips = false }) {
   const s = useSim();
-  const head = (
-    <>
-      {label} <span className="small muted">{lang === 'en' ? `(${required})` : `（${required}）`}</span>
-      {changed && <span className="changed-tag">{changed}</span>}
-    </>
-  );
-  // Application page: every kind of business shown as a button (owner, 2026-12-15)
-  if (chips)
-    return (
-      <div className="sim-category form">
-        <div className={`apply-row${changed ? ' is-changed' : ''}`}>
-          <span id="category-label" className="apply-label">{head}</span>
-          <ChoiceChips
-            name="category_pick"
-            required
-            labelledBy="category-label"
-            value={s.category}
-            onChange={(c) => {
-              s.setCategory(c);
-              s.setKind('');
-              s.setWho('');
-            }}
-            options={CATEGORIES.map((c) => ({ value: c, label: options[c] }))}
-          />
-        </div>
-        <CardLineFields lang={lang} choose={choose} required={required} />
-      </div>
-    );
   return (
     <div className="sim-category form">
       <div className={`apply-row${changed ? ' is-changed' : ''}`}>
@@ -140,7 +113,17 @@ export function CategoryField({ label, choose, options, required, lang, changed 
           {label} <span className="small muted">{lang === 'en' ? `(${required})` : `（${required}）`}</span>
           {changed && <span className="changed-tag">{changed}</span>}
         </label>
-        <select id="category" required value={s.category} onChange={(e) => s.setCategory(e.target.value)}>
+        {/* A menu on every page (owner, 2026-12-22; the 2026-12-15 buttons are replaced): a new 業種 clears the card choices */}
+        <select
+          id="category"
+          required
+          value={s.category}
+          onChange={(e) => {
+            s.setCategory(e.target.value);
+            s.setKind('');
+            s.setWho('');
+          }}
+        >
           <option value="" disabled>
             {choose}
           </option>
@@ -151,6 +134,7 @@ export function CategoryField({ label, choose, options, required, lang, changed 
           ))}
         </select>
       </div>
+      {chips && <CardLineFields lang={lang} choose={choose} required={required} />}
     </div>
   );
 }
