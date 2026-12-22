@@ -4,6 +4,8 @@ import { stickerPdf, geocode } from '@/lib/sticker-pdf';
 import { websiteUrl } from '@/lib/sign-card';
 import { logoUrl } from '@/components/PartnerLogoBox';
 import { fitLogo } from '@/lib/logo-fit';
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -52,6 +54,22 @@ async function logoImage(path) {
   return { ...(await logoBytes(data)), logoBg: null };
 }
 
+/** Noto Sans JP at the site's weights, so the sticker matches the card on the site (owner, 2026-12-22). */
+let noto;
+async function notoFonts() {
+  if (!noto) {
+    noto = {};
+    for (const w of [400, 500, 700, 900]) {
+      try {
+        noto[w] = await readFile(path.join(process.cwd(), `assets/fonts/NotoSansJP-${w}.ttf`));
+      } catch {
+        noto[w] = null;
+      }
+    }
+  }
+  return noto;
+}
+
 // Print file of a partner's map sign sticker (owner, 2026-12-16). Admins only (database rules); sign-in and
 // 2-step verification apply.
 export async function GET(request, { params }) {
@@ -74,7 +92,7 @@ export async function GET(request, { params }) {
     websiteUrl: websiteUrl(p.website),
     shop,
     tiles: (z, x, y) => bytes(`https://cyberjapandata.gsi.go.jp/xyz/std/${z}/${x}/${y}.png`),
-    assets: await pdfAssets(),
+    assets: { ...(await pdfAssets()), noto: await notoFonts() },
     today,
   });
   return pdfResponse(pdf, `sticker-${p.partner_code || 'new'}.pdf`, new URL(request.url).searchParams.get('view') ? 'inline' : 'attachment');
