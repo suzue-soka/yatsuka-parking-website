@@ -2481,10 +2481,12 @@ p {
   aspect-ratio: 170 / 110;
   width: 100%;
   max-width: 680px;
-  background: #fbfbf7;
+  /* One look for the whole card (owner, 2026-12-22): white background, navy frames and text, the closed
+     days in red */
+  background: #fff;
   border: 1px solid var(--line);
   border-radius: 10px;
-  color: #111;
+  color: var(--navy);
   box-shadow: 0 2px 8px rgb(0 0 0 / 0.08);
   overflow: hidden;
 }
@@ -2542,26 +2544,31 @@ p {
 .sign-logo { display: block; width: 100%; height: 100%; max-width: 100%; object-fit: contain; }
 /* A logo with a flat background fills the whole name box with that colour (owner, 2026-12-22, option 2) */
 .sign-logo-fit { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 0.6cqw 1.5cqw; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+/* Two columns and three rows (owner, 2026-12-22): the details and the discount heading share the first row,
+   so the line under them is one line across the box at any text size */
 .sign-body {
   flex: 1;
   min-height: 0;
   border: 0.45cqw solid var(--navy);
   border-radius: 1.8cqw;
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 35cqw;
+  grid-template-rows: auto minmax(0, 1fr) auto;
   overflow: hidden;
 }
-.sign-main { flex: 1; min-width: 0; padding: 1.5cqw 2cqw; display: flex; flex-direction: column; }
+.sign-main, .sign-offer { display: contents; }
 .sign-main p { margin: 0; }
-.sign-who { display: flex; align-items: center; gap: 1.8cqw; }
+.sign-who { grid-area: 1 / 1; min-width: 0; display: flex; align-items: center; gap: 1.8cqw; padding: 1.5cqw 2cqw 1cqw; border-bottom: 0.45cqw solid var(--navy); }
 .sign-qr { flex: none; width: 10cqw; height: 10cqw; background: #fff; }
 .sign-qr svg { display: block; width: 100%; height: 100%; }
 .sign-who-text { flex: 1; min-width: 0; font-size: 3.4cqw; line-height: 1.3; }
 .sign-line, .sign-phone { white-space: nowrap; overflow: hidden; }
 .sign-phone { display: flex; align-items: baseline; gap: 0.6cqw; }
-.sign-main hr { border: 0; border-top: 0.45cqw solid var(--navy); margin: 1cqw 0 0.4cqw; width: 100%; flex: none; }
 .sign-hours {
-  flex: 1;
+  grid-area: 2 / 1;
+  min-width: 0;
   min-height: 0;
+  margin: 0.4cqw 2cqw 0;
   display: grid;
   grid-template-columns: auto auto;
   column-gap: 0.7em;
@@ -2573,22 +2580,27 @@ p {
 .sign-hours-row { display: contents; }
 .sign-hours-day { text-align: right; }
 .sign-hours-wide { grid-column: 1 / -1; text-align: center; }
-.sign-closed { flex: none; font-weight: 700; color: #c4161c; text-align: center; white-space: nowrap; display: flex; align-items: baseline; justify-content: center; }
-.sign-offer { flex: none; width: 35cqw; background: #f2f5fa; border-left: 0.45cqw solid var(--navy); display: flex; flex-direction: column; }
-.sign-offer-head { margin: 0; background: var(--navy); color: #fff; font-size: 2.9cqw; font-weight: 700; text-align: center; padding: 0.8cqw 0; white-space: nowrap; }
-.sign-offer-items { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 1.2cqw; padding: 1cqw 1.5cqw; }
+.sign-closed { grid-area: 3 / 1; min-width: 0; padding: 0 2cqw 1.5cqw; font-weight: 700; color: #c4161c; text-align: center; white-space: nowrap; display: flex; align-items: baseline; justify-content: center; }
+.sign-offer-head { grid-area: 1 / 2; margin: 0; border-left: 0.45cqw solid var(--navy); display: flex; align-items: center; justify-content: center; border-bottom: 0.45cqw solid var(--navy); color: var(--navy); font-size: 3.6cqw; font-weight: 700; white-space: nowrap; }
+.sign-offer-items { grid-area: 2 / 2 / 4 / 3; border-left: 0.45cqw solid var(--navy); display: flex; flex-direction: column; justify-content: center; gap: 1.2cqw; padding: 1cqw 1.5cqw; }
 .sign-benefit { margin: 0; text-align: center; line-height: 1.2; white-space: nowrap; }
-.sign-benefit small { display: block; font-weight: 500; color: #333; }
+.sign-benefit small { display: block; font-weight: 500; }
 .sign-benefit b { display: block; font-weight: 900; color: var(--navy); }
 /* Lines changed directly on the sheet (owner, 2026-12-08): they look like the sheet's text, a dotted
    underline shows they can be changed */
 .form .sign-card .sign-in, .form .ticket .sign-in { font: inherit; font-size: inherit; color: inherit; background: transparent; border: 0; border-bottom: 1px dashed #8a94a3; border-radius: 0; padding: 0 2px; min-height: 0; height: auto; min-width: 0; width: 100%; text-align: inherit; box-shadow: none; }
+/* On the card a pencil beside each line shows it can be changed, instead of the dotted line (owner, 2026-12-22) */
+.form .sign-card .sign-in { border-bottom-color: transparent; border-bottom-style: solid; flex: 1; }
+.sign-edit { display: flex; align-items: center; gap: 0.8cqw; width: 100%; min-width: 0; }
+.sign-name .sign-edit, .form .sign-phone .sign-edit { flex: 1; }
+.sign-closed .sign-edit { display: inline-flex; width: auto; flex: 0 1 auto; max-width: 100%; }
+.sign-pen { flex: none; width: 3cqw; height: 3cqw; color: var(--orange); }
+.sign-pen-hours { position: absolute; top: 0.5cqw; right: 0; }
 .form .sign-card .sign-in:focus, .form .ticket .sign-in:focus { outline: none; border-bottom: 2px solid var(--orange); background: #fff; }
 .form .sign-name .sign-in { text-align: center; font-weight: 700; }
 .form .sign-closed .sign-in { width: auto; flex: 0 1 auto; field-sizing: content; min-width: 3em; max-width: 100%; text-align: left; font-weight: 700; }
-.form .sign-phone .sign-in { flex: 1; }
-.sign-hours-edit { cursor: text; border-bottom: 1px dashed #8a94a3; }
-.form .sign-card textarea.sign-in.sign-hours-input { flex: 1; font-size: 3.6cqw; display: block; resize: none; overflow: auto; text-align: center; font-family: inherit; line-height: 1.3; }
+.sign-hours-edit { cursor: text; position: relative; }
+.form .sign-card textarea.sign-in.sign-hours-input { width: auto; font-size: 3.6cqw; display: block; resize: none; overflow: auto; text-align: center; font-family: inherit; line-height: 1.3; }
 /* At least 16 px on phones, so an iPhone does not zoom in when a line of the sample is tapped */
 @media (max-width: 899px) {
   .form .sign-card .sign-in { font-size: max(16px, 1em); }

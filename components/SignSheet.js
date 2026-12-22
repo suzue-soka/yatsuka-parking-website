@@ -17,6 +17,7 @@ import { websiteUrl } from '@/lib/sign-card';
 import { fitLogo } from '@/lib/logo-fit';
 import { benefitItems, conditionText, hoursLines, hoursRows, hoursSize, offerSizes, fitSize } from '@/lib/sign-card';
 import qrcode from 'qrcode-generator';
+import { Pencil } from 'lucide-react';
 
 export { websiteUrl };
 
@@ -132,7 +133,6 @@ function CardLayout({ s, pin, name, qr, line, phone, hours, hoursText, closed, c
               <p className="sign-phone">☎ {phone}</p>
             </div>
           </div>
-          <hr />
           {hours ?? <SignHours text={hoursText} />}
           <p className="sign-closed" style={{ fontSize: `${closedSize}cqw` }}>
             定休日：{closed}
@@ -175,6 +175,7 @@ function SignHours({ text, onClick }) {
           </span>
         ),
       )}
+      {onClick && <Pencil className="sign-pen sign-pen-hours" aria-hidden="true" />}
     </div>
   );
 }
@@ -282,9 +283,12 @@ export default function SignSheet({ lang, entries, edits, setEdits, logo = null 
   const ready = saved && !dirty;
   const proposal = proposedSign(ready ? saved : null, entries);
   const value = (k) => edits[k] ?? proposal[k];
-  // One line of the sheet, written over directly (dotted underline shows it can be changed)
+  // One line of the sheet, written over directly; a pencil beside it shows it can be changed (owner, 2026-12-22)
   const line = (k, max, extra = {}) => (
-    <input className={`sign-in sign-in-${k}`} name={`sign_${k}`} maxLength={max} value={value(k)} aria-label={s[k]} onChange={(e) => setEdits({ ...edits, [k]: e.target.value })} {...extra} />
+    <span className={`sign-edit sign-edit-${k}`}>
+      <input className={`sign-in sign-in-${k}`} name={`sign_${k}`} maxLength={max} value={value(k)} aria-label={s[k]} onChange={(e) => setEdits({ ...edits, [k]: e.target.value })} {...extra} />
+      <Pencil className="sign-pen" aria-hidden="true" />
+    </span>
   );
   const benefit = ready ? benefitText(saved, s) : '';
   // The hours show as on the card; a click opens them for editing (one line per row)
