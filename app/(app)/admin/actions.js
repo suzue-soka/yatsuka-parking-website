@@ -23,6 +23,7 @@ import { parsePaperQty, paperText } from '@/lib/paper-order';
 import { getContent } from '@/lib/content';
 import { randomBytes } from 'node:crypto';
 import { applicationSnapshot, EDIT_FIELDS, readService, tokenHash } from '@/lib/application-form';
+import { normalizePostcode, postcodeDigits, postcodeText } from '@/lib/postcode';
 import { programText } from '@/lib/content/program';
 import { applyValuesText } from '@/lib/content/apply-values';
 import { addWorkingDays } from '@/lib/holidays';
@@ -235,10 +236,12 @@ export async function requestResubmission(fd) {
   const base = applicationSnapshot(p, req);
   // The corrected entries, read and checked like the application form
   const fields = Object.fromEntries(EDIT_FIELDS.map((k) => [k, s(fd, k, k === 'address' || k === 'website' ? 300 : 200)]));
-  for (const k of ['company', 'category', 'representative', 'address', 'public_phone', 'contact', 'email', 'paper_roll']) {
+  fields.postal_code = normalizePostcode(fields.postal_code) || '';
+  for (const k of ['company', 'category', 'representative', 'postal_code', 'address', 'public_phone', 'contact', 'email', 'paper_roll']) {
     if (!fields[k]) back(id, { err: `${k}: required` });
   }
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(fields.email)) back(id, { err: 'email' });
+  if (!postcodeDigits(fields.postal_code)) back(id, { err: 'postal_code' });
   const service = readService(fd);
   if (service.error) back(id, { err: service.error });
   const sim = { ...service.simState, category: fields.category };
@@ -258,7 +261,7 @@ export async function requestResubmission(fd) {
   const PT = programText(lang);
   const AV = applyValuesText(lang, 'apply');
   const shown = (k, v) => (k === 'category' ? PT.categories[v] || v : k === 'paper_roll' ? paperText(parsePaperQty(v), getContent(lang).validator.paper.items.map((x) => x.name), lang === 'en' ? ', ' : '、') : v);
-  const label = { company: PT.f.company, category: PT.f.category, representative: PT.f.representative, address: PT.f.address, public_phone: PT.f.publicPhone, website: PT.f.website, contact: PT.f.contact, phone: PT.f.phone, email: PT.f.email, paper_roll: AV.paperLabel };
+  const label = { company: PT.f.company, category: PT.f.category, representative: PT.f.representative, postal_code: postcodeText(lang).label, address: PT.f.address, public_phone: PT.f.publicPhone, website: PT.f.website, contact: PT.f.contact, phone: PT.f.phone, email: PT.f.email, paper_roll: AV.paperLabel };
   const changes = changed.filter((k) => k !== 'service').map((k) => [label[k], shown(k, base.fields[k]), shown(k, fields[k])]);
   if (serviceChanged) {
     const hours = (x) => (x.open && x.close ? `${x.open}〜${x.close}` : '');

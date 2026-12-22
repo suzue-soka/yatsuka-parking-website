@@ -179,6 +179,7 @@ export default async function AdminPartner({ params, searchParams }) {
               <Row label={F.category}>{P.categories[p.category] || p.category}</Row>
               <Row label={F.representative}>{p.representative}</Row>
               <Row label={F.contact_name}>{p.contact_name}</Row>
+              <Row label={F.postal_code}><span className="nowrap">{p.postal_code}</span></Row>
               <Row label={F.address}>{p.address}</Row>
               {/* From the National Tax Agency check, read only (Jose 2026-12-22) */}
               {regAddr?.address && (

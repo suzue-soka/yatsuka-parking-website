@@ -1,6 +1,7 @@
 'use server';
 
 import { redirect } from 'next/navigation';
+import { normalizePostcode } from '@/lib/postcode';
 import { revalidatePath } from 'next/cache';
 import { requireAdmin } from '@/lib/admin-guard';
 import { jstToday } from '@/lib/dates';
@@ -25,7 +26,7 @@ export async function issueGeneralInvoice(fd) {
   const { data: invId, error } = await supabase.rpc('issue_driver_invoice', {
     p_case: null,
     p_name: name,
-    p_postal: String(fd.get('postal') || ''),
+    p_postal: normalizePostcode(fd.get('postal')) || '',
     p_address: String(fd.get('address') || ''),
     p_issued: issued,
     p_due: balanceDueDate(issued),

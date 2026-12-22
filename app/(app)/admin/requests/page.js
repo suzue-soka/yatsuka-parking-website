@@ -32,7 +32,7 @@ export default async function AdminRequests({ searchParams }) {
     supabase.from('inquiries').select('id, subject, body, created_at, partners(id, partner_code, name)').eq('status', 'open').order('created_at'),
     supabase
       .from('change_requests')
-      .select('id, changes, created_at, partners(id, partner_code, name, name_kana, representative, address, billing_name, billing_address, permission_b)')
+      .select('id, changes, created_at, partners(id, partner_code, name, name_kana, representative, postal_code, address, billing_name, billing_address, permission_b)')
       .eq('status', 'pending')
       .order('created_at'),
     supabase

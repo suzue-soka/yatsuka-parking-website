@@ -3049,3 +3049,6 @@ p {
 .logo-dpi-fair { background: var(--color-warning-bg); color: var(--color-warning); }
 .logo-dpi-low { background: var(--color-warning-tint); color: var(--color-danger); font-weight: 700; }
 .logo-dpi-none { background: var(--color-surface-pale); color: var(--grey-2); }
+
+/* Note under a field, e.g. the postcode hint (components/PostcodeInput.js) */
+.field-hint { display: block; margin: var(--space-sm) 0 0; }

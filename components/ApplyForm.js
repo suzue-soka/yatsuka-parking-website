@@ -12,6 +12,8 @@ import { FULL } from '@/lib/value-items';
 import SignSheet, { SignTicket, ticketName } from '@/components/SignSheet';
 import { parseRegNumber } from '@/lib/nta';
 import InvoiceEmailField from '@/components/InvoiceEmailField';
+import PostcodeInput from '@/components/PostcodeInput';
+import { postcodeText } from '@/lib/postcode';
 
 // Logos up to 2 MB, as in the portal (lib/partner-logos.js)
 const LOGO_MAX_BYTES = 2 * 1024 * 1024;
@@ -54,7 +56,7 @@ function jump(e) {
 
 // Entries kept in the tab until the application is sent (see the effect below)
 const KEEP_KEY = 'apply-form';
-const KEEP_FIELDS = ['company', 'representative', 'address', 'public_phone', 'website', 'contact', 'phone', 'email'];
+const KEEP_FIELDS = ['company', 'representative', 'postal_code', 'address', 'public_phone', 'website', 'contact', 'phone', 'email'];
 const SIGN_KEY = 'apply-sign';
 // Numbers of the required steps as the form shows them: step 6 (listing) is optional; the paper rolls are
 // part of step 1 since the equipment cart (owner, 2026-12-10)
@@ -132,6 +134,7 @@ export default function ApplyForm({ lang = 'ja', service = null, resubmit = null
   const pre = resubmit?.fields || {};
   const ch = (k) => Boolean(resubmit?.changed?.includes(k));
   const t = programText(lang);
+  const P = postcodeText(lang);
   const v = applyValuesText(lang, 'apply');
   const sim = useSim();
   const { setShop } = sim;
@@ -390,6 +393,12 @@ export default function ApplyForm({ lang = 'ja', service = null, resubmit = null
         <CategoryField lang={lang} label={t.f.category} choose={t.choose} options={t.categories} required={t.required} changed={ch('category') ? t.resub.changed : null} chips />
         <Field id="representative" label={t.f.representative} req t={t} changed={ch('representative')}>
           <input id="representative" name="representative" required maxLength={200} defaultValue={pre.representative} />
+        </Field>
+        {/* Postcode on its own; 7 digits fill in the address (owner, 2026-12-22) */}
+        <Field id="postal_code" label={P.label} req t={t} changed={ch('postal_code')}>
+          <div>
+            <PostcodeInput id="postal_code" name="postal_code" required defaultValue={pre.postal_code} hint={P.hint} bad={P.bad} />
+          </div>
         </Field>
         <Field id="address" label={t.f.address} req t={t} changed={ch('address')}>
           <input id="address" name="address" required maxLength={300} autoComplete="street-address" defaultValue={pre.address} />

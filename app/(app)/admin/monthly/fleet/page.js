@@ -1,4 +1,6 @@
 import Link from 'next/link';
+import PostcodeInput from '@/components/PostcodeInput';
+import { postcodeText } from '@/lib/postcode';
 import { requireAdmin } from '@/lib/admin-guard';
 import { getAppLang } from '@/lib/app-lang';
 import { fleetText } from '@/lib/content/fleet';
@@ -65,6 +67,7 @@ export default async function FleetAdminPage({ searchParams }) {
   const { supabase } = await requireAdmin();
   const lang = await getAppLang();
   const F = fleetText(lang);
+  const PC = postcodeText(lang);
   const S = F.settings;
   const sp = await searchParams;
   const { data: accounts, error } = await supabase.from('fleet_accounts').select('id, kind').order('kind').order('id');
@@ -93,7 +96,7 @@ export default async function FleetAdminPage({ searchParams }) {
                 <label className="fleet-field"><span>{S.start}</span><input name="start_date" type="date" defaultValue={a.start_date || ''} /></label>
                 <label className="fleet-field"><span>{S.cancel}</span><input name="cancel_date" type="date" defaultValue={a.cancel_date || ''} /></label>
                 <div className="fleet-field"><span>{S.end}</span><output className="nowrap">{fleetEndDate(a.start_date, a.cancel_date) || '—'}</output></div>
-                <label className="fleet-field"><span>{S.postal}</span><input name="postal_code" defaultValue={a.postal_code || ''} maxLength={10} autoComplete="off" /></label>
+                <label className="fleet-field"><span>{S.postal}</span><PostcodeInput id={`postal-${a.id}`} name="postal_code" defaultValue={a.postal_code || ''} hint={PC.hint} bad={PC.bad} autoComplete="off" /></label>
                 <label className="fleet-field fleet-wide"><span>{S.address}</span><input name="address" defaultValue={a.address || ''} maxLength={120} autoComplete="off" /></label>
                 <label className="fleet-field"><span>{S.phone}</span><input name="phone" defaultValue={a.phone || ''} maxLength={20} autoComplete="off" /></label>
                 {a.kind === 'times' && (

@@ -3,6 +3,7 @@
 // Admin settings of the fleet accounts (owner, 2026-12-21): the Control Monitor dates, the approvals of the Times contract
 // (they set how many cars may be active, 2026-12-22), and the login invitation, sent only when the button is pressed.
 import { redirect } from 'next/navigation';
+import { normalizePostcode } from '@/lib/postcode';
 import { revalidatePath } from 'next/cache';
 import { headers } from 'next/headers';
 import { randomUUID } from 'node:crypto';
@@ -38,7 +39,7 @@ export async function saveFleetSettings(fd) {
     name: str(fd, 'name', 60) || '—',
     start_date: date(fd, 'start_date'),
     cancel_date: date(fd, 'cancel_date'),
-    postal_code: str(fd, 'postal_code', 10),
+    postal_code: normalizePostcode(str(fd, 'postal_code', 10)),
     address: str(fd, 'address', 120),
     phone: str(fd, 'phone', 20),
     email,
