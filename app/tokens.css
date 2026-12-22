@@ -89,6 +89,7 @@
   --color-chart-bar: #cbd8e8;
   --color-chart-bar-hover: #6f8fb6;
   --color-bar-track: #e3ebf5;
+  --color-nav-current: #e8eef6; /* current sidebar item and chosen Partners filter (owner, 2026-12-22) */
   --color-surface-pale: #f3f5f8;
   --color-on-navy-muted: #dce3ee;
 }
