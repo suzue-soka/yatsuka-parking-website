@@ -117,7 +117,18 @@ def lockup(color, line=None, word_line=None, level=False):
     return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w:.0f} 400" width="{w:.0f}" height="400">'
             + defs + body + '</svg>\n')
 
+def tab_icon():
+    """Browser tab icon (owner, 2026-12-22): navy rounded square, white mark filling it.
+    Bumper line and lamp half-rings left out (too fine at 16 px); lamps stay as plain holes."""
+    paths = MARK[:5] + [ring(57.22, 286, 27), ring(232.78, 286, 27)]
+    s = 54 / 400
+    return ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">'
+            f'<rect width="64" height="64" rx="12" fill="{NAVY}"/>'
+            f'<path fill="#FFFFFF" fill-rule="evenodd" transform="translate({(64 - 290 * s) / 2:.3f} 5) scale({s})" '
+            f'd="{" ".join(paths)}"/></svg>\n')
+
 files = {
+    'favicon.svg': tab_icon(),
     'logo-mark.svg': solid(MARK, 290, 400, NAVY),
     'logo-mark-white.svg': solid(MARK, 290, 400, '#FFFFFF'),
     'logo-mark-outline.svg': outline(MARK, 290, 400, NAVY, 9),

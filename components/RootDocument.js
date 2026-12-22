@@ -44,7 +44,7 @@ export function rootMetadata(lang) {
       description: c.description,
       images: [{ url: '/images/hero-wide.jpg', width: 1600, height: 900, alt: c.meta.ogAlt }],
     },
-    icons: { icon: '/images/logo-mark.svg', apple: '/images/apple-icon.png' },
+    icons: { icon: '/images/favicon.svg', apple: '/images/apple-icon.png' },
     formatDetection: { telephone: false },
   };
 }
