@@ -2162,7 +2162,7 @@ p {
   .apply-row input[type='tel'] { max-width: 280px; }
   .apply-row select { max-width: 360px; }
 }
-.apply-row input[type='email'] { width: 100%; }
+.apply-row input[type='email'], .apply-row textarea { width: 100%; }
 /* Focus ring: solid navy, as on the choice buttons, so the field in use is easy to see (owner, 2026-12-15);
    the orange frame (choosing) and gray frame (typing) stay */
 .apply-form input:focus-visible, .apply-form select:focus-visible { outline: 3px solid var(--navy); outline-offset: 2px; }

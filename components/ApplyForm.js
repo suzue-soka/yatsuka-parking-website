@@ -202,7 +202,9 @@ export default function ApplyForm({ lang = 'ja', service = null, resubmit = null
   // Entries the information sheet is proposed from, and the shop's own changes to its text (owner, 2026-12-07)
   const [entries, setEntries] = useState({});
   // A re-submission starts from the ticket name the shop sent (owner, 2026-12-11)
-  const [signEdits, setSignEdits] = useState(resubmit && pre.ticket_name ? { ticket: pre.ticket_name } : {});
+  const [signEdits, setSignEdits] = useState(
+    resubmit ? { ...(pre.ticket_name ? { ticket: pre.ticket_name } : {}), ...(pre.sign_comment ? { comment: pre.sign_comment } : {}) } : {},
+  );
   // A ticket name cut to 10 characters must be confirmed (owner, 2026-12-16); the tick holds the name it was
   // given for, so a change of store name asks again
   const [ticketOk, setTicketOk] = useState(null);
@@ -599,6 +601,15 @@ export default function ApplyForm({ lang = 'ja', service = null, resubmit = null
           <span>{t.permissionB}</span>
         </label>
         <SignSheet lang={lang} entries={{ ...entries, category: sim.category }} edits={signEdits} setEdits={setSignEdits} logo={logo} />
+        {/* Optional wishes about the card design, sent with the sheet (owner, 2026-12-22) */}
+        <Field id="sign_comment" label={t.sign.commentLabel} t={t}>
+          <div>
+            <textarea id="sign_comment" name="sign_comment" rows={3} maxLength={1000} value={signEdits.comment ?? ''} onChange={(e) => setSignEdits({ ...signEdits, comment: e.target.value })} />
+            <p className="small muted" style={{ margin: '6px 0 0' }}>
+              {t.sign.commentHelp}
+            </p>
+          </div>
+        </Field>
         <p className="small muted" style={{ margin: '0 0 0 37px' }}>{t.signNote}</p>
         <Field id="logo" label={t.f.logo} t={t}>
           <div>

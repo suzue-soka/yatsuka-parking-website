@@ -295,6 +295,12 @@ export default async function AdminPartner({ params, searchParams }) {
           <div className="card">
             <h2 style={{ marginTop: 0 }}>{A.signSheet}</h2>
             <SignCard sheet={p.sign_sheet} code={p.partner_code} logo={p.logo_path ? logoUrl(p.logo_path) : p.logo_pending_path ? logoUrl(p.logo_pending_path) : null} website={p.website} />
+            {p.sign_sheet.comment && (
+              <div style={{ marginTop: 'var(--space-md)' }}>
+                <p className="small muted" style={{ margin: 0 }}>{A.signComment}</p>
+                <p style={{ margin: '4px 0 0', whiteSpace: 'pre-wrap' }}>{p.sign_sheet.comment}</p>
+              </div>
+            )}
             {/* Files for the sticker printer (owner, 2026-12-16): the card at real size with the map page, and the logo */}
             <div className="detail-actions" style={{ marginTop: 'var(--space-lg)' }}>
               <a className="btn btn-primary" href={`/admin/partners/${p.id}/sticker`}>
