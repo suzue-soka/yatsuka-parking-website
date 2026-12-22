@@ -74,7 +74,8 @@ export default async function AdminPartner({ params, searchParams }) {
     supabase.from('invoices').select('id, invoice_no, kind, status, total_yen, issued_on, due_on, payments(amount_yen, paid_on, method)').eq('partner_id', id).order('created_at', { ascending: false }),
   ]);
   // Registered address from the National Tax Agency check, admin only (Jose 2026-12-22). Empty until its SQL is run.
-  const { data: regAddr } = await supabase.from('partner_registered_address').select('address, checked_at').eq('partner_id', id).maybeSingle();
+  // The NTA check itself is admin only too, in the same row (2026-12-22)
+  const { data: regAddr } = await supabase.from('partner_registry').select('address, checked_at, registry_check').eq('partner_id', id).maybeSingle();
   // Suzue's loaner machines this store has had (owner, 2026-12-02). Empty until the loaner SQL is run.
   const { data: loans } = await supabase.from('machine_loans').select('id, store_no, lent_on, returned_on').eq('partner_id', id).order('lent_on', { ascending: false });
   const LT = loanerText(lang);
@@ -101,7 +102,7 @@ export default async function AdminPartner({ params, searchParams }) {
   let calls = [];
   if (p.status === 'applied') {
     const [{ data: others }, { data: callRows }] = await Promise.all([
-      supabase.from('partners').select('id, name, email, phone, public_phone, partner_code, status'),
+      supabase.from('partners').select('id, name, email, phone, public_phone, partner_code, status, reg_number, rejected_at, review_note'),
       supabase.from('application_calls').select('*').eq('partner_id', id).order('called_on', { ascending: false }).order('id', { ascending: false }),
     ]);
     calls = callRows || [];
@@ -322,7 +323,7 @@ export default async function AdminPartner({ params, searchParams }) {
                     {pre.dups.length === 0 ? <li>{PC.dupNone}</li> : pre.dups.map((d) => (
                       <li key={d.id}>
                         <Link href={`/admin/partners/${d.id}`}>{PC.dup(d.name, d.code, d.match.map((m) => PC.match[m]).join('・'))}</Link>
-                        {d.status === 'rejected' && <> {O.status.rejected}</>}
+                        {d.status === 'rejected' && <> {O.status.rejected}{d.rejectedAt && PC.rejectedOn(jstDate(d.rejectedAt), d.reason)}</>}
                       </li>
                     ))}
                     {!pre.flags ? (
@@ -339,7 +340,7 @@ export default async function AdminPartner({ params, searchParams }) {
                   </ul>
                 </div>
               )}
-              <RegistryCheck p={p} R={A.reg} />
+              <RegistryCheck p={p} check={regAddr?.registry_check || null} R={A.reg} />
               <form action={approveApplication} className="form review-approve">
                 <input type="hidden" name="id" value={p.id} />
                 <p className="small" style={{ margin: 0 }}>{A.review.approveHelp}</p>

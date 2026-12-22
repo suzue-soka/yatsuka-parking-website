@@ -4,7 +4,7 @@ import { jstDateTime } from '@/lib/dates';
 import { recheckRegistry } from '../../actions';
 
 // What the National Tax Agency's public data says about the applicant, beside 承認 (owner, 2026-12-07).
-// p.registry_check is written at submit (lib/actions/apply.js) and by 再確認 (recheckRegistry).
+// The check (partner_registry.registry_check, admin only) is written at submit (lib/actions/apply.js) and by 再確認 (recheckRegistry).
 function Mark({ v, R }) {
   if (!v) return null;
   return <div className={`small ${v === 'match' ? 'reg-ok' : 'reg-bad'}`}>{v === 'match' ? R.match : R.mismatch}</div>;
@@ -45,8 +45,7 @@ function Official({ o, c, R }) {
   );
 }
 
-export default function RegistryCheck({ p, R }) {
-  const c = p.registry_check;
+export default function RegistryCheck({ p, check: c, R }) {
   const o = c?.official;
   return (
     <div className="reg-check">

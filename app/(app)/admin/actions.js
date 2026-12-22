@@ -18,7 +18,7 @@ import { occupancyText } from '@/lib/content/occupancy';
 import { getAppLang } from '@/lib/app-lang';
 import { revalidateHome, LOGO_BUCKET } from '@/lib/partner-logos';
 import { machinesOf, amanoMachineLine } from '@/lib/button-ids';
-import { parseRegNumber, checkApplicant, keepRegisteredAddress } from '@/lib/nta';
+import { parseRegNumber, checkApplicant, saveRegistryCheck } from '@/lib/nta';
 import { parsePaperQty, paperText } from '@/lib/paper-order';
 import { getContent } from '@/lib/content';
 import { randomBytes } from 'node:crypto';
@@ -501,9 +501,9 @@ export async function recheckRegistry(fd) {
   const reg = parseRegNumber(s(fd, 'reg_number', 40), corporation);
   if (reg?.error) back(id, { warn: ' ', wk: 'regBad' });
   const check = await checkApplicant({ name: p.name, address: p.address, corporation, reg });
-  const { error: upErr } = await admin.from('partners').update({ reg_number: reg?.number || null, registry_check: check }).eq('id', id);
+  const { error: upErr } = await admin.from('partners').update({ reg_number: reg?.number || null }).eq('id', id);
   if (upErr) back(id, { err: upErr.message });
-  await keepRegisteredAddress(admin, id, check);
+  if (!(await saveRegistryCheck(admin, id, check))) back(id, { err: 'registry check not saved' });
   revalidatePath(`/admin/partners/${id}`);
   back(id, { ok: 'regChecked' });
 }
