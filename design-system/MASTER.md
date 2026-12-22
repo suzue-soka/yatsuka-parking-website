@@ -73,6 +73,7 @@ on) stays as a plain number: snapping it to the scale would change the screen, w
 | `--color-input` | `--field-edge` | | `--color-chart-bar` / `-hover` | #cbd8e8 / #6f8fb6 |
 | `--color-ring` | `--navy` | | `--color-bar-track` | #e3ebf5 |
 | | | | `--color-surface-pale` | #f3f5f8 |
+| | | | `--color-nav-current` | #e8eef6 |
 | | | | `--color-on-navy-muted` | #dce3ee |
 
 Status: paid = success, unpaid = warning, overdue and errors = destructive, cancelled = `--bg` / `--grey`.
@@ -183,7 +184,7 @@ Components: `components/portal/PortalFrame.js`, `components/admin/AdminFrame.js`
 | Unpaid notice (portal home) | `pd-unpaid`, `is-late` |
 | Layout rows | `pd-row` (2:1), `pd-split-cards` (1:1), `pd-stack`, `pd-full`, `pd-section-head` |
 | Segmented switch, filter pills | `pd-seg`, `pd-filters` (`is-on`) |
-| Grouped list filters (admin partners) | `pf-status` (status in a `pd-seg`), `pf-groups`, `pf-grp`, `pf-row` (`is-on`, `is-zero`), `pf-count` (orange when above 0) |
+| Grouped list filters (admin partners) | `pf-status` (status in a `pd-seg`), `pf-groups`, `pf-grp`, `pf-row` (`is-on`, `is-zero`), `pf-count` (orange when above 0); the chosen status and row look like the current sidebar item |
 | Line chart | `pd-chart-wrap`, `pd-line`, `pd-line-cost`, `pd-area`, `pd-grid`, `pd-axis`, `pd-tip`, `pd-legend` |
 | Bar patterns | `pd-patterns`, `pd-pattern`, `pd-bars` (`is-top`), `pd-insight` |
 | Table | `pd-table` (phone layout: invoices `pd-inv`, payments `pd-pay`); admin `adm-table` |

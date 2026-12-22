@@ -1965,7 +1965,7 @@ th.sortable[aria-sort='descending']::after { content: ' ▼'; }
   color: var(--navy);
 }
 .pd-nav-item.is-current {
-  background: #e8eef6;
+  background: var(--color-nav-current);
   color: var(--navy);
   box-shadow: inset 3px 0 0 var(--orange);
 }
@@ -3060,7 +3060,9 @@ th.sortable[aria-sort='descending']::after { content: ' ▼'; }
 .pf-row.is-zero { color: var(--grey); font-weight: 500; }
 .pf-count { flex: none; min-width: 1.8em; padding: 1px var(--space-md); border-radius: var(--radius-pill); background: var(--orange); color: var(--navy-on-orange); font-weight: 700; text-align: center; }
 .pf-row.is-zero .pf-count { background: none; color: var(--grey); font-weight: 500; }
-.pf-row.is-on { background: var(--color-bar-track); box-shadow: inset 3px 0 0 var(--orange); }
+.pf-row.is-on { background: var(--color-nav-current); box-shadow: inset 3px 0 0 var(--orange); }
+/* The chosen status looks like the current sidebar item too (owner, 2026-12-22); only on this page */
+.pf-status .pd-seg a.is-on { background: var(--color-nav-current); color: var(--navy); box-shadow: inset 3px 0 0 var(--orange); }
 .sort-phone { display: none; }
 @media (max-width: 699px) {
   .pf-groups { grid-template-columns: minmax(0, 1fr); }
