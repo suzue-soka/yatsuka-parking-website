@@ -6,6 +6,8 @@ test('approved documents are kept 1 year, rejected 3 months', () => {
   const c = retentionCutoffs(new Date('2027-06-15T00:00:00Z'));
   assert.equal(c.approvedBefore, '2026-06-15T00:00:00.000Z');
   assert.equal(c.rejectedBefore, '2027-03-15T00:00:00.000Z');
+  // What is kept of a rejected application: 3 years (Jose 2026-12-22)
+  assert.equal(c.rejectedRecordBefore, '2024-06-15T00:00:00.000Z');
 });
 
 test('rejected applicants older than 3 months are erased once, through the database function', async () => {

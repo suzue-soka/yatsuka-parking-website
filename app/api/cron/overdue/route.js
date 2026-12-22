@@ -6,7 +6,7 @@ import { runOverdueJob } from '@/lib/reminders';
 import { runResubmitExpiry } from '@/lib/resubmit-expiry';
 import { runResubmitReminders } from '@/lib/resubmit-reminder';
 import { runTerminationMails } from '@/lib/termination';
-import { runDocumentRetention, runRejectedErasure } from '@/lib/document-retention';
+import { runDocumentRetention, runRejectedErasure, runRejectedRecordDeletion } from '@/lib/document-retention';
 import { jstToday } from '@/lib/dates';
 
 export const dynamic = 'force-dynamic';
@@ -61,6 +61,8 @@ export async function GET(request) {
     let erasure;
     try {
       erasure = await runRejectedErasure(admin);
+      // and what was kept of applications rejected 3 years ago is deleted (Jose 2026-12-22)
+      erasure.records = await runRejectedRecordDeletion(admin);
       console.log('rejected erasure', JSON.stringify(erasure));
     } catch (e) {
       console.error('rejected erasure failed', e);

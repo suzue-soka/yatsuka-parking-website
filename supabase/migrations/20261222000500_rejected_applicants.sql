@@ -47,3 +47,29 @@ end;
 $$;
 revoke all on function public.erase_rejected_applicant(uuid) from public, anon, authenticated;
 grant execute on function public.erase_rejected_applicant(uuid) to service_role;
+
+-- 3. Three years after a rejection, what was kept is deleted too (Jose 2026-12-22; privacy policy section 5:
+--    「却下した申込みの店舗名・法人番号等・却下日・却下理由：却下から3年」). Deleted: the partners row (name, number,
+--    rejection date and reason, everything left), its machine requests (application settings), its partner_registry
+--    and application_calls rows, and its change-log entries (audit_log for the partner and its requests). A row
+--    that has anything else attached (invoices, logins...) is not deleted and the job reports the error.
+create or replace function public.delete_rejected_record(p_partner uuid)
+returns boolean
+language plpgsql security definer set search_path = '' as $$
+declare v_reqs text[];
+begin
+  if not exists (select 1 from public.partners where id = p_partner and status = 'rejected'
+                  and rejected_at < now() - interval '3 years') then
+    return false;
+  end if;
+  select coalesce(array_agg(id::text), '{}') into v_reqs from public.machine_requests where partner_id = p_partner;
+  delete from public.audit_log
+   where (entity = 'partner' and entity_id = p_partner::text)
+      or (entity = 'machine_request' and entity_id = any (v_reqs));
+  delete from public.machine_requests where partner_id = p_partner;
+  delete from public.partners where id = p_partner; -- partner_registry and application_calls follow (on delete cascade)
+  return true;
+end;
+$$;
+revoke all on function public.delete_rejected_record(uuid) from public, anon, authenticated;
+grant execute on function public.delete_rejected_record(uuid) to service_role;
