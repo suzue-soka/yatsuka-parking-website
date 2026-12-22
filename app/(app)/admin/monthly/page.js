@@ -5,7 +5,7 @@ import PageTitle from '@/components/portal/PageTitle';
 import SubmitButton from '@/components/SubmitButton';
 import SpaceFileForm from './SpaceFileForm';
 import CustomerListForm from './CustomerListForm';
-import { applyCount, setCarKana, setApprovalMode, approveRequest } from './actions';
+import { applyCount, setCarKana, setApprovalMode, approveRequest, sendPdFaultMail, discardPdFaultMail, setPdMailMode, setPdDryRun, requestPdRun } from './actions';
 import TableSearch from '@/components/admin/TableSearch';
 import { plainError } from '@/lib/content/admin-ask';
 import { getAppLang } from '@/lib/app-lang';
@@ -26,7 +26,6 @@ const jst = (iso) => new Date(iso).toLocaleString('sv-SE', { timeZone: 'Asia/Tok
 const day = (iso) => (iso ? iso.replaceAll('-', '/') : '');
 const TABS = ['new', 'incomplete', 'cancel', 'active'];
 const MONITOR_SOURCES = ['parkdirect', 'times', 'sze'];
-const PD_MAIL = 'info_pd_cl@nealle.com';
 
 // Admin: monthly contracts as 4 lists (owner, 2026-12-21). 1 new applications (every source passes here),
 // 2 incomplete Park Direct data, 3 cancellations (information only), 4 active contracts = the Control Monitor
@@ -48,6 +47,18 @@ export default async function MonthlyPage({ searchParams }) {
     supabase.from('monthly_settings').select('approval_mode, mode_changed_at, mode_changed_by').eq('id', 1).maybeSingle(),
     flagContext(supabase),
   ]);
+  // Daily Park Direct check (owner, 2026-12-23). Read apart, so the page still works before its migration runs.
+  const [{ data: pdSet }, { data: runs }, { data: faults }, { data: mails }] = await Promise.all([
+    supabase.from('monthly_settings').select('pd_mail_mode, pd_dry_run, pd_run_requested_at').eq('id', 1).maybeSingle(),
+    supabase.from('parkdirect_runs').select('*').order('created_at', { ascending: false }).limit(1),
+    supabase.from('parkdirect_faults').select('*').is('resolved_at', null).order('first_seen'),
+    supabase.from('parkdirect_fault_mails').select('*').in('state', ['draft', 'sent']).order('created_at', { ascending: false }).limit(6),
+  ]);
+  const lastRun = runs?.[0] || null;
+  const draft = (mails || []).find((m) => m.state === 'draft') || null;
+  const sentMails = (mails || []).filter((m) => m.state === 'sent').slice(0, 5);
+  const pdAuto = pdSet?.pd_mail_mode === 'auto';
+  const pdDry = pdSet?.pd_dry_run !== false;
   const panel = occ?.monthly_contracts ?? null;
   const N = t.notices;
   const list = cars || [];
@@ -89,13 +100,6 @@ export default async function MonthlyPage({ searchParams }) {
       <div className="small muted">{M.req.notChecked}</div>
     </>
   );
-  const mailHref = (() => {
-    const rows = incomplete
-      .filter((x) => x.missing.some((k) => k !== 'kana'))
-      .map((x) => M.inc.mailRow(x.c.space_no || '—', x.missing.filter((k) => k !== 'kana').map((k) => monthlyListsText('ja').monitorField[k]).join('、')))
-      .join('\n');
-    return rows ? `mailto:${PD_MAIL}?subject=${encodeURIComponent(M.inc.mailSubject)}&body=${encodeURIComponent(M.inc.mailBody(rows))}` : null;
-  })();
 
   return (
     <section className="wrap section app-page pd-page svc-monthly">
@@ -105,10 +109,12 @@ export default async function MonthlyPage({ searchParams }) {
       {sp?.ok === 'kana' && <p className="ok">{L.kanaSaved}</p>}
       {sp?.ok === 'approved' && <p className="ok">{M.req.approved}</p>}
       {sp?.ok === 'mode' && <p className="ok">{M.mode.saved}</p>}
+      {M.done[sp?.ok] && <p className="ok">{M.done[sp.ok]}</p>}
+      {M.errs[sp?.err] && <p className="alert is-error" role="alert">{M.errs[sp.err]}</p>}
       {sp?.err === 'kana' && <p className="alert is-error" role="alert">{L.kanaBad}</p>}
       {sp?.err === 'flagged' && <p className="alert is-error" role="alert">{M.req.errFlagged}</p>}
       {sp?.err === 'request' && <p className="alert is-error" role="alert">{M.req.errRequest}</p>}
-      {sp?.err && !['kana', 'flagged', 'request'].includes(sp.err) && <p className="alert is-error" role="alert">{plainError(lang, sp.err)}</p>}
+      {sp?.err && !['kana', 'flagged', 'request'].includes(sp.err) && !M.errs[sp.err] && <p className="alert is-error" role="alert">{plainError(lang, sp.err)}</p>}
 
       <div className="card">
         <h2 style={{ marginTop: 0 }}>{L.title}</h2>
@@ -279,16 +285,139 @@ export default async function MonthlyPage({ searchParams }) {
 
       {tab === 'incomplete' && (
         <div className="card">
+          <HelpTitle help={M.daily.help} style={{ marginTop: 0 }}>{M.daily.title}</HelpTitle>
+          {!lastRun ? (
+            <p>{M.daily.never}</p>
+          ) : (
+            <>
+              <p style={{ marginBottom: 'var(--space-sm)' }}>
+                {M.daily.last(`${jst(lastRun.created_at)}（${M.daily.kind[lastRun.kind] || lastRun.kind}）`)}
+              </p>
+              {lastRun.ok ? (
+                <p className="ok" style={{ marginTop: 0 }}>{M.daily.ok(lastRun.read_total ?? '—')}{lastRun.dry_run ? ` ${M.daily.dry}` : ''}</p>
+              ) : (
+                <p className="alert is-error" role="alert">{M.daily.failed(lastRun.stage || '—', lastRun.error || '')}</p>
+              )}
+              {lastRun.ok && lastRun.detail && (
+                <details open={lastRun.dry_run}>
+                  <summary>{M.daily.diffTitle}</summary>
+                  <ul className="small">
+                    {lastRun.detail.added?.length > 0 && <li>{M.daily.diff.added(lastRun.detail.added.map((x) => x.space).join('、'))}</li>}
+                    {lastRun.detail.updated?.length > 0 && (
+                      <li>{M.daily.diff.updated(lastRun.detail.updated.map((x) => `${M.inc.th[0]} ${x.space}（${x.fields.join("・")}）`).join('、'))}</li>
+                    )}
+                    {['onListNoData', 'inFileNotOnList', 'storedNotOnList'].map((k) =>
+                      lastRun.detail[k]?.length ? <li key={k} className="warn">{M.daily.diff[k](lastRun.detail[k].join('、'))}</li> : null
+                    )}
+                    <li>{M.daily.diff.faults(lastRun.detail.faults?.length ?? 0)}</li>
+                    {!lastRun.detail.added?.length && !lastRun.detail.updated?.length && <li>{M.daily.diff.nothing}</li>}
+                  </ul>
+                </details>
+              )}
+            </>
+          )}
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-sm)', marginTop: 'var(--space-md)' }}>
+            <form action={requestPdRun}>
+              <SubmitButton className="btn btn-line">{M.daily.runNow}</SubmitButton>
+            </form>
+            <form action={setPdDryRun}>
+              <input type="hidden" name="dry" value={pdDry ? '0' : '1'} />
+              <SubmitButton className="btn btn-line" confirm={pdDry ? M.daily.endDryConfirm : undefined}>{pdDry ? M.daily.endDry : M.daily.backDry}</SubmitButton>
+            </form>
+          </div>
+          {pdSet?.pd_run_requested_at && (!lastRun || lastRun.created_at < pdSet.pd_run_requested_at) && <p className="small">{M.daily.runAsked}</p>}
+        </div>
+      )}
+
+      {tab === 'incomplete' && (
+        <div className="card">
+          <HelpTitle help={M.pdMail.help} style={{ marginTop: 0 }}>{M.pdMail.title}</HelpTitle>
+          <div className="mc-mode">
+            <h3 style={{ margin: 0 }}>{M.pdMail.mode.title}</h3>
+            <p style={{ margin: 0 }}>
+              <strong>{M.pdMail.mode.now(pdAuto ? M.pdMail.mode.auto : M.pdMail.mode.manual)}</strong>
+            </p>
+            <form action={setPdMailMode}>
+              <input type="hidden" name="mode" value={pdAuto ? 'manual' : 'auto'} />
+              <SubmitButton className="btn btn-line" confirm={pdAuto ? undefined : M.pdMail.mode.switchTo(M.pdMail.mode.auto)}>
+                {M.pdMail.mode.switchTo(pdAuto ? M.pdMail.mode.manual : M.pdMail.mode.auto)}
+              </SubmitButton>
+            </form>
+          </div>
+          {!draft ? (
+            <p className="pd-empty">{M.pdMail.none}</p>
+          ) : (
+            <div className="mc-mail">
+              <p className="small" style={{ margin: 0 }}>
+                {M.pdMail.to}：<span style={num}>{draft.to_address}</span>
+                {draft.cc_address && <>　{M.pdMail.cc}：<span style={num}>{draft.cc_address}</span></>}
+              </p>
+              <p style={{ margin: 'var(--space-sm) 0' }}>
+                {M.pdMail.subject}：<strong>{draft.subject}</strong>
+              </p>
+              <pre lang="ja" style={{ whiteSpace: 'pre-wrap', fontFamily: 'inherit', margin: 0 }}>{draft.body}</pre>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-sm)', marginTop: 'var(--space-md)' }}>
+                <form action={sendPdFaultMail}>
+                  <input type="hidden" name="id" value={draft.id} />
+                  <SubmitButton confirm={M.pdMail.sendConfirm}>{M.pdMail.send}</SubmitButton>
+                </form>
+                <form action={discardPdFaultMail}>
+                  <input type="hidden" name="id" value={draft.id} />
+                  <SubmitButton className="btn btn-line">{M.pdMail.discard}</SubmitButton>
+                </form>
+              </div>
+            </div>
+          )}
+          {faults?.length > 0 && (
+            <>
+              <h3>{M.pdMail.faultsTitle}</h3>
+              <div className="table-wrap">
+                <SortableTable><table className="adm-table">
+                  <thead>
+                    <tr>
+                      {M.pdMail.faultsTh.map((h) => (
+                        <th key={h}>{h}</th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {faults.map((f) => (
+                      <tr key={f.id}>
+                        <td style={num} data-label={M.pdMail.faultsTh[0]}>{f.space_no || ''}</td>
+                        <td data-label={M.pdMail.faultsTh[1]}>{M.pdMail.field[f.field] || f.field}</td>
+                        <td data-label={M.pdMail.faultsTh[2]}><span className="warn">{M.pdMail.problem[f.problem]}</span></td>
+                        <td style={num} data-label={M.pdMail.faultsTh[3]}>{jst(f.first_seen)}</td>
+                        <td data-label={M.pdMail.faultsTh[4]}>
+                          {f.reminded_at ? M.pdMail.reminded(jst(f.reminded_at)) : f.asked_at ? M.pdMail.asked(jst(f.asked_at)) : M.pdMail.notAsked}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table></SortableTable>
+              </div>
+            </>
+          )}
+          {sentMails.length > 0 && (
+            <details>
+              <summary>{M.pdMail.sent}</summary>
+              {sentMails.map((m) => (
+                <div key={m.id} className="small" style={{ marginTop: 'var(--space-sm)' }}>
+                  <strong>{M.pdMail.sentAt(jst(m.sent_at))}</strong>
+                  <pre lang="ja" style={{ whiteSpace: 'pre-wrap', fontFamily: 'inherit', margin: 0 }}>{m.body}</pre>
+                </div>
+              ))}
+            </details>
+          )}
+        </div>
+      )}
+
+      {tab === 'incomplete' && (
+        <div className="card">
           <HelpTitle help={M.inc.help} style={{ marginTop: 0 }}>{M.inc.title}</HelpTitle>
           {incomplete.length === 0 ? (
             <p className="pd-empty">{M.inc.none}</p>
           ) : (
             <>
-              {mailHref && (
-                <p>
-                  <a className="btn btn-line" href={mailHref}>{M.inc.mail}</a>
-                </p>
-              )}
               <div className="table-wrap">
                 <SortableTable><table className="adm-table">
                   <thead>
