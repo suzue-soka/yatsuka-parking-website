@@ -1833,17 +1833,6 @@ th.sortable[aria-sort='descending']::after { content: ' ▼'; }
   /* The billing text and the drawing stay in view while the shop fills in the long simulator column */
   .sim-side { position: sticky; top: 84px; }
 }
-.is-open .sc-day { opacity: 1; transition: opacity .8s ease; }
-/* One drawing day lasts 40 s (owner, 2026-12-07: a little faster than 60 s); the same number as DAY in SimScene.js */
-.is-open .sc-night { animation: sc-night 30s ease-in-out infinite; }
-.is-open .sc-sun { animation: sc-sun 30s linear infinite; }
-.is-open .sc-moon { animation: sc-moon 30s linear infinite; }
-.is-doors-open .sc-plate { fill: var(--orange); }
-.is-on .mc-ticket { animation: mc-print 8s ease-in-out infinite; }
-@media (prefers-reduced-motion: reduce) {
-  .is-open .sc-sun { opacity: 1; }
-}
-.is-doors-open .sc-leaf { transform: scaleX(0.18); }
 /* Request lists and state badges (owner, 2026-12-07): icon and word together, never colour alone */
 .st-badge { display: inline-flex; align-items: center; gap: 6px; padding: var(--space-xs) 10px var(--space-xs) var(--space-sm); border-radius: var(--radius-md); border: 1px solid var(--line-2); background: var(--bg); font-size: var(--text-sm); font-weight: 700; white-space: nowrap; color: var(--navy); }
 .st-icon { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--navy); color: var(--white); font-size: var(--text-xs); line-height: 1; }

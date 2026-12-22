@@ -2382,6 +2382,16 @@ p {
 .sc-hint { margin: 8px 4px 2px; }
 .sc-day, .sc-night, .sc-sun, .sc-moon { opacity: 0; }
 .sc-sun, .sc-moon { transform-box: view-box; transform-origin: 180px 250px; }
+/* Sky, sun, moon, door, plate and tickets of the /partners drawing: public page, so here and not in
+   dashboard.css (they had moved there on 2026-12-20 and stopped on /partners; owner 2026-12-22) */
+.is-open .sc-day { opacity: 1; transition: opacity .8s ease; }
+/* One drawing day lasts 30 s (owner, 2026-12-17): DAY_S + NIGHT_S in SimScene.js */
+.is-open .sc-night { animation: sc-night 30s ease-in-out infinite; }
+.is-open .sc-sun { animation: sc-sun 30s linear infinite; }
+.is-open .sc-moon { animation: sc-moon 30s linear infinite; }
+.is-doors-open .sc-plate { fill: var(--orange); }
+.is-doors-open .sc-leaf { transform: scaleX(0.18); }
+.is-on .mc-ticket { animation: mc-print 8s ease-in-out infinite; }
 .sc-plate { fill: #c9ced6; transition: fill .4s ease; }
 .sc-legs { animation: sc-step .5s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: center top; }
 .sc-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 8px 4px 2px; }
@@ -2411,6 +2421,7 @@ p {
 @keyframes mc-print-once { 0% { transform: translateY(52px); opacity: 1; } 45%, 80% { transform: translateY(0); opacity: 1; } 100% { transform: translateY(-6px); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
   .is-open .sc-night, .is-open .sc-sun, .is-open .sc-moon, .sc-legs, .mc-value, .is-on .mc-ticket { animation: none; }
+  .is-open .sc-sun { opacity: 1; }
 }
 /* Application sent: confirmation with reference details (owner, 2026-12-07) */
 .apply-done { border: 2px solid #1a7f4b; }
