@@ -3052,3 +3052,6 @@ p {
 
 /* Note under a field, e.g. the postcode hint (components/PostcodeInput.js) */
 .field-hint { display: block; margin: var(--space-sm) 0 0; }
+/* Line under the static shop map on the admin partner page (owner, 2026-12-22) */
+.area-map-wrap { margin-top: var(--space-lg); }
+.area-map-note { margin: var(--space-sm) 0 0; }

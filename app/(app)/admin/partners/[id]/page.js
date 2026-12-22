@@ -26,6 +26,9 @@ import { flatText } from '@/lib/content/flat-fee';
 import { logoUrl } from '@/components/PartnerLogoBox';
 import { approveLogo, rejectLogo } from './logo-actions';
 import { logoPrintCheck } from '@/lib/logo-print';
+import { geocode } from '@/lib/sticker-pdf';
+import { areaSpot } from '@/lib/map-tiles';
+import AreaMap from '@/components/AreaMap';
 import RegistryCheck from './RegistryCheck';
 import ApplicationEdit from './ApplicationEdit';
 import { applicationSnapshot } from '@/lib/application-form';
@@ -122,11 +125,12 @@ export default async function AdminPartner({ params, searchParams }) {
   // Each read gives nothing until the SQL of 2026-12-09 is run.
   const W = A.watch;
   const after = ['approved', 'active'].includes(p.status);
-  const [{ data: amanoLog }, { data: usageRows }, { data: valueRows }, logoDpi] = await Promise.all([
+  const [{ data: amanoLog }, { data: usageRows }, { data: valueRows }, logoDpi, shopPoint] = await Promise.all([
     supabase.from('amano_mails').select('id, kind, request_id, result, error, at, to_addr, cc_addr, subject, body').eq('partner_id', id).order('at', { ascending: false }),
     after ? supabase.rpc('partner_usage_watch') : Promise.resolve({ data: null }),
     after ? supabase.rpc('button_value_issues') : Promise.resolve({ data: null }),
     p.logo_pending_path ? logoPrintCheck(logoUrl(p.logo_pending_path)) : null,
+    p.sign_sheet && p.address ? geocode(p.address) : null,
   ]);
   const usage = (usageRows || []).find((r) => r.partner_id === id) || null;
   // Termination (owner, 2026-12-09)
@@ -310,6 +314,13 @@ export default async function AdminPartner({ params, searchParams }) {
                 <p style={{ margin: '4px 0 0', whiteSpace: 'pre-wrap' }}>{p.sign_sheet.comment}</p>
               </div>
             )}
+            {/* The shop's position on one static map, the same area as page 2 of the sticker PDF (owner, 2026-12-22) */}
+            <div className="area-map-wrap">
+              <AreaMap point={areaSpot(shopPoint) ? shopPoint : null} name={p.sign_sheet.name || p.name} />
+              <p className="small muted area-map-note">
+                {!shopPoint ? A.mapMiss : areaSpot(shopPoint) ? A.mapAt(shopPoint.title) : A.mapOut(shopPoint.title)}
+              </p>
+            </div>
             {/* Files for the sticker printer (owner, 2026-12-16): the card at real size with the map page, and the logo */}
             <div className="sticker-files">
               <a className="btn btn-primary" href={`/admin/partners/${p.id}/sticker`}>
