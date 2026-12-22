@@ -3052,3 +3052,11 @@ p {
 
 /* Note under a field, e.g. the postcode hint (components/PostcodeInput.js) */
 .field-hint { display: block; margin: var(--space-sm) 0 0; }
+/* Line under the static shop map on the admin partner page (owner, 2026-12-22) */
+.area-map-wrap { margin-top: var(--space-lg); }
+.area-map-note { margin: var(--space-sm) 0 0; }
+/* The approved map (sketch 8, owner 2026-12-22): one square image, its own colours */
+.sign-map-box.area-map { aspect-ratio: 1 / 1; background: #f4f6f9; }
+.sign-map-box .area-map-img { inset: 0; width: 100%; height: 100%; filter: none; }
+/* GSI credit under the approved map, on its own line (owner's wording, 2026-12-22) */
+.map-credit { display: block; word-break: keep-all; overflow-wrap: anywhere; }

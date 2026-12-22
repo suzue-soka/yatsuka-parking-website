@@ -33,7 +33,7 @@ const nextConfig = {
   // The invoice PDF reads the Japanese font and the logo from disk: ship them with that route.
   outputFileTracingIncludes: {
     '/portal/invoices/**': ['./assets/fonts/ipag.ttf', './public/images/logo-lockup.png', './public/images/stamp.png'],
-    '/admin/partners/**': ['./assets/fonts/ipag.ttf', './assets/fonts/NotoSansJP-*.ttf', './public/images/logo-lockup.png', './public/images/logo-lockup-level.png', './public/images/stamp.png'],
+    '/admin/partners/**': ['./assets/fonts/ipag.ttf', './assets/fonts/NotoSansJP-*.ttf', './public/maps/shop-area.svg', './public/images/logo-lockup.png', './public/images/logo-lockup-level.png', './public/images/stamp.png'],
     '/admin/hourly/**': ['./assets/fonts/ipag.ttf', './public/images/logo-lockup.png', './public/images/stamp.png'],
     // Invoice emails carry the invoice PDF (Jose 2026-12-22): publishing from admin and after the ParkingWeb import.
     '/admin/billing/**': ['./assets/fonts/ipag.ttf', './public/images/logo-lockup-level.png', './public/images/stamp.png'],
