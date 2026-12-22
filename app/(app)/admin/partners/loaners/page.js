@@ -7,7 +7,9 @@ import { appText } from '@/lib/content/app';
 import { loanerText } from '@/lib/content/loaners';
 import { plainError } from '@/lib/content/admin-ask';
 import { jstToday } from '@/lib/dates';
-import { saveLoanerMachine, removeLoanerMachine, saveMachineLoan, returnMachineLoan, deleteMachineLoan } from './actions';
+import { getContent } from '@/lib/content';
+import { ownAddress } from '@/lib/mail';
+import { saveLoanerMachine, removeLoanerMachine, saveMachineLoan, returnMachineLoan, deleteMachineLoan, orderLoanerMachines, receiveLoanerMachine } from './actions';
 
 export async function generateMetadata() {
   return { title: loanerText(await getAppLang()).title, robots: { index: false, follow: false } };
@@ -26,13 +28,17 @@ export default async function LoanersPage({ searchParams }) {
   const t = loanerText(lang);
   const R = t.register;
   const L = t.lend;
+  const O = t.order;
+  const S = t.status;
   const H = t.loans;
   const sp = await searchParams;
 
-  const [{ data: machines, error }, { data: loans }, { data: partners }] = await Promise.all([
-    supabase.from('loaner_machines').select('store_no, store_no2, model, serial_no, button1_yen, button2_yen, button1_full, button2_full, note').order('store_no'),
+  const [{ data: machines, error }, { data: loans }, { data: partners }, { data: orders }] = await Promise.all([
+    supabase.from('loaner_machines').select('store_no, store_no2, model, serial_no, button1_yen, button2_yen, button1_full, button2_full, note, ordered_on, received_on').order('store_no'),
     supabase.from('machine_loans').select('id, store_no, partner_id, lent_on, returned_on, note').order('lent_on', { ascending: false }).order('id', { ascending: false }),
     supabase.from('partners').select('id, partner_code, name').not('partner_code', 'is', null).order('partner_code'),
+    // Orders of Suzue's own machines to Amano (owner, 2026-12-22), with a copy of each email
+    supabase.from('loaner_orders').select('id, at, machines, result, error, to_addr, cc_addr, subject, body').order('at', { ascending: false }).limit(20),
   ]);
   const list = machines || [];
   const loanList = loans || [];
@@ -52,7 +58,14 @@ export default async function LoanersPage({ searchParams }) {
   const two = (n) => String(n).padStart(2, '0');
   const buttonText = (no, v, full) => [no ? two(no) : null, full ? R.full : yenText(v)].filter(Boolean).join('：');
   const machineName = (m) => `${R.storeNo} ${two(m.store_no)}${m.store_no2 ? `・${two(m.store_no2)}` : ''}`;
-  const errMsg = sp?.err ? (sp.err === 'other' ? plainError(lang, sp.m) : t.errors[sp.err] || plainError(lang, sp.err)) : null;
+  const errText = t.errors[sp?.err];
+  const errMsg = sp?.err ? (sp.err === 'other' ? plainError(lang, sp.m) : typeof errText === 'function' ? errText(sp.m || '') : errText || plainError(lang, sp.err)) : null;
+  // Ordered from Amano and not received yet: cannot be lent (owner, 2026-12-22)
+  const waiting = (m) => m.ordered_on && !m.received_on;
+  const lendable = list.filter((m) => !waiting(m));
+  const orderCount = Math.min(4, Math.max(1, Number(sp?.o) || 1));
+  const paperNames = getContent(lang).validator.paper.items.map((x) => x.name);
+  const stamp = (at) => new Date(at).toLocaleString('ja-JP', { timeZone: 'Asia/Tokyo', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
 
   return (
     <section className="wrap section app-page pd-page svc-partners">
@@ -100,7 +113,21 @@ export default async function LoanersPage({ searchParams }) {
                             {buttonText(m.store_no2, m.button2_yen, m.button2_full)}
                           </td>
                           <td className="small" data-label={R.th[4]}>{m.note || ''}</td>
-                          <td className="small c-s" data-label={R.th[5]}>{c ? R.atShop(shopName(c.partner_id), slash(c.lent_on)) : R.atSuzue}</td>
+                          <td className="small c-s" data-label={R.th[5]}>
+                            {waiting(m) ? (
+                              <form action={receiveLoanerMachine} style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
+                                <strong className="warn">{S.ordered(slash(m.ordered_on))}</strong>
+                                <input type="hidden" name="store_no" value={m.store_no} />
+                                <input name="serial_no" type="text" required maxLength={100} placeholder={S.serial} aria-label={S.serial} className="w-id" />
+                                <input name="received_on" type="date" required defaultValue={today} min={m.ordered_on} aria-label={S.receivedOn} />
+                                <SubmitButton className="btn btn-line">{S.receive}</SubmitButton>
+                              </form>
+                            ) : c ? (
+                              R.atShop(shopName(c.partner_id), slash(c.lent_on))
+                            ) : (
+                              R.atSuzue
+                            )}
+                          </td>
                           <td className="c-x">
                             <Link className="chip" href={`?edit=${m.store_no}`}>
                               {R.edit}
@@ -171,9 +198,109 @@ export default async function LoanersPage({ searchParams }) {
             </form>
           </div>
 
+          <div className="card" id="order">
+            <h2 style={{ marginTop: 0 }}>{O.title}</h2>
+            <p className="small muted">{O.intro}</p>
+            <p className="small" style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
+              <span>{O.count}</span>
+              {[1, 2, 3, 4].map((n) => (
+                <Link key={n} className={`chip${n === orderCount ? ' active' : ''}`} href={`?o=${n}#order`} aria-current={n === orderCount ? 'true' : undefined}>
+                  {n}
+                </Link>
+              ))}
+            </p>
+            <form action={orderLoanerMachines} className="form" key={`order-${orderCount}`}>
+              <input type="hidden" name="count" value={orderCount} />
+              {Array.from({ length: orderCount }, (_, i) => i + 1).map((n) => (
+                <fieldset key={n} style={{ border: 0, padding: 0, margin: 0 }}>
+                  <legend style={{ fontWeight: 700 }}>{O.machine(n)}</legend>
+                  {[1, 2].map((b) => (
+                    <div className="btn-set" key={b}>
+                      <div>
+                        <label htmlFor={`o_m${n}_b${b}`}>{O.button(b)}</label>
+                        <input id={`o_m${n}_b${b}`} name={`m${n}_b${b}`} type="number" min={1} step={1} className="w-yen" />
+                      </div>
+                      <label className="check">
+                        <input type="checkbox" name={`m${n}_b${b}_full`} /> {O.full(b)}
+                      </label>
+                    </div>
+                  ))}
+                </fieldset>
+              ))}
+              <p className="small muted" style={{ margin: 0 }}>
+                {O.unusedHint}
+              </p>
+              <label htmlFor="o_ticket">{O.ticketName}</label>
+              <input id="o_ticket" name="ticket_name" type="text" maxLength={10} />
+              <fieldset style={{ border: 0, padding: 0, margin: 0 }}>
+                <legend>{O.paper}</legend>
+                <div className="btn-set">
+                  {['paper10', 'paper60'].map((k, i) => (
+                    <div key={k}>
+                      <label htmlFor={`o_${k}`}>{O.paperSet(paperNames[i])}</label>
+                      <input id={`o_${k}`} name={k} type="number" min={0} max={999} step={1} defaultValue={0} className="w-id" />
+                    </div>
+                  ))}
+                </div>
+              </fieldset>
+              <label htmlFor="o_rep">{O.representative}</label>
+              <input id="o_rep" name="representative" type="text" maxLength={100} />
+              <label htmlFor="o_contact">{O.contact}</label>
+              <input id="o_contact" name="contact" type="text" maxLength={100} />
+              <label htmlFor="o_email">{O.email}</label>
+              <input id="o_email" name="email" type="email" maxLength={200} defaultValue={ownAddress() || ''} />
+              <p className="small muted" style={{ margin: 0 }}>
+                {O.fixed}
+              </p>
+              <div>
+                <SubmitButton className="btn btn-primary" confirm={O.confirm}>
+                  {O.send}
+                </SubmitButton>
+              </div>
+            </form>
+            {(orders || []).length > 0 && (
+              <>
+                <h3>{O.history}</h3>
+                <div className="table-wrap">
+                  <table className="adm-table">
+                    <thead>
+                      <tr>
+                        {O.th.map((h, i) => (
+                          <th key={i} scope="col">
+                            {h}
+                          </th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {orders.map((o) => (
+                        <tr key={o.id}>
+                          <td className="num nowrap" data-label={O.th[0]}>{stamp(o.at)}</td>
+                          <td className="num" data-label={O.th[1]}>{o.machines}</td>
+                          <td className="small" data-label={O.th[2]}>
+                            {O.result[o.result] || ''}
+                            {o.error ? ` ${o.error}` : ''}
+                          </td>
+                          <td className="small" data-label={O.th[3]}>
+                            {o.body && (
+                              <details>
+                                <summary>{O.show}</summary>
+                                <pre style={{ whiteSpace: 'pre-wrap', fontSize: 13 }}>{`To: ${o.to_addr || ''}\nCc: ${o.cc_addr || ''}\n${o.subject || ''}\n\n${o.body}`}</pre>
+                              </details>
+                            )}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </>
+            )}
+          </div>
+
           <div className="card" id="lend">
             <h2 style={{ marginTop: 0 }}>{editLoan ? L.editTitle : L.title}</h2>
-            {list.length === 0 ? (
+            {lendable.length === 0 ? (
               <p className="small muted">{L.needMachine}</p>
             ) : (
               <form action={saveMachineLoan} className="form" key={editLoan?.id ?? 'new'}>
@@ -181,7 +308,7 @@ export default async function LoanersPage({ searchParams }) {
                 <label htmlFor="ml_machine">{L.machine}</label>
                 <select id="ml_machine" name="store_no" required defaultValue={editLoan?.store_no ?? ''}>
                   <option value="">{L.choose}</option>
-                  {list.map((m) => (
+                  {lendable.map((m) => (
                     <option key={m.store_no} value={m.store_no}>
                       {`${machineName(m)}${m.model ? ` ${m.model}` : ''}${m.serial_no ? `（${m.serial_no}）` : ''}`}
                     </option>
