@@ -2494,6 +2494,12 @@ p {
 .sign-hotel-yen input {
   width: 8em;
 }
+.sign-hotel-stay {
+  flex-basis: 100%;
+}
+.sign-hotel-stay .sign-hotel-yen {
+  margin-top: 8px;
+}
 /* The card keeps the posted 170 x 110 mm at any width (owner, 2026-12-16): every size is in percent of its
    width (cqw), discounts in a panel on the right, one per row */
 .sign-card {
