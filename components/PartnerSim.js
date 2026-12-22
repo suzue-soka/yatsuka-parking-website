@@ -89,6 +89,11 @@ export function SimProvider({ children, initial, persist, withCategory = false, 
   // The shop's business type, asked first on the application so the drawing can match it (owner, 2026-12-07)
   const [category, setCategory] = useState(initial?.category || '');
   const canSave = !withCategory || Boolean(category);
+  // 全額無料 is offered to hotels only (owner, 2026-12-22)
+  const hotel = category === 'hotel';
+  // The business line and the customers' name on the map sign card, picked under the 業種 (owner, 2026-12-22)
+  const [kind, setKind] = useState(initial?.kind || '');
+  const [who, setWho] = useState(initial?.who || '');
   const hm = (v) => (/^\d{1,2}:\d{2}$/.test(v || '') ? v.padStart(5, '0').split(':') : ['', '00']);
   // Opening hours are a list of periods (owner, 2026-12-06): lunch breaks, other hours by weekday or on
   // public holidays. The first one starts with every day ticked; the calculation uses the longest period.
@@ -147,8 +152,8 @@ export function SimProvider({ children, initial, persist, withCategory = false, 
     // opening to closing (owner, 2026-12-02)
     const cover = cost > 0 ? steps.find((v) => v >= cost) ?? max : 0;
     const capped = cost > 0 ? [...steps].reverse().find((v) => v <= Math.min(cover, total)) ?? cover : 0;
-    const suggested = cost > FULL_SUGGEST_ABOVE ? FULL : capped;
-    const value = ty.pick === FULL || (ty.pick != null && steps.includes(ty.pick)) ? ty.pick : suggested;
+    const suggested = hotel && cost > FULL_SUGGEST_ABOVE ? FULL : capped;
+    const value = (ty.pick === FULL && hotel) || (ty.pick != null && ty.pick !== FULL && steps.includes(ty.pick)) ? ty.pick : suggested;
     // Above the suggestion (owner, 2026-12-06: warn, do not block) the most the shop can pay per customer is
     // the value itself; otherwise at most the value and never more than the fee of the visit
     const over = value !== FULL && suggested !== FULL && value > suggested;
@@ -196,7 +201,7 @@ export function SimProvider({ children, initial, persist, withCategory = false, 
   // Paper roll sets ordered with the machines (owner, 2026-12-10): a quantity per set, each starting at 0
   const [paper, setPaper] = useState(() => (parsePaperQty(initial?.paper) || [0, 0]));
   const first = buttons[0]?.value ?? 0;
-  const clamp = (v) => (v === FULL || (v != null && steps.includes(v)) ? v : first);
+  const clamp = (v) => ((v === FULL && hotel) || (v != null && v !== FULL && steps.includes(v)) ? v : first);
   // A button that the simulator set shows its value; the others are the shop's own choice
   const bound = (i, j) => i * 2 + j < buttons.length;
   const machineValue = (i, j) => (bound(i, j) ? buttons[i * 2 + j].value : clamp(values[i][j]));
@@ -218,6 +223,9 @@ export function SimProvider({ children, initial, persist, withCategory = false, 
           const yen = b.types.map((k) => (rows[k].fixed ? Number(cleanBuy(rows[k].buy)) || 0 : 0));
           return yen.every((y) => y > 0) ? [[b.value, Math.min(...yen)]] : [];
         }),
+        // Buttons that pay the whole fee (owner, 2026-12-22): 全額無料, or a pattern of 営業時間のすべて whose value
+        // covers the fee from opening to closing. The map sign card prints 駐車料金無料 only for these.
+        frees: buttons.filter((b) => b.value === FULL || b.types.some((k) => rows[k].all && !rows[k].fixed && b.value >= rows[k].cost)).map((b) => b.value),
       }
     : null;
   // ご利用内容 is saved with a button and can be changed and saved again at any time (owner, 2026-12-04);
@@ -244,6 +252,8 @@ export function SimProvider({ children, initial, persist, withCategory = false, 
         if (Array.isArray(v.second)) setSecond(v.second);
         if (v.confirmed) setConfirmed(true);
         if (typeof v.category === 'string') setCategory(v.category);
+        if (typeof v.kind === 'string') setKind(v.kind);
+        if (typeof v.who === 'string') setWho(v.who);
         if (v.saved) setSaved(v.saved);
         if (Array.isArray(v.paper) && v.paper.length === 2) setPaper(v.paper);
       }
@@ -256,11 +266,11 @@ export function SimProvider({ children, initial, persist, withCategory = false, 
   useEffect(() => {
     if (!persist || !restored) return;
     try {
-      window.sessionStorage.setItem(persist, JSON.stringify({ periods, closedNote, types, extra, values, second, confirmed, saved, category, paper }));
+      window.sessionStorage.setItem(persist, JSON.stringify({ periods, closedNote, types, extra, values, second, confirmed, saved, category, kind, who, paper }));
     } catch {
       // Storage full or blocked: the form still works
     }
-  }, [persist, restored, periods, closedNote, types, extra, values, second, confirmed, saved, category, paper]);
+  }, [persist, restored, periods, closedNote, types, extra, values, second, confirmed, saved, category, kind, who, paper]);
   const forget = () => {
     try {
       if (persist) window.sessionStorage.removeItem(persist);
@@ -269,7 +279,7 @@ export function SimProvider({ children, initial, persist, withCategory = false, 
     }
   };
   return (
-    <Sim.Provider value={{ shop, setShop, closedNote, setClosedNote, category, setCategory, canSave, time, periods, setPeriods, schedule, longestIndex, types, setTypes, rows, buttons, buttonOf, ticketButtons, needed, windowMin, needConfirm, confirmed, setConfirmed, allValues, setAllValues, forget, open, close, total, steps, max, ready, estimate, count, setCount: setExtra, values, setValues, second, setSecond, bound, hasSecond, machineValue, filled, current, saved, save, dirty, paper, setPaper }}>
+    <Sim.Provider value={{ shop, setShop, closedNote, setClosedNote, category, setCategory, hotel, kind, setKind, who, setWho, canSave, time, periods, setPeriods, schedule, longestIndex, types, setTypes, rows, buttons, buttonOf, ticketButtons, needed, windowMin, needConfirm, confirmed, setConfirmed, allValues, setAllValues, forget, open, close, total, steps, max, ready, estimate, count, setCount: setExtra, values, setValues, second, setSecond, bound, hasSecond, machineValue, filled, current, saved, save, dirty, paper, setPaper }}>
       {children}
     </Sim.Provider>
   );
@@ -474,6 +484,8 @@ export function Simulator({ lang = 'ja', machines = true, apply = false, chips =
 
       <p className="sim-step">{t.step2}</p>
       <p className="small muted sim-note">{t.typesHelp}</p>
+      {/* Visits of any length: one pattern of 営業時間のすべて (owner, 2026-12-22) */}
+      <p className="small muted sim-note">{t.typesWhole}</p>
       {/* Before the first use of the word; it was only explained below step 6 */}
       {apply && <p className="small muted sim-note">{t.valueHelp}</p>}
       {/* One row for each type of customer (owner, 2026-12-05): time at the shop and customers a month */}
@@ -582,7 +594,7 @@ export function Simulator({ lang = 'ja', machines = true, apply = false, chips =
                               {lang === 'en' ? `: ${t.buttonValue}` : `：${t.buttonValue}`}
                             </>
                           );
-                          const opts = [...(s.allValues ? s.steps : nearSteps(s.steps, r.cover, r.value)), ...(r.fixed ? [] : [FULL])];
+                          const opts = [...(s.allValues ? s.steps : nearSteps(s.steps, r.cover, r.value)), ...(r.fixed || !s.hotel ? [] : [FULL])];
                           const pickValue = (v) => setType(k, { pick: v === FULL ? FULL : Number(v) });
                           // Application page: every value shown as a button, the star on the suggested one
                           // (owner, 2026-12-15); the separate 「★ おすすめ」 beside the button name would repeat it
@@ -620,7 +632,12 @@ export function Simulator({ lang = 'ja', machines = true, apply = false, chips =
                     {!r.free && r.minutes > s.windowMin && <p className="small sim-note simx-warn">{t.longVisit}</p>}
                     {!r.free && r.per < r.cost && <p className="small sim-note simx-warn">{t.underNote(yen(r.cost - r.per))}</p>}
                     {r.over && <p className="small sim-note simx-warn">{t.overSuggested}</p>}
-                    {r.value === FULL && <p className="small sim-note simx-warn">{t.fullNote}</p>}
+                    {r.value === FULL && (
+                      <>
+                        <p className="small sim-note">{t.fullHotel}</p>
+                        <p className="small sim-note simx-warn">{t.fullNote}</p>
+                      </>
+                    )}
                   </div>
                 );
               })()}
@@ -849,7 +866,7 @@ export function MachineFields({ lang = 'ja', mode = 'order', apply = false, esti
     s.setConfirmed(false);
   };
 
-  const pickOptions = (i, j) => [...(s.allValues ? s.steps : nearSteps(s.steps, value(i, j), s.buttons[0]?.value)), FULL];
+  const pickOptions = (i, j) => [...(s.allValues ? s.steps : nearSteps(s.steps, value(i, j), s.buttons[0]?.value)), ...(s.hotel ? [FULL] : [])];
   const pick = (i, j, text) =>
     chips ? (
       // Application page: every value shown as a button (owner, 2026-12-15)
@@ -927,7 +944,10 @@ export function MachineFields({ lang = 'ja', mode = 'order', apply = false, esti
           ))}
           {apply && ticket}
           {Array.from({ length: count }, (_, i) => [0, 1].some((j) => !s.bound(i, j) && (j === 0 || second[i]) && value(i, j) === FULL)).some(Boolean) && (
-            <p className="small simx-warn">{t.fullNote}</p>
+            <>
+              <p className="small">{t.fullHotel}</p>
+              <p className="small simx-warn">{t.fullNote}</p>
+            </>
           )}
           {s.needConfirm && (
             <div className="simx-confirm">

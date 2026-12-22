@@ -12,6 +12,8 @@ import ChoiceChips from '@/components/ChoiceChips';
 import { applyValuesText } from '@/lib/content/apply-values';
 import { getContent } from '@/lib/content';
 import { CATEGORIES } from '@/lib/program-data';
+import { cardLines, CLINIC_WHO } from '@/lib/content/card-lines';
+import { programText } from '@/lib/content/program';
 import { FULL } from '@/lib/value-items';
 import { parseTime } from '@/lib/partner-rate';
 
@@ -60,6 +62,45 @@ const clockLater = (m, sec) => {
 };
 const BAYS = 10;
 
+/**
+ * Under the 業種 chips (owner, 2026-12-22, option A): the business line of the map sign card picked from a list
+ * for that 業種 (a required menu), 「その他」 last (then the shop writes it with the pencil on the card); clinics also pick how the
+ * card names their customers. Texts in lib/content/card-lines.js.
+ */
+function CardLineFields({ lang, choose, required }) {
+  const s = useSim();
+  const t = programText(lang).sign;
+  const lines = cardLines(s.category);
+  return (
+    <>
+      {lines.length > 0 && (
+        <div className="apply-row">
+          {/* A menu, the lists are long (owner, 2026-12-22); required: the card has no general name any more */}
+          <label htmlFor="card_kind" className="apply-label">
+            {t.kindLabel} <span className="small muted">{lang === 'en' ? `(${required})` : `（${required}）`}</span>
+          </label>
+          <select id="card_kind" name="card_kind" required value={s.kind} onChange={(e) => s.setKind(e.target.value)}>
+            <option value="" disabled>
+              {choose}
+            </option>
+            {lines.map((v) => (
+              <option key={v} value={v}>
+                {v}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
+      {s.category === 'medical' && (
+        <div className="apply-row">
+          <span id="card-who-label" className="apply-label">{t.whoLabel}</span>
+          <ChoiceChips name="card_who" labelledBy="card-who-label" value={s.who || CLINIC_WHO[0]} onChange={s.setWho} options={CLINIC_WHO.map((v) => ({ value: v, label: v }))} />
+        </div>
+      )}
+    </>
+  );
+}
+
 /** 業種: second field of step 1 店舗・事業者の情報, so the shop drawing can match it (owner, 2026-12-07). */
 // `changed` (the tag text, re-submission form, owner 2026-12-09) marks a business type Suzue corrected
 export function CategoryField({ label, choose, options, required, lang, changed = null, chips = false }) {
@@ -76,8 +117,20 @@ export function CategoryField({ label, choose, options, required, lang, changed 
       <div className="sim-category form">
         <div className={`apply-row${changed ? ' is-changed' : ''}`}>
           <span id="category-label" className="apply-label">{head}</span>
-          <ChoiceChips name="category_pick" required labelledBy="category-label" value={s.category} onChange={s.setCategory} options={CATEGORIES.map((c) => ({ value: c, label: options[c] }))} />
+          <ChoiceChips
+            name="category_pick"
+            required
+            labelledBy="category-label"
+            value={s.category}
+            onChange={(c) => {
+              s.setCategory(c);
+              s.setKind('');
+              s.setWho('');
+            }}
+            options={CATEGORIES.map((c) => ({ value: c, label: options[c] }))}
+          />
         </div>
+        <CardLineFields lang={lang} choose={choose} required={required} />
       </div>
     );
   return (

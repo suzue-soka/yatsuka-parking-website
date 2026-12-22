@@ -34,7 +34,7 @@ export default async function Settings({ searchParams }) {
             <p style={{ marginTop: 0 }}>{C.intro}</p>
             <SettingsChangeForm
               lang={lang}
-              initial={{ open: p.open_time, close: p.close_time, types }}
+              initial={{ open: p.open_time, close: p.close_time, types, category: p.category }}
               action={requestSettingsChange}
               labels={{ startOn: C.startOn, price: C.price, needSave: C.needSave, submit: C.submit, scope: C.scope, scopeAll: C.scopeAll, scopeOne: C.scopeOne, target: C.target, oneOnly: C.oneOnly }}
               minDate={changeStartMin()}

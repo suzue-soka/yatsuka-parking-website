@@ -1,17 +1,27 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { benefitItems, condLines, conditionText, emWidth, hoursLines, hoursRows, hoursSize, offerSizes } from '../lib/sign-card.js';
+import { benefitItems, condLines, conditionText, discountText, emWidth, hoursLines, hoursRows, hoursSize, offerSizes } from '../lib/sign-card.js';
 
 test('purchase condition is written tax included', () => {
   assert.equal(conditionText(1000), '税込1,000円以上お買い上げで');
 });
 
-test('benefit line splits into condition and discount', () => {
-  assert.deepEqual(benefitItems('税込1,000円以上お買い上げで1時間割引／2時間割引'), [
-    { cond: '税込1,000円以上お買い上げで', label: '1時間割引' },
-    { cond: '', label: '2時間割引' },
+test('benefit line splits into condition, discount and its note', () => {
+  assert.deepEqual(benefitItems('税込1,000円以上お買い上げで400円割引（1時間分）／1,200円割引／駐車料金無料'), [
+    { cond: '税込1,000円以上お買い上げで', label: '400円割引', note: '（1時間分）' },
+    { cond: '', label: '1,200円割引', note: '' },
+    { cond: '', label: '駐車料金無料', note: '' },
   ]);
+  assert.deepEqual(benefitItems('1泊1,100円（税込）'), [{ cond: '', label: '1泊1,100円', note: '（税込）' }]);
   assert.deepEqual(benefitItems(''), []);
+});
+
+test('discount in yen: hours under 1,200円, yen alone from 1,200円', () => {
+  assert.equal(discountText(400), '400円割引（1時間分）');
+  assert.equal(discountText(800), '800円割引（2時間分）');
+  assert.equal(discountText(1200), '1,200円割引');
+  assert.equal(discountText(1300), '1,300円割引');
+  assert.equal(discountText(500), '500円割引');
 });
 
 test('hours: one line per day group, second period under the first', () => {
