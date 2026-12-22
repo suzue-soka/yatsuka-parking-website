@@ -2558,12 +2558,12 @@ p {
 }
 .sign-main, .sign-offer { display: contents; }
 .sign-main p { margin: 0; }
-.sign-who { grid-area: 1 / 1; min-width: 0; display: flex; align-items: center; gap: 1.8cqw; padding: 1.5cqw 2cqw 1cqw; }
+.sign-who { grid-area: 1 / 1; min-width: 0; display: flex; align-items: center; gap: 1.8cqw; padding: 1.25cqw 2cqw; }
 .sign-qr { flex: none; width: 10cqw; height: 10cqw; background: #fff; }
 .sign-qr svg { display: block; width: 100%; height: 100%; }
-.sign-who-text { flex: 1; min-width: 0; font-size: 3.4cqw; line-height: 1.3; }
+.sign-who-text { flex: 1; min-width: 0; font-size: 3.4cqw; line-height: 1.3; text-align: center; }
 .sign-line, .sign-phone { white-space: nowrap; overflow: hidden; }
-.sign-phone { display: flex; align-items: baseline; gap: 0.6cqw; }
+.sign-phone { display: flex; align-items: baseline; justify-content: center; gap: 0.6cqw; }
 .sign-hours {
   grid-area: 2 / 1;
   min-width: 0;
@@ -2593,7 +2593,10 @@ p {
 /* On the card a pencil beside each line shows it can be changed, instead of the dotted line (owner, 2026-12-22) */
 .form .sign-card .sign-in { border-bottom-color: transparent; border-bottom-style: solid; flex: 1; }
 .sign-edit { display: flex; align-items: center; gap: 0.8cqw; width: 100%; min-width: 0; }
-.sign-name .sign-edit, .form .sign-phone .sign-edit { flex: 1; }
+.sign-name .sign-edit { flex: 1; }
+.form .sign-who .sign-edit { width: fit-content; max-width: 100%; }
+.form .sign-line .sign-edit { margin: 0 auto; }
+.form .sign-who .sign-in { flex: 0 1 auto; }
 .sign-closed .sign-edit { display: inline-flex; width: auto; flex: 0 1 auto; max-width: 100%; }
 .sign-pen { flex: none; width: 3cqw; height: 3cqw; color: var(--orange); }
 .sign-pen-hours { position: absolute; top: 0.5cqw; right: 0; }
