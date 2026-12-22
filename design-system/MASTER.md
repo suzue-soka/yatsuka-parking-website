@@ -52,7 +52,7 @@ on) stays as a plain number: snapping it to the scale would change the screen, w
 | `--grey-2` | #3a4556 | Menu text; monthly service colour |
 | `--line` / `--line-2` | #e3e7ed / #c3cad5 | Card borders, table rules / stronger borders |
 | `--field-edge` | #7d8798 | Input border (3:1 on white) |
-| `--bg` | #f4f6f9 | Page background, hover background |
+| `--bg` | #f4f6f9 | Page background |
 | `--white` | #ffffff | Cards |
 
 ### Role colours (aliases; prefer these in new CSS)
@@ -109,6 +109,12 @@ Service colours in the admin: hourly navy, monthly `--grey-2`, partner stores or
     numbers), the (?) help button. Chart pieces, sign and machine drawings keep their own small radii.
 - Chosen item, whole site (owner, 2026-12-22): every chosen menu item, tab, period, year, filter, sort option and the
   chosen language look like the current sidebar item: `--color-nav-current` background, navy text, 3 px orange left edge (`inset` shadow). Not on form answers (ticked choice chips, steps, Yes/No switches: owner).
+- Hover, whole site (owner, 2026-12-22): a white button or menu item that is not chosen turns
+  `--color-accent-tint` (#fff8f2, the background of the orange notices) under the mouse, with no orange frame;
+  its border and text stay. Mouse only (`@media (hover: hover) and (pointer: fine)`). Not on filled buttons
+  (orange, navy, red delete), chosen items, table rows (`--color-row-hover`) or the answers and controls of the
+  application form and simulator. The lists of selectors are at the end of the click-feedback block in
+  `globals.css` and at the end of `dashboard.css`; add a new white button there.
 - Focus ring: `:focus-visible` 3 px solid navy, offset 2 px (light orange on navy bands). Never remove it.
 - Touch targets at least 44 × 44 px (buttons, links in tables, checkboxes with their label, segment buttons).
 - Numbers in tables and KPIs: `font-variant-numeric: tabular-nums`, right-aligned in tables.
@@ -223,7 +229,8 @@ once); KPI tiles = numbers only. No bullet bar for monthly vs 128 (owner: Park D
 | 2026-12-21 | CSS structure (`--stack nextjs`): skeleton jump, TableSearch jump | PR 294 |
 | 2026-12-21 | CSS structure: `tokens.css`, `dashboard.css` split, `!important` removed | PR 295 |
 | 2026-12-21 | Long texts under titles moved behind (?); Park Direct emails card overlap | PR 297 |
-| 2026-12-22 | Partners filters: 12 chips split into status, to-do and usage-check groups | this PR |
+| 2026-12-22 | Partners filters: 12 chips split into status, to-do and usage-check groups | PR 303 |
+| 2026-12-22 | Hover on white buttons and menu items: light orange instead of grey | this PR |
 
 Known and left as is: about 190 inline layout styles in admin pages; off-scale values that are not on the
 token steps; Noto Sans SC font CSS loads on every page (not raised with the owner yet).
