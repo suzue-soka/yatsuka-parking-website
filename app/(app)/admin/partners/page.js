@@ -1,6 +1,7 @@
 import StatusBadge from '@/components/StatusBadge';
 import Link from 'next/link';
 import { requireAdmin } from '@/lib/admin-guard';
+import { createAdminClient } from '@/lib/supabase/admin';
 import PageTitle from '@/components/portal/PageTitle';
 import Notice, { AmanoNotice } from '@/components/Notice';
 import { getAppLang } from '@/lib/app-lang';
@@ -34,7 +35,9 @@ export default async function AdminPartners({ searchParams }) {
   const sp = await searchParams;
   const status = FILTERS.includes(sp?.status) ? sp.status : null;
 
-  let q = supabase.from('partners').select('*').order('created_at', { ascending: false });
+  // Internal columns (notes, tokens, document path) are not granted to signed-in users, shops and admin alike
+  // (Jose 2026-12-22): read the whole row with the service role, after requireAdmin.
+  let q = createAdminClient().from('partners').select('*').order('created_at', { ascending: false });
   if (status === 'machine_request') {
     // Partners with a request for extra machines waiting for approval.
     const { data: reqs } = await supabase.from('machine_requests').select('partner_id').eq('kind', 'additional').eq('status', 'pending');

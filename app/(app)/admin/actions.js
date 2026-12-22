@@ -227,7 +227,9 @@ export async function requestResubmission(fd) {
   const { supabase } = await requireAdmin();
   const id = s(fd, 'id', 40);
   const RT = onbText(await getAppLang()).admin.resub;
-  const { data: p } = await supabase.from('partners').select('*').eq('id', id).single();
+  // Internal columns (notes, tokens, document path) are not granted to signed-in users, shops and admin alike
+  // (Jose 2026-12-22): read the whole row with the service role, after requireAdmin.
+  const { data: p } = await createAdminClient().from('partners').select('*').eq('id', id).single();
   if (!p || p.status !== 'applied') back(id, { err: 'application not found or already reviewed' });
   const { data: req } = await supabase.from('machine_requests').select('*').eq('partner_id', id).eq('kind', 'application').eq('status', 'pending').order('id', { ascending: false }).limit(1).maybeSingle();
   const base = applicationSnapshot(p, req);

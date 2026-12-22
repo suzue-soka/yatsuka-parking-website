@@ -4,6 +4,7 @@ import SubmitButton from '@/components/SubmitButton';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { requireAdmin } from '@/lib/admin-guard';
+import { createAdminClient } from '@/lib/supabase/admin';
 import PageTitle from '@/components/portal/PageTitle';
 import Notice, { AmanoNotice } from '@/components/Notice';
 import ConfirmButton from '@/components/ConfirmButton';
@@ -66,7 +67,10 @@ export default async function AdminPartner({ params, searchParams }) {
   const { id } = await params;
   const sp = await searchParams;
 
-  const { data: p } = await supabase.from('partners').select('*').eq('id', id).maybeSingle();
+  // Internal columns (notes, tokens, document path) are not granted to signed-in users, shops and admin alike
+  // (Jose 2026-12-22): read the whole row with the service role, after requireAdmin.
+  const db = createAdminClient();
+  const { data: p } = await db.from('partners').select('*').eq('id', id).maybeSingle();
   if (!p) notFound();
   const [{ data: accounts }, { data: stores }, { data: invoices }] = await Promise.all([
     supabase.from('profiles').select('id').eq('partner_id', id),
@@ -102,7 +106,7 @@ export default async function AdminPartner({ params, searchParams }) {
   let calls = [];
   if (p.status === 'applied') {
     const [{ data: others }, { data: callRows }] = await Promise.all([
-      supabase.from('partners').select('id, name, email, phone, public_phone, partner_code, status, reg_number, rejected_at, review_note'),
+      db.from('partners').select('id, name, email, phone, public_phone, partner_code, status, reg_number, rejected_at, review_note'),
       supabase.from('application_calls').select('*').eq('partner_id', id).order('called_on', { ascending: false }).order('id', { ascending: false }),
     ]);
     calls = callRows || [];
