@@ -35,7 +35,7 @@ export default async function LoanersPage({ searchParams }) {
 
   const [{ data: machines, error }, { data: loans }, { data: partners }, { data: orders }] = await Promise.all([
     supabase.from('loaner_machines').select('store_no, store_no2, model, serial_no, button1_yen, button2_yen, button1_full, button2_full, note, ordered_on, received_on').order('store_no'),
-    supabase.from('machine_loans').select('id, store_no, partner_id, lent_on, returned_on, note').order('lent_on', { ascending: false }).order('id', { ascending: false }),
+    supabase.from('machine_loans').select('id, store_no, partner_id, lent_on, returned_on, note, doc_no').order('lent_on', { ascending: false }).order('id', { ascending: false }),
     supabase.from('partners').select('id, partner_code, name').not('partner_code', 'is', null).order('partner_code'),
     // Orders of Suzue's own machines to Amano (owner, 2026-12-22), with a copy of each email
     supabase.from('loaner_orders').select('id, at, machines, result, error, to_addr, cc_addr, subject, body').order('at', { ascending: false }).limit(20),
@@ -383,6 +383,11 @@ export default async function LoanersPage({ searchParams }) {
                         </td>
                         <td className="small" data-label={H.th[4]}>{l.note || ''}</td>
                         <td className="c-x">
+                          {l.doc_no && (
+                            <a className="chip" href={`/admin/partners/loaners/${l.id}/receipt`} target="_blank" rel="noopener">
+                              {H.receipt}
+                            </a>
+                          )}
                           <Link className="chip" href={`?loan=${l.id}#lend`}>
                             {H.edit}
                           </Link>
