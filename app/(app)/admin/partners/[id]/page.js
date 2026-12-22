@@ -311,7 +311,7 @@ export default async function AdminPartner({ params, searchParams }) {
               </div>
             )}
             {/* Files for the sticker printer (owner, 2026-12-16): the card at real size with the map page, and the logo */}
-            <div className="detail-actions" style={{ marginTop: 'var(--space-lg)' }}>
+            <div className="sticker-files">
               <a className="btn btn-primary" href={`/admin/partners/${p.id}/sticker`}>
                 {A.stickerPdf}
               </a>
