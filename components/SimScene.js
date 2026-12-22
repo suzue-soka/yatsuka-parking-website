@@ -64,10 +64,10 @@ const BAYS = 10;
 
 /**
  * Under the 業種 chips (owner, 2026-12-22, option A): the business line of the map sign card picked from a list
- * for that 業種, 「その他」 last (then the shop writes it with the pencil on the card); clinics also pick how the
+ * for that 業種 (a required menu), 「その他」 last (then the shop writes it with the pencil on the card); clinics also pick how the
  * card names their customers. Texts in lib/content/card-lines.js.
  */
-function CardLineFields({ lang }) {
+function CardLineFields({ lang, choose, required }) {
   const s = useSim();
   const t = programText(lang).sign;
   const lines = cardLines(s.category);
@@ -75,8 +75,20 @@ function CardLineFields({ lang }) {
     <>
       {lines.length > 0 && (
         <div className="apply-row">
-          <span id="card-kind-label" className="apply-label">{t.kindLabel}</span>
-          <ChoiceChips name="card_kind" labelledBy="card-kind-label" value={s.kind} onChange={s.setKind} options={lines.map((v) => ({ value: v, label: v }))} />
+          {/* A menu, the lists are long (owner, 2026-12-22); required: the card has no general name any more */}
+          <label htmlFor="card_kind" className="apply-label">
+            {t.kindLabel} <span className="small muted">{lang === 'en' ? `(${required})` : `（${required}）`}</span>
+          </label>
+          <select id="card_kind" name="card_kind" required value={s.kind} onChange={(e) => s.setKind(e.target.value)}>
+            <option value="" disabled>
+              {choose}
+            </option>
+            {lines.map((v) => (
+              <option key={v} value={v}>
+                {v}
+              </option>
+            ))}
+          </select>
         </div>
       )}
       {s.category === 'medical' && (
@@ -118,7 +130,7 @@ export function CategoryField({ label, choose, options, required, lang, changed 
             options={CATEGORIES.map((c) => ({ value: c, label: options[c] }))}
           />
         </div>
-        <CardLineFields lang={lang} />
+        <CardLineFields lang={lang} choose={choose} required={required} />
       </div>
     );
   return (
