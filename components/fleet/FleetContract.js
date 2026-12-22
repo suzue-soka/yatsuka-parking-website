@@ -2,7 +2,7 @@
 // date and number of cars; opened, every approval with its signed contract, and the link to our terms.
 import { ChevronDown } from 'lucide-react';
 
-export default function FleetContract({ F, lang, approvals, current }) {
+export default function FleetContract({ F, approvals, current }) {
   const C = F.contract;
   return (
     <details className="card fleet-fold fleet-contract">
@@ -42,7 +42,7 @@ export default function FleetContract({ F, lang, approvals, current }) {
         </ol>
       )}
       <p className="fleet-terms">
-        <a href={lang === 'ja' ? '/terms' : `/${lang}/terms`} target="_blank" rel="noopener">{C.terms}</a> <span className="muted">{C.termsNote}</span>
+        <a href="/terms" target="_blank" rel="noopener">{C.terms}</a> <span className="muted">{C.termsNote}</span>
       </p>
     </details>
   );

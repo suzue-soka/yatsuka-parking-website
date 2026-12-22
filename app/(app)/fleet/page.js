@@ -31,7 +31,7 @@ export default async function FleetPage({ searchParams }) {
         <FleetNotice F={F} sp={sp} />
         {data.account && (
           <>
-            <FleetContract F={F} lang={lang} approvals={data.approvals} current={data.current} />
+            <FleetContract F={F} approvals={data.approvals} current={data.current} />
             <FleetPanel data={data} F={F} accountId={accountId} />
           </>
         )}
