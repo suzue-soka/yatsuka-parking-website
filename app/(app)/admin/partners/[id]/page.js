@@ -25,6 +25,7 @@ import { dashText } from '@/lib/content/dashboard';
 import { flatText } from '@/lib/content/flat-fee';
 import { logoUrl } from '@/components/PartnerLogoBox';
 import { approveLogo, rejectLogo } from './logo-actions';
+import { logoPrintCheck } from '@/lib/logo-print';
 import RegistryCheck from './RegistryCheck';
 import ApplicationEdit from './ApplicationEdit';
 import { applicationSnapshot } from '@/lib/application-form';
@@ -121,10 +122,11 @@ export default async function AdminPartner({ params, searchParams }) {
   // Each read gives nothing until the SQL of 2026-12-09 is run.
   const W = A.watch;
   const after = ['approved', 'active'].includes(p.status);
-  const [{ data: amanoLog }, { data: usageRows }, { data: valueRows }] = await Promise.all([
+  const [{ data: amanoLog }, { data: usageRows }, { data: valueRows }, logoDpi] = await Promise.all([
     supabase.from('amano_mails').select('id, kind, request_id, result, error, at, to_addr, cc_addr, subject, body').eq('partner_id', id).order('at', { ascending: false }),
     after ? supabase.rpc('partner_usage_watch') : Promise.resolve({ data: null }),
     after ? supabase.rpc('button_value_issues') : Promise.resolve({ data: null }),
+    p.logo_pending_path ? logoPrintCheck(logoUrl(p.logo_pending_path)) : null,
   ]);
   const usage = (usageRows || []).find((r) => r.partner_id === id) || null;
   // Termination (owner, 2026-12-09)
@@ -258,6 +260,12 @@ export default async function AdminPartner({ params, searchParams }) {
                     </figure>
                   )}
                 </div>
+                {/* Resolution of the logo as printed on the 170 x 110 mm sticker; a notice only, approving stays possible (owner, 2026-12-22) */}
+                {p.logo_pending_path && (
+                  <p className={`logo-dpi logo-dpi-${logoDpi?.level || 'none'}`}>
+                    {logoDpi ? A.logoDpi[logoDpi.level](logoDpi.dpi) : A.logoDpiNone}
+                  </p>
+                )}
                 {p.logo_pending_path && (
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-md)' }}>
                     <form action={approveLogo}>
