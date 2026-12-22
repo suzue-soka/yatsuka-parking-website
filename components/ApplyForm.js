@@ -76,6 +76,9 @@ const phoneBad = (value) => {
 
 // One row: label on the left, field on the right (stacked on phones). `changed` marks a value Suzue
 // corrected, on the re-submission form (owner, 2026-12-09)
+// Card design comment: at most 200 characters, with a counter (owner, 2026-12-22)
+const COMMENT_MAX = 200;
+
 function Field({ id, label, req, t, changed, children }) {
   return (
     <div className={`apply-row${changed ? ' is-changed' : ''}`}>
@@ -604,7 +607,10 @@ export default function ApplyForm({ lang = 'ja', service = null, resubmit = null
         {/* Optional wishes about the card design, sent with the sheet (owner, 2026-12-22) */}
         <Field id="sign_comment" label={t.sign.commentLabel} t={t}>
           <div>
-            <textarea id="sign_comment" name="sign_comment" rows={3} maxLength={1000} value={signEdits.comment ?? ''} onChange={(e) => setSignEdits({ ...signEdits, comment: e.target.value })} />
+            <textarea id="sign_comment" name="sign_comment" rows={3} maxLength={COMMENT_MAX} value={signEdits.comment ?? ''} onChange={(e) => setSignEdits({ ...signEdits, comment: e.target.value })} aria-describedby="sign_comment_count" />
+            <p id="sign_comment_count" className="small muted" style={{ margin: '4px 0 0', textAlign: 'right' }}>
+              {t.sign.commentCount((signEdits.comment ?? '').length)}
+            </p>
             <p className="small muted" style={{ margin: '6px 0 0' }}>
               {t.sign.commentHelp}
             </p>
