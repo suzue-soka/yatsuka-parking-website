@@ -91,6 +91,9 @@ export function SimProvider({ children, initial, persist, withCategory = false, 
   const canSave = !withCategory || Boolean(category);
   // 全額無料 is offered to hotels only (owner, 2026-12-22)
   const hotel = category === 'hotel';
+  // The business line and the customers' name on the map sign card, picked under the 業種 (owner, 2026-12-22)
+  const [kind, setKind] = useState(initial?.kind || '');
+  const [who, setWho] = useState(initial?.who || '');
   const hm = (v) => (/^\d{1,2}:\d{2}$/.test(v || '') ? v.padStart(5, '0').split(':') : ['', '00']);
   // Opening hours are a list of periods (owner, 2026-12-06): lunch breaks, other hours by weekday or on
   // public holidays. The first one starts with every day ticked; the calculation uses the longest period.
@@ -249,6 +252,8 @@ export function SimProvider({ children, initial, persist, withCategory = false, 
         if (Array.isArray(v.second)) setSecond(v.second);
         if (v.confirmed) setConfirmed(true);
         if (typeof v.category === 'string') setCategory(v.category);
+        if (typeof v.kind === 'string') setKind(v.kind);
+        if (typeof v.who === 'string') setWho(v.who);
         if (v.saved) setSaved(v.saved);
         if (Array.isArray(v.paper) && v.paper.length === 2) setPaper(v.paper);
       }
@@ -261,11 +266,11 @@ export function SimProvider({ children, initial, persist, withCategory = false, 
   useEffect(() => {
     if (!persist || !restored) return;
     try {
-      window.sessionStorage.setItem(persist, JSON.stringify({ periods, closedNote, types, extra, values, second, confirmed, saved, category, paper }));
+      window.sessionStorage.setItem(persist, JSON.stringify({ periods, closedNote, types, extra, values, second, confirmed, saved, category, kind, who, paper }));
     } catch {
       // Storage full or blocked: the form still works
     }
-  }, [persist, restored, periods, closedNote, types, extra, values, second, confirmed, saved, category, paper]);
+  }, [persist, restored, periods, closedNote, types, extra, values, second, confirmed, saved, category, kind, who, paper]);
   const forget = () => {
     try {
       if (persist) window.sessionStorage.removeItem(persist);
@@ -274,7 +279,7 @@ export function SimProvider({ children, initial, persist, withCategory = false, 
     }
   };
   return (
-    <Sim.Provider value={{ shop, setShop, closedNote, setClosedNote, category, setCategory, hotel, canSave, time, periods, setPeriods, schedule, longestIndex, types, setTypes, rows, buttons, buttonOf, ticketButtons, needed, windowMin, needConfirm, confirmed, setConfirmed, allValues, setAllValues, forget, open, close, total, steps, max, ready, estimate, count, setCount: setExtra, values, setValues, second, setSecond, bound, hasSecond, machineValue, filled, current, saved, save, dirty, paper, setPaper }}>
+    <Sim.Provider value={{ shop, setShop, closedNote, setClosedNote, category, setCategory, hotel, kind, setKind, who, setWho, canSave, time, periods, setPeriods, schedule, longestIndex, types, setTypes, rows, buttons, buttonOf, ticketButtons, needed, windowMin, needConfirm, confirmed, setConfirmed, allValues, setAllValues, forget, open, close, total, steps, max, ready, estimate, count, setCount: setExtra, values, setValues, second, setSecond, bound, hasSecond, machineValue, filled, current, saved, save, dirty, paper, setPaper }}>
       {children}
     </Sim.Provider>
   );

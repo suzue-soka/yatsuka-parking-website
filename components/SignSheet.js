@@ -8,6 +8,7 @@
 import { useEffect, useState } from 'react';
 import SignMap, { SignMapNote } from '@/components/SignMap';
 import { useSim } from '@/components/PartnerSim';
+import { OTHER_LINE } from '@/lib/content/card-lines';
 import { programText } from '@/lib/content/program';
 import { applyValuesText } from '@/lib/content/apply-values';
 import { scheduleText, closedDaysText } from '@/lib/schedule';
@@ -286,7 +287,7 @@ export function proposedSign(saved, entries) {
 export default function SignSheet({ lang, entries, edits, setEdits, logo = null }) {
   const t = programText(lang);
   const s = t.sign;
-  const { saved, dirty } = useSim();
+  const { saved, dirty, kind, who } = useSim();
   const ready = saved && !dirty;
   // A hotel's card (owner, 2026-12-22): 「ご宿泊のお客様」, the price per night and check-in/out, typed below;
   // no price is proposed
@@ -297,6 +298,11 @@ export default function SignSheet({ lang, entries, edits, setEdits, logo = null 
   const stay = [checkIn && `チェックイン ${checkIn}`, checkOut && `チェックアウト ${checkOut}`].filter(Boolean).join('\n');
   const proposal = { ...proposedSign(ready ? saved : null, entries), ...(hotel && stay ? { hours: stay } : {}) };
   const value = (k) => edits[k] ?? proposal[k];
+  // Business line (owner, 2026-12-22, option A): the text picked under the 業種; written with the pencil only for
+  // 「その他」 (in the list, or as the 業種); the heading: hotels 「ご宿泊のお客様」, clinics their choice
+  const freeLine = entries.category === 'other' || kind === OTHER_LINE;
+  const lineText = freeLine ? (edits.line ?? '') : kind || '';
+  const heading = hotel ? s.guests : entries.category === 'medical' && who ? who : s.visitors;
   // One line of the sheet, written over directly; a pencil beside it shows it can be changed (owner, 2026-12-22)
   const line = (k, max, extra = {}) => (
     <span className={`sign-edit sign-edit-${k}`}>
@@ -323,9 +329,9 @@ export default function SignSheet({ lang, entries, edits, setEdits, logo = null 
         </p>
       </div>
       <input type="hidden" name="sign_benefit" value={benefit} />
+      <input type="hidden" name="sign_heading" value={heading} />
       {hotel && (
         <div className="sign-hotel">
-          <input type="hidden" name="sign_heading" value={s.guests} />
           <div className="form">
             <label htmlFor="sign_night">{s.nightLabel}</label>
             <span className="sign-hotel-yen">
@@ -361,7 +367,16 @@ export default function SignSheet({ lang, entries, edits, setEdits, logo = null 
             )
           }
           qr={websiteUrl(entries.website) && <WebsiteQr url={websiteUrl(entries.website)} />}
-          line={line('line', 100, { style: fitWidth(value('line')) })}
+          line={
+            freeLine ? (
+              line('line', 100, { value: lineText, style: fitWidth(lineText) })
+            ) : (
+              <>
+                {lineText}
+                <input type="hidden" name="sign_line" value={lineText} />
+              </>
+            )
+          }
           phone={line('phone', 30, { inputMode: 'tel', style: fitWidth(value('phone')) })}
           hours={
             editHours ? (
@@ -386,7 +401,7 @@ export default function SignSheet({ lang, entries, edits, setEdits, logo = null 
           closed={line('closed', 100, { placeholder: 'なし' })}
           closedText={value('closed')}
           benefit={benefit}
-          heading={hotel ? s.guests : null}
+          heading={heading}
         />
       </div>
       <SignMap s={s} address={entries.address} name={value('name')} onState={setMapState} />
