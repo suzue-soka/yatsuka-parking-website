@@ -9,5 +9,6 @@ Each file runs in a transaction and rolls back.
     psql -d <scratch db> -f tests/db/loaner-machines.sql
     psql -d <scratch db> -f tests/db/flat-fee-partners.sql
     psql -d <scratch db> -f tests/db/monthly-four-lists.sql
+    psql -d <scratch db> -f tests/db/fleet-swap.sql
 
 Expected: each file ends with a `NOTICE:  … all checks passed` line.

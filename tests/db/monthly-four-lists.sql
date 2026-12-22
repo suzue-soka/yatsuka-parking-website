@@ -8,6 +8,8 @@ begin
   values ('times', 'Times', '担当 太郎', 'タントウ タロウ', 2, '2027-02-01', '2028-01-31') returning id into v_t;
   insert into public.fleet_accounts (kind, name, contact_name, contact_kana, max_active)
   values ('sze', '株式会社鈴江', '鈴江 花子', 'スズエ ハナコ', 1) returning id into v_s;
+  -- The number of cars comes from the approval (20261222000100_fleet_contract_swap.sql).
+  insert into public.fleet_approvals (fleet_account_id, approved_on, starts_on, cars) values (v_t, '2026-09-01', '2026-09-01', 2);
 
   -- Times new car: active, pass 1001, T1001; not counted in the panel's monthly contracts.
   select monthly_contracts into v_count from public.parking_occupancy where id = 1;

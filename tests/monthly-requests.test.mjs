@@ -1,7 +1,7 @@
 // New monthly applications, size check and Control Monitor rows (owner, 2026-12-21).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { sizeCheck, requestFlags, isClean, readVehicle, monitorRow, splitAddress, yymmdd, missingFields } from '../lib/monthly-requests.js';
+import { sizeCheck, requestFlags, isClean, readVehicle, readField, findModel, isRealModel, approvalOn, reduction, monitorRow, splitAddress, yymmdd, missingFields } from '../lib/monthly-requests.js';
 
 const plate = { plate_office: '足立', plate_class: '500', plate_kana: 'わ', plate_number: '16' };
 const size = { length_mm: 4995, width_mm: 1850, height_mm: 1950, weight_kg: 500 };
@@ -30,33 +30,41 @@ test('Park Direct: our length/width limits decide; PD result only without sizes;
   assert.deepEqual(codes(requestFlags({ ...r, customer_kana: null, plate_number: null })), ['plate', 'kana']);
 });
 
-test('Times / 鈴江: every size field needed, account contact, free car', () => {
-  const account = { contact_name: '担当', contact_kana: 'タントウ', max_active: 2 };
-  const r = { source: 'times', kind: 'new', ...plate, ...size };
-  assert.deepEqual(requestFlags(r, { account, activeCount: 1 }), []);
-  assert.deepEqual(codes(requestFlags(r, { account, activeCount: 2 })), ['noFreeCar']);
-  assert.deepEqual(codes(requestFlags({ ...r, height_mm: 2200 }, { account, activeCount: 0 })), ['sizeOver']);
-  assert.deepEqual(codes(requestFlags({ ...r, height_mm: null }, { account: { ...account, contact_kana: null }, activeCount: 0 })), ['contact', 'sizeMissing']);
-  const change = requestFlags({ ...r, kind: 'change', car_id: 5 }, { account, activeCount: 2 });
-  assert.deepEqual(codes(change), ['oldCarOutside']);
-  assert.ok(isClean(change), 'the outside warning is not a red flag');
-});
-
 test('a plate already active elsewhere is a red flag; the car being changed is not', () => {
   const activePlates = new Map([['足立|500|わ|16', 7]]);
-  const account = { contact_name: 'a', contact_kana: 'ア', max_active: 8 };
-  assert.deepEqual(codes(requestFlags({ source: 'sze', kind: 'new', ...plate, ...size }, { account, activePlates })), ['duplicate']);
-  assert.deepEqual(codes(requestFlags({ source: 'sze', kind: 'change', car_id: 7, ...plate, ...size }, { account, activePlates })), ['oldCarOutside']);
+  const r = { source: 'parkdirect', ...plate, customer_kana: 'ア', pd_status: '保証審査が承認されました', length_mm: 4995, width_mm: 1850 };
+  assert.deepEqual(codes(requestFlags(r, { activePlates })), ['duplicate']);
+  assert.deepEqual(requestFlags({ ...r, car_id: 7 }, { activePlates }), []);
 });
 
-test('vehicle form: plate in four parts, sizes in whole numbers', () => {
-  const form = { vehicle: 'トヨタ プリウス', plate_office: '足立', plate_class: '３００', plate_kana: 'あ', plate_number: '0016', length_mm: '4,600', width_mm: '1780', height_mm: '1430', weight_kg: '400' };
-  const { vehicle } = readVehicle((k) => form[k]);
-  assert.equal(vehicle.plate_class, '300');
-  assert.equal(vehicle.plate_number, '0016');
-  assert.equal(vehicle.length_mm, 4600);
-  assert.deepEqual(readVehicle((k) => ({ ...form, plate_office: '' })[k]), { error: 'plate_office' });
-  assert.deepEqual(readVehicle((k) => ({ ...form, height_mm: '1.43' })[k]), { error: 'height_mm' });
+test('car form (owner, 2026-12-22): 車検証 fields, sizes in cm and kg, a car over the limits is refused', () => {
+  const form = { vehicle: 'トヨタ', model_code: '5ba－xx10', plate_office: '足立', plate_class: '３００', plate_kana: 'わ', plate_number: '0016', length_mm: '520', width_mm: '169', height_mm: '２１０', weight_kg: '3,000' };
+  const { vehicle, errors } = readVehicle((k) => form[k]);
+  assert.equal(errors, undefined);
+  assert.deepEqual(vehicle, { vehicle: 'トヨタ', model_code: '5BA-XX10', plate_office: '足立', plate_class: '300', plate_kana: 'わ', plate_number: '0016', length_mm: 5200, width_mm: 1690, height_mm: 2100, weight_kg: 3000 });
+  assert.deepEqual(readVehicle((k) => ({ ...form, plate_office: '', height_mm: '211' })[k]), { errors: { plate_office: 'empty', height_mm: 'over' } });
+  assert.equal(readField('weight_kg', '3001').error, 'over');
+  assert.equal(readField('height_mm', '1.43').error, 'bad');
+  assert.equal(readField('plate_kana', 'わわ').error, 'bad');
+});
+
+test('a known 車名 + 型式 gives its sizes, however it is typed', () => {
+  const m = { make: 'トヨタ', model_code: '5BA-XX10', length_mm: 3940 };
+  assert.equal(findModel([m], ' ﾄﾖﾀ', '5ba-xx10'), m);
+  assert.equal(findModel([m], 'トヨタ', '5BA-XX11'), null);
+  assert.equal(findModel([m], 'トヨタ', ''), null);
+  assert.ok(isRealModel('5BA-XX10'));
+  assert.ok(!isRealModel('不明') && !isRealModel('-'));
+});
+
+test('the number of cars comes from the latest approval already started', () => {
+  const list = [{ starts_on: '2027-04-01', cars: 1 }, { starts_on: '2026-09-01', cars: 3 }, { starts_on: '2026-06-01', cars: 2 }];
+  assert.equal(approvalOn(list, '2026-05-31'), null);
+  assert.equal(approvalOn(list, '2026-08-31').cars, 2);
+  assert.equal(approvalOn(list, '2026-09-01').cars, 3);
+  assert.equal(reduction(list, '2026-12-22', 1), null);
+  assert.equal(reduction(list, '2026-12-22', 2).starts_on, '2027-04-01');
+  assert.equal(reduction(list, '2027-05-01', 2).starts_on, '2027-04-01', 'still due when nothing was chosen in time');
 });
 
 test('Control Monitor row: Amano format', () => {
