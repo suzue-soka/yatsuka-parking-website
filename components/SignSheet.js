@@ -15,7 +15,7 @@ import { hoursForValue, parseTime } from '@/lib/partner-rate';
 import { FULL } from '@/lib/value-items';
 import { websiteUrl } from '@/lib/sign-card';
 import { fitLogo } from '@/lib/logo-fit';
-import { benefitItems, conditionText, hoursLines, hoursRows, hoursSize, offerSizes, fitSize } from '@/lib/sign-card';
+import { benefitItems, condLines, conditionText, hoursLines, hoursRows, hoursSize, offerSizes, fitSize } from '@/lib/sign-card';
 import qrcode from 'qrcode-generator';
 import { Pencil } from 'lucide-react';
 
@@ -145,7 +145,9 @@ function CardLayout({ s, pin, name, qr, line, phone, hours, hoursText, closed, c
               <p key={k} className="sign-benefit">
                 {i.cond && (
                   <small className="sign-cond" style={{ fontSize: `${sizes.cond}cqw` }}>
-                    {i.cond}
+                    {condLines(i.cond).map((t) => (
+                      <span key={t}>{t}</span>
+                    ))}
                   </small>
                 )}
                 <b style={{ fontSize: `${sizes.label}cqw` }}>{i.label}</b>
