@@ -183,6 +183,7 @@ Components: `components/portal/PortalFrame.js`, `components/admin/AdminFrame.js`
 | Unpaid notice (portal home) | `pd-unpaid`, `is-late` |
 | Layout rows | `pd-row` (2:1), `pd-split-cards` (1:1), `pd-stack`, `pd-full`, `pd-section-head` |
 | Segmented switch, filter pills | `pd-seg`, `pd-filters` (`is-on`) |
+| Grouped list filters (admin partners) | `pf-status` (status in a `pd-seg`), `pf-groups`, `pf-grp`, `pf-row` (`is-on`, `is-zero`), `pf-count` (orange when above 0) |
 | Line chart | `pd-chart-wrap`, `pd-line`, `pd-line-cost`, `pd-area`, `pd-grid`, `pd-axis`, `pd-tip`, `pd-legend` |
 | Bar patterns | `pd-patterns`, `pd-pattern`, `pd-bars` (`is-top`), `pd-insight` |
 | Table | `pd-table` (phone layout: invoices `pd-inv`, payments `pd-pay`); admin `adm-table` |
@@ -212,6 +213,7 @@ once); KPI tiles = numbers only. No bullet bar for monthly vs 128 (owner: Park D
 | 2026-12-21 | CSS structure (`--stack nextjs`): skeleton jump, TableSearch jump | PR 294 |
 | 2026-12-21 | CSS structure: `tokens.css`, `dashboard.css` split, `!important` removed | PR 295 |
 | 2026-12-21 | Long texts under titles moved behind (?); Park Direct emails card overlap | PR 297 |
+| 2026-12-22 | Partners filters: 12 chips split into status, to-do and usage-check groups | this PR |
 
 Known and left as is: about 190 inline layout styles in admin pages; off-scale values that are not on the
 token steps; Noto Sans SC font CSS loads on every page (not raised with the owner yet).
