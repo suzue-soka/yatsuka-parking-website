@@ -183,7 +183,7 @@ function Mfa() {
           )}
           <p>{t.scan}</p>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={state.qr} alt={t.qrAlt} width={200} height={200} style={{ background: '#fff', padding: 'var(--space-md)', borderRadius: 8 }} />
+          <img src={state.qr} alt={t.qrAlt} width={200} height={200} style={{ background: '#fff', padding: 'var(--space-md)', borderRadius: 'var(--radius-md)' }} />
           <p className="small muted">
             {t.manual}
             <br />
