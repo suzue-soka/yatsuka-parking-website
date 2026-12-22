@@ -3,11 +3,15 @@
 // A postcode field that fills the address field of the same form (owner, 2026-12-22): once 7 digits are
 // typed (hyphen or not), prefecture, city and town go into the address when it is empty or still holds the
 // last filled-in text; the user adds the street number. A hint under the field says the hyphen is optional.
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { postcodeDigits, normalizePostcode } from '@/lib/postcode';
 
-export default function PostcodeInput({ id, name, addressName = 'address', hint, bad, defaultValue = '', required = false, className, ...rest }) {
+// `showBad` (application form, test 2026-12-23): the `bad` message is also written under the field once the user
+// leaves it with a postcode that is not 7 digits, as the phone and email fields do
+export default function PostcodeInput({ id, name, addressName = 'address', hint, bad, showBad = false, defaultValue = '', required = false, className, ...rest }) {
   const last = useRef({ digits: postcodeDigits(defaultValue), filled: '' });
+  const [wrong, setWrong] = useState(false);
+  const isWrong = (el) => Boolean(el.value.trim()) && !postcodeDigits(el.value);
 
   // `bad`: the message for a postcode that is not 7 digits (the field then blocks sending)
   const checkDigits = (el) => {
@@ -48,14 +52,24 @@ export default function PostcodeInput({ id, name, addressName = 'address', hint,
         autoComplete="postal-code"
         maxLength={10}
         className={className}
-        aria-describedby={hint ? `${id}-hint` : undefined}
-        onInput={(e) => lookUp(e.currentTarget)}
+        aria-describedby={[showBad && wrong && `${id}-bad`, hint && `${id}-hint`].filter(Boolean).join(' ') || undefined}
+        aria-invalid={(showBad && wrong) || undefined}
+        onInput={(e) => {
+          lookUp(e.currentTarget);
+          if (wrong && !isWrong(e.currentTarget)) setWrong(false);
+        }}
         onBlur={(e) => {
           const v = normalizePostcode(e.currentTarget.value);
           if (v && postcodeDigits(v)) e.currentTarget.value = v;
+          if (showBad) setWrong(isWrong(e.currentTarget));
         }}
         {...rest}
       />
+      {showBad && wrong && (
+        <span id={`${id}-bad`} className="small simx-warn field-hint" role="alert">
+          {bad}
+        </span>
+      )}
       {hint && (
         <span id={`${id}-hint`} className="small muted field-hint">
           {hint}
