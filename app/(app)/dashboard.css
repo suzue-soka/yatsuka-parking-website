@@ -1101,8 +1101,6 @@ th.sortable[aria-sort='descending']::after { content: ' ▼'; }
   #partners .band-ctas { width: 100%; }
   #partners .band-cta { width: 100%; }
 }
-/* A completed step shows a check mark in place of its number */
-.apply-group.is-done > h2::before { content: '✓'; background: var(--orange); color: var(--white); }
 @media (min-width: 900px) {
   .sim-card { grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); }
 }
@@ -1880,7 +1878,6 @@ th.sortable[aria-sort='descending']::after { content: ' ▼'; }
 .review-reject { margin-top: 26px; padding: 14px; border: 1px dashed #c0392b; border-radius: var(--radius-lg); background: #fdf5f5; }
 .btn-danger { background: var(--white); color: var(--color-danger); border: 2px solid var(--color-danger); }
 .btn-danger:hover { background: var(--color-danger); color: var(--white); }
-.hrs-range.is-used { border-color: var(--navy); }
 .sc-pop { transform-box: view-box; animation: sc-pop .6s ease-out 1 both; }
 
 /* Re-submission form (owner, 2026-12-09): values Suzue corrected are tinted, with a tag by the label */
