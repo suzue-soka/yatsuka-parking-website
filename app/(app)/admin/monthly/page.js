@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import SortableTable from '@/components/SortableTable';
 import { requireAdmin } from '@/lib/admin-guard';
 import PageTitle from '@/components/portal/PageTitle';
 import SubmitButton from '@/components/SubmitButton';
@@ -151,7 +152,7 @@ export default async function MonthlyPage({ searchParams }) {
             <p className="small muted" style={{ marginBottom: 0 }}>{N.none}</p>
           ) : (
             <div className="table-wrap">
-              <table className="adm-table">
+              <SortableTable><table className="adm-table">
                 <thead>
                   <tr>
                     {N.th.map((h) => (
@@ -170,7 +171,7 @@ export default async function MonthlyPage({ searchParams }) {
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </table></SortableTable>
             </div>
           )}
         </div>
@@ -210,7 +211,7 @@ export default async function MonthlyPage({ searchParams }) {
             <p className="pd-empty">{M.req.none}</p>
           ) : (
             <div className="table-wrap">
-              <table className="adm-table mc-req">
+              <SortableTable><table className="adm-table mc-req">
                 <thead>
                   <tr>
                     {M.req.th.map((h) => (
@@ -270,7 +271,7 @@ export default async function MonthlyPage({ searchParams }) {
                     );
                   })}
                 </tbody>
-              </table>
+              </table></SortableTable>
             </div>
           )}
         </div>
@@ -289,7 +290,7 @@ export default async function MonthlyPage({ searchParams }) {
                 </p>
               )}
               <div className="table-wrap">
-                <table className="adm-table">
+                <SortableTable><table className="adm-table">
                   <thead>
                     <tr>
                       {M.inc.th.map((h) => (
@@ -323,7 +324,7 @@ export default async function MonthlyPage({ searchParams }) {
                       </tr>
                     ))}
                   </tbody>
-                </table>
+                </table></SortableTable>
               </div>
             </>
           )}
@@ -337,7 +338,7 @@ export default async function MonthlyPage({ searchParams }) {
             <p className="pd-empty">{M.can.none}</p>
           ) : (
             <div className="table-wrap">
-              <table className="adm-table">
+              <SortableTable><table className="adm-table">
                 <thead>
                   <tr>
                     {M.can.th.map((h) => (
@@ -356,7 +357,7 @@ export default async function MonthlyPage({ searchParams }) {
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </table></SortableTable>
             </div>
           )}
         </div>
@@ -370,7 +371,7 @@ export default async function MonthlyPage({ searchParams }) {
           ) : (
             <TableSearch count={active.length}>
               <div className="table-wrap">
-                <table className="adm-table mc-monitor">
+                <SortableTable><table className="adm-table mc-monitor">
                   <thead>
                     <tr>
                       {M.act.th.map((h, i) => (
@@ -399,7 +400,7 @@ export default async function MonthlyPage({ searchParams }) {
                       );
                     })}
                   </tbody>
-                </table>
+                </table></SortableTable>
               </div>
             </TableSearch>
           )}

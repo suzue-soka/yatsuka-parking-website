@@ -1,4 +1,5 @@
 import StatusBadge from '@/components/StatusBadge';
+import SortableTable from '@/components/SortableTable';
 
 // List of requests with name, date and state (owner, 2026-12-07): a table on a computer, one compact
 // card per request on a phone. `rows`: { key, name, by?, date, status, statusLabel, note? }.
@@ -13,7 +14,7 @@ export default function RequestList({ title, head, rows, none }) {
             {none}
           </p>
         ) : (
-          <table>
+          <SortableTable><table>
             <thead>
               <tr>
                 <th scope="col">{head.name}</th>
@@ -39,7 +40,7 @@ export default function RequestList({ title, head, rows, none }) {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></SortableTable>
         )}
       </div>
     </div>

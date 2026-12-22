@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import SortableTable from '@/components/SortableTable';
 import { requireAdmin } from '@/lib/admin-guard';
 import PageTitle from '@/components/portal/PageTitle';
 import SubmitButton from '@/components/SubmitButton';
@@ -89,7 +90,7 @@ export default async function LoanersPage({ searchParams }) {
               <p className="small muted">{R.empty}</p>
             ) : (
               <div className="table-wrap">
-                <table className="adm-table">
+                <SortableTable><table className="adm-table">
                   <thead>
                     <tr>
                       {R.th.map((h, i) => (
@@ -113,7 +114,7 @@ export default async function LoanersPage({ searchParams }) {
                             {buttonText(m.store_no2, m.button2_yen, m.button2_full)}
                           </td>
                           <td className="small" data-label={R.th[4]}>{m.note || ''}</td>
-                          <td className="small c-s" data-label={R.th[5]}>
+                          <td className="small c-s" data-label={R.th[5]} data-sort={waiting(m) ? S.ordered(slash(m.ordered_on)) : c ? R.atShop(shopName(c.partner_id), slash(c.lent_on)) : R.atSuzue}>
                             {waiting(m) ? (
                               <form action={receiveLoanerMachine} style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
                                 <strong className="warn">{S.ordered(slash(m.ordered_on))}</strong>
@@ -145,7 +146,7 @@ export default async function LoanersPage({ searchParams }) {
                       );
                     })}
                   </tbody>
-                </table>
+                </table></SortableTable>
               </div>
             )}
 
@@ -262,11 +263,11 @@ export default async function LoanersPage({ searchParams }) {
               <>
                 <h3>{O.history}</h3>
                 <div className="table-wrap">
-                  <table className="adm-table">
+                  <SortableTable><table className="adm-table">
                     <thead>
                       <tr>
                         {O.th.map((h, i) => (
-                          <th key={i} scope="col">
+                          <th key={i} scope="col" data-nosort={i === 3 ? '' : undefined}>
                             {h}
                           </th>
                         ))}
@@ -292,7 +293,7 @@ export default async function LoanersPage({ searchParams }) {
                         </tr>
                       ))}
                     </tbody>
-                  </table>
+                  </table></SortableTable>
                 </div>
               </>
             )}
@@ -349,7 +350,7 @@ export default async function LoanersPage({ searchParams }) {
               </p>
             ) : (
               <div className="table-wrap">
-                <table className="adm-table">
+                <SortableTable><table className="adm-table">
                   <thead>
                     <tr>
                       {H.th.map((h, i) => (
@@ -369,7 +370,7 @@ export default async function LoanersPage({ searchParams }) {
                         <td className="num nowrap" data-label={H.th[2]}>
                           {slash(l.lent_on)}
                         </td>
-                        <td className="num" data-label={H.th[3]}>
+                        <td className="num" data-label={H.th[3]} data-sort={l.returned_on || ''}>
                           {l.returned_on ? (
                             slash(l.returned_on)
                           ) : (
@@ -401,7 +402,7 @@ export default async function LoanersPage({ searchParams }) {
                       </tr>
                     ))}
                   </tbody>
-                </table>
+                </table></SortableTable>
               </div>
             )}
           </div>

@@ -1,4 +1,5 @@
 import { requireAdmin } from '@/lib/admin-guard';
+import SortableTable from '@/components/SortableTable';
 import PageTitle from '@/components/portal/PageTitle';
 import OccupancyPanel from '@/components/OccupancyPanel';
 import Notice from '@/components/Notice';
@@ -49,7 +50,7 @@ export default async function HourlyPage({ searchParams }) {
         <HelpTitle help={A.intro} style={{ marginTop: 0 }}>{A.title}</HelpTitle>
         <div className="table-wrap">
           <TableSearch count={(cases || []).length}>
-<table className="adm-table">
+<SortableTable><table className="adm-table">
             <thead>
               <tr>
                 {A.th.map((h) => (
@@ -82,7 +83,7 @@ export default async function HourlyPage({ searchParams }) {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></SortableTable>
 </TableSearch>
         </div>
       </div>

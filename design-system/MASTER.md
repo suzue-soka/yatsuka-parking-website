@@ -112,6 +112,12 @@ Service colours in the admin: hourly navy, monthly `--grey-2`, partner stores or
 - Focus ring: `:focus-visible` 3 px solid navy, offset 2 px (light orange on navy bands). Never remove it.
 - Touch targets at least 44 × 44 px (buttons, links in tables, checkboxes with their label, segment buttons).
 - Numbers in tables and KPIs: `font-variant-numeric: tabular-nums`, right-aligned in tables.
+- Sortable tables (owner, 2026-12-23): click a heading to sort, click again to reverse. Every heading that
+  sorts shows a grey ↕ after its text; the one in use shows ▲ or ▼. Under the mouse the heading gets
+  `--color-accent-tint` (mouse only). Server tables use `components/SortableTable.js` (cell `data-sort` for
+  dates or forms, `data-nosort` on a heading that should not sort); React tables use `lib/table-sort.js`.
+  Lists open in their own order; empty values go last; totals and "no data" rows stay at the end. Not sorted:
+  invoice lines, data sheets (`table.kv`), before / after tables. No sort buttons on phones except Partners.
 - Long tables: sticky header (`th` on `--z-sticky`) on wide screens with a mouse; row hover
   `--color-row-hover`; the table scrolls inside its own box on a phone, never the whole page.
 - Motion: only bars or numbers that grow once when the page opens, and a short fade. Every animation and

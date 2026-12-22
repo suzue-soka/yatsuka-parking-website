@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import SortableTable from '@/components/SortableTable';
 import { requireAdmin } from '@/lib/admin-guard';
 import PageTitle from '@/components/portal/PageTitle';
 import Columns from '@/components/dash/Columns';
@@ -76,6 +77,7 @@ export default async function SiteStatsPage({ searchParams }) {
             );
           })()}
           <div className="table-wrap">
+            <SortableTable>
             <table className="st-table">
               <thead><tr><th scope="col">{th}</th><th scope="col" className="right">{S.th.views}</th><th scope="col" className="right">{S.th.visitors}</th></tr></thead>
               <tbody>
@@ -91,6 +93,7 @@ export default async function SiteStatsPage({ searchParams }) {
                 ))}
               </tbody>
             </table>
+            </SortableTable>
           </div>
           </>
         )}

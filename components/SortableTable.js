@@ -1,9 +1,10 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
+import { sortValue, compareSort } from '@/lib/table-sort';
 
 /** Wrap a server-rendered <table> to sort it by clicking a column header (click again to reverse).
- *  - Headers with no text are not sortable.
+ *  - Headers with no text, or with data-nosort, are not sortable (tick boxes, buttons).
  *  - A cell's data-sort attribute, if present, is used instead of its text.
  *  - Rows containing a cell with colSpan (totals, "no data" lines) stay where they are, at the end.
  *  - `initial` = index of the column to sort by (ascending) when the page opens.
@@ -18,7 +19,7 @@ export default function SortableTable({ children, initial }) {
     if (!head || !body) return;
     const ths = [...head.cells];
     ths.forEach((th) => {
-      if (th.textContent.trim()) {
+      if (th.textContent.trim() && !('nosort' in th.dataset)) {
         th.classList.add('sortable');
         th.tabIndex = 0;
       }
@@ -26,10 +27,7 @@ export default function SortableTable({ children, initial }) {
 
     const val = (row, i) => {
       const td = row.cells[i];
-      const raw = (td?.dataset.sort ?? td?.textContent ?? '').trim();
-      if (!raw || raw === '—') return null;
-      const n = raw.replace(/[¥￥,円%\s]/g, '');
-      return /^-?\d+(\.\d+)?$/.test(n) ? Number(n) : raw;
+      return sortValue(td?.dataset.sort ?? td?.textContent);
     };
 
     const sortBy = (th) => {
@@ -40,12 +38,7 @@ export default function SortableTable({ children, initial }) {
       const rows = [...body.rows];
       const fixed = rows.filter((r) => [...r.cells].some((c) => c.colSpan > 1));
       const data = rows.filter((r) => !fixed.includes(r));
-      data.sort((a, b) => {
-        const x = val(a, i), y = val(b, i);
-        if (x === null || y === null) return x === y ? 0 : x === null ? 1 : -1;
-        const c = typeof x === 'number' && typeof y === 'number' ? x - y : String(x).localeCompare(String(y), 'ja', { numeric: true });
-        return dir === 'ascending' ? c : -c;
-      });
+      data.sort((a, b) => compareSort(val(a, i), val(b, i), dir === 'ascending' ? 1 : -1));
       [...data, ...fixed].forEach((r) => body.appendChild(r));
     };
 
