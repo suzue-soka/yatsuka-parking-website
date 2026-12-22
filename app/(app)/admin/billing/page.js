@@ -160,11 +160,12 @@ export default async function AdminBilling({ searchParams }) {
           <form action={publishDrafts}>
             <input type="hidden" name="month" value={m} />
             <div className="table-wrap">
+              <SortableTable>
               <table className="adm-table">
                 <thead>
                   <tr>
                     {t.th.map((h, i) => (
-                      <th key={h} scope="col" className={i >= 3 && i <= 5 ? 'right' : undefined}>
+                      <th key={h} scope="col" className={i >= 3 && i <= 5 ? 'right' : undefined} data-nosort={i === 0 || i === 6 ? '' : undefined}>
                         {h}
                       </th>
                     ))}
@@ -198,6 +199,7 @@ export default async function AdminBilling({ searchParams }) {
                   })}
                 </tbody>
               </table>
+              </SortableTable>
             </div>
             <p className="small">{t.issueDue(today, due)}</p>
             <p className="small muted">{t.publishHint}</p>

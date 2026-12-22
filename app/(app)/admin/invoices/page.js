@@ -5,6 +5,7 @@ import PageTitle from '@/components/portal/PageTitle';
 import ConfirmButton from '@/components/ConfirmButton';
 import InvoiceLines from '@/components/InvoiceLines';
 import TableSearch from '@/components/admin/TableSearch';
+import SortableTable from '@/components/SortableTable';
 import YearPicker, { yearsFrom } from '@/components/YearPicker';
 import { getAppLang } from '@/lib/app-lang';
 import { amsText, invLabels } from '@/lib/content/ams';
@@ -78,15 +79,23 @@ export default async function GeneralInvoices({ searchParams }) {
         ) : (
           <TableSearch count={invoices.length}>
 <div className="table-wrap">
+            <SortableTable>
             <table className="adm-table">
+              <thead>
+                <tr>
+                  {A.genTh.map((h, i) => (
+                    <th key={i} scope="col" className={i === 3 ? 'right' : undefined}>{h}</th>
+                  ))}
+                </tr>
+              </thead>
               <tbody>
                 {invoices.map((i) => (
                   <tr key={i.id}>
                     <td className="num c-a" style={nowrap}>{i.invoice_no}</td>
                     <td>{i.recipient_name}</td>
-                    <td className="num small" style={nowrap}>{i.issued_on} → {i.due_on}</td>
+                    <td className="num small" style={nowrap} data-sort={i.issued_on}>{i.issued_on} → {i.due_on}</td>
                     <td className="right num" style={nowrap}>{yen(i.total_yen)}円</td>
-                    <td className="c-s">{A.invStatus[i.status]}</td>
+                    <td className="c-s nowrap">{A.invStatus[i.status]}</td>
                     <td className="c-x">
                       <a className="btn btn-line" href={`/admin/hourly/invoices/${i.id}/pdf?view=1`} target="_blank" rel="noopener">{A.pdf}</a>
                       {i.status === 'issued' && (
@@ -106,6 +115,7 @@ export default async function GeneralInvoices({ searchParams }) {
                 ))}
               </tbody>
             </table>
+            </SortableTable>
           </div>
 </TableSearch>
         )}
