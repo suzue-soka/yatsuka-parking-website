@@ -3383,3 +3383,7 @@ body:has(.fleet-page) .footer { display: none; }
 .mc-req .c-x .btn { white-space: nowrap; }
 .mc-monitor td:first-child, .mc-monitor td:nth-child(2) { white-space: nowrap; }
 .mc-monitor td:nth-child(8) { min-width: 16em; }
+
+/* Sticker PDF and logo file buttons under the sign card (owner, 2026-12-22: they touched); same 8 px gap as the
+   logo approve / decline buttons on this page */
+.sticker-files { display: flex; flex-wrap: wrap; gap: var(--space-md); margin-top: var(--space-lg); }
