@@ -24,6 +24,17 @@ test('duplicates by email, phone digits and name without company form', () => {
   assert.equal(nameKey('（株）ＡＢＣ'), 'abc');
 });
 
+test('duplicates by corporate / invoice number, with the date and reason of a rejection (2026-12-22)', () => {
+  const p = { id: 'a', name: 'New name', reg_number: 'T1030001035108' };
+  const others = [
+    // Contact data erased 3 months after the rejection: only the name, number, date and reason are left
+    { id: 'r', name: 'Old name', reg_number: '1030001035108', status: 'rejected', rejected_at: '2026-09-01T01:00:00Z', review_note: '書類不備' },
+    { id: 's', name: 'Other', reg_number: '9999999999999', status: 'active' },
+  ];
+  assert.deepEqual(duplicates(p, others), [{ id: 'r', name: 'Old name', code: undefined, status: 'rejected', match: ['reg'], rejectedAt: '2026-09-01T01:00:00Z', reason: '書類不備' }]);
+  assert.deepEqual(duplicates({ id: 'a', name: 'x', reg_number: '' }, [{ id: 'b', name: 'y', reg_number: '' }]), []);
+});
+
 test('settings flags follow the simulator suggestion', () => {
   // 10:00-20:00, a 1-hour visit needs 400円 and a 3-hour visit 1,200円
   const types = [{ h: '1', n: '50' }, { h: '3', n: '20' }];

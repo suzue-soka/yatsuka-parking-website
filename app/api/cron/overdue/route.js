@@ -1,12 +1,12 @@
 // Daily at 09:00 JST (vercel.json): overdue invoices, then expired re-submission links, reminders for links ending soon, then Amano emails on
-// partners' end dates, then proof documents past retention (owner, 2026-12-09). Vercel sends "Authorization: Bearer <CRON_SECRET>";
+// partners' end dates, then proof documents past retention (owner, 2026-12-09) and rejected applicants' data after 3 months (2026-12-22). Vercel sends "Authorization: Bearer <CRON_SECRET>";
 // CRON_SECRET is a Vercel environment variable added by the owner. Without it the job refuses to run.
 import { createAdminClient } from '@/lib/supabase/admin';
 import { runOverdueJob } from '@/lib/reminders';
 import { runResubmitExpiry } from '@/lib/resubmit-expiry';
 import { runResubmitReminders } from '@/lib/resubmit-reminder';
 import { runTerminationMails } from '@/lib/termination';
-import { runDocumentRetention } from '@/lib/document-retention';
+import { runDocumentRetention, runRejectedErasure } from '@/lib/document-retention';
 import { jstToday } from '@/lib/dates';
 
 export const dynamic = 'force-dynamic';
@@ -57,10 +57,19 @@ export async function GET(request) {
       console.error('document retention failed', e);
       documents = { error: e.message };
     }
+    // Same daily run: personal data of applications rejected 3 months ago is erased (Jose 2026-12-22)
+    let erasure;
+    try {
+      erasure = await runRejectedErasure(admin);
+      console.log('rejected erasure', JSON.stringify(erasure));
+    } catch (e) {
+      console.error('rejected erasure failed', e);
+      erasure = { error: e.message };
+    }
     // Same daily run: Times cars chosen to end when an approval with fewer cars starts (owner, 2026-12-22)
     const { data: fleetEnded, error: fleetErr } = await admin.rpc('fleet_end_leaving');
     if (fleetErr) console.error('fleet cars ending failed', fleetErr.message);
-    return Response.json({ ...result, resubmitExpiry: expiry, resubmitReminders: reminders, termination, documents, fleetEnded: fleetErr ? { error: fleetErr.message } : fleetEnded });
+    return Response.json({ ...result, resubmitExpiry: expiry, resubmitReminders: reminders, termination, documents, erasure, fleetEnded: fleetErr ? { error: fleetErr.message } : fleetEnded });
   } catch (e) {
     console.error('overdue job failed', e);
     return Response.json({ error: e.message }, { status: 500 });
