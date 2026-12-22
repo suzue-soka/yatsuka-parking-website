@@ -129,7 +129,7 @@ facade sign v21 and the other sign drafts.
 | File (`public/images/`) | Use |
 | --- | --- |
 | `logo-mark.svg`, `logo-mark-white.svg`, `logo-mark-outline.svg` | Mark alone (navy / white / ink-saving outline) |
-| `favicon.svg` | Browser tab icon: navy rounded square, white mark without the bumper line and lamp half-rings (too fine at 16 px) |
+| `favicon.svg` | Browser tab icon: white rounded square, navy mark without the bumper line and lamp half-rings (too fine at 16 px) |
 | `logo-lockup*.svg` | Mark + name, name as tall as the car (phone header) |
 | `logo-lockup-level*.svg` | Mark + name, name as tall as the whole mark (PC header, footer, invoice page) |
 | `logo-lockup.png`, `logo-lockup-level.png` | PDF invoices and documents (`lib/pdf/assets.js`) |

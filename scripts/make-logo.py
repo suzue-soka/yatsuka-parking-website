@@ -118,13 +118,13 @@ def lockup(color, line=None, word_line=None, level=False):
             + defs + body + '</svg>\n')
 
 def tab_icon():
-    """Browser tab icon (owner, 2026-12-22): navy rounded square, white mark filling it.
+    """Browser tab icon (owner, 2026-12-22, option 2): white rounded square, navy mark filling it.
     Bumper line and lamp half-rings left out (too fine at 16 px); lamps stay as plain holes."""
     paths = MARK[:5] + [ring(57.22, 286, 27), ring(232.78, 286, 27)]
     s = 54 / 400
     return ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">'
-            f'<rect width="64" height="64" rx="12" fill="{NAVY}"/>'
-            f'<path fill="#FFFFFF" fill-rule="evenodd" transform="translate({(64 - 290 * s) / 2:.3f} 5) scale({s})" '
+            '<rect width="64" height="64" rx="12" fill="#FFFFFF"/>'
+            f'<path fill="{NAVY}" fill-rule="evenodd" transform="translate({(64 - 290 * s) / 2:.3f} 5) scale({s})" '
             f'd="{" ".join(paths)}"/></svg>\n')
 
 files = {
