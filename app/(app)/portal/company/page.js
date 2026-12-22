@@ -15,6 +15,7 @@ import Switch from '@/components/Switch';
 import StatusBadge from '@/components/StatusBadge';
 import { dashText } from '@/lib/content/dashboard';
 import HelpTitle from '@/components/HelpTitle';
+import InvoiceEmailField from '@/components/InvoiceEmailField';
 
 export const dynamic = 'force-dynamic';
 export async function generateMetadata() {
@@ -75,6 +76,7 @@ export default async function Company({ searchParams }) {
                 />
               </div>
             ))}
+            <InvoiceEmailField t={C} defaultValue={p.invoice_email || ''} />
             <Switch name="permission_a" defaultChecked={p.permission_a} yes={D.yes} no={D.no}>{C.permissionA}</Switch>
             <p className="small muted">{C.contactNote}</p>
             <SubmitButton className="btn btn-primary">

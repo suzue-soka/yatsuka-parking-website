@@ -18,7 +18,7 @@ import { occupancyText } from '@/lib/content/occupancy';
 import { getAppLang } from '@/lib/app-lang';
 import { revalidateHome, LOGO_BUCKET } from '@/lib/partner-logos';
 import { machinesOf, amanoMachineLine } from '@/lib/button-ids';
-import { parseRegNumber, checkApplicant } from '@/lib/nta';
+import { parseRegNumber, checkApplicant, keepRegisteredAddress } from '@/lib/nta';
 import { parsePaperQty, paperText } from '@/lib/paper-order';
 import { getContent } from '@/lib/content';
 import { randomBytes } from 'node:crypto';
@@ -503,6 +503,7 @@ export async function recheckRegistry(fd) {
   const check = await checkApplicant({ name: p.name, address: p.address, corporation, reg });
   const { error: upErr } = await admin.from('partners').update({ reg_number: reg?.number || null, registry_check: check }).eq('id', id);
   if (upErr) back(id, { err: upErr.message });
+  await keepRegisteredAddress(admin, id, check);
   revalidatePath(`/admin/partners/${id}`);
   back(id, { ok: 'regChecked' });
 }

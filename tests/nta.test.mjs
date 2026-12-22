@@ -80,3 +80,13 @@ test('without the application ID, or sole proprietor without a number', async ()
   const r = await checkApplicant({ name: 'a', address: 'b', corporation: true, reg: null }, { appId: 'X', fetchImpl: async () => ({ ok: false, status: 500 }) });
   assert.deepEqual([r.status, r.error], ['error', 'HTTP 500']);
 });
+
+test('registered address is kept only from a check that found the applicant', async () => {
+  const { keepRegisteredAddress } = await import('../lib/nta.js');
+  const rows = [];
+  const admin = { from: () => ({ upsert: async (row) => (rows.push(row), { error: null }) }) };
+  await keepRegisteredAddress(admin, 'p1', { status: 'found', at: '2026-12-22T00:00:00Z', official: { address: '東京都足立区神明１丁目１番７号' } });
+  await keepRegisteredAddress(admin, 'p1', { status: 'error', at: 'x' });
+  await keepRegisteredAddress(admin, 'p1', { status: 'found', at: 'x', official: { address: '' } });
+  assert.deepEqual(rows, [{ partner_id: 'p1', address: '東京都足立区神明１丁目１番７号', checked_at: '2026-12-22T00:00:00Z' }]);
+});

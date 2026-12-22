@@ -3013,3 +3013,13 @@ p {
 /* M2 */
 @keyframes pd-skel { from { background-position: 100% 0; } to { background-position: -100% 0; } }
 /* M6 */
+
+/* Invoices to another email address, application form and portal company page (Jose 2026-12-22) */
+.apply-spacer { display: none; }
+@media (min-width: 760px) { .apply-spacer { display: block; } }
+.invoice-email { display: flex; flex-direction: column; gap: 8px; }
+.form .invoice-email label.check { margin-top: 0; min-height: 44px; align-items: center; }
+.form .invoice-email label.check input { margin-top: 0; }
+.invoice-email-field { display: flex; flex-direction: column; gap: 6px; }
+.form .invoice-email-field > label { font-weight: 700; font-size: 14px; margin: 0; }
+.invoice-email-field p { margin: 0; }
