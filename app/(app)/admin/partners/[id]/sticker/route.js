@@ -6,6 +6,7 @@ import { logoUrl } from '@/components/PartnerLogoBox';
 import { stickerLogo } from '@/lib/logo-print';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
+import sharp from 'sharp';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -45,6 +46,20 @@ async function notoFonts() {
   return noto;
 }
 
+/** The approved map (public/maps/shop-area.svg) as a PNG about 330 dpi at 170 mm, made once per server. */
+let mapPng;
+async function areaMap() {
+  if (mapPng === undefined) {
+    try {
+      const svg = await readFile(path.join(process.cwd(), 'public/maps/shop-area.svg'));
+      mapPng = await sharp(svg, { density: 144 }).png().toBuffer();
+    } catch {
+      mapPng = null;
+    }
+  }
+  return mapPng;
+}
+
 // Print file of a partner's map sign sticker (owner, 2026-12-16). Admins only (database rules); sign-in and
 // 2-step verification apply.
 export async function GET(request, { params }) {
@@ -56,7 +71,7 @@ export async function GET(request, { params }) {
   if (claims.aal !== 'aal2') return Response.redirect(new URL(`/login/mfa?next=${back}`, request.url), 303);
   const { data: p } = await supabase.from('partners').select('id, partner_code, name, address, website, sign_sheet, logo_path, logo_pending_path').eq('id', id).maybeSingle();
   if (!p?.sign_sheet) return new Response('Not found', { status: 404 });
-  const [{ logo, logoType, logoBg }, shop] = await Promise.all([logoImage(p.logo_path || p.logo_pending_path), geocode(p.address)]);
+  const [{ logo, logoType, logoBg }, shop, map] = await Promise.all([logoImage(p.logo_path || p.logo_pending_path), geocode(p.address), areaMap()]);
   const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Tokyo' }).format(new Date());
   const pdf = await stickerPdf({
     partner: p,
@@ -66,7 +81,7 @@ export async function GET(request, { params }) {
     logoBg,
     websiteUrl: websiteUrl(p.website),
     shop,
-    tiles: (z, x, y) => bytes(`https://cyberjapandata.gsi.go.jp/xyz/std/${z}/${x}/${y}.png`),
+    map,
     assets: { ...(await pdfAssets()), noto: await notoFonts() },
     today,
   });

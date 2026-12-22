@@ -27,7 +27,7 @@ import { logoUrl } from '@/components/PartnerLogoBox';
 import { approveLogo, rejectLogo } from './logo-actions';
 import { logoPrintCheck } from '@/lib/logo-print';
 import { geocode } from '@/lib/sticker-pdf';
-import { areaSpot } from '@/lib/map-tiles';
+import { areaSpot, AREA_CREDIT } from '@/lib/map-tiles';
 import AreaMap from '@/components/AreaMap';
 import RegistryCheck from './RegistryCheck';
 import ApplicationEdit from './ApplicationEdit';
@@ -318,7 +318,8 @@ export default async function AdminPartner({ params, searchParams }) {
             <div className="area-map-wrap">
               <AreaMap point={areaSpot(shopPoint) ? shopPoint : null} name={p.sign_sheet.name || p.name} />
               <p className="small muted area-map-note">
-                {!shopPoint ? A.mapMiss : areaSpot(shopPoint) ? A.mapAt(shopPoint.title) : A.mapOut(shopPoint.title)}
+                {!shopPoint ? A.mapMiss : areaSpot(shopPoint) ? A.mapAt(shopPoint.title) : A.mapOut(shopPoint.title)}{' '}
+                <span className="map-credit" lang="ja">{AREA_CREDIT}</span>
               </p>
             </div>
             {/* Files for the sticker printer (owner, 2026-12-16): the card at real size with the map page, and the logo */}

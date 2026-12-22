@@ -1,35 +1,15 @@
-// One static map of a shop's position (owner, 2026-12-22 "+++"): the fixed area of lib/map-tiles.js (about
-// 800 m wide, centred on the car park), the same on every screen and on page 2 of the sticker PDF, so shops can
-// be compared when their marks go on the map sign. Centred on the car park without a tag, as on the application
-// form (owner, 2026-12-17). Drawn on the server: tiles and pin are placed in percent.
-import { CAR_PARK, TILE, AREA_Z, worldPx, areaPx, areaSpot } from '@/lib/map-tiles';
+// The shop's position on the approved map (sketch 8, owner 2026-12-22): one image of the area of lib/map-tiles.js,
+// the same on the application form, the admin partner page and page 2 of the sticker PDF, with an orange pin and
+// the shop's name when the shop is inside it (owner, 2026-12-17). The credit goes under the map, outside this box.
+import { AREA_IMAGE, areaSpot } from '@/lib/map-tiles';
 
-const TILES = 'https://cyberjapandata.gsi.go.jp/xyz/std';
 const pct = (v) => `${(v * 100).toFixed(3)}%`;
 
 export default function AreaMap({ point, name }) {
-  const z = AREA_Z;
-  const c = worldPx(CAR_PARK, z);
-  const { w, h } = areaPx(z);
-  const left = c.x - w / 2;
-  const top = c.y - h / 2;
-  const tiles = [];
-  for (let ty = Math.floor(top / TILE); ty <= Math.floor((top + h) / TILE); ty++) {
-    for (let tx = Math.floor(left / TILE); tx <= Math.floor((left + w) / TILE); tx++) {
-      tiles.push(
-        <img
-          key={`${tx}-${ty}`}
-          src={`${TILES}/${z}/${tx}/${ty}.png`}
-          alt=""
-          style={{ left: pct((tx * TILE - left) / w), top: pct((ty * TILE - top) / h), width: pct(TILE / w), height: pct(TILE / h) }}
-        />,
-      );
-    }
-  }
-  const spot = areaSpot(point, z);
+  const spot = areaSpot(point);
   return (
     <div className="sign-map-box area-map" lang="ja">
-      {tiles}
+      <img className="area-map-img" src={AREA_IMAGE} alt="" width="1100" height="1100" />
       {spot && (
         <span className="sign-map-shop" style={{ left: pct(spot.fx), top: pct(spot.fy) }}>
           <span className="sign-map-tag">{name}</span>
