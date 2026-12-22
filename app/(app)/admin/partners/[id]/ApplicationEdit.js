@@ -6,6 +6,8 @@
 import { SimProvider, Simulator, MachineFields, SavedFields, useSim } from '@/components/PartnerSim';
 import { CategoryField } from '@/components/SimScene';
 import SubmitButton from '@/components/SubmitButton';
+import PostcodeInput from '@/components/PostcodeInput';
+import { postcodeText } from '@/lib/postcode';
 import { programText } from '@/lib/content/program';
 import { applyValuesText } from '@/lib/content/apply-values';
 import { requestResubmission } from '../../actions';
@@ -21,6 +23,7 @@ function Row({ id, label, children }) {
 
 function Fields({ id, lang, fields, R }) {
   const t = programText(lang);
+  const P = postcodeText(lang);
   const v = applyValuesText(lang, 'apply');
   const sim = useSim();
   const text = (name, label, extra = {}) => (
@@ -36,6 +39,11 @@ function Fields({ id, lang, fields, R }) {
       {text('company', t.f.company, { required: true })}
       <CategoryField lang={lang} label={t.f.category} choose={t.choose} options={t.categories} required={t.required} />
       {text('representative', t.f.representative, { required: true })}
+      <Row id="edit_postal_code" label={P.label}>
+        <div>
+          <PostcodeInput id="edit_postal_code" name="postal_code" required defaultValue={fields.postal_code} hint={P.hint} bad={P.bad} />
+        </div>
+      </Row>
       {text('address', t.f.address, { required: true })}
       {text('public_phone', t.f.publicPhone, { required: true, type: 'tel' })}
       {text('website', t.f.website)}

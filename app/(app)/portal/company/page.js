@@ -1,4 +1,6 @@
 import SubmitButton from '@/components/SubmitButton';
+import PostcodeInput from '@/components/PostcodeInput';
+import { postcodeText } from '@/lib/postcode';
 import PageTitle from '@/components/portal/PageTitle';
 import StoreTabs from '@/components/portal/StoreTabs';
 import RequestList from '@/components/RequestList';
@@ -46,7 +48,8 @@ export default async function Company({ searchParams }) {
   // Latest value asked for each field that is still under review (history is newest first)
   const asked = {};
   for (const h of history || []) if (h.status === 'pending') for (const [k, v] of Object.entries(h.changes || {})) asked[k] ??= v;
-  const billingFields = ['name', 'name_kana', 'representative', 'address', 'billing_name', 'billing_address'];
+  const billingFields = ['name', 'name_kana', 'representative', 'postal_code', 'address', 'billing_name', 'billing_address'];
+  const PC = postcodeText(lang);
 
   return (
     <section className="section app-page pd-page">
@@ -122,7 +125,11 @@ export default async function Company({ searchParams }) {
                     {F[k]}
                     {asked[k] && <span className="field-tag"><StatusBadge status="pending" label={C.reqStatus.pending} /></span>}
                   </label>
-                  <input id={k} name={k} type="text" maxLength={300} defaultValue={p[k] || ''} aria-describedby={asked[k] ? `${k}-asked` : undefined} />
+                  {k === 'postal_code' ? (
+                    <PostcodeInput id={k} name={k} className="w-postal" defaultValue={p[k] || ''} hint={PC.hint} bad={PC.bad} />
+                  ) : (
+                    <input id={k} name={k} type="text" maxLength={300} defaultValue={p[k] || ''} aria-describedby={asked[k] ? `${k}-asked` : undefined} />
+                  )}
                   {asked[k] && <p id={`${k}-asked`} className="small field-asked">{C.asked(asked[k])}</p>}
                 </div>
               ))}

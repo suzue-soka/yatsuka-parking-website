@@ -1,4 +1,6 @@
 import { requireAdmin } from '@/lib/admin-guard';
+import PostcodeInput from '@/components/PostcodeInput';
+import { postcodeText } from '@/lib/postcode';
 import PageTitle from '@/components/portal/PageTitle';
 import ConfirmButton from '@/components/ConfirmButton';
 import InvoiceLines from '@/components/InvoiceLines';
@@ -60,7 +62,7 @@ export default async function GeneralInvoices({ searchParams }) {
             ))}
           </select>
           <label htmlFor="postal">{A.postal}</label>
-          <input id="postal" name="postal" inputMode="numeric" autoComplete="postal-code" className="w-postal" />
+          <PostcodeInput id="postal" name="postal" className="w-postal" hint={postcodeText(lang).hint} bad={postcodeText(lang).bad} />
           <label htmlFor="address">{A.address}</label>
           <input id="address" name="address" />
           <InvoiceLines mode="free" A={invLabels(lang)} due={balanceDueDate(jstToday())} />

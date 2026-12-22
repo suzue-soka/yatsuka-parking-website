@@ -1,4 +1,6 @@
 import Link from 'next/link';
+import PostcodeInput from '@/components/PostcodeInput';
+import { postcodeText } from '@/lib/postcode';
 import { notFound } from 'next/navigation';
 import { requireAdmin } from '@/lib/admin-guard';
 import PageTitle from '@/components/portal/PageTitle';
@@ -139,7 +141,7 @@ export default async function AmsCase({ params, searchParams }) {
             ))}
           </select>
           <label htmlFor="postal">{A.postal}</label>
-          <input id="postal" name="postal" defaultValue={c.postal_code || ''} inputMode="numeric" />
+          <PostcodeInput id="postal" name="postal" className="w-postal" defaultValue={c.postal_code || ''} hint={postcodeText(lang).hint} bad={postcodeText(lang).bad} />
           <label htmlFor="address">{A.address}</label>
           <input id="address" name="address" defaultValue={c.address || ''} />
           {c.kind === 'unpaid' ? (
