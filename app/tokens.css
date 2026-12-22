@@ -16,7 +16,7 @@
   --field-edge: #7d8798;
   --bg: #f4f6f9;
   --white: #ffffff;
-  --radius: 16px;
+  --radius: 14px; /* public cards: same as --radius-lg (owner, 2026-12-22: three corner sizes) */
   --font-sans: var(--font-noto), 'Hiragino Sans', 'Yu Gothic', sans-serif;
   --font-num: var(--font-inter), var(--font-noto), sans-serif;
 
@@ -53,6 +53,7 @@
   --radius-sm: 6px;
   --radius-md: 10px;
   --radius-lg: 14px;
+  --radius-xl: 18px; /* large panels and windows (owner, 2026-12-22) */
   --radius-pill: 999px;
   --text-xs: 12px;
   --text-sm: 13px;

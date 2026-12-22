@@ -454,7 +454,7 @@ export default async function AdminPartner({ params, searchParams }) {
                           <div>{W.mailSubject}：{r.subject}</div>
                           <details>
                             <summary style={{ cursor: 'pointer' }}>{W.mailBody}</summary>
-                            <pre style={{ whiteSpace: 'pre-wrap', fontFamily: 'inherit', background: '#f6f8fa', padding: 'var(--space-lg)', borderRadius: 8, margin: '6px 0 0' }}>{r.body}</pre>
+                            <pre style={{ whiteSpace: 'pre-wrap', fontFamily: 'inherit', background: '#f6f8fa', padding: 'var(--space-lg)', borderRadius: 'var(--radius-md)', margin: '6px 0 0' }}>{r.body}</pre>
                           </details>
                         </div>
                       ) : r.result !== 'unset' ? (

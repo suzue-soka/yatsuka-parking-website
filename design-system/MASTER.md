@@ -85,7 +85,7 @@ Service colours in the admin: hourly navy, monthly `--grey-2`, partner stores or
 | Group | Tokens |
 | --- | --- |
 | Space | `--space-xs` 2, `-sm` 4, `-md` 8, `-lg` 12, `-xl` 16, `-2xl` 24, `-3xl` 32 (px) |
-| Radius | `--radius-sm` 6, `-md` 10, `-lg` 14, `-pill` 999, `--radius` 16 (public pages) |
+| Radius | `--radius-md` 10, `-lg` 14, `-xl` 18 (the three corner sizes, below); `--radius` 14 (public cards, same as `-lg`); `-sm` 6 small marks; `-pill` 999 real circles only |
 | Text | `--text-xs` 12, `-sm` 13, `-base` 14, `-md` 16, `-lg` 18, `-xl` 20, `-2xl` 22 (page title), `-3xl` 30 (KPI) |
 | Fonts | `--font-sans` (Noto + Japanese system fallbacks), `--font-num` (Inter, then Noto) |
 | Layers | `--z-raised` 1, `--z-sticky` 2 (table headers), `--z-popover` 30, `--z-overlay` 50, `--z-scrim` 55, `--z-drawer` 60 |
@@ -100,6 +100,15 @@ Service colours in the admin: hourly navy, monthly `--grey-2`, partner stores or
 - No inline `style={{}}` for colours, font sizes, spacing or alignment that a class can give; an inline value
   silently beats the stylesheet. Inline is fine for values computed at runtime (chart bar widths).
 - One rule per thing: before adding a selector, search both CSS files for it and change the existing rule.
+- Corners, whole site (owner, 2026-12-22): three sizes by the size of the thing.
+  - 10 px (`--radius-md`): buttons, fields, tabs, chips, filters, tags and labels. No pill-shaped buttons.
+  - 14 px (`--radius-lg` / `--radius`): cards and boxes.
+  - 18 px (`--radius-xl`): large panels, bands and windows (dialogs).
+  - Something inside a card is never more rounded than the card.
+  - Stay round (`50%` / `--radius-pill`): switches' knobs, radio dots, avatars, round number badges (counts, step
+    numbers), the (?) help button. Chart pieces, sign and machine drawings keep their own small radii.
+- Chosen item, whole site (owner, 2026-12-22): every chosen menu item, tab, period, year, filter, sort option and the
+  chosen language look like the current sidebar item: `--color-nav-current` background, navy text, 3 px orange left edge (`inset` shadow). Not on form answers (ticked choice chips, steps, Yes/No switches: owner).
 - Focus ring: `:focus-visible` 3 px solid navy, offset 2 px (light orange on navy bands). Never remove it.
 - Touch targets at least 44 × 44 px (buttons, links in tables, checkboxes with their label, segment buttons).
 - Numbers in tables and KPIs: `font-variant-numeric: tabular-nums`, right-aligned in tables.
