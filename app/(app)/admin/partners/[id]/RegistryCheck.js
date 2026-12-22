@@ -5,9 +5,12 @@ import { recheckRegistry } from '../../actions';
 
 // What the National Tax Agency's public data says about the applicant, beside 承認 (owner, 2026-12-07).
 // The check (partner_registry.registry_check, admin only) is written at submit (lib/actions/apply.js) and by 再確認 (recheckRegistry).
-function Mark({ v, R }) {
+// An address that differs is a neutral note, not an error: a shop is often not at its registered office (Jose 2026-12-22).
+function Mark({ v, R, address = false }) {
   if (!v) return null;
-  return <div className={`small ${v === 'match' ? 'reg-ok' : 'reg-bad'}`}>{v === 'match' ? R.match : R.mismatch}</div>;
+  if (v === 'match') return <div className="small reg-ok">{R.match}</div>;
+  if (address) return <div className="small muted">{R.addressDiffers}</div>;
+  return <div className="small reg-bad">{R.mismatch}</div>;
 }
 
 function Official({ o, c, R }) {
@@ -37,7 +40,7 @@ function Official({ o, c, R }) {
           <th scope="row">{R.address}</th>
           <td>
             {o.address || <span className="muted">{R.noAddress}</span>}
-            <Mark v={c.addressMatch ?? o.addressMatch} R={R} />
+            <Mark v={c.addressMatch ?? o.addressMatch} R={R} address />
           </td>
         </tr>
       </tbody>
