@@ -12,7 +12,7 @@ import { usePathname } from 'next/navigation';
  */
 export default function ToolbarAccount({ lang, shopLinks = [], labels }) {
   const loginHref = lang === 'ja' ? '/login' : `/login?lang=${lang}`;
-  const [state, setState] = useState(null); // null = signed out, 'partner' | 'admin'
+  const [state, setState] = useState(null); // null = signed out, 'partner' | 'admin' | 'fleet' (Times car share, no shop page)
   const [leaving, setLeaving] = useState(false);
   const path = usePathname() || '';
 
@@ -28,7 +28,7 @@ export default function ToolbarAccount({ lang, shopLinks = [], labels }) {
         if (!user || !alive) return;
         setState('partner');
         const { data: profile } = await supabase.from('profiles').select('role').eq('id', user.id).maybeSingle();
-        if (alive && profile?.role === 'admin') setState('admin');
+        if (alive && (profile?.role === 'admin' || profile?.role === 'fleet')) setState(profile.role);
       } catch {
         // stay on the login button
       }
@@ -42,7 +42,7 @@ export default function ToolbarAccount({ lang, shopLinks = [], labels }) {
     return (
       <span className="toolbar-account">
         {/* Not shown on the page it leads to (owner, 2026-12-11): inside the portal or admin it pointed to itself */}
-        {!path.startsWith(state === 'admin' ? '/admin' : '/portal') && (
+        {state !== 'fleet' && !path.startsWith(state === 'admin' ? '/admin' : '/portal') && (
           <a className="toolbar-login" href={state === 'admin' ? '/admin' : '/portal'}>
             {state === 'admin' ? labels.admin : labels.myPage}
           </a>

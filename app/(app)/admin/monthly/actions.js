@@ -86,7 +86,7 @@ export async function approveRequest(fd) {
   const { data: r } = await db.from('monthly_requests').select('*').eq('id', id).maybeSingle();
   if (!r || r.state !== 'open') to({ err: 'request' });
   const ctx = await flagContext(db);
-  if (!isClean(requestFlags(r, ctx.forRequest(r)))) to({ err: 'flagged' });
+  if (!isClean(requestFlags(r, ctx))) to({ err: 'flagged' });
   const { error } = await db.rpc('monthly_request_apply', { p_id: id, p_actor: claims.sub });
   if (error) to({ err: error.message.slice(0, 200) });
   revalidatePath('/admin');

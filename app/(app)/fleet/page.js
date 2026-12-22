@@ -1,6 +1,7 @@
 import { requireFleet, fleetData } from '@/lib/fleet';
 import { getAppLang } from '@/lib/app-lang';
-import { fleetText, monthlyListsText } from '@/lib/content/monthly-lists';
+import { fleetText } from '@/lib/content/fleet';
+import FleetContract from '@/components/fleet/FleetContract';
 import FleetPanel from '@/components/fleet/FleetPanel';
 import FleetNotice from '@/components/fleet/FleetNotice';
 
@@ -10,10 +11,11 @@ export async function generateMetadata() {
 }
 
 // Times car share's own page (owner, 2026-12-21): same login page as shops, routed here by the account type.
+// Only the company's name on top, without the car park's logo beside it (owner, 2026-12-22).
 export default async function FleetPage({ searchParams }) {
   const { claims, accountId } = await requireFleet();
   const lang = await getAppLang();
-  const F = { ...fleetText(lang), fieldName: monthlyListsText(lang).field };
+  const F = fleetText(lang);
   const data = await fleetData(accountId);
   const sp = await searchParams;
   return (
@@ -23,11 +25,16 @@ export default async function FleetPage({ searchParams }) {
           <h1 className="pd-page-title">{data.account?.name || F.title}</h1>
           <form action="/auth/signout" method="post" className="fleet-signout">
             <span className="small muted">{claims.email}</span>
-            <button type="submit" className="btn btn-line">{lang === 'en' ? 'Log out' : lang === 'zh' ? '退出' : 'ログアウト'}</button>
+            <button type="submit" className="btn btn-line">{F.logout}</button>
           </form>
         </div>
         <FleetNotice F={F} sp={sp} />
-        {data.account && <FleetPanel data={data} F={F} accountId={accountId} />}
+        {data.account && (
+          <>
+            <FleetContract F={F} approvals={data.approvals} current={data.current} />
+            <FleetPanel data={data} F={F} accountId={accountId} />
+          </>
+        )}
       </section>
     </div>
   );

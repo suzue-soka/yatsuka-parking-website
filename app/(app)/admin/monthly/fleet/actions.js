@@ -1,12 +1,14 @@
 'use server';
 
-// Admin settings of the fleet accounts (owner, 2026-12-21): the admin sets per contract how many active cars Times
-// may have, the Control Monitor dates, and sends the login invitation only when the button is pressed.
+// Admin settings of the fleet accounts (owner, 2026-12-21): the Control Monitor dates, the approvals of the Times contract
+// (they set how many cars may be active, 2026-12-22), and the login invitation, sent only when the button is pressed.
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { headers } from 'next/headers';
+import { randomUUID } from 'node:crypto';
 import { requireAdmin } from '@/lib/admin-guard';
 import { createAdminClient } from '@/lib/supabase/admin';
+import { readDoc } from '@/lib/application-form';
 
 const BACK = '/admin/monthly/fleet';
 const go = (params) => redirect(`${BACK}?${new URLSearchParams(params)}`);
@@ -19,7 +21,7 @@ export async function createFleetAccount(fd) {
   const name = kind === 'sze' ? '株式会社鈴江' : 'タイムズ カーシェア';
   const { error } = await createAdminClient()
     .from('fleet_accounts')
-    .insert({ kind, name, max_active: kind === 'sze' ? 1 : 2, updated_by: claims.sub });
+    .insert({ kind, name, updated_by: claims.sub });
   if (error) go({ err: 'failed' });
   revalidatePath(BACK);
   go({ ok: 'created' });
@@ -28,14 +30,12 @@ export async function createFleetAccount(fd) {
 export async function saveFleetSettings(fd) {
   const { claims } = await requireAdmin();
   const id = Number(fd.get('account'));
-  const max = Number(fd.get('max_active'));
-  if (!Number.isInteger(id) || !Number.isInteger(max) || max < 0 || max > 8) go({ err: 'failed' });
+  if (!Number.isInteger(id)) go({ err: 'failed' });
   const email = str(fd, 'email', 200)?.toLowerCase() || null;
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) go({ err: 'failed' });
   const db = createAdminClient();
   const patch = {
     name: str(fd, 'name', 60) || '—',
-    max_active: max,
     start_date: date(fd, 'start_date'),
     cancel_date: date(fd, 'cancel_date'),
     postal_code: str(fd, 'postal_code', 10),
@@ -74,4 +74,59 @@ export async function inviteFleet(fd) {
   if (lErr || linked !== 'ok') go({ err: 'failed' });
   revalidatePath(BACK);
   go({ ok: 'invited' });
+}
+
+/** Saves the signed contract in the private bucket: its path, or null when no file was chosen. */
+async function saveContract(db, fd) {
+  const doc = await readDoc(fd);
+  if (!doc) return null;
+  if (doc.error || doc.kind.ext !== 'pdf') go({ err: 'pdf' });
+  const path = `${randomUUID()}.pdf`;
+  const { error } = await db.storage.from('fleet-contracts').upload(path, doc.bytes, { contentType: doc.kind.type, upsert: false });
+  if (error) go({ err: 'failed' });
+  return path;
+}
+
+const logApproval = (db, actor, action, id, detail) => db.from('audit_log').insert({ actor, action, entity: 'fleet_approval', entity_id: String(id), detail });
+
+export async function addFleetApproval(fd) {
+  const { claims } = await requireAdmin();
+  const row = { fleet_account_id: Number(fd.get('account')), approved_on: date(fd, 'approved_on'), starts_on: date(fd, 'starts_on'), cars: Number(fd.get('cars')) };
+  if (!fd.get('cars') || !row.approved_on || !row.starts_on || !Number.isInteger(row.cars) || row.cars < 0 || row.cars > 8) go({ err: 'approval' });
+  const db = createAdminClient();
+  const { count } = await db.from('fleet_approvals').select('id', { count: 'exact', head: true }).eq('fleet_account_id', row.fleet_account_id).eq('starts_on', row.starts_on);
+  if (count) go({ err: 'sameStart' });
+  const pdf_path = await saveContract(db, fd);
+  const { data, error } = await db.from('fleet_approvals').insert({ ...row, pdf_path, created_by: claims.sub }).select('id').single();
+  if (error) go({ err: 'failed' });
+  await logApproval(db, claims.sub, 'fleet_approval_add', data.id, { ...row, pdf: Boolean(pdf_path) });
+  revalidatePath(BACK);
+  go({ ok: 'approval' });
+}
+
+/** The signed contract may come later than the approval. */
+export async function attachFleetContract(fd) {
+  const { claims } = await requireAdmin();
+  const id = Number(fd.get('approval'));
+  const db = createAdminClient();
+  const pdf_path = await saveContract(db, fd);
+  if (!pdf_path) go({ err: 'pdf' });
+  const { error } = await db.from('fleet_approvals').update({ pdf_path }).eq('id', id).is('pdf_path', null);
+  if (error) go({ err: 'failed' });
+  await logApproval(db, claims.sub, 'fleet_approval_pdf', id, {});
+  revalidatePath(BACK);
+  go({ ok: 'approval' });
+}
+
+/** For an approval entered by mistake. Cars chosen to end on its first day stay. */
+export async function deleteFleetApproval(fd) {
+  const { claims } = await requireAdmin();
+  const db = createAdminClient();
+  const { data: a, error } = await db.from('fleet_approvals').delete().eq('id', Number(fd.get('approval'))).select('*').maybeSingle();
+  if (error || !a) go({ err: 'failed' });
+  await db.from('monthly_cars').update({ leave_on: null }).eq('fleet_account_id', a.fleet_account_id).eq('status', 'active').eq('leave_on', a.starts_on);
+  if (a.pdf_path) await db.storage.from('fleet-contracts').remove([a.pdf_path]);
+  await logApproval(db, claims.sub, 'fleet_approval_delete', a.id, a);
+  revalidatePath(BACK);
+  go({ ok: 'approvalDeleted' });
 }

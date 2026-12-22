@@ -62,7 +62,7 @@ export default async function MonthlyPage({ searchParams }) {
   const modeName = auto ? M.mode.auto : M.mode.manual;
 
   // List 1: open requests with their flags, then approved Park Direct ones waiting for the PC or the contract.
-  const reqRows = (requests || []).map((r) => ({ r, flags: r.state === 'open' ? requestFlags(r, ctx.forRequest(r)) : [] }));
+  const reqRows = (requests || []).map((r) => ({ r, flags: r.state === 'open' ? requestFlags(r, ctx) : [] }));
   // List 2: active Park Direct contracts missing a Control Monitor field, or with a guessed reading.
   const pdActive = list.filter((c) => c.source === 'parkdirect' && c.status === 'active');
   const incomplete = pdActive
@@ -81,18 +81,13 @@ export default async function MonthlyPage({ searchParams }) {
     const names = (f.fields || []).map((k) => M.field[k]).join('、');
     return typeof v === 'function' ? v(names) : v;
   };
-  const sizeCell = (r) => {
-    if (r.source === 'parkdirect') {
-      return (
-        <>
-          {r.length_mm || r.width_mm ? <span style={num}>{`${r.length_mm ?? '—'} × ${r.width_mm ?? '—'} mm`}</span> : null}
-          {r.pd_fit && <div className="small">{M.req.pdFit(r.pd_fit)}</div>}
-          <div className="small muted">{M.req.notChecked}</div>
-        </>
-      );
-    }
-    return <span className="small">{M.req.sizeLine(r.length_mm ?? '—', r.width_mm ?? '—', r.height_mm ?? '—', r.weight_kg ?? '—')}</span>;
-  };
+  const sizeCell = (r) => (
+    <>
+      {r.length_mm || r.width_mm ? <span style={num}>{`${r.length_mm ?? '—'} × ${r.width_mm ?? '—'} mm`}</span> : null}
+      {r.pd_fit && <div className="small">{M.req.pdFit(r.pd_fit)}</div>}
+      <div className="small muted">{M.req.notChecked}</div>
+    </>
+  );
   const mailHref = (() => {
     const rows = incomplete
       .filter((x) => x.missing.some((k) => k !== 'kana'))
@@ -225,8 +220,6 @@ export default async function MonthlyPage({ searchParams }) {
                 </thead>
                 <tbody>
                   {reqRows.map(({ r, flags }) => {
-                    const a = accounts.get(r.fleet_account_id);
-                    const car = r.car_id ? list.find((c) => c.id === r.car_id) : null;
                     const clean = isClean(flags);
                     return (
                       <tr key={r.id}>
@@ -236,16 +229,15 @@ export default async function MonthlyPage({ searchParams }) {
                         </td>
                         <td style={num} data-label={M.req.th[1]}>{jst(r.created_at)}</td>
                         <td className="c-a" data-label={M.req.th[2]}>
-                          {r.source === 'parkdirect' ? r.customer_name : a?.contact_name || a?.name || ''}
-                          <div className="small muted">{(r.source === 'parkdirect' ? r.customer_kana : a?.contact_kana) || ''}</div>
+                          {r.customer_name}
+                          <div className="small muted">{r.customer_kana || ''}</div>
                           {r.pd_status && <div className="small">{r.pd_status}</div>}
                         </td>
                         <td style={num} data-label={M.req.th[3]}>
-                          {r.space_no ? M.req.space(r.space_no) : car?.pass_no ? M.req.pass(car.pass_no) : ''}
+                          {r.space_no ? M.req.space(r.space_no) : ''}
                         </td>
                         <td data-label={M.req.th[4]}>
                           <span style={num}>{plateText(r)}</span>
-                          {car && <div className="small muted" style={num}>← {plateText(car)}</div>}
                           {r.vehicle && <div className="small muted">{r.vehicle}</div>}
                         </td>
                         <td data-label={M.req.th[5]}>{sizeCell(r)}</td>
@@ -270,7 +262,7 @@ export default async function MonthlyPage({ searchParams }) {
                           ) : clean && !auto ? (
                             <form action={approveRequest}>
                               <input type="hidden" name="id" value={r.id} />
-                              <SubmitButton>{r.source === 'parkdirect' ? M.req.approve : M.req.approveFleet}</SubmitButton>
+                              <SubmitButton>{M.req.approve}</SubmitButton>
                             </form>
                           ) : null}
                         </td>

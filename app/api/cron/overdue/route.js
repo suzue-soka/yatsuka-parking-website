@@ -57,7 +57,10 @@ export async function GET(request) {
       console.error('document retention failed', e);
       documents = { error: e.message };
     }
-    return Response.json({ ...result, resubmitExpiry: expiry, resubmitReminders: reminders, termination, documents });
+    // Same daily run: Times cars chosen to end when an approval with fewer cars starts (owner, 2026-12-22)
+    const { data: fleetEnded, error: fleetErr } = await admin.rpc('fleet_end_leaving');
+    if (fleetErr) console.error('fleet cars ending failed', fleetErr.message);
+    return Response.json({ ...result, resubmitExpiry: expiry, resubmitReminders: reminders, termination, documents, fleetEnded: fleetErr ? { error: fleetErr.message } : fleetEnded });
   } catch (e) {
     console.error('overdue job failed', e);
     return Response.json({ error: e.message }, { status: 500 });
