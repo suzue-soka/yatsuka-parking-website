@@ -2153,6 +2153,8 @@ p {
 .apply-group > h2 { position: absolute; top: -18px; left: 16px; background: var(--navy); color: var(--white); border-radius: var(--radius-md); padding: 4px 18px 4px 5px; font-size: 17px; line-height: 1.5; white-space: nowrap; }
 .apply-group > h2::before { background: var(--white); color: var(--navy); font-weight: 800; }
 .apply-group > h2 .small { color: #dce3ee; }
+/* A completed step shows a check mark in place of its number (public /partners form; back from dashboard.css, 2026-12-23) */
+.apply-group.is-done > h2::before { content: '✓'; background: var(--orange); color: var(--white); }
 
 /* Simulator left, billing text right */
 
@@ -2662,6 +2664,8 @@ p {
 .hrs-row .hrs-closed { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin: 0; padding: 0 4px; color: var(--navy); font-size: 14px; font-weight: 700; white-space: nowrap; cursor: pointer; }
 .hrs-closed input { width: 18px; height: 18px; margin: 0; flex: none; }
 .hrs-range { display: inline-flex; align-items: center; gap: 2px; padding: 1px 3px; border: 2px solid transparent; border-radius: var(--radius-md); white-space: nowrap; }
+/* The longest opening hours, the ones the simulator uses (public /partners form; back from dashboard.css, 2026-12-23) */
+.hrs-range.is-used { border-color: var(--navy); }
 .hrs-time { display: inline-flex; align-items: center; gap: 1px; }
 .sim .hrs-time select { appearance: none; -webkit-appearance: none; width: 40px; padding: 5px 0; text-align: center; text-align-last: center; font-size: 16px; font-family: var(--font-num); border-radius: var(--radius-md); }
 .hrs-and { color: var(--grey); }
