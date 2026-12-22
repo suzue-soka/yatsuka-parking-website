@@ -167,9 +167,6 @@ table.kv th {
   border-radius: var(--radius-md);
   cursor: pointer;
 }
-.pw-toggle:hover {
-  background: var(--bg);
-}
 .pw-toggle[aria-pressed='true'] {
   color: var(--orange-text);
 }
@@ -1947,7 +1944,6 @@ th.sortable[aria-sort='descending']::after { content: ' ▼'; }
   color: var(--grey);
 }
 .pd-nav-item:hover {
-  background: var(--bg);
   color: var(--navy);
 }
 .pd-nav-item.is-current {
@@ -2071,9 +2067,6 @@ th.sortable[aria-sort='descending']::after { content: ' ▼'; }
   font-size: var(--text-base);
   position: relative;
 }
-.pd-bell li a:hover {
-  background: var(--bg);
-}
 .pd-bell li.is-unread a::before {
   content: '';
   position: absolute;
@@ -2135,10 +2128,6 @@ th.sortable[aria-sort='descending']::after { content: ' ▼'; }
   font-weight: 600;
   text-decoration: none;
   cursor: pointer;
-}
-.pd-menu a:hover,
-.pd-menu button:hover {
-  background: var(--bg);
 }
 .pd-me-full {
   font-weight: 500;
@@ -2462,7 +2451,6 @@ th.sortable[aria-sort='descending']::after { content: ' ▼'; }
 }
 .pd-action:hover {
   border-color: var(--navy);
-  background: var(--color-row-hover);
 }
 .pd-fault {
   display: flex;
@@ -3042,7 +3030,6 @@ th.sortable[aria-sort='descending']::after { content: ' ▼'; }
 .pf-grp { overflow: hidden; background: var(--white); border: 1px solid var(--line); border-radius: var(--radius-lg); }
 .pd-page .pf-grp h2 { margin: 0; padding: var(--space-lg) var(--space-xl); font-size: var(--text-md); }
 .pf-row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-md); min-height: 44px; padding: 0 var(--space-xl); border-top: 1px solid var(--line); color: var(--navy); font-weight: 700; text-decoration: none; box-shadow: inset 3px 0 0 transparent; }
-.pf-row:hover { background: var(--color-row-hover); }
 .pf-row.is-zero { color: var(--grey); font-weight: 500; }
 .pf-count { flex: none; min-width: 1.8em; padding: 1px var(--space-md); border-radius: var(--radius-pill); background: var(--orange); color: var(--navy-on-orange); font-weight: 700; text-align: center; }
 .pf-row.is-zero .pf-count { background: none; color: var(--grey); font-weight: 500; }
@@ -3373,3 +3360,27 @@ body:has(.fleet-page) .footer { display: none; }
 /* Sticker PDF and logo file buttons under the sign card (owner, 2026-12-22: they touched); same 8 px gap as the
    logo approve / decline buttons on this page */
 .sticker-files { display: flex; flex-wrap: wrap; gap: var(--space-md); margin-top: var(--space-lg); }
+
+/* Hover, whole site (owner, 2026-12-22; rule and public items in globals.css): white buttons and menu items
+   that are not chosen turn light orange under the mouse, without an orange frame. Mouse only. */
+@media (hover: hover) and (pointer: fine) {
+  .pw-toggle:not([aria-pressed='true']):hover,
+  .pd-nav-item:not(.is-current):hover,
+  .pd-icon-btn:hover,
+  .pd-me:hover,
+  .pd-bell li a:hover,
+  .pd-menu a:hover,
+  .pd-menu button:hover,
+  .pd-tabs a:not(.is-current):hover,
+  .pd-seg a:not(.is-on):hover,
+  .pd-seg button:not(.is-on):hover,
+  .pd-filters button:not(.is-on):hover,
+  .pf-row:not(.is-on):hover,
+  .todo:not(.is-on):hover,
+  .pd-action:hover,
+  .pd-dl:hover,
+  .subnav .btn-ghost:not(.is-current):hover,
+  .dz-toggle:hover {
+    background-color: var(--color-accent-tint);
+  }
+}

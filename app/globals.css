@@ -209,10 +209,6 @@ a {
   color: var(--navy);
   cursor: pointer;
 }
-.toolbar a:hover,
-.toolbar-logout:hover {
-  background: var(--bg);
-}
 /* Signed in: ログアウト is a small text link next to the portal button (owner, 2026-12-10) */
 .toolbar .toolbar-logout {
   border-color: transparent;
@@ -1273,6 +1269,19 @@ html {
 .langbar a:active {
   transform: scale(0.96);
   filter: brightness(0.9);
+}
+/* Hover, whole site (owner, 2026-12-22): a white button or menu item that is not chosen turns light orange
+   under the mouse, like the background of the orange notices but without their orange frame. Border and text
+   stay. Not on filled buttons, chosen items, table rows or the answers of the application form. Mouse only:
+   on a touch screen the colour would stay after the tap. The dashboard items are in dashboard.css. */
+@media (hover: hover) and (pointer: fine) {
+  .toolbar a:hover,
+  .menu-btn:hover,
+  .btn-line:not(:disabled):hover,
+  .btn-outline-navy:not(:disabled):hover,
+  .chip:not(.active):not(.is-off):not(:disabled):hover {
+    background-color: var(--color-accent-tint);
+  }
 }
 .btn:disabled,
 .btn.is-pending {
