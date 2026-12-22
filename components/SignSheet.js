@@ -14,6 +14,7 @@ import { scheduleText, closedDaysText } from '@/lib/schedule';
 import { hoursForValue, parseTime } from '@/lib/partner-rate';
 import { FULL } from '@/lib/value-items';
 import { websiteUrl } from '@/lib/sign-card';
+import { fitLogo } from '@/lib/logo-fit';
 import { benefitItems, conditionText, hoursLines, hoursRows, hoursSize, offerSizes, fitSize } from '@/lib/sign-card';
 import qrcode from 'qrcode-generator';
 
@@ -32,6 +33,58 @@ function WebsiteQr({ url, label = url }) {
       <rect x="-2" y="-2" width={n + 4} height={n + 4} fill="#fff" />
       <path d={d} fill="#000" />
     </svg>
+  );
+}
+
+/**
+ * The shop's logo in the name box (owner, 2026-12-22, option 2): a logo with one flat background colour fills
+ * the box with that colour and is shown without its surplus background, so it reads larger; photos and
+ * patterned backgrounds show as before. Worked out in the browser from the file; the file is not changed.
+ */
+function SignLogo({ src, alt }) {
+  const [fit, setFit] = useState(null);
+  useEffect(() => {
+    let off = false;
+    let made = null;
+    setFit(null);
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      try {
+        const w = img.naturalWidth;
+        const h = img.naturalHeight;
+        const c = document.createElement('canvas');
+        c.width = w;
+        c.height = h;
+        const ctx = c.getContext('2d', { willReadFrequently: true });
+        ctx.drawImage(img, 0, 0);
+        const r = fitLogo(ctx.getImageData(0, 0, w, h).data, w, h);
+        if (!r) return;
+        // The part to show, at the file's own resolution
+        const out = document.createElement('canvas');
+        out.width = r.box.w;
+        out.height = r.box.h;
+        out.getContext('2d').drawImage(img, r.box.x, r.box.y, r.box.w, r.box.h, 0, 0, r.box.w, r.box.h);
+        out.toBlob((blob) => {
+          if (off || !blob) return;
+          made = URL.createObjectURL(blob);
+          setFit({ url: made, color: r.color });
+        }, 'image/png');
+      } catch {
+        // An image the browser may not read (another site without permission) stays as it is
+      }
+    };
+    img.src = src;
+    return () => {
+      off = true;
+      if (made) URL.revokeObjectURL(made);
+    };
+  }, [src]);
+  if (!fit) return <img className="sign-logo" src={src} alt={alt} />;
+  return (
+    <span className="sign-logo-fit" style={fit.color ? { background: fit.color } : undefined}>
+      <img className="sign-logo" src={fit.url} alt={alt} />
+    </span>
   );
 }
 
@@ -135,7 +188,7 @@ export function SignCard({ sheet, code, logo = null, website = '' }) {
       <CardLayout
         s={s}
         pin={pinNumber(code)}
-        name={logo ? <img className="sign-logo" src={logo} alt={sheet.name || ''} /> : <span className="sign-text">{sheet.name}</span>}
+        name={logo ? <SignLogo src={logo} alt={sheet.name || ''} /> : <span className="sign-text">{sheet.name}</span>}
         qr={url && <WebsiteQr url={url} />}
         line={sheet.line}
         phone={sheet.phone}
@@ -260,7 +313,7 @@ export default function SignSheet({ lang, entries, edits, setEdits, logo = null 
             /* The logo when the shop chose one in step 6, otherwise the name (owner, 2026-12-07) */
             logo ? (
               <>
-                <img className="sign-logo" src={logo} alt={value('name')} />
+                <SignLogo src={logo} alt={value('name')} />
                 <input type="hidden" name="sign_name" value={value('name')} />
               </>
             ) : (
