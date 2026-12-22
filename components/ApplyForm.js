@@ -214,6 +214,9 @@ export default function ApplyForm({ lang = 'ja', service = null, resubmit = null
   // A ticket name cut to 10 characters must be confirmed (owner, 2026-12-16); the tick holds the name it was
   // given for, so a change of store name asks again
   const [ticketOk, setTicketOk] = useState(null);
+  // Step 6 car park sign box: a hotel then answers its guests' parking (free, or paid with the price per night)
+  // before sending, and the notice by the button says so (test 2026-12-23)
+  const [wantSign, setWantSign] = useState(Boolean(pre.permission_b));
   const readEntries = useCallback(() => {
     const form = formRef.current;
     if (!form) return;
@@ -342,7 +345,8 @@ export default function ApplyForm({ lang = 'ja', service = null, resubmit = null
   const STEP_IDS = ['step-business', 'step-service', 'step-contact', 'step-document', 'step-consent'];
   const STEP_TITLES = [t.sections.business, t.sections.service, t.sections.contact, t.sections.document, t.sections.consent];
   const firstOpen = stepsDone.indexOf(false);
-  const blocked = !started || firstOpen >= 0;
+  const stayMissing = wantSign && sim.category === 'hotel' && (!signEdits.stay || (signEdits.stay === 'paid' && !String(signEdits.night ?? '')));
+  const blocked = !started || firstOpen >= 0 || stayMissing;
 
   const terms = t.agreeTerms(t.termsLink);
   const privacy = t.agreePrivacy(t.privacyLink);
@@ -397,7 +401,7 @@ export default function ApplyForm({ lang = 'ja', service = null, resubmit = null
         {/* Postcode on its own; 7 digits fill in the address (owner, 2026-12-22) */}
         <Field id="postal_code" label={P.label} req t={t} changed={ch('postal_code')}>
           <div>
-            <PostcodeInput id="postal_code" name="postal_code" required defaultValue={pre.postal_code} hint={P.hint} bad={P.bad} />
+            <PostcodeInput id="postal_code" name="postal_code" required defaultValue={pre.postal_code} hint={P.hint} bad={P.bad} showBad />
           </div>
         </Field>
         <Field id="address" label={t.f.address} req t={t} changed={ch('address')}>
@@ -609,10 +613,10 @@ export default function ApplyForm({ lang = 'ja', service = null, resubmit = null
           <span>{t.permissionA}</span>
         </label>
         <label className="check">
-          <input type="checkbox" name="permission_b" defaultChecked={Boolean(pre.permission_b)} />
+          <input type="checkbox" name="permission_b" defaultChecked={Boolean(pre.permission_b)} onChange={(e) => setWantSign(e.target.checked)} />
           <span>{t.permissionB}</span>
         </label>
-        <SignSheet lang={lang} entries={{ ...entries, category: sim.category }} edits={signEdits} setEdits={setSignEdits} logo={logo} />
+        <SignSheet lang={lang} entries={{ ...entries, category: sim.category }} edits={signEdits} setEdits={setSignEdits} logo={logo} wanted={wantSign} />
         {/* Optional wishes about the card design, sent with the sheet (owner, 2026-12-22) */}
         <Field id="sign_comment" label={t.sign.commentLabel} t={t}>
           <div>
@@ -727,6 +731,11 @@ export default function ApplyForm({ lang = 'ja', service = null, resubmit = null
           ) : (
             <a href={`#${STEP_IDS[firstOpen]}`} onClick={jump}>{t.missing(STEP_NUMBERS[firstOpen], STEP_TITLES[firstOpen])}</a>
           )}
+        </p>
+      )}
+      {firstOpen < 0 && stayMissing && (
+        <p className="alert" style={{ margin: 0 }}>
+          <a href="#sign-stay" onClick={jump}>{t.sign.stayMissing}</a>
         </p>
       )}
       {/* Grey whenever the application cannot be sent (owner, 2026-12-08); orange while sending */}

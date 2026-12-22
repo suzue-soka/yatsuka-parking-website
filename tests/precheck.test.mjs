@@ -48,3 +48,9 @@ test('settings flags follow the simulator suggestion', () => {
   assert.deepEqual(odd.machines, { have: 2, need: 1 });
   assert.equal(settingsFlags('10:00', '20:00', null, [{ values: [400] }]), null);
 });
+
+test('a hotel choosing 全額無料 is not flagged (owner, 2026-12-22: offered to every hotel)', () => {
+  const types = [{ h: '0', m: '0', n: '40', all: true }];
+  assert.equal(settingsFlags('15:00', '11:00', types, [{ values: ['full'] }]).full, true);
+  assert.equal(settingsFlags('15:00', '11:00', types, [{ values: ['full'] }], 'hotel').full, false);
+});

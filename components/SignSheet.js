@@ -285,7 +285,9 @@ export function proposedSign(saved, entries) {
   };
 }
 
-export default function SignSheet({ lang, entries, edits, setEdits, logo = null }) {
+// `wanted`: the car park sign box of step 6 is ticked; only then are the hotel's guest parking answers required
+// (test 2026-12-23: a hotel that did not ask for the sign could not send its application)
+export default function SignSheet({ lang, entries, edits, setEdits, logo = null, wanted = false }) {
   const t = programText(lang);
   const s = t.sign;
   const { saved, dirty, kind, who } = useSim();
@@ -335,13 +337,13 @@ export default function SignSheet({ lang, entries, edits, setEdits, logo = null 
       <input type="hidden" name="sign_heading" value={heading} />
       {hotel && (
         <div className="sign-hotel">
-          <div className="form sign-hotel-stay">
+          <div className="form sign-hotel-stay" id="sign-stay">
             <p className="choice-head" id="sign_stay_label">{s.stayLabel}</p>
-            <ChoiceChips name="sign_stay" required labelledBy="sign_stay_label" value={stay} onChange={(v) => setEdits({ ...edits, stay: v })} options={[{ value: 'free', label: s.free }, { value: 'paid', label: s.stayPaid }]} />
+            <ChoiceChips name="sign_stay" required={wanted} labelledBy="sign_stay_label" value={stay} onChange={(v) => setEdits({ ...edits, stay: v })} options={[{ value: 'free', label: s.free }, { value: 'paid', label: s.stayPaid }]} />
             {stay === 'paid' && (
               <span className="sign-hotel-yen">
                 <span>1泊</span>
-                <input id="sign_night" name="sign_night" inputMode="numeric" required maxLength={6} aria-label={s.stayPaid} value={night} onChange={(e) => setEdits({ ...edits, night: e.target.value.replace(/[^0-9]/g, '') })} />
+                <input id="sign_night" name="sign_night" inputMode="numeric" required={wanted} maxLength={6} aria-label={s.stayPaid} value={night} onChange={(e) => setEdits({ ...edits, night: e.target.value.replace(/[^0-9]/g, '') })} />
                 <span>円（税込）</span>
               </span>
             )}

@@ -242,7 +242,7 @@ export async function requestResubmission(fd) {
   }
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(fields.email)) back(id, { err: 'email' });
   if (!postcodeDigits(fields.postal_code)) back(id, { err: 'postal_code' });
-  const service = readService(fd);
+  const service = readService(fd, fields.category);
   if (service.error) back(id, { err: service.error });
   const sim = { ...service.simState, category: fields.category };
   const same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);

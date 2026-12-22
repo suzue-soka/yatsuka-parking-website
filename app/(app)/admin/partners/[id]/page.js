@@ -117,7 +117,7 @@ export default async function AdminPartner({ params, searchParams }) {
     const st = appRequest?.sim_state;
     pre = {
       dups: duplicates(p, others),
-      flags: appRequest ? settingsFlags(st?.open || p.open_time, st?.close || p.close_time, st?.types || appRequest.sim_types, appRequest.items) : null,
+      flags: appRequest ? settingsFlags(st?.open || p.open_time, st?.close || p.close_time, st?.types || appRequest.sim_types, appRequest.items, p.category) : null,
     };
   }
   const snapshot = p.status === 'applied' ? applicationSnapshot(p, appRequest) : null;
@@ -202,7 +202,10 @@ export default async function AdminPartner({ params, searchParams }) {
                 )}
               </Row>
               {p.expected_usage && <Row label={A.usage}>{P.usage[p.expected_usage] || p.expected_usage}</Row>}
-              {p.open_time && <Row label={applyValuesText(lang).hours}>{`${p.open_time} – ${p.close_time}`}</Row>}
+              {/* The hours and closed days as the shop entered them (days, lunch breaks, その他の休業日), not only the
+                  longest period (test 2026-12-23: Suzue saw them only on the sign card) */}
+              {(p.hours || p.open_time) && <Row label={applyValuesText(lang).hours}>{p.hours || `${p.open_time} – ${p.close_time}`}</Row>}
+              {p.holidays && <Row label={applyValuesText(lang).closedDay}>{p.holidays}</Row>}
               <Row label={P.f.machines}>
                 {appRequest
                   ? itemsText(appRequest.items).map((t) => <div key={t}>{t}</div>)
