@@ -8,6 +8,7 @@
 import { useEffect, useState } from 'react';
 import SignMap, { SignMapNote } from '@/components/SignMap';
 import { useSim } from '@/components/PartnerSim';
+import ChoiceChips from '@/components/ChoiceChips';
 import { OTHER_LINE } from '@/lib/content/card-lines';
 import { programText } from '@/lib/content/program';
 import { applyValuesText } from '@/lib/content/apply-values';
@@ -292,11 +293,13 @@ export default function SignSheet({ lang, entries, edits, setEdits, logo = null 
   // A hotel's card (owner, 2026-12-22): 「ご宿泊のお客様」, the price per night and check-in/out, typed below;
   // no price is proposed
   const hotel = entries.category === 'hotel';
+  // Free or paid parking for the guests, one required choice; paid asks the price per night (owner, 2026-12-22)
+  const stay = edits.stay ?? '';
   const night = String(edits.night ?? '');
   const checkIn = String(edits.checkIn ?? '');
   const checkOut = String(edits.checkOut ?? '');
-  const stay = [checkIn && `チェックイン ${checkIn}`, checkOut && `チェックアウト ${checkOut}`].filter(Boolean).join('\n');
-  const proposal = { ...proposedSign(ready ? saved : null, entries), ...(hotel && stay ? { hours: stay } : {}) };
+  const stayHours = [checkIn && `チェックイン ${checkIn}`, checkOut && `チェックアウト ${checkOut}`].filter(Boolean).join('\n');
+  const proposal = { ...proposedSign(ready ? saved : null, entries), ...(hotel && stayHours ? { hours: stayHours } : {}) };
   const value = (k) => edits[k] ?? proposal[k];
   // Business line (owner, 2026-12-22, option A): the text picked under the 業種; written with the pencil only for
   // 「その他」 (in the list, or as the 業種); the heading: hotels 「ご宿泊のお客様」, clinics their choice
@@ -312,7 +315,7 @@ export default function SignSheet({ lang, entries, edits, setEdits, logo = null 
   );
   // Business and phone are centred like the card, so their inputs are as wide as their text (owner, 2026-12-22)
   const fitWidth = (v) => ({ width: `${emWidth(v || '') + 0.5}em`, maxWidth: '100%' });
-  const benefit = hotel ? (night ? s.night(Number(night).toLocaleString('ja-JP')) : '') : ready ? benefitText(saved, s) : '';
+  const benefit = hotel ? (stay === 'free' ? s.free : stay === 'paid' && night ? s.night(Number(night).toLocaleString('ja-JP')) : '') : ready ? benefitText(saved, s) : '';
   // The hours show as on the card; a click opens them for editing (one line per row)
   const [editHours, setEditHours] = useState(false);
   const [mapState, setMapState] = useState('wait');
@@ -332,12 +335,16 @@ export default function SignSheet({ lang, entries, edits, setEdits, logo = null 
       <input type="hidden" name="sign_heading" value={heading} />
       {hotel && (
         <div className="sign-hotel">
-          <div className="form">
-            <label htmlFor="sign_night">{s.nightLabel}</label>
-            <span className="sign-hotel-yen">
-              <input id="sign_night" name="sign_night" inputMode="numeric" maxLength={6} value={night} onChange={(e) => setEdits({ ...edits, night: e.target.value.replace(/[^0-9]/g, '') })} />
-              <span>円</span>
-            </span>
+          <div className="form sign-hotel-stay">
+            <p className="choice-head" id="sign_stay_label">{s.stayLabel}</p>
+            <ChoiceChips name="sign_stay" required labelledBy="sign_stay_label" value={stay} onChange={(v) => setEdits({ ...edits, stay: v })} options={[{ value: 'free', label: s.free }, { value: 'paid', label: s.stayPaid }]} />
+            {stay === 'paid' && (
+              <span className="sign-hotel-yen">
+                <span>1泊</span>
+                <input id="sign_night" name="sign_night" inputMode="numeric" required maxLength={6} aria-label={s.stayPaid} value={night} onChange={(e) => setEdits({ ...edits, night: e.target.value.replace(/[^0-9]/g, '') })} />
+                <span>円（税込）</span>
+              </span>
+            )}
           </div>
           <div className="form">
             <label htmlFor="sign_check_in">{s.checkIn}</label>
