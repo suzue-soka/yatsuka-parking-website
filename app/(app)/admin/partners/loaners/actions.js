@@ -26,6 +26,8 @@ function errCode(error) {
   if (/loans on record/.test(error.message)) return 'hasLoans';
   if (/own store ID/.test(error.message)) return 'storeNoTaken';
   if (/not received yet/.test(error.message)) return 'notReceived';
+  if (/no serial number/.test(error.message)) return 'noSerial';
+  if (error.code === '23505' && /serial_no/.test(error.message)) return 'serialTaken';
   if (/no free loaner Btn/.test(error.message)) return 'noFreeIds';
   return null;
 }

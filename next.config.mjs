@@ -33,7 +33,7 @@ const nextConfig = {
   // The invoice PDF reads the Japanese font and the logo from disk: ship them with that route.
   outputFileTracingIncludes: {
     '/portal/invoices/**': ['./assets/fonts/ipag.ttf', './public/images/logo-lockup.png', './public/images/stamp.png'],
-    '/admin/partners/**': ['./assets/fonts/ipag.ttf', './public/images/logo-lockup.png', './public/images/stamp.png'],
+    '/admin/partners/**': ['./assets/fonts/ipag.ttf', './public/images/logo-lockup.png', './public/images/logo-lockup-level.png', './public/images/stamp.png'],
     '/admin/hourly/**': ['./assets/fonts/ipag.ttf', './public/images/logo-lockup.png', './public/images/stamp.png'],
     // Automatic フリガナ for monthly cars reads the kuromoji dictionary from disk (owner, 2026-12-20).
     '/admin/monthly/**': ['./node_modules/kuromoji/dict/**'],
