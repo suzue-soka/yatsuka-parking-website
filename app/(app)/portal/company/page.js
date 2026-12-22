@@ -79,7 +79,7 @@ export default async function Company({ searchParams }) {
                 />
               </div>
             ))}
-            <InvoiceEmailField t={C} defaultValue={p.invoice_email || ''} />
+            <InvoiceEmailField t={{ invoiceOther: C.invoiceOther, invoiceEmail: C.invoiceEmail, invoiceHint: C.invoiceHint }} defaultValue={p.invoice_email || ''} />
             <Switch name="permission_a" defaultChecked={p.permission_a} yes={D.yes} no={D.no}>{C.permissionA}</Switch>
             <p className="small muted">{C.contactNote}</p>
             <SubmitButton className="btn btn-primary">
