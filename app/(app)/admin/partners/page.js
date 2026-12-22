@@ -16,6 +16,10 @@ export async function generateMetadata() {
 }
 
 const FILTERS = ['applied', 'machine_request', 'logo_check', 'amano_unsent', 'no_usage', 'value_check', 'after_end', 'approved', 'active', 'terminated', 'rejected'];
+const FILTER_GROUPS = [
+  ['todo', ['machine_request', 'logo_check', 'amano_unsent']],
+  ['usage', ['no_usage', 'value_check', 'after_end']],
+];
 // Sortable columns, in the same order as O.admin.th. Status sorts by workflow order, not alphabetically.
 const COLS = ['partner_code', 'name', 'category', 'status', 'created_at'];
 const STATUS_ORDER = ['applied', 'approved', 'active', 'terminated', 'rejected'];
@@ -97,16 +101,29 @@ export default async function AdminPartners({ searchParams }) {
       <PageTitle title={O.admin.partners} />
       <Notice lang={lang} sp={sp} o={O} extra={{ invited: `${sp?.name ? `${sp.name}：` : ''}${O.admin.invited}`, rejected: O.admin.rejectedDone }} />
       <AmanoNotice sp={sp} A={O.admin} />
-      <div className="chips" style={{ marginBottom: 'var(--space-lg)' }}>
-        <Link className={`chip${status ? '' : ' active'}`} href={chipHref(null)}>
-          {O.admin.all}
-          <span className="chip-n num">{count.all}</span>
-        </Link>
-        {FILTERS.map((f) => (
-          <Link key={f} className={`chip${status === f ? ' active' : ''}${count[f] ? '' : ' is-zero'}`} href={chipHref(f)}>
-            {O.status[f]}
-            <span className="chip-n num">{count[f]}</span>
-          </Link>
+      {/* Filters in three groups by meaning (owner, 2026-12-22): contract status, Suzue's to-dos, usage checks */}
+      <div className="pf-status">
+        <span className="pf-label" id="pf-status">{O.admin.filterGroups.status}</span>
+        <nav className="pd-seg" aria-labelledby="pf-status">
+          {[null, ...STATUS_ORDER].map((f) => (
+            <Link key={f || 'all'} className={status === f ? 'is-on' : undefined} href={chipHref(f)} aria-current={status === f ? 'true' : undefined}>
+              {f ? O.status[f] : O.admin.all}
+              <span className="pf-n num">{count[f || 'all']}</span>
+            </Link>
+          ))}
+        </nav>
+      </div>
+      <div className="pf-groups">
+        {FILTER_GROUPS.map(([g, keys]) => (
+          <section key={g} className="pf-grp" aria-labelledby={`pf-${g}`}>
+            <h2 id={`pf-${g}`}>{O.admin.filterGroups[g]}</h2>
+            {keys.map((f) => (
+              <Link key={f} className={`pf-row${status === f ? ' is-on' : ''}${count[f] ? '' : ' is-zero'}`} href={chipHref(f)} aria-current={status === f ? 'true' : undefined}>
+                <span>{O.status[f]}</span>
+                <span className="pf-count num">{count[f]}</span>
+              </Link>
+            ))}
+          </section>
         ))}
       </div>
       {/* Phones: the column headers are hidden, so the sort links come here */}

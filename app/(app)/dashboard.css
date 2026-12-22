@@ -3044,14 +3044,26 @@ th.sortable[aria-sort='descending']::after { content: ' ▼'; }
 .st-legend .dz-legend-label { flex: none; }
 .cell-bar { display: inline-block; width: 8em; padding: var(--space-xs) 6px; background: linear-gradient(to left, var(--color-bar-track) var(--w, 0%), transparent var(--w, 0%)); border-radius: 4px; }
 
-/* 5 Filters show how many rows each holds; phones get one scrolling row of filters and the sort links */
-.chip-n { display: inline-block; min-width: 1.6em; margin-left: 6px; padding: 0 6px; border-radius: var(--radius-pill); background: var(--bg); font-size: var(--text-sm); text-align: center; }
-.chip.active .chip-n, .is-on > .chip-n { background: rgba(255, 255, 255, 0.25); }
-.chip.is-zero { color: var(--grey); }
+/* 5 Partners filters in three groups (owner, 2026-12-22): status as a segmented control, then the to-dos and
+   the usage checks as two lists with a count per row. A row with something waiting gets an orange count;
+   the chosen filter looks like the current sidebar item (light navy, orange left edge). */
+.pf-status { margin-bottom: var(--space-xl); }
+.pf-label { display: block; margin-bottom: var(--space-sm); color: var(--grey); font-size: var(--text-sm); font-weight: 700; }
+.pf-status .pd-seg a { gap: 6px; }
+.pf-status .pd-seg a:hover { color: var(--navy); }
+.pf-n { font-weight: 500; }
+.pf-groups { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-bottom: var(--space-xl); }
+.pf-grp { overflow: hidden; background: var(--white); border: 1px solid var(--line); border-radius: var(--radius-lg); }
+.pd-page .pf-grp h2 { margin: 0; padding: var(--space-lg) var(--space-xl); font-size: var(--text-md); }
+.pf-row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-md); min-height: 44px; padding: 0 var(--space-xl); border-top: 1px solid var(--line); color: var(--navy); font-weight: 700; text-decoration: none; box-shadow: inset 3px 0 0 transparent; }
+.pf-row:hover { background: var(--color-row-hover); }
+.pf-row.is-zero { color: var(--grey); font-weight: 500; }
+.pf-count { flex: none; min-width: 1.8em; padding: 1px var(--space-md); border-radius: var(--radius-pill); background: var(--orange); color: var(--navy-on-orange); font-weight: 700; text-align: center; }
+.pf-row.is-zero .pf-count { background: none; color: var(--grey); font-weight: 500; }
+.pf-row.is-on { background: var(--color-bar-track); box-shadow: inset 3px 0 0 var(--orange); }
 .sort-phone { display: none; }
 @media (max-width: 699px) {
-  .svc-partners > .chips { flex-wrap: nowrap; overflow-x: auto; padding-bottom: var(--space-sm); scrollbar-width: thin; }
-  .svc-partners > .chips .chip { flex: none; }
+  .pf-groups { grid-template-columns: minmax(0, 1fr); }
   .sort-phone { display: flex; gap: var(--space-md); align-items: center; overflow-x: auto; margin: 0 0 var(--space-lg); padding-bottom: var(--space-sm); }
   .sort-phone .chip { flex: none; }
   .sort-phone > span { flex: none; }
