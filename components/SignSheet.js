@@ -15,7 +15,7 @@ import { hoursForValue, parseTime } from '@/lib/partner-rate';
 import { FULL } from '@/lib/value-items';
 import { websiteUrl } from '@/lib/sign-card';
 import { fitLogo } from '@/lib/logo-fit';
-import { benefitItems, conditionText, hoursLines, hoursRows, hoursSize, offerSizes, fitSize } from '@/lib/sign-card';
+import { benefitItems, condLines, conditionText, emWidth, hoursLines, hoursRows, hoursSize, offerSizes, fitSize } from '@/lib/sign-card';
 import qrcode from 'qrcode-generator';
 import { Pencil } from 'lucide-react';
 
@@ -145,7 +145,9 @@ function CardLayout({ s, pin, name, qr, line, phone, hours, hoursText, closed, c
               <p key={k} className="sign-benefit">
                 {i.cond && (
                   <small className="sign-cond" style={{ fontSize: `${sizes.cond}cqw` }}>
-                    {i.cond}
+                    {condLines(i.cond).map((t) => (
+                      <span key={t}>{t}</span>
+                    ))}
                   </small>
                 )}
                 <b style={{ fontSize: `${sizes.label}cqw` }}>{i.label}</b>
@@ -290,6 +292,8 @@ export default function SignSheet({ lang, entries, edits, setEdits, logo = null 
       <Pencil className="sign-pen" aria-hidden="true" />
     </span>
   );
+  // Business and phone are centred like the card, so their inputs are as wide as their text (owner, 2026-12-22)
+  const fitWidth = (v) => ({ width: `${emWidth(v || '') + 0.5}em`, maxWidth: '100%' });
   const benefit = ready ? benefitText(saved, s) : '';
   // The hours show as on the card; a click opens them for editing (one line per row)
   const [editHours, setEditHours] = useState(false);
@@ -325,8 +329,8 @@ export default function SignSheet({ lang, entries, edits, setEdits, logo = null 
             )
           }
           qr={websiteUrl(entries.website) && <WebsiteQr url={websiteUrl(entries.website)} />}
-          line={line('line', 100)}
-          phone={line('phone', 30, { inputMode: 'tel' })}
+          line={line('line', 100, { style: fitWidth(value('line')) })}
+          phone={line('phone', 30, { inputMode: 'tel', style: fitWidth(value('phone')) })}
           hours={
             editHours ? (
               <textarea

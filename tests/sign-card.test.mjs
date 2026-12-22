@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { benefitItems, conditionText, emWidth, hoursLines, hoursRows, offerSizes } from '../lib/sign-card.js';
+import { benefitItems, condLines, conditionText, emWidth, hoursLines, hoursRows, hoursSize, offerSizes } from '../lib/sign-card.js';
 
 test('purchase condition is written tax included', () => {
   assert.equal(conditionText(1000), '税込1,000円以上お買い上げで');
@@ -33,5 +33,14 @@ test('discount sizes shrink for long conditions and many items', () => {
   const one = offerSizes([{ cond: '', label: '1時間割引' }]);
   const four = offerSizes([1, 2, 3, 4].map((h) => ({ cond: conditionText(h * 10000), label: `${h}時間割引` })));
   assert.ok(four.label < one.label);
-  assert.ok(four.cond * emWidth(conditionText(40000)) <= 30.01);
+  for (const t of condLines(conditionText(40000))) assert.ok(four.cond * emWidth(t) <= 30.01);
+});
+
+test('the discount is printed larger than the hours, the condition on two lines (owner, 2026-12-22)', () => {
+  assert.deepEqual(condLines('税込4,500円以上お買い上げで'), ['税込4,500円以上', 'お買い上げで']);
+  const s = offerSizes([{ cond: '税込4,500円以上お買い上げで', label: '1時間割引' }]);
+  const h = hoursSize(hoursRows('月曜日〜日曜日\n09:00〜19:30'));
+  assert.equal(s.label, 6);
+  assert.equal(s.cond, 3);
+  assert.equal(h, 4.5);
 });
