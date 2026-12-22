@@ -51,7 +51,7 @@ create table if not exists public.parkdirect_faults (
   external_ref text not null,          -- 'PD <申込番号>'
   space_no text,
   field text not null,                 -- name, kana, contractCode, plate, space, start, end
-  problem text not null check (problem in ('missing', 'wrong', 'duplicate', 'dates')),
+  problem text not null check (problem in ('missing', 'partial', 'wrong', 'duplicate', 'dates')),
   first_seen timestamptz not null default now(),
   last_seen timestamptz not null default now(),
   resolved_at timestamptz,

@@ -61,13 +61,15 @@ test('faults: file-only fields judged only when the row was in the file', () => 
 test('faults: missing, wrong and repeated plate, repeated space, end before start', () => {
   const f = findFaults([
     car({ external_ref: 'a', plate_number: null }),
+    car({ external_ref: 'f', space_no: '6', plate_office: null, plate_class: null, plate_kana: null, plate_number: null }),
     car({ external_ref: 'b', space_no: '2', plate_class: 'ABC' }),
     car({ external_ref: 'c', space_no: '3' }),
     car({ external_ref: 'd', space_no: '3' }),
     car({ external_ref: 'e', space_no: '5', plate_number: '9', end_date: '2026-01-01' }),
   ]);
   const has = (ref, field, problem) => f.some((x) => x.external_ref === ref && x.field === field && x.problem === problem);
-  assert.ok(has('a', 'plate', 'missing'));
+  assert.ok(has('a', 'plate', 'partial'));
+  assert.ok(has('f', 'plate', 'missing'));
   assert.ok(has('b', 'plate', 'wrong'));
   assert.ok(has('c', 'plate', 'duplicate') && has('d', 'plate', 'duplicate'));
   assert.ok(has('c', 'space', 'duplicate'));

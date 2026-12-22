@@ -45,6 +45,51 @@ export async function login(page, pd) {
   });
 }
 
+// 拠点・駐車場管理 → 谷塚駅東口共同駐車場 → tab 利用顧客 (customers), as seen on 2026-12-23: one table
+// (#table_a) of every current contract, 61 rows on one page (footer 「61件中 1〜61件」), status ご契約中 or 解約予定.
+// Columns: ステータス | 顧客情報 | 区画 (space number, then 区画管理番号 K + 10 digits) | 契約車両 (vehicle, then the
+// plate line) | 契約日 | 原契約開始日 | 利用期間 (start ~ / end) | 解約予定日 | メモ. The rows are drawn from
+// POST api.park-direct.jp/api/admin/parking/contract/; the page is read as shown, the API is not called.
+// This list decides which contracts are active (owner, 2026-12-23).
+export const PARKING_LOT_URL = `${BASE}/manage/parkinglot_divisiongroup?parking_lot_id=195911`;
+
+/** The visible rows of the table, read in the page. Exported for the test on the saved page. */
+export function readCustomerTable() {
+  const text = (el) => (el?.innerText ?? el?.textContent ?? '').replace(/\s+/g, ' ').trim();
+  const table = document.querySelector('#table_a');
+  if (!table) return { error: 'table #table_a not found' };
+  const heads = [...table.querySelectorAll('thead th')].map(text);
+  const col = (name) => heads.findIndex((h) => h.startsWith(name));
+  const at = { status: col('ステータス'), space: col('区画'), car: col('契約車両'), start: col('原契約開始日'), period: col('利用期間'), cancel: col('解約予定日') };
+  if (Object.values(at).some((i) => i < 0)) return { error: `columns not found: ${heads.join('|')}` };
+  const rows = [...table.querySelectorAll('tbody tr')].map((tr) => {
+    const td = [...tr.querySelectorAll(':scope > td')];
+    const divs = (i) => [...(td[i]?.querySelectorAll(':scope > div') || [])].map(text);
+    const [space, spaceId] = divs(at.space);
+    const plate = divs(at.car)[0] || '';
+    const [start, end] = divs(at.period).map((s) => s.replace(/[~〜]/g, '').trim());
+    const cancel = text(td[at.cancel]);
+    return { status: text(td[at.status]), space, spaceId: spaceId || '', plate, start: start || '', end: end || '', originalStart: text(td[at.start]), cancel: cancel === '-' ? '' : cancel };
+  });
+  const m = /(\d+)件中\s*(\d+)\s*[〜~]\s*(\d+)件/.exec(document.body.innerText);
+  return { rows, shownTotal: m ? Number(m[1]) : null, shownTo: m ? Number(m[3]) : null };
+}
+
+/** Returns { shownTotal, rows } of the 利用顧客 tab. Throws when the list cannot be read whole. */
+export async function readActiveList(page) {
+  await page.goto(PARKING_LOT_URL);
+  await page.getByText('利用顧客', { exact: true }).first().click();
+  await page.locator('#table_a tbody tr').first().waitFor({ timeout: 60_000 });
+  await page.getByText(/\d+件中\s*\d+\s*[〜~]\s*\d+件/).first().waitFor({ timeout: 60_000 });
+  const r = await page.evaluate(readCustomerTable);
+  if (r.error) throw new Error(`Park Direct 利用顧客: ${r.error}`);
+  if (r.shownTotal === null) throw new Error('Park Direct 利用顧客: total (件中) not found');
+  if (r.shownTo !== r.shownTotal || r.rows.length !== r.shownTotal) {
+    throw new Error(`Park Direct 利用顧客: ${r.rows.length} rows read, the page shows ${r.shownTotal} (more than one page?)`);
+  }
+  return { shownTotal: r.shownTotal, rows: r.rows };
+}
+
 const ymd = (d) => new Date(d.getTime() + 9 * 3600 * 1000).toISOString().slice(0, 10).replaceAll('-', '/');
 
 /** Period of each export: the last 12 months up to today (Japan time), the longest Park Direct allows. */
@@ -56,7 +101,7 @@ export function exportPeriod(now = new Date()) {
 }
 
 /** Returns the 顧客リスト出力 CSV as a Buffer, unchanged. */
-export async function exportCustomerList(page, now = new Date()) {
+export async function exportCustomerList(page, now = new Date(), { withApplications = false } = {}) {
   const { from, to } = exportPeriod(now);
   await page.click('a:has-text("申込・契約管理")');
   await page.locator('button:has-text("顧客リスト出力")').first().click();
@@ -65,7 +110,9 @@ export async function exportCustomerList(page, now = new Date()) {
   const dates = dialog.locator('input[type=text]');
   await dates.nth(0).fill(from);
   await dates.nth(1).fill(to);
-  for (const name of ['契約', '解約申請', '解約完了']) {
+  // 申込 (applications) is ticked for the daily check (owner, 2026-12-23): customers who switched from 鈴江 are in the
+  // file only as 申込者 rows.
+  for (const name of [...(withApplications ? ['申込'] : []), '契約', '解約申請', '解約完了']) {
     // The checkbox input itself is hidden (styled box), so click its label (office PC run, 2026-12-03).
     const label = dialog.locator('label').filter({ hasText: new RegExp(`^\\s*${name}\\s*$`) });
     const box = label.locator('input[type=checkbox]');
