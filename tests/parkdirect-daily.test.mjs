@@ -2,7 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readActiveRows, combine } from '../lib/parkdirect-daily.js';
 import { findFaults } from '../lib/parkdirect-faults.js';
-import { buildMail, faultText, isDue } from '../lib/parkdirect-fault-mail.js';
+import { buildMail, faultText, prepareMail, sendFaultMail } from '../lib/parkdirect-fault-mail.js';
+import { fillMissingKana } from '../lib/kana-auto.js';
 import { planUpload, parseCustomerList, COL } from '../lib/parkdirect-customers.js';
 
 const car = (o) => ({
@@ -75,8 +76,9 @@ test('export: name, address and phone of the 利用者; a company gives its cont
     [...head, ...rest].join(','),
     row(['契約者', '1', '5', '2026/07/01', '2027/06/30', '個人', '山田 太郎', 'ヤマダ タロウ', '', '', '340-0001', '草加市1', '0489000000', '09000000000']),
     row(['契約者', '2', '6', '2026/07/01', '2027/06/30', '法人', '', '', '株式会社A', '佐藤 花子', '340-0002', '草加市2', '', '08000000000']),
+    row(['契約者', '3', '8', '2026/07/01', '2027/06/30', '個人', '鈴木 一郎', '', '', '', '340-0003', '草加市3', '', '07000000000']),
   ].join('\n');
-  const { cars } = parseCustomerList(csv, '2026-12-23');
+  const { cars, noKana } = parseCustomerList(csv, '2026-12-23');
   assert.equal(cars[0].customer_name, '山田 太郎');
   assert.equal(cars[0].customer_kana, 'ヤマダ タロウ');
   assert.equal(cars[0].phone, '09000000000');
@@ -84,14 +86,18 @@ test('export: name, address and phone of the 利用者; a company gives its cont
   assert.equal(cars[1].customer_name, '佐藤 花子');
   assert.equal(cars[1].customer_kana, null);
   assert.equal(cars[1].phone, '08000000000');
+  assert.deepEqual([...noKana], ['PD 3']); // the private user without フリガナ, not the company's contact
 });
 
-test('faults: file-only fields judged only when the row was in the file; katakana never asked', () => {
+test('faults: file-only fields judged only when the row was in the file; katakana asked only for a private user', () => {
   const a = car({ external_ref: 'a', contract_code: null, customer_kana: null, phone: null });
   const b = car({ external_ref: 'b', space_no: '2', contract_code: null, plate_number: '1508', phone: null, postal_code: null, address: null });
   const f = findFaults([a, b], { inFile: new Set(['a']) });
   assert.deepEqual(f.filter((x) => x.external_ref === 'a').map((x) => x.field).sort(), ['address', 'contractCode', 'phone', 'postal']);
   assert.equal(f.filter((x) => x.external_ref === 'b').length, 0);
+  // Asked although the site still holds a reading: Park Direct's own field is empty.
+  const k = findFaults([car({ external_ref: 'c', postal_code: '340-0001', address: '草加市1', phone: '0489000000' })], { inFile: new Set(['c']), noKana: new Set(['c']) });
+  assert.deepEqual(k.map((x) => [x.field, x.problem]), [['kana', 'missing']]);
 });
 
 test('faults: missing, wrong and repeated plate, repeated space, end before start', () => {
@@ -112,32 +118,163 @@ test('faults: missing, wrong and repeated plate, repeated space, end before star
   assert.ok(has('e', 'end', 'dates'));
 });
 
-test('email: summary, a table for what the Control Monitor needs and one for the rest; new and unresolved', () => {
+const fault = (o) => ({ external_ref: 'PD 1', space_no: '12', field: 'plate', problem: 'missing', first_seen: '2026-12-20T21:05:00Z', asked_at: null, resolved_at: null, ...o });
+
+test('email: summary and one table per Park Direct list; contract number missing reads 未入力', () => {
   const cars = new Map([['PD 2', { contract_code: 'AB12CD34', plate_office: '春日部', plate_class: '', plate_kana: 'も', plate_number: '58' }]]);
   const m = buildMail([
-    { external_ref: 'PD 1', space_no: '12', field: 'plate', problem: 'missing', first_seen: '2026-12-20T21:05:00Z', asked_at: '2026-12-21T01:00:00Z' },
-    { external_ref: 'PD 1', space_no: '12', field: 'contractCode', problem: 'missing', first_seen: '2026-12-20T21:05:00Z', asked_at: '2026-12-21T01:00:00Z' },
-    { external_ref: 'PD 2', space_no: '41', field: 'plate', problem: 'partial', first_seen: '2026-12-23T21:05:00Z' },
-    { external_ref: 'PD 3', space_no: '7', field: 'start', problem: 'missing', first_seen: '2026-12-23T21:05:00Z' },
-  ], { cars, downloadedAt: '2026-12-23T21:05:00Z', mode: 'manual', mailNo: 5 });
-  assert.equal(m.subject, '【自動通知・要対応】谷塚駅東口共同駐車場（NL-0001）｜契約データ不備：新規2件・未解消2件');
-  assert.deepEqual(m.counts, { contracts: 3, items: 4, fresh: 2, open: 2 });
-  assert.match(m.text, /・データ取得日時：2026年12月24日 06:05\n・対象契約数：3件\n・不備項目数：4件（新規 2件・未解消 2件）\n・通知番号：5/);
-  const [need, rest] = m.text.split('■ その他の項目（1件）');
-  assert.match(need, /■ 月極契約の認識に必要な項目（3件）/);
-  assert.match(need, /7｜—｜契約開始日未入力｜12\/24｜新規\n12｜—｜車両ナンバー未入力｜12\/21｜未解消\n41｜AB12CD34｜車両ナンバーの一部未入力（分類番号）｜12\/24｜新規/);
-  assert.match(rest, /12｜—｜契約番号未入力｜12\/21｜未解消/);
-  assert.match(m.text, /自動作成しています。/);
-  assert.match(m.html, /<table/);
+    fault({ asked_at: '2026-12-21T01:00:00Z' }),
+    fault({ field: 'contractCode', asked_at: '2026-12-21T01:00:00Z' }),
+    fault({ external_ref: 'PD 2', space_no: '41', problem: 'partial', first_seen: '2026-12-23T21:05:00Z' }),
+    fault({ external_ref: 'PD 2', space_no: '41', field: 'kana', first_seen: '2026-12-23T21:05:00Z' }),
+    fault({ external_ref: 'PD 3', space_no: '7', field: 'start', first_seen: '2026-12-23T21:05:00Z' }),
+  ], { cars, downloadedAt: '2026-12-23T21:05:00Z', mode: 'manual' });
+  assert.equal(m.subject, '【自動通知・要対応】谷塚駅東口共同駐車場（NL-0001）｜契約データ不備：新規3件・未解消2件');
+  assert.deepEqual(m.counts, { contracts: 3, items: 5, fresh: 3, open: 2 });
+  assert.match(m.text, /・データ取得日時：2026年12月24日 06:05\n・対象契約数：3件\n・不備項目数：5件（新規 3件・未解消 2件）\n━/);
+  const [first, second] = m.text.split('■ 対象リスト：顧客リスト出力（2件）');
+  assert.match(first, /■ 対象リスト：利用顧客（3件）\n当駐車場では/);
+  assert.match(first, /区画番号｜契約番号｜不備内容｜初回検出日\n7｜未入力｜契約開始日未入力｜12\/24\n12｜未入力｜車両ナンバー未入力｜12\/21\n41｜AB12CD34｜車両ナンバーの一部未入力（分類番号）｜12\/24\n/);
+  assert.match(second, /12｜未入力｜契約番号未入力｜12\/21\n41｜AB12CD34｜利用者名のフリガナ未入力｜12\/24\n/);
+  assert.match(m.text, /※本メールは月極契約データの定期チェックに基づき、自動作成されています。/);
+  assert.doesNotMatch(m.text, /通知番号|対象データ|状況/);
+  assert.equal(m.text.split('谷塚駅東口共同駐車場').length - 1, 1);
   assert.doesNotMatch(m.html, /PD 1/);
-  const auto = buildMail([{ external_ref: 'PD 1', space_no: '12', field: 'plate', problem: 'missing', asked_at: '2026-12-21T01:00:00Z' }], { mode: 'auto' });
+  const auto = buildMail([fault({ asked_at: '2026-12-21T01:00:00Z' })], { mode: 'auto' });
   assert.equal(auto.subject, '【自動リマインド】谷塚駅東口共同駐車場（NL-0001）｜契約データ不備：未解消1件');
-  assert.match(auto.text, /自動作成し、自動送信しています。/);
+  assert.match(auto.text, /自動作成・自動送信されています。/);
+  assert.doesNotMatch(auto.text, /顧客リスト出力/);
   assert.equal(buildMail([]), null);
   assert.equal(faultText({ field: 'space', problem: 'duplicate' }), '同じ区画番号の契約がほかにもあります');
-  const now = new Date('2026-12-26T21:00:00Z'); // 12/27 06:00 JST
-  assert.equal(isDue({}, now), true);
-  assert.equal(isDue({ asked_at: '2026-12-25T01:00:00Z' }, now), true); // sent 12/25 JST
-  assert.equal(isDue({ asked_at: '2026-12-26T01:00:00Z' }, now), false); // sent 12/26 JST
-  assert.equal(isDue({ asked_at: '2026-12-20T01:00:00Z', reminded_at: '2026-12-26T01:00:00Z' }, now), false);
+});
+
+// A small in-memory stand-in for the Supabase client: the calls the mail and katakana code make.
+function memoryDb(tables) {
+  let nextId = 100;
+  return {
+    tables,
+    from(name) {
+      const rows = (tables[name] ||= []);
+      const where = [];
+      let op = 'select', payload, single = false, max = Infinity, sort = null;
+      const q = {
+        select: () => q,
+        insert: (v) => ((op = 'insert'), (payload = v), q),
+        update: (v) => ((op = 'update'), (payload = v), q),
+        eq: (k, v) => (where.push((r) => r[k] === v), q),
+        is: (k, v) => (where.push((r) => (r[k] ?? null) === v), q),
+        in: (k, v) => (where.push((r) => v.includes(r[k])), q),
+        gte: (k, v) => (where.push((r) => r[k] >= v), q),
+        order: (k) => ((sort = k), q),
+        limit: (n) => ((max = n), q),
+        single: () => ((single = true), q),
+        maybeSingle: () => ((single = true), q),
+        then: (ok, bad) => Promise.resolve().then(() => {
+          if (op === 'insert') {
+            const r = { id: nextId++, state: 'draft', created_at: new Date(nextId).toISOString(), ...payload };
+            rows.push(r);
+            return { data: single ? { ...r } : [{ ...r }], error: null };
+          }
+          let hit = rows.filter((r) => where.every((w) => w(r)));
+          if (op === 'update') hit.forEach((r) => Object.assign(r, payload));
+          if (sort) hit = [...hit].sort((a, b) => (a[sort] < b[sort] ? 1 : -1));
+          const data = hit.slice(0, max).map((r) => ({ ...r }));
+          return { data: single ? data[0] ?? null : data, error: null };
+        }).then(ok, bad),
+      };
+      return q;
+    },
+  };
+}
+const mailDb = (mode, faults) => memoryDb({
+  monthly_settings: [{ id: 1, pd_mail_mode: mode }],
+  monthly_cars: [{ source: 'parkdirect', external_ref: 'PD 1', contract_code: 'AB12CD34' }],
+  parkdirect_faults: faults,
+  parkdirect_fault_mails: [],
+  parkdirect_runs: [],
+});
+const at = (day, hour = '06:05') => new Date(`2026-12-${day}T${hour}:00+09:00`);
+
+test('manual: one waiting email; a download adds new items, erases corrected ones and updates the date; never sent alone', async () => {
+  const sent = [];
+  const send = async (m) => sent.push(m);
+  const db = mailDb('manual', [fault({ id: 1 }), fault({ id: 2, field: 'phone' })]);
+  const mails = db.tables.parkdirect_fault_mails;
+  const a = await prepareMail(db, { now: at(24), send });
+  assert.match(mails[0].body, /データ取得日時：2026年12月24日 06:05/);
+  assert.match(mails[0].body, /利用者の電話番号未入力/);
+
+  db.tables.parkdirect_faults[1].resolved_at = 'x';
+  db.tables.parkdirect_faults.push(fault({ id: 3, field: 'end', first_seen: '2026-12-24T21:05:00Z' }));
+  const b = await prepareMail(db, { now: at(25), send });
+  assert.equal(b.mail, a.mail);
+  assert.equal(mails.length, 1);
+  assert.match(mails[0].body, /データ取得日時：2026年12月25日 06:05/);
+  assert.match(mails[0].body, /契約終了日未入力｜12\/25/);
+  assert.doesNotMatch(mails[0].body, /電話番号/);
+  assert.deepEqual(mails[0].fault_ids, [1, 3]);
+  // The red date is the day each item was added.
+  assert.equal(db.tables.parkdirect_faults[0].drafted_at, at(24).toISOString());
+  assert.equal(db.tables.parkdirect_faults[2].drafted_at, at(25).toISOString());
+  assert.equal(sent.length, 0);
+
+  assert.deepEqual(await sendFaultMail(db, a.mail, 'admin', { now: at(25, '10:00'), send }), { ok: true });
+  assert.equal(sent.length, 1);
+  assert.match(sent[0].text, /自動作成されています/);
+  assert.equal(db.tables.parkdirect_faults[0].asked_at, at(25, '10:00').toISOString());
+  assert.equal(db.tables.parkdirect_faults[0].drafted_at, null);
+});
+
+test('manual: everything corrected empties the waiting email', async () => {
+  const db = mailDb('manual', [fault({ id: 1 })]);
+  await prepareMail(db, { now: at(24) });
+  db.tables.parkdirect_faults[0].resolved_at = 'x';
+  assert.deepEqual(await prepareMail(db, { now: at(25) }), { mail: null, added: 0, sent: false });
+  assert.equal(db.tables.parkdirect_fault_mails[0].state, 'discarded');
+});
+
+test('automatic: sent after the download, again every day, once a day, nothing when all is corrected', async () => {
+  const sent = [];
+  const send = async (m) => sent.push(m);
+  const db = mailDb('auto', [fault({ id: 1 })]);
+  assert.equal((await prepareMail(db, { now: at(24), send })).sent, true);
+  assert.match(sent[0].subject, /新規1件$/);
+  assert.match(sent[0].text, /自動作成・自動送信されています/);
+  db.tables.parkdirect_faults.push(fault({ id: 2, field: 'end' }));
+  assert.equal((await prepareMail(db, { now: at(24, '15:00'), send })).sent, false); // second check, same day
+  assert.equal(sent.length, 1);
+  assert.equal((await prepareMail(db, { now: at(25), send })).sent, true);
+  assert.match(sent[1].subject, /新規1件・未解消1件$/);
+  assert.equal((await prepareMail(db, { now: at(26), send })).sent, true);
+  assert.match(sent[2].subject, /^【自動リマインド】.*未解消2件$/);
+  db.tables.parkdirect_faults.forEach((f) => (f.resolved_at = 'x'));
+  assert.equal((await prepareMail(db, { now: at(27), send })).sent, false);
+  assert.equal(sent.length, 3);
+});
+
+test('automatic: a failed send stays waiting and goes with the next check', async () => {
+  const db = mailDb('auto', [fault({ id: 1 })]);
+  const r = await prepareMail(db, { now: at(24), send: async () => { throw new Error('smtp'); } });
+  assert.equal(r.error, 'send');
+  assert.equal(db.tables.parkdirect_faults[0].asked_at, null);
+  const sent = [];
+  assert.equal((await prepareMail(db, { now: at(24, '07:00'), send: async (m) => sent.push(m) })).sent, true);
+  assert.equal(sent.length, 1);
+});
+
+test('katakana is generated for a company contact, not for a private user Park Direct has to complete', async () => {
+  const base = { source: 'parkdirect', status: 'active', customer_kana: null };
+  const db = memoryDb({
+    monthly_cars: [
+      { ...base, id: 1, external_ref: 'PD 1', customer_name: '佐藤 花子' },
+      { ...base, id: 2, external_ref: 'PD 2', customer_name: '鈴木 一郎' },
+      { ...base, id: 3, external_ref: 'PD 3', customer_name: '高橋 一郎' },
+    ],
+    parkdirect_faults: [{ external_ref: 'PD 3', field: 'kana', resolved_at: null }],
+  });
+  await fillMissingKana(db, new Set(['PD 2']));
+  const [contact, asked, open] = db.tables.monthly_cars;
+  assert.match(contact.customer_kana, /^[ァ-ヶー\s]+$/);
+  assert.equal(asked.customer_kana, null);
+  assert.equal(open.customer_kana, null);
 });
