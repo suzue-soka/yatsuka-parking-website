@@ -126,8 +126,9 @@ test('application emails name the shop and each machine', async () => {
 test('invitation email carries the one-time link and the next steps', async () => {
   const { partnerInviteMail } = await import('../lib/content/mail.js');
   for (const lang of ['ja', 'en', 'zh']) {
-    const m = partnerInviteMail(lang, { name: 'テスト店舗', url: 'https://example.com/auth/confirm?token_hash=abc&type=invite' });
-    assert.ok(m.text.includes('token_hash=abc&type=invite') && m.html.includes('token_hash=abc&amp;type=invite'));
+    const m = partnerInviteMail(lang, { name: 'テスト店舗', url: 'https://example.com/auth/invite?t=abc&x=1', until: '2026年12月30日 10:56' });
+    assert.ok(m.text.includes('t=abc&x=1') && m.html.includes('t=abc&amp;x=1'));
     assert.ok(m.text.includes('Google Authenticator') && m.text.includes('テスト店舗'));
+    assert.ok(m.text.includes('2026年12月30日 10:56') && m.html.includes('2026年12月30日 10:56'), 'the email says until when the link works');
   }
 });

@@ -1,6 +1,7 @@
 'use client';
 
 import PasswordInput from '@/components/PasswordInput';
+import { tooShort, passwordErrorText } from '@/lib/password-rules';
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -19,13 +20,14 @@ export default function SetPassword() {
 
   async function onSubmit(e) {
     e.preventDefault();
-    if (pw.length < 12) return setError(t.tooShort);
+    if (tooShort(pw)) return setError(t.tooShort);
     if (pw !== pw2) return setError(t.mismatch);
     setBusy(true);
     const supabase = createClient();
     const { error: err } = await supabase.auth.updateUser({ password: pw });
     setBusy(false);
-    if (err) return setError(t.failed);
+    // The real reason (ROOP, 2026-12-23: Supabase refused weak passwords, the page said "link may have expired")
+    if (err) return setError(passwordErrorText(t, err));
     // A new password: remembered devices ask for the code again (owner, 2026-12-13).
     await forgetMyDevices().catch(() => {});
     router.replace('/login/mfa');

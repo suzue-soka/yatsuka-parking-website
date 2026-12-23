@@ -1,6 +1,7 @@
 'use client';
 
 import PasswordInput from '@/components/PasswordInput';
+import { tooShort, passwordErrorText } from '@/lib/password-rules';
 
 import { useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
@@ -62,7 +63,7 @@ export default function AccountForms({ email }) {
     const form = e.currentTarget;
     const fd = new FormData(form);
     const pw = String(fd.get('pw'));
-    if (pw.length < 12) return setMsg({ pw: { err: P.tooShort } });
+    if (tooShort(pw)) return setMsg({ pw: { err: P.tooShort } });
     if (pw !== fd.get('pw2')) return setMsg({ pw: { err: P.mismatch } });
     setBusy(true);
     const supabase = createClient();
@@ -82,7 +83,7 @@ export default function AccountForms({ email }) {
       setPwCode(false);
       await forgetMyDevices().catch(() => {});
     }
-    setMsg({ pw: error ? { err: plainError(lang, error.code || error.message, false) } : { ok: A.pwDone } });
+    setMsg({ pw: error ? { err: passwordErrorText(P, error) } : { ok: A.pwDone } });
   }
 
   const Msg = ({ m }) => (m ? <p className={m.ok ? 'ok' : 'alert is-error'} role={m.err ? 'alert' : 'status'}>{m.ok || m.err}</p> : null);
