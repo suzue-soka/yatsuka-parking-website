@@ -206,7 +206,7 @@ export default function FlatContractCard({ p, contracts, accounts, rows = [], sp
         </>
       )}
 
-      {/* Add form closed behind a button (owner, 2026-12-23); the edit form opens straight away */}
+      {/* Add form closed behind a button (owner, 2026-12-23); the Edit link still opens the form as before */}
       {edit ? form : (
         <details className="flat-add">
           <summary className="btn btn-line">{F.addTitle}</summary>
