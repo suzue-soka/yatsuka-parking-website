@@ -81,18 +81,24 @@ export default async function MonthlyPage({ searchParams }) {
     .sort((a, b) => String(b.cancel_date || '').localeCompare(String(a.cancel_date || '')));
   // List 4: the Control Monitor list.
   const active = list.filter((c) => c.status === 'active' && MONITOR_SOURCES.includes(c.source)).sort((a, b) => (a.pass_no ?? 1e9) - (b.pass_no ?? 1e9));
-  // Control Monitor list, Park Direct rows with an open item (owner, 2026-12-23): red = the day it went into the
+  // Control Monitor list, Park Direct items asked from Park Direct (owner, 2026-12-23): the date shows in the cell
+  // whose information is missing or wrong, not one per row (owner, 2026-12-24). Red = the day it went into the
   // email waiting for the button; yellow = the day the email asking it was last sent.
-  const askDate = new Map();
+  const askDate = new Map(); // external_ref -> Map field -> { red, at }
   for (const f of faults || []) {
-    const cur = askDate.get(f.external_ref);
+    if (!askDate.has(f.external_ref)) askDate.set(f.external_ref, new Map());
+    const byField = askDate.get(f.external_ref);
+    const cur = byField.get(f.field);
     if (draft && f.draft_mail_id === draft.id) {
-      if (!cur?.red || f.drafted_at > cur.at) askDate.set(f.external_ref, { red: true, at: f.drafted_at });
+      if (!cur?.red || f.drafted_at > cur.at) byField.set(f.field, { red: true, at: f.drafted_at });
     } else if (!cur?.red && (f.reminded_at || f.asked_at)) {
       const at = f.reminded_at || f.asked_at;
-      if (!cur || at > cur.at) askDate.set(f.external_ref, { red: false, at });
+      if (!cur || at > cur.at) byField.set(f.field, { red: false, at });
     }
   }
+  // Column of each asked field in the Control Monitor table (the plate: its empty parts).
+  const FIELD_COLS = { name: [0], kana: [1], start: [4], end: [5], postal: [6], address: [7], phone: [9], contractCode: [10] };
+  const PLATE_COLS = [12, 13, 14, 15];
 
   const flagText = (f) => {
     const v = M.req.flags[f.code];
@@ -416,21 +422,33 @@ export default async function MonthlyPage({ searchParams }) {
                     const cells = [row.name, row.kana, row.passNo, row.passType, row.start, row.end, row.postal, row.address1, row.address2, row.phone, row.contractCode, row.division, row.office, row.cls, row.plateKana, row.number];
                     const keys = ['name', 'kana', 'passNo', null, 'start', 'end', null, null, null, null, 'contractCode', null, 'office', 'cls', 'plateKana', 'number'];
                     const lacks = MONITOR_REQUIRED.some((k) => row[k] === '' || row[k] === null);
-                    const ask = c.source === 'parkdirect' ? askDate.get(c.external_ref) : null;
+                    const asks = c.source === 'parkdirect' ? askDate.get(c.external_ref) : null;
+                    const cellAsk = new Map(); // column -> { red, at }
+                    const rowAsks = [];
+                    for (const [field, a] of asks || []) {
+                      let cols = FIELD_COLS[field];
+                      if (field === 'plate') {
+                        const empty = PLATE_COLS.filter((i) => cells[i] === '');
+                        cols = empty.length ? empty : [15];
+                      }
+                      if (cols) cols.forEach((i) => cellAsk.set(i, a));
+                      else rowAsks.push(a); // no column for it in this table (e.g. the space number)
+                    }
+                    const pill = (a) => (
+                      <span className={`pd-pill ${a.red ? 'is-overdue' : 'is-unpaid'}`}>{a.red ? M.act.drafted(jstDay(a.at)) : M.act.asked(jstDay(a.at))}</span>
+                    );
                     return (
                       <tr key={c.id}>
                         {cells.map((v, i) => (
                           <td key={i} data-label={M.act.th[i]} style={i === 0 || i === 7 ? undefined : num} className={keys[i] && v === '' ? 'mc-gap' : undefined}>
                             {v === '' && keys[i] ? '—' : v}
+                            {cellAsk.has(i) && <div>{pill(cellAsk.get(i))}</div>}
                           </td>
                         ))}
                         <td data-label="">
                           {c.monitor_pending && <span className="pd-pill is-unpaid">{M.act.pending}</span>}
-                          {ask ? (
-                            <span className={`pd-pill ${ask.red ? 'is-overdue' : 'is-unpaid'}`}>{ask.red ? M.act.drafted(jstDay(ask.at)) : M.act.asked(jstDay(ask.at))}</span>
-                          ) : (
-                            lacks && <span className="pd-pill is-overdue">{M.act.missing}</span>
-                          )}
+                          {rowAsks.map((a, j) => <span key={j}>{pill(a)}</span>)}
+                          {lacks && !asks?.size && <span className="pd-pill is-overdue">{M.act.missing}</span>}
                         </td>
                       </tr>
                     );
