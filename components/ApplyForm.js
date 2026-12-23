@@ -414,7 +414,7 @@ export default function ApplyForm({ lang = 'ja', service = null, resubmit = null
         {/* Billing address, optional (owner, 2026-12-24 JST): printed on invoices instead of 所在地 */}
         <div className="apply-row">
           <span className="apply-spacer" aria-hidden="true" />
-          <BillingAddressField t={t.f} defaultValue={pre.billing_address} onChange={() => setTimeout(check)} />
+          <BillingAddressField t={t.f} postcode={P} defaultValue={pre.billing_address} defaultPostcode={pre.billing_postal_code} onChange={() => setTimeout(check)} />
         </div>
         {/* The number for the public, shown on the information sheet; the business number only if different (owner, 2026-12-07) */}
         <Field id="public_phone" label={t.f.publicPhone} req t={t} changed={ch('public_phone')}>

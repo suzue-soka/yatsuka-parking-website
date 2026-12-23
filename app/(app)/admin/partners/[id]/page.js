@@ -187,7 +187,13 @@ export default async function AdminPartner({ params, searchParams }) {
               <Row label={F.address}>{p.address}</Row>
               {/* Billing address printed on invoices, always shown (owner, 2026-12-24 JST): the one the shop gave, else
                   所在地 (approval copies it, the invoice falls back to it) */}
-              <Row label={O.company.fields.billing_address}>{p.billing_address || p.address}</Row>
+              <Row label={O.company.fields.billing_address}>
+                {/* Its postcode when the shop gave one; the store's when the billing address is the store's */}
+                {(p.billing_postal_code || (!p.billing_address || p.billing_address === p.address ? p.postal_code : null)) && (
+                  <span className="nowrap">〒{p.billing_postal_code || p.postal_code} </span>
+                )}
+                {p.billing_address || p.address}
+              </Row>
               {/* From the National Tax Agency check, read only (Jose 2026-12-22) */}
               {regAddr?.address && (
                 <Row label={A.reg.registered}>
