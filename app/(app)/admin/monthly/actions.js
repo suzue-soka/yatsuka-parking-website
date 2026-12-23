@@ -118,7 +118,7 @@ export async function applyCount() {
   to({ ok: 'applied', n: String(data) });
 }
 
-// Daily Park Direct check (owner, 2026-12-23): the email to Park Direct, its switch, the trial mode, "Run now".
+// Daily Park Direct check (owner, 2026-12-23): the email to Park Direct and its switch.
 const inc = (params) => to({ tab: 'incomplete', ...params });
 
 export async function sendPdFaultMail(fd) {
@@ -140,6 +140,7 @@ export async function discardPdFaultMail(fd) {
   if (!Number.isInteger(id)) inc({ err: 'pdMail' });
   const db = createAdminClient();
   await db.from('parkdirect_fault_mails').update({ state: 'discarded', decided_by: claims.sub, decided_at: new Date().toISOString() }).eq('id', id).eq('state', 'draft');
+  await db.from('parkdirect_faults').update({ drafted_at: null, draft_mail_id: null }).eq('draft_mail_id', id);
   revalidatePath('/admin/monthly');
   inc({ ok: 'pdMailDiscarded' });
 }
@@ -153,25 +154,4 @@ export async function setPdMailMode(fd) {
   await db.from('audit_log').insert({ actor: claims.sub, action: 'set_parkdirect_mail_mode', entity: 'monthly_settings', entity_id: '1', detail: { mode } });
   revalidatePath('/admin/monthly');
   inc({ ok: 'pdMode' });
-}
-
-export async function setPdDryRun(fd) {
-  const { claims } = await requireAdmin();
-  const dry = fd.get('dry') === '1';
-  const db = createAdminClient();
-  const { error } = await db.from('monthly_settings').update({ pd_dry_run: dry, pd_dry_run_changed_at: new Date().toISOString(), pd_dry_run_changed_by: claims.sub }).eq('id', 1);
-  if (error) inc({ err: error.message.slice(0, 200) });
-  await db.from('audit_log').insert({ actor: claims.sub, action: 'set_parkdirect_dry_run', entity: 'monthly_settings', entity_id: '1', detail: { dry } });
-  revalidatePath('/admin/monthly');
-  inc({ ok: 'pdDry' });
-}
-
-export async function requestPdRun() {
-  const { claims } = await requireAdmin();
-  const db = createAdminClient();
-  const { error } = await db.from('monthly_settings').update({ pd_run_requested_at: new Date().toISOString() }).eq('id', 1);
-  if (error) inc({ err: error.message.slice(0, 200) });
-  await db.from('audit_log').insert({ actor: claims.sub, action: 'request_parkdirect_run', entity: 'monthly_settings', entity_id: '1', detail: {} });
-  revalidatePath('/admin/monthly');
-  inc({ ok: 'pdRun' });
 }

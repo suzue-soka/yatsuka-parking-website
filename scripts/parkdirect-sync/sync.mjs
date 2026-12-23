@@ -8,10 +8,10 @@
 // /api/parkdirect/switch instead.
 //
 // Daily check (owner, 2026-12-23 "+++"): once a day from 06:00 JST, and whenever a contract or cancellation email
-// is pending or the admin pressed "Run now" on /admin/monthly, the job reads the 利用顧客 (customers) tab, which
+// is pending, the job reads the 利用顧客 (customers) tab, which
 // decides who is active, and downloads one 顧客リスト出力 with 申込 ticked (switched customers are in it only as
 // 申込者 rows). Both go to /api/parkdirect/daily (lib/parkdirect-daily.js). If the run cannot finish, the site is
-// told and emails admin@; the list is then left as it was. The daily check is tried once a day; "Run now" repeats it.
+// told and emails admin@; the list is then left as it was. The daily check is tried once a day.
 //
 // It also asks /api/parkdirect/remittance which monthly 送金明細 (transfer detail) files the website
 // does not have yet; those are downloaded from 送金明細ファイル一覧 and sent to the same address
@@ -72,7 +72,7 @@ async function main() {
 
     const res = await fetch(`${site}/api/parkdirect/pending`, { headers: auth });
     if (res.status !== 200) throw new Error(`pending: HTTP ${res.status} ${(await res.text()).slice(0, 200)}`);
-    const { pending, runRequested } = await res.json();
+    const { pending } = await res.json();
 
     // Monthly transfer files the website is missing; tried once a day (Japan time).
     const today = new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10);
@@ -86,8 +86,8 @@ async function main() {
     const jstHour = new Date(Date.now() + 9 * 3600 * 1000).getUTCHours();
     const dailyDue = jstHour >= DAILY_HOUR && !(existsSync(DAILY_TRIED) && readFileSync(DAILY_TRIED, 'utf8').trim() === today);
     const listNotices = pending.filter((p) => p.kind !== 'switch');
-    const fullRead = dailyDue || Boolean(runRequested) || listNotices.length > 0;
-    const runKind = runRequested ? 'request' : dailyDue ? 'daily' : 'notice';
+    const fullRead = dailyDue || listNotices.length > 0;
+    const runKind = dailyDue ? 'daily' : 'notice';
     if (!pending.length && !wanted.length && !fullRead) return; // nothing to do: Park Direct is not contacted
     if (existsSync(LOGIN_FAILED)) {
       const failedAt = Number(readFileSync(LOGIN_FAILED, 'utf8').trim()) || 0;

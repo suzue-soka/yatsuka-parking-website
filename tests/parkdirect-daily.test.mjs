@@ -2,7 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readActiveRows, combine } from '../lib/parkdirect-daily.js';
 import { findFaults } from '../lib/parkdirect-faults.js';
-import { buildMail, faultLine } from '../lib/parkdirect-fault-mail.js';
+import { buildMail, faultLine, isDue } from '../lib/parkdirect-fault-mail.js';
+import { planUpload, parseCustomerList, COL } from '../lib/parkdirect-customers.js';
 
 const car = (o) => ({
   source: 'parkdirect', status: 'active', customer_name: 'A', customer_kana: 'エー', contract_code: 'X1', space_no: '1',
@@ -41,20 +42,55 @@ test('switched customer: 申込者 row joined by space, tab dates win, never can
   assert.ok(!cars.some((c) => c.external_ref === 'PD 9999-9999-9999'));
 });
 
-test('a contract older than the export keeps its stored data', () => {
+test('a contract older than the export keeps its stored data; the tab still clears its plate', () => {
   const active = readActiveRows([{ space: '7', plate: '', start: '2025/01/01', end: '2027/12/31' }]).rows;
   const stored = [car({ id: 3, external_ref: 'PD 3333-3333-3333', space_no: '7', customer_kana: 'ビー' })];
   const { cars, inFile } = combine({ active, parsed: { cars: [], applicants: [] }, stored });
   assert.equal(cars[0].customer_kana, 'ビー');
   assert.equal(cars[0].end_date, '2027-12-31');
+  assert.equal(cars[0].plate_number, null);
   assert.ok(!inFile.has('PD 3333-3333-3333'));
 });
 
-test('faults: file-only fields judged only when the row was in the file', () => {
-  const a = car({ external_ref: 'a', contract_code: null, customer_kana: null });
-  const b = car({ external_ref: 'b', space_no: '2', contract_code: null, plate_number: '1508' });
+test('Park Direct overwrites ours, empty fields too; katakana kept only while Park Direct has none and the name is the same', () => {
+  const old = car({ id: 1, external_ref: 'r', phone: '0489000000', customer_kana: 'エー', kana_auto: true });
+  const u1 = planUpload([car({ external_ref: 'r', phone: null, plate_number: null, customer_kana: null })], [old]).updates[0];
+  assert.equal(u1.patch.phone, null);
+  assert.equal(u1.patch.plate_number, null);
+  assert.ok(!('customer_kana' in u1.patch));
+  const u2 = planUpload([car({ external_ref: 'r', customer_kana: 'エービー' })], [old]).updates[0];
+  assert.equal(u2.patch.customer_kana, 'エービー');
+  assert.equal(u2.patch.kana_auto, false);
+  const u3 = planUpload([car({ external_ref: 'r', customer_name: 'B', customer_kana: null })], [old]).updates[0];
+  assert.equal(u3.patch.customer_kana, null);
+  const u4 = planUpload([car({ external_ref: 'r', contract_code: undefined })], [car({ id: 1, external_ref: 'r', contract_code: 'Z9' })]);
+  assert.equal(u4.updates.length, 0);
+});
+
+test('export: name, address and phone of the 利用者; a company gives its contact, without reading', () => {
+  const head = [COL.role, COL.app, COL.space, COL.start, COL.end, COL.userKind, COL.userName, COL.userKana, COL.userCorp, COL.userPerson, COL.userPostal, COL.userAddress, COL.userPhoneHome, COL.userPhoneMobile];
+  const rest = Object.values(COL).filter((h) => !head.includes(h));
+  const row = (v) => [...v, ...rest.map(() => '')].map((x) => `"${x}"`).join(',');
+  const csv = [
+    [...head, ...rest].join(','),
+    row(['契約者', '1', '5', '2026/07/01', '2027/06/30', '個人', '山田 太郎', 'ヤマダ タロウ', '', '', '340-0001', '草加市1', '0489000000', '09000000000']),
+    row(['契約者', '2', '6', '2026/07/01', '2027/06/30', '法人', '', '', '株式会社A', '佐藤 花子', '340-0002', '草加市2', '', '08000000000']),
+  ].join('\n');
+  const { cars } = parseCustomerList(csv, '2026-12-23');
+  assert.equal(cars[0].customer_name, '山田 太郎');
+  assert.equal(cars[0].customer_kana, 'ヤマダ タロウ');
+  assert.equal(cars[0].phone, '09000000000');
+  assert.equal(cars[0].address, '草加市1');
+  assert.equal(cars[1].customer_name, '佐藤 花子');
+  assert.equal(cars[1].customer_kana, null);
+  assert.equal(cars[1].phone, '08000000000');
+});
+
+test('faults: file-only fields judged only when the row was in the file; katakana never asked', () => {
+  const a = car({ external_ref: 'a', contract_code: null, customer_kana: null, phone: null });
+  const b = car({ external_ref: 'b', space_no: '2', contract_code: null, plate_number: '1508', phone: null, postal_code: null, address: null });
   const f = findFaults([a, b], { inFile: new Set(['a']) });
-  assert.deepEqual(f.filter((x) => x.external_ref === 'a').map((x) => x.field).sort(), ['contractCode', 'kana']);
+  assert.deepEqual(f.filter((x) => x.external_ref === 'a').map((x) => x.field).sort(), ['address', 'contractCode', 'phone', 'postal']);
   assert.equal(f.filter((x) => x.external_ref === 'b').length, 0);
 });
 
@@ -76,11 +112,21 @@ test('faults: missing, wrong and repeated plate, repeated space, end before star
   assert.ok(has('e', 'end', 'dates'));
 });
 
-test('email: space and field only, reminders under the date asked', () => {
-  const m = buildMail([{ space_no: '12', field: 'plate', problem: 'missing' }], [{ space_no: '5', field: 'kana', problem: 'missing', asked_at: '2026-12-23T00:00:00Z' }]);
-  assert.match(m.body, /・区画 12：車両の登録番号（ナンバー）が入っていません/);
-  assert.match(m.body, /【12月23日にお願いし、まだ修正を確認できていないもの】\n・区画 5：お名前のフリガナが入っていません/);
-  assert.equal(buildMail([], []), null);
-  assert.match(buildMail([], [{ space_no: '5', field: 'kana', problem: 'missing', asked_at: '2026-12-23T00:00:00Z' }]).subject, /（再送）$/);
+test('email: two paragraphs, each item in one only; asked again every 2 days from the send date', () => {
+  const m = buildMail([
+    { space_no: '12', field: 'plate', problem: 'missing' },
+    { space_no: '5', field: 'contractCode', problem: 'missing' },
+    { space_no: '7', field: 'start', problem: 'missing' },
+  ]);
+  const [first, second] = m.body.split('次の情報は、当駐車場のシステムが車両を月極契約として認識するために必要です。');
+  assert.match(first, /・区画 5：契約番号が入っていません/);
+  assert.doesNotMatch(first, /区画 12|区画 7/);
+  assert.match(second, /・区画 7：契約開始日が入っていません\n・区画 12：車両の登録番号（ナンバー）が入っていません/);
+  assert.equal(buildMail([]), null);
   assert.equal(faultLine({ space_no: '3', field: 'space', problem: 'duplicate' }), '・区画 3：同じ区画番号の契約がほかにもあります');
+  const now = new Date('2026-12-26T21:00:00Z'); // 12/27 06:00 JST
+  assert.equal(isDue({}, now), true);
+  assert.equal(isDue({ asked_at: '2026-12-25T01:00:00Z' }, now), true); // sent 12/25 JST
+  assert.equal(isDue({ asked_at: '2026-12-26T01:00:00Z' }, now), false); // sent 12/26 JST
+  assert.equal(isDue({ asked_at: '2026-12-20T01:00:00Z', reminded_at: '2026-12-26T01:00:00Z' }, now), false);
 });

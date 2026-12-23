@@ -5,7 +5,7 @@ import PageTitle from '@/components/portal/PageTitle';
 import SubmitButton from '@/components/SubmitButton';
 import SpaceFileForm from './SpaceFileForm';
 import CustomerListForm from './CustomerListForm';
-import { applyCount, setCarKana, setApprovalMode, approveRequest, sendPdFaultMail, discardPdFaultMail, setPdMailMode, setPdDryRun, requestPdRun } from './actions';
+import { applyCount, setCarKana, setApprovalMode, approveRequest, sendPdFaultMail, discardPdFaultMail, setPdMailMode } from './actions';
 import TableSearch from '@/components/admin/TableSearch';
 import { plainError } from '@/lib/content/admin-ask';
 import { getAppLang } from '@/lib/app-lang';
@@ -24,6 +24,7 @@ export const dynamic = 'force-dynamic';
 const num = { whiteSpace: 'nowrap' };
 const jst = (iso) => new Date(iso).toLocaleString('sv-SE', { timeZone: 'Asia/Tokyo' }).slice(0, 16).replaceAll('-', '/');
 const day = (iso) => (iso ? iso.replaceAll('-', '/') : '');
+const jstDay = (iso) => jst(iso).slice(0, 10);
 const TABS = ['new', 'incomplete', 'cancel', 'active'];
 const MONITOR_SOURCES = ['parkdirect', 'times', 'sze'];
 
@@ -49,7 +50,7 @@ export default async function MonthlyPage({ searchParams }) {
   ]);
   // Daily Park Direct check (owner, 2026-12-23). Read apart, so the page still works before its migration runs.
   const [{ data: pdSet }, { data: runs }, { data: faults }, { data: mails }] = await Promise.all([
-    supabase.from('monthly_settings').select('pd_mail_mode, pd_dry_run, pd_run_requested_at').eq('id', 1).maybeSingle(),
+    supabase.from('monthly_settings').select('pd_mail_mode').eq('id', 1).maybeSingle(),
     supabase.from('parkdirect_runs').select('*').order('created_at', { ascending: false }).limit(1),
     supabase.from('parkdirect_faults').select('*').is('resolved_at', null).order('first_seen'),
     supabase.from('parkdirect_fault_mails').select('*').in('state', ['draft', 'sent']).order('created_at', { ascending: false }).limit(6),
@@ -58,7 +59,6 @@ export default async function MonthlyPage({ searchParams }) {
   const draft = (mails || []).find((m) => m.state === 'draft') || null;
   const sentMails = (mails || []).filter((m) => m.state === 'sent').slice(0, 5);
   const pdAuto = pdSet?.pd_mail_mode === 'auto';
-  const pdDry = pdSet?.pd_dry_run !== false;
   const panel = occ?.monthly_contracts ?? null;
   const N = t.notices;
   const list = cars || [];
@@ -86,6 +86,18 @@ export default async function MonthlyPage({ searchParams }) {
     .sort((a, b) => String(b.cancel_date || '').localeCompare(String(a.cancel_date || '')));
   // List 4: the Control Monitor list.
   const active = list.filter((c) => c.status === 'active' && MONITOR_SOURCES.includes(c.source)).sort((a, b) => (a.pass_no ?? 1e9) - (b.pass_no ?? 1e9));
+  // Control Monitor list, Park Direct rows with an open item (owner, 2026-12-23): red = the day it went into the
+  // email waiting for the button; yellow = the day the email asking it was last sent.
+  const askDate = new Map();
+  for (const f of faults || []) {
+    const cur = askDate.get(f.external_ref);
+    if (draft && f.draft_mail_id === draft.id) {
+      if (!cur?.red || f.drafted_at > cur.at) askDate.set(f.external_ref, { red: true, at: f.drafted_at });
+    } else if (!cur?.red && (f.reminded_at || f.asked_at)) {
+      const at = f.reminded_at || f.asked_at;
+      if (!cur || at > cur.at) askDate.set(f.external_ref, { red: false, at });
+    }
+  }
   const counts = { new: reqRows.length, incomplete: incomplete.length, cancel: cancels.length, active: active.length };
 
   const flagText = (f) => {
@@ -294,12 +306,12 @@ export default async function MonthlyPage({ searchParams }) {
                 {M.daily.last(`${jst(lastRun.created_at)}（${M.daily.kind[lastRun.kind] || lastRun.kind}）`)}
               </p>
               {lastRun.ok ? (
-                <p className="ok" style={{ marginTop: 0 }}>{M.daily.ok(lastRun.read_total ?? '—')}{lastRun.dry_run ? ` ${M.daily.dry}` : ''}</p>
+                <p className="ok" style={{ marginTop: 0 }}>{M.daily.ok(lastRun.read_total ?? '—')}</p>
               ) : (
                 <p className="alert is-error" role="alert">{M.daily.failed(lastRun.stage || '—', lastRun.error || '')}</p>
               )}
               {lastRun.ok && lastRun.detail && (
-                <details open={lastRun.dry_run}>
+                <details>
                   <summary>{M.daily.diffTitle}</summary>
                   <ul className="small">
                     {lastRun.detail.added?.length > 0 && <li>{M.daily.diff.added(lastRun.detail.added.map((x) => x.space).join('、'))}</li>}
@@ -316,16 +328,6 @@ export default async function MonthlyPage({ searchParams }) {
               )}
             </>
           )}
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-sm)', marginTop: 'var(--space-md)' }}>
-            <form action={requestPdRun}>
-              <SubmitButton className="btn btn-line">{M.daily.runNow}</SubmitButton>
-            </form>
-            <form action={setPdDryRun}>
-              <input type="hidden" name="dry" value={pdDry ? '0' : '1'} />
-              <SubmitButton className="btn btn-line" confirm={pdDry ? M.daily.endDryConfirm : undefined}>{pdDry ? M.daily.endDry : M.daily.backDry}</SubmitButton>
-            </form>
-          </div>
-          {pdSet?.pd_run_requested_at && (!lastRun || lastRun.created_at < pdSet.pd_run_requested_at) && <p className="small">{M.daily.runAsked}</p>}
         </div>
       )}
 
@@ -514,6 +516,7 @@ export default async function MonthlyPage({ searchParams }) {
                       const cells = [row.name, row.kana, row.passNo, row.passType, row.start, row.end, row.postal, row.address1, row.address2, row.phone, row.contractCode, row.division, row.office, row.cls, row.plateKana, row.number];
                       const keys = ['name', 'kana', 'passNo', null, 'start', 'end', null, null, null, null, 'contractCode', null, 'office', 'cls', 'plateKana', 'number'];
                       const lacks = MONITOR_REQUIRED.some((k) => row[k] === '' || row[k] === null);
+                      const ask = c.source === 'parkdirect' ? askDate.get(c.external_ref) : null;
                       return (
                         <tr key={c.id}>
                           {cells.map((v, i) => (
@@ -523,7 +526,11 @@ export default async function MonthlyPage({ searchParams }) {
                           ))}
                           <td data-label="">
                             {c.monitor_pending && <span className="pd-pill is-unpaid">{M.act.pending}</span>}
-                            {lacks && <span className="pd-pill is-overdue">{M.act.missing}</span>}
+                            {ask ? (
+                              <span className={`pd-pill ${ask.red ? 'is-overdue' : 'is-unpaid'}`}>{ask.red ? M.act.drafted(jstDay(ask.at)) : M.act.asked(jstDay(ask.at))}</span>
+                            ) : (
+                              lacks && <span className="pd-pill is-overdue">{M.act.missing}</span>
+                            )}
                           </td>
                         </tr>
                       );
