@@ -185,6 +185,8 @@ export default async function AdminPartner({ params, searchParams }) {
               <Row label={F.contact_name}>{p.contact_name}</Row>
               <Row label={F.postal_code}><span className="nowrap">{p.postal_code}</span></Row>
               <Row label={F.address}>{p.address}</Row>
+              {/* Billing address the applicant gave (owner, 2026-12-24 JST); approval keeps it for invoices */}
+              {p.billing_address && p.billing_address !== p.address && <Row label={O.company.fields.billing_address}>{p.billing_address}</Row>}
               {/* From the National Tax Agency check, read only (Jose 2026-12-22) */}
               {regAddr?.address && (
                 <Row label={A.reg.registered}>

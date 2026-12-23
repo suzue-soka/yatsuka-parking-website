@@ -12,6 +12,7 @@ import { FULL } from '@/lib/value-items';
 import SignSheet, { SignTicket, ticketName } from '@/components/SignSheet';
 import { parseRegNumber } from '@/lib/nta';
 import InvoiceEmailField from '@/components/InvoiceEmailField';
+import BillingAddressField from '@/components/BillingAddressField';
 import PostcodeInput from '@/components/PostcodeInput';
 import { postcodeText } from '@/lib/postcode';
 
@@ -410,6 +411,11 @@ export default function ApplyForm({ lang = 'ja', service = null, resubmit = null
             <p id="address-hint" className="small muted" style={{ margin: '4px 0 0' }}>{t.f.addressHint}</p>
           </div>
         </Field>
+        {/* Billing address, optional (owner, 2026-12-24 JST): printed on invoices instead of 所在地 */}
+        <div className="apply-row">
+          <span className="apply-spacer" aria-hidden="true" />
+          <BillingAddressField t={t.f} defaultValue={pre.billing_address} onChange={() => setTimeout(check)} />
+        </div>
         {/* The number for the public, shown on the information sheet; the business number only if different (owner, 2026-12-07) */}
         <Field id="public_phone" label={t.f.publicPhone} req t={t} changed={ch('public_phone')}>
           <div>
