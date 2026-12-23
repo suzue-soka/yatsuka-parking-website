@@ -82,7 +82,7 @@ export default async function MonthlyPage({ searchParams }) {
   // List 4: the Control Monitor list.
   const active = list.filter((c) => c.status === 'active' && MONITOR_SOURCES.includes(c.source)).sort((a, b) => (a.pass_no ?? 1e9) - (b.pass_no ?? 1e9));
   // Control Monitor list, Park Direct items asked from Park Direct (owner, 2026-12-23): the date shows in the cell
-  // whose information is missing or wrong, not one per row (owner, 2026-12-24). Red = the day it went into the
+  // whose information is missing or wrong, not one per row, and only the date, no other text (owner, 2026-12-24). Red = the day it went into the
   // email waiting for the button; yellow = the day the email asking it was last sent.
   const askDate = new Map(); // external_ref -> Map field -> { red, at }
   for (const f of faults || []) {
@@ -435,7 +435,7 @@ export default async function MonthlyPage({ searchParams }) {
                       else rowAsks.push(a); // no column for it in this table (e.g. the space number)
                     }
                     const pill = (a) => (
-                      <span className={`pd-pill ${a.red ? 'is-overdue' : 'is-unpaid'}`}>{a.red ? M.act.drafted(jstDay(a.at)) : M.act.asked(jstDay(a.at))}</span>
+                      <span className={`pd-pill ${a.red ? 'is-overdue' : 'is-unpaid'}`}>{jstDay(a.at)}</span>
                     );
                     return (
                       <tr key={c.id}>
