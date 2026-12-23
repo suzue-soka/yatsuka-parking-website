@@ -58,7 +58,7 @@ export async function loadCustomerList(prevState, formData) {
   const r = await applyCustomerList(createAdminClient(), { text, fileName: file.name, actor: who.claims.sub });
   if (r.error === 'header') return { error: E.header };
   if (r.error === 'empty') return { error: E.empty };
-  if (r.error === 'rows') return { error: E.rows(r.problems.slice(0, 20).map((p) => p.replace(/^(row|duplicate):/, '')).join('、')) };
+  if (r.error === 'rows') return { error: E.rows(r.problems.slice(0, 20).map((p) => p.replace(/^(row|duplicate|format):/, '')).join('、')) };
   if (r.error) return { error: E.save(r.message) };
   revalidatePath('/admin'); // the full-sign panel's monthly contracts follow the list (database trigger)
   revalidatePath('/admin/monthly');
@@ -132,17 +132,6 @@ export async function sendPdFaultMail(fd) {
   if (r.error === 'allCorrected') inc({ ok: 'pdMailNone' });
   if (r.error) inc({ err: r.error === 'send' ? 'pdMailSend' : 'pdMail' });
   inc({ ok: 'pdMailSent' });
-}
-
-export async function discardPdFaultMail(fd) {
-  const { claims } = await requireAdmin();
-  const id = Number(fd.get('id'));
-  if (!Number.isInteger(id)) inc({ err: 'pdMail' });
-  const db = createAdminClient();
-  await db.from('parkdirect_fault_mails').update({ state: 'discarded', decided_by: claims.sub, decided_at: new Date().toISOString() }).eq('id', id).eq('state', 'draft');
-  await db.from('parkdirect_faults').update({ drafted_at: null, draft_mail_id: null }).eq('draft_mail_id', id);
-  revalidatePath('/admin/monthly');
-  inc({ ok: 'pdMailDiscarded' });
 }
 
 export async function setPdMailMode(fd) {
