@@ -13,11 +13,11 @@ function file(rows) {
 const person = (app, role, extra = {}) => ({
   [COL.app]: app,
   [COL.role]: role,
-  [COL.kind]: '個人',
-  [COL.name]: '山田 太郎',
-  [COL.kana]: 'ヤマダ タロウ',
-  [COL.address]: '埼玉県草加市\n瀬崎1-1',
-  [COL.phoneMobile]: '090-0000-0000',
+  [COL.userKind]: '個人',
+  [COL.userName]: '山田 太郎',
+  [COL.userKana]: 'ヤマダ タロウ',
+  [COL.userAddress]: '埼玉県草加市\n瀬崎1-1',
+  [COL.userPhoneMobile]: '090-0000-0000',
   [COL.space]: '61',
   [COL.maker]: 'トヨタ',
   [COL.model]: 'カムリ',
@@ -59,11 +59,11 @@ test('one car per 契約者 row; other roles are not cars', () => {
   assert.equal(c.end_date, '2027-06-30');
 });
 
-test('corporate contract: company name and person in charge', () => {
-  const r = person('C3', '契約者', { [COL.kind]: '法人', [COL.name]: '', [COL.corp]: '株式会社テスト', [COL.corpKana]: 'テスト', [COL.person]: '佐藤' });
+test('company 利用者: the contact (担当者名), with no reading from the file (owner, 2026-12-23)', () => {
+  const r = person('C3', '契約者', { [COL.userKind]: '法人', [COL.userName]: '', [COL.userKana]: '', [COL.userCorp]: '株式会社テスト', [COL.userPerson]: '佐藤' });
   const { cars } = parseCustomerList(file([r]), '2026-12-01');
-  assert.equal(cars[0].customer_name, '株式会社テスト 佐藤');
-  assert.equal(cars[0].customer_kana, 'テスト');
+  assert.equal(cars[0].customer_name, '佐藤');
+  assert.equal(cars[0].customer_kana, null);
 });
 
 test('cancelled once 解約日 is today or earlier; before that active with the date kept', () => {

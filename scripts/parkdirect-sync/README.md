@@ -16,16 +16,14 @@ cancellation (owner, 2026-12-02). The emails hold no plate number, so the PC dow
    notices synced. If anything fails the notices stay pending and the next run tries again.
 
 Daily check (owner, 2026-12-23): once a day from 06:00 JST (the first run of the 15-minute task after 6:00), and
-also whenever a contract or cancellation email is pending or the admin presses "Run now" on
-`/admin/monthly?tab=incomplete`, the job reads the 利用顧客 (customers) tab of 拠点・駐車場管理 (every current
+also whenever a contract or cancellation email is pending, the job reads the 利用顧客 (customers) tab of 拠点・駐車場管理 (every current
 contract, with space, 区画管理番号, plate and term) and downloads one 顧客リスト出力 with 申込 ticked. Both go to
-`/api/parkdirect/daily`. The tab decides who is active; the export fills フリガナ, address, phone and 契約番号.
+`/api/parkdirect/daily`. The tab decides who is active; the export fills the 利用者 (user) name, フリガナ, address and phone, and 契約番号.
 Customers who switched from 鈴江 are in the export only as 申込者 rows (seen 2026-12-23: 61 on the tab = 33 契約者
 + 28 switched 申込者, joined by 区画管理番号). If the tab cannot be read whole or the site refuses the data, the
 list is left unchanged and admin@ gets an email; the daily check is tried once a day (`daily-tried.txt`). Copies:
 `csv\<time>_顧客リスト_….csv` and `csv\<time>_riyou-kokyaku.json`. Needs the migration
-`20261223000100_parkdirect_daily.sql`. The first runs are trial runs (nothing changes) until the admin ends trial
-mode on that page.
+`20261223000100_parkdirect_daily.sql` and `20261223000200_parkdirect_daily_fixes.sql`.
 
 Monthly transfer files (owner, 2026-12-06): the same job asks `/api/parkdirect/remittance` which
 送金明細 (transfer detail) files the site does not have yet (Park Direct issues the file of a month on
