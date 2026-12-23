@@ -17,7 +17,7 @@ import { discountText } from '@/lib/price-label';
 import { jstDate, jstDateTime, jstToday, yen, monthParam, shiftMonth } from '@/lib/dates';
 import YearPicker, { yearsFrom, pickYear } from '@/components/YearPicker';
 import { contractFor } from '@/lib/flat-fee';
-import { approveApplication, rejectApplication, addApplicationCall, resendInvite, putInService, confirmPayment, decideMachineRequest, resetPartnerMfa, sendAmanoOrder, resetUsageCheck, scheduleTermination, cancelTermination, sendAmanoDisable, terminatePartner } from '../../actions';
+import { approveApplication, rejectApplication, addApplicationCall, resendInvite, confirmPayment, decideMachineRequest, resetPartnerMfa, sendAmanoOrder, resetUsageCheck, scheduleTermination, cancelTermination, sendAmanoDisable, terminatePartner } from '../../actions';
 import { loanerText } from '@/lib/content/loaners';
 import PaySubmitButton from '@/components/PaySubmitButton';
 import FlatContractCard from './FlatContractCard';
@@ -165,7 +165,7 @@ export default async function AdminPartner({ params, searchParams }) {
       <p className="small">
         <Link className="tap" href="/admin/partners">{A.back}</Link>
       </p>
-      <Notice lang={lang} sp={sp} o={O} extra={{ invited: A.invited, warnPrefix: A.approvedNoInvite, storesSaved: A.storesSaved, reqDecided: A.reqDecided, reqNoMail: A.reqNoMail, mfaReset: A.mfaResetDone, mfaResetNoMail: A.mfaResetNoMail, rejectNoMail: A.rejectNoMail, fixSent: A.review.fixSent, fixNoMail: A.review.fixNoMail, resubSent: RT.sent, resubNoMail: RT.noMail, callSaved: A.calls.saved, serviceStarted: A.serviceStarted, usageReset: W.resetDone, termSaved: TM.saved, termCancelled: TM.cancelled, terminated: TM.done, regChecked: A.reg.checked, regBad: A.reg.bad, ...FT.saved }} />
+      <Notice lang={lang} sp={sp} o={O} extra={{ invited: A.invited, warnPrefix: A.approvedNoInvite, storesSaved: A.storesSaved, reqDecided: A.reqDecided, reqNoMail: A.reqNoMail, mfaReset: A.mfaResetDone, mfaResetNoMail: A.mfaResetNoMail, rejectNoMail: A.rejectNoMail, fixSent: A.review.fixSent, fixNoMail: A.review.fixNoMail, resubSent: RT.sent, resubNoMail: RT.noMail, callSaved: A.calls.saved, usageReset: W.resetDone, termSaved: TM.saved, termCancelled: TM.cancelled, terminated: TM.done, regChecked: A.reg.checked, regBad: A.reg.bad, ...FT.saved }} />
 
       <AmanoNotice sp={sp} A={A} />
 
@@ -430,21 +430,6 @@ export default async function AdminPartner({ params, searchParams }) {
                 <textarea id="note" name="note" maxLength={1000} style={{ minHeight: 60 }} />
                 <SubmitButton className="btn btn-danger" confirm={A.rejectConfirm}>
                   × {A.reject}
-                </SubmitButton>
-              </form>
-            </div>
-          )}
-
-          {/* The shop buys from Amano, so 鈴江 records the start of service by hand (owner, 2026-12-06) */}
-          {p.status === 'approved' && (
-            <div className="card">
-              <HelpTitle help={[W.serviceAuto, A.serviceHint]} style={{ marginTop: 0 }}>{A.serviceTitle}</HelpTitle>
-              <form action={putInService} className="form">
-                <input type="hidden" name="id" value={p.id} />
-                <label htmlFor="service_from">{A.serviceFrom}</label>
-                <input id="service_from" name="from" type="date" required defaultValue={jstToday()} style={{ maxWidth: 220 }} />
-                <SubmitButton className="btn btn-primary" confirm={A.serviceConfirm}>
-                  {A.serviceStart}
                 </SubmitButton>
               </form>
             </div>

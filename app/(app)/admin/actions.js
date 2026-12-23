@@ -418,24 +418,6 @@ export async function resetPartnerMfa(fd) {
   back(id, { ok: 'mfaReset' });
 }
 
-// The shop's machine has arrived from Amano and is in use (owner, 2026-12-06): approved → 利用中.
-// In the flow where the shop orders from Amano there is no shipment to record here, so nothing else set
-// this status; the home page logo box and "partner stores in service" count only shops in service.
-export async function putInService(fd) {
-  const { claims } = await requireAdmin();
-  const id = s(fd, 'id', 40);
-  const from = s(fd, 'from', 10);
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(from)) back(id, { err: 'date' });
-  const admin = createAdminClient();
-  const { data, error } = await admin.from('partners').update({ status: 'active', active_from: from }).eq('id', id).eq('status', 'approved').select('id');
-  if (error || !data?.length) back(id, { err: error?.message || 'not approved' });
-  await admin.from('audit_log').insert({ actor: claims.sub, action: 'put_in_service', entity: 'partner', entity_id: id, detail: { from } });
-  revalidatePath('/admin');
-  revalidatePath('/admin/partners');
-  revalidateHome();
-  back(id, { ok: 'serviceStarted' });
-}
-
 export async function closeInquiry(fd) {
   const { supabase } = await requireAdmin();
   const answer = s(fd, 'answer', 5000);
