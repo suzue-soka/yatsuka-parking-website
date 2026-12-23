@@ -2849,6 +2849,9 @@ th[aria-sort='descending'] a.th-sort::after { content: '\2060\00a0\2060▼'; col
 .car-filter .pd-filters button { min-height: 44px; }
 .adm-table tr.row-form { border-top: 0; }
 .adm-table tr.row-form td { padding-top: 0; padding-bottom: 14px; }
+.flat-add { margin-top: var(--space-xl); }
+.flat-add > summary { list-style: none; }
+.flat-add > summary::-webkit-details-marker { display: none; }
 .flat-pay { display: flex; flex-wrap: wrap; gap: var(--space-md); align-items: center; }
 .adm-table .c-x .flat-pay { display: flex; }
 .flat-pay input { min-height: 44px; width: 10em; padding: 0 10px; border: 1.5px solid var(--line-2); border-radius: var(--radius-md); font: inherit; }
