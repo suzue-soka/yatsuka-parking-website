@@ -31,6 +31,7 @@ import { jstToday } from '@/lib/dates';
 import { sendDisableMail, mailCopy } from '@/lib/termination';
 import { untilText } from '@/lib/resubmit-dates';
 import { linkable, linkAccount } from '@/lib/partner-account';
+import { createInvite, inviteUntilText } from '@/lib/partner-invite';
 
 const back = (id, params) => redirect(`/admin/partners/${id}?${new URLSearchParams(params)}`);
 const s = (fd, k, max = 300) => String(fd.get(k) ?? '').trim().slice(0, max);
@@ -43,8 +44,11 @@ async function origin() {
 }
 
 // Invite the partner's contact email to the portal and link the account to the partner.
-// The site sends its own invitation email with a one-time link (owner, 2026-12-06), so the shop reads the
-// next steps in it. If the link or the email cannot be made, Supabase's own invitation email goes out instead.
+// The site sends its own invitation email (owner, 2026-12-06), so the shop reads the next steps in it.
+// Its link is the site's own, valid for 7 days and used once (owner, 2026-12-23; lib/partner-invite.js):
+// Supabase's links last only as long as the project's email OTP expiry. generateLink is still called here,
+// only to create (or find) the account. If the link or the email cannot be made, Supabase's own invitation
+// email goes out instead.
 // Security audit findings 2, 7 and 8 (2026-12-16): an address that already belongs to an admin or to another
 // partner's account is refused before any email goes out; linking a new account removes the partner's earlier
 // accounts from it (public.link_partner_account).
@@ -52,26 +56,25 @@ async function invite(partner, actorId) {
   const admin = createAdminClient();
   const base = await origin();
   const redirectTo = `${base}/auth/callback?next=password`;
+  const lang = partner.applied_lang || 'ja';
   let user = null;
-  let link = null;
   try {
     let { data, error } = await admin.auth.admin.generateLink({ type: 'invite', email: partner.email, options: { redirectTo } });
-    // An address that already has a confirmed account cannot be invited again: send a password link.
+    // An address that already has a confirmed account cannot be invited again: it gets a password link.
     if (error) ({ data, error } = await admin.auth.admin.generateLink({ type: 'recovery', email: partner.email, options: { redirectTo } }));
-    const token = data?.properties?.hashed_token;
-    if (error || !token || !data.user) throw new Error(error?.message || 'no link');
-    const type = data.properties.verification_type === 'recovery' ? 'recovery' : 'invite';
+    if (error || !data?.user) throw new Error(error?.message || 'no account');
     user = data.user;
-    link = `${base}/auth/confirm?token_hash=${encodeURIComponent(token)}&type=${type}`;
   } catch (e) {
-    console.error('invitation link could not be made', e?.message);
+    console.error('invitation account could not be made', e?.message);
   }
   // Checked before any email goes out (audit findings 2 and 8).
   if (user) await linkable(admin, user.id, partner.id);
   let sent = false;
-  if (link) {
+  if (user) {
     try {
-      await sendMail({ to: partner.email, ...partnerInviteMail(partner.applied_lang || 'ja', { name: partner.name, url: link }) });
+      const { token, expiresAt } = await createInvite(admin, { userId: user.id, partnerId: partner.id, lang });
+      const url = `${base}/auth/invite?t=${encodeURIComponent(token)}`;
+      await sendMail({ to: partner.email, ...partnerInviteMail(lang, { name: partner.name, url, until: inviteUntilText(lang, expiresAt) }) });
       sent = true;
     } catch (e) {
       console.error('own invitation email failed, using the Supabase invitation', e?.message);
