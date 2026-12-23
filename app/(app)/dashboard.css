@@ -1090,6 +1090,7 @@ th[aria-sort='descending'] a.th-sort::after { content: '\2060\00a0\2060▼'; col
 }
 .logo-previews { display: flex; flex-wrap: wrap; gap: var(--space-md); margin: 0 0 var(--space-lg); }
 .logo-previews .store-logo { margin: 0; width: 160px; gap: var(--space-sm); }
+.logo-when { margin: 0 0 var(--space-lg); }
 
 /* PARTNER STORES: larger headline and button, framed benefits */
 #partners .band { padding: 30px 28px; }
