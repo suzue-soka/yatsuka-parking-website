@@ -37,16 +37,14 @@ export default async function Guide({ searchParams }) {
   if (!p) return <p className="section app-page">{T.portal.noPartner}</p>;
   const G = guideText(lang);
   const C = getContent(lang);
-  const R = G.report;
   const sp = await searchParams;
-  const { data: reports } = await supabase.from('machine_reports').select('*, machines(machine_code)').order('created_at', { ascending: false }).limit(50);
 
   return (
     <section className="section app-page pd-page">
       <PageTitle title={G.title} />
       <Notice sp={sp} o={O} lang={lang} detail={false} />
       <div className="grid" style={{ alignItems: 'start' }}>
-        <div className="card" style={(reports || []).length ? undefined : { gridColumn: '1 / -1' }}>
+        <div className="card" style={{ gridColumn: '1 / -1' }}>
           <p className="small" style={{ marginTop: 0 }}>
             {G.intro}
           </p>
@@ -85,45 +83,8 @@ export default async function Guide({ searchParams }) {
           })}
           <p className="small">{noBreak(G.contact)}</p>
         </div>
-        {/* The report form was removed (owner, 2026-11-30): repairs go through the AMS support centre. Reports sent
-            before that stay visible to the shop that sent them. */}
-        {(reports || []).length > 0 && (
-          <div className="card" id="report">
-            <h2 style={{ marginTop: 0 }}>{R.list}</h2>
-            {(reports || []).map((r) => (
-              <div
-                key={r.id}
-                style={{
-                  borderTop: '1px solid var(--line)',
-                  padding: '10px 0',
-                }}
-              >
-                <p className="small muted" style={{ margin: 0 }}>
-                  {r.happened_on} · <span className={r.status === 'confirmed' ? 'ok' : 'warn'}>{R.st[r.status]}</span>
-                </p>
-                <strong>
-                  {r.machines?.machine_code} · {R.kinds[r.kind]}
-                </strong>
-                {r.new_serial && (
-                  <p className="small" style={{ margin: 'var(--space-sm) 0 0' }}>
-                    {R.serial}：{r.new_serial}
-                  </p>
-                )}
-                {r.note && (
-                  <p className="small" style={{ whiteSpace: 'pre-wrap', margin: 'var(--space-sm) 0 0' }}>
-                    {r.note}
-                  </p>
-                )}
-                {r.admin_note && (
-                  <p className="small" style={{ whiteSpace: 'pre-wrap', margin: 'var(--space-sm) 0 0' }}>
-                    <strong>{R.reply}</strong>
-                    {r.admin_note}
-                  </p>
-                )}
-              </div>
-            ))}
-          </div>
-        )}
+        {/* The repair report form went on 2026-11-30 (repairs go through the AMS support centre) and its history
+            list on 2026-12-24 (owner: leftover). */}
       </div>
     </section>
   );
