@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readActiveRows, combine } from '../lib/parkdirect-daily.js';
 import { findFaults } from '../lib/parkdirect-faults.js';
-import { buildMail, faultLine, isDue } from '../lib/parkdirect-fault-mail.js';
+import { buildMail, faultText, isDue } from '../lib/parkdirect-fault-mail.js';
 import { planUpload, parseCustomerList, COL } from '../lib/parkdirect-customers.js';
 
 const car = (o) => ({
@@ -112,19 +112,29 @@ test('faults: missing, wrong and repeated plate, repeated space, end before star
   assert.ok(has('e', 'end', 'dates'));
 });
 
-test('email: two paragraphs, each item in one only; asked again every 2 days from the send date', () => {
+test('email: summary, a table for what the Control Monitor needs and one for the rest; new and unresolved', () => {
+  const cars = new Map([['PD 2', { contract_code: 'AB12CD34', plate_office: '春日部', plate_class: '', plate_kana: 'も', plate_number: '58' }]]);
   const m = buildMail([
-    { space_no: '12', field: 'plate', problem: 'missing' },
-    { space_no: '5', field: 'contractCode', problem: 'missing' },
-    { space_no: '7', field: 'start', problem: 'missing' },
-  ], { downloadedAt: '2026-12-23T21:05:00Z' });
-  assert.match(m.body, /12月24日に「顧客リスト出力」からダウンロードしたCSVで、次の情報が不足しています。\n\n・区画 5：契約番号が入っていません/);
-  const [first, second] = m.body.split('次の情報は、当駐車場のシステムが車両を月極契約として認識するために必要です。');
-  assert.match(first, /・区画 5：契約番号が入っていません/);
-  assert.doesNotMatch(first, /区画 12|区画 7/);
-  assert.match(second, /・区画 7：契約開始日が入っていません\n・区画 12：車両の登録番号（ナンバー）が入っていません/);
+    { external_ref: 'PD 1', space_no: '12', field: 'plate', problem: 'missing', first_seen: '2026-12-20T21:05:00Z', asked_at: '2026-12-21T01:00:00Z' },
+    { external_ref: 'PD 1', space_no: '12', field: 'contractCode', problem: 'missing', first_seen: '2026-12-20T21:05:00Z', asked_at: '2026-12-21T01:00:00Z' },
+    { external_ref: 'PD 2', space_no: '41', field: 'plate', problem: 'partial', first_seen: '2026-12-23T21:05:00Z' },
+    { external_ref: 'PD 3', space_no: '7', field: 'start', problem: 'missing', first_seen: '2026-12-23T21:05:00Z' },
+  ], { cars, downloadedAt: '2026-12-23T21:05:00Z', mode: 'manual', mailNo: 5 });
+  assert.equal(m.subject, '【自動通知・要対応】谷塚駅東口共同駐車場（NL-0001）｜契約データ不備：新規2件・未解消2件');
+  assert.deepEqual(m.counts, { contracts: 3, items: 4, fresh: 2, open: 2 });
+  assert.match(m.text, /・データ取得日時：2026年12月24日 06:05\n・対象契約数：3件\n・不備項目数：4件（新規 2件・未解消 2件）\n・通知番号：5/);
+  const [need, rest] = m.text.split('■ その他の項目（1件）');
+  assert.match(need, /■ 月極契約の認識に必要な項目（3件）/);
+  assert.match(need, /7｜—｜契約開始日未入力｜12\/24｜新規\n12｜—｜車両ナンバー未入力｜12\/21｜未解消\n41｜AB12CD34｜車両ナンバーの一部未入力（分類番号）｜12\/24｜新規/);
+  assert.match(rest, /12｜—｜契約番号未入力｜12\/21｜未解消/);
+  assert.match(m.text, /自動作成しています。/);
+  assert.match(m.html, /<table/);
+  assert.doesNotMatch(m.html, /PD 1/);
+  const auto = buildMail([{ external_ref: 'PD 1', space_no: '12', field: 'plate', problem: 'missing', asked_at: '2026-12-21T01:00:00Z' }], { mode: 'auto' });
+  assert.equal(auto.subject, '【自動リマインド】谷塚駅東口共同駐車場（NL-0001）｜契約データ不備：未解消1件');
+  assert.match(auto.text, /自動作成し、自動送信しています。/);
   assert.equal(buildMail([]), null);
-  assert.equal(faultLine({ space_no: '3', field: 'space', problem: 'duplicate' }), '・区画 3：同じ区画番号の契約がほかにもあります');
+  assert.equal(faultText({ field: 'space', problem: 'duplicate' }), '同じ区画番号の契約がほかにもあります');
   const now = new Date('2026-12-26T21:00:00Z'); // 12/27 06:00 JST
   assert.equal(isDue({}, now), true);
   assert.equal(isDue({ asked_at: '2026-12-25T01:00:00Z' }, now), true); // sent 12/25 JST
