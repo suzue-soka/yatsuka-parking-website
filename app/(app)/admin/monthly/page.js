@@ -82,7 +82,7 @@ export default async function MonthlyPage({ searchParams }) {
   // List 4: the Control Monitor list.
   const active = list.filter((c) => c.status === 'active' && MONITOR_SOURCES.includes(c.source)).sort((a, b) => (a.pass_no ?? 1e9) - (b.pass_no ?? 1e9));
   // Control Monitor list, Park Direct items asked from Park Direct (owner, 2026-12-23): the date shows in the cell
-  // whose information is missing or wrong, not one per row, and only the date, no other text (owner, 2026-12-24). Red = the day it went into the
+  // whose information is missing, not one per row, and only the date, no other text (owner, 2026-12-24). Red = the day it went into the
   // email waiting for the button; yellow = the day the email asking it was last sent.
   const askDate = new Map(); // external_ref -> Map field -> { red, at }
   for (const f of faults || []) {
@@ -429,7 +429,7 @@ export default async function MonthlyPage({ searchParams }) {
                       let cols = FIELD_COLS[field];
                       if (field === 'plate') {
                         const empty = PLATE_COLS.filter((i) => cells[i] === '');
-                        cols = empty.length ? empty : [15];
+                        cols = empty;
                       }
                       if (cols) cols.forEach((i) => cellAsk.set(i, a));
                       else rowAsks.push(a); // no column for it in this table (e.g. the space number)
@@ -437,11 +437,15 @@ export default async function MonthlyPage({ searchParams }) {
                     const pill = (a) => (
                       <span className={`pd-pill ${a.red ? 'is-overdue' : 'is-unpaid'}`}>{jstDay(a.at)}</span>
                     );
+                    // Missing and asked: the cell holds only the date, red until the email is sent, yellow once sent.
+                    // Data there: the data, no date, normal cell (owner, 2026-12-24).
+                    const dated = (i) => cellAsk.has(i) && (cells[i] === '' || cells[i] === null);
+                    const tdClass = (i, v) => dated(i) ? (cellAsk.get(i).red ? 'mc-gap' : 'mc-sent') : keys[i] && v === '' ? 'mc-gap' : undefined;
                     return (
                       <tr key={c.id}>
                         {cells.map((v, i) => (
-                          <td key={i} data-label={M.act.th[i]} style={i === 0 || i === 7 ? undefined : num} className={keys[i] && v === '' ? 'mc-gap' : undefined} data-sort={cellAsk.has(i) ? String(v ?? '') : undefined}>
-                            {cellAsk.has(i) ? pill(cellAsk.get(i)) : (v === '' && keys[i] ? '—' : v)}
+                          <td key={i} data-label={M.act.th[i]} style={i === 0 || i === 7 ? undefined : num} className={tdClass(i, v)}>
+                            {dated(i) ? jstDay(cellAsk.get(i).at) : v}
                           </td>
                         ))}
                         <td data-label="">

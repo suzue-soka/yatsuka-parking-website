@@ -3249,6 +3249,7 @@ html:has(.pd-shell.is-menu) { overflow: hidden; }
 .mc-flags .is-red::before { content: '● '; }
 .mc-flags .is-note { color: var(--color-warning); }
 .mc-monitor td.mc-gap { color: var(--color-destructive); background: var(--color-destructive-bg); }
+.mc-monitor td.mc-sent { color: var(--color-warning); background: var(--color-warning-bg); }
 .mc-monitor td, .mc-monitor th { font-size: var(--text-sm); }
 
 /* Times car share and 鈴江's own car: /fleet and /admin/monthly/fleet (owner, 2026-12-22) */
