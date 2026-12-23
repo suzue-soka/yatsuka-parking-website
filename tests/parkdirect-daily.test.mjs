@@ -117,7 +117,8 @@ test('email: two paragraphs, each item in one only; asked again every 2 days fro
     { space_no: '12', field: 'plate', problem: 'missing' },
     { space_no: '5', field: 'contractCode', problem: 'missing' },
     { space_no: '7', field: 'start', problem: 'missing' },
-  ]);
+  ], { downloadedAt: '2026-12-23T21:05:00Z' });
+  assert.match(m.body, /12月24日に「顧客リスト出力」からダウンロードしたCSVで、次の情報が不足しています。\n\n・区画 5：契約番号が入っていません/);
   const [first, second] = m.body.split('次の情報は、当駐車場のシステムが車両を月極契約として認識するために必要です。');
   assert.match(first, /・区画 5：契約番号が入っていません/);
   assert.doesNotMatch(first, /区画 12|区画 7/);
