@@ -106,6 +106,8 @@ export default async function Company({ searchParams }) {
                 </figure>
               )}
             </div>
+            {/* When the logo goes online (owner, 2026-12-24): the shop turns 利用中 at its first discount in the Parking Web data */}
+            {p.permission_a && p.status === 'approved' && <p className="small logo-when">{C.logoWhen}</p>}
             <form action={uploadLogo} className="form">
               <label htmlFor="logo-file">{C.logoFile}</label>
               <input id="logo-file" name="logo" type="file" accept="image/png,image/jpeg,image/webp" required />
