@@ -441,8 +441,7 @@ export default async function MonthlyPage({ searchParams }) {
                       <tr key={c.id}>
                         {cells.map((v, i) => (
                           <td key={i} data-label={M.act.th[i]} style={i === 0 || i === 7 ? undefined : num} className={keys[i] && v === '' ? 'mc-gap' : undefined} data-sort={cellAsk.has(i) ? String(v ?? '') : undefined}>
-                            {v === '' && keys[i] ? '—' : v}
-                            {cellAsk.has(i) && <div>{pill(cellAsk.get(i))}</div>}
+                            {cellAsk.has(i) ? (v === '' ? pill(cellAsk.get(i)) : <>{v}<div>{pill(cellAsk.get(i))}</div></>) : (v === '' && keys[i] ? '—' : v)}
                           </td>
                         ))}
                         <td data-label="">
