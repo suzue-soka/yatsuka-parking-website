@@ -405,7 +405,10 @@ export default function ApplyForm({ lang = 'ja', service = null, resubmit = null
           </div>
         </Field>
         <Field id="address" label={t.f.address} req t={t} changed={ch('address')}>
-          <input id="address" name="address" required maxLength={300} autoComplete="street-address" defaultValue={pre.address} />
+          <div>
+            <input id="address" name="address" required maxLength={300} autoComplete="street-address" defaultValue={pre.address} aria-describedby="address-hint" style={{ width: '100%' }} />
+            <p id="address-hint" className="small muted" style={{ margin: '4px 0 0' }}>{t.f.addressHint}</p>
+          </div>
         </Field>
         {/* The number for the public, shown on the information sheet; the business number only if different (owner, 2026-12-07) */}
         <Field id="public_phone" label={t.f.publicPhone} req t={t} changed={ch('public_phone')}>
