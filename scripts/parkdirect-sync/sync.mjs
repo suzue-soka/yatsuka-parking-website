@@ -7,6 +7,12 @@
 // each one the job opens the contract page linked in the email and sends its text to
 // /api/parkdirect/switch instead.
 //
+// Daily check (owner, 2026-12-23 "+++"): once a day from 06:00 JST, and whenever a contract or cancellation email
+// is pending or the admin pressed "Run now" on /admin/monthly, the job reads the 利用顧客 (customers) tab, which
+// decides who is active, and downloads one 顧客リスト出力 with 申込 ticked (switched customers are in it only as
+// 申込者 rows). Both go to /api/parkdirect/daily (lib/parkdirect-daily.js). If the run cannot finish, the site is
+// told and emails admin@; the list is then left as it was. The daily check is tried once a day; "Run now" repeats it.
+//
 // It also asks /api/parkdirect/remittance which monthly 送金明細 (transfer detail) files the website
 // does not have yet; those are downloaded from 送金明細ファイル一覧 and sent to the same address
 // (owner, 2026-12-06). For this alone Park Direct is contacted at most once a day.
@@ -17,7 +23,7 @@ import { chromium } from 'playwright';
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync, appendFileSync, existsSync, rmSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { login, exportCustomerList, downloadRemittances, contractPageText } from './park-direct-site.mjs';
+import { login, exportCustomerList, readActiveList, downloadRemittances, contractPageText } from './park-direct-site.mjs';
 
 const HOME = join(process.env.LOCALAPPDATA || '.', 'yatsuka-parkdirect');
 const LOG = join(HOME, 'sync.log');
@@ -27,6 +33,8 @@ const REMIT_TRIED = join(HOME, 'remittance-tried.txt'); // Japan date of the las
 // changed login page cannot cause a login attempt every 15 minutes (owner, 2026-12-06).
 const LOGIN_FAILED = join(HOME, 'login-failed.txt'); // time (ms) of the last failed login
 const LOGIN_WAIT_HOURS = 6;
+const DAILY_TRIED = join(HOME, 'daily-tried.txt'); // Japan date of the last daily check
+const DAILY_HOUR = 6; // 06:00 JST (owner, 2026-12-23)
 
 function log(msg) {
   const line = `${new Date().toLocaleString('sv-SE', { timeZone: 'Asia/Tokyo' })} ${msg}`;
@@ -39,6 +47,16 @@ function unprotect(encrypted) {
   const ps = `$s = ConvertTo-SecureString '${encrypted.replace(/'/g, "''")}'; ` +
     `[Runtime.InteropServices.Marshal]::PtrToStringBSTR([Runtime.InteropServices.Marshal]::SecureStringToBSTR($s))`;
   return execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', ps], { encoding: 'utf8' }).replace(/\r?\n$/, '');
+}
+
+/** Tell the site that the full read could not finish; the site records it and emails admin@. Never throws. */
+async function report(site, auth, body) {
+  try {
+    const r = await fetch(`${site}/api/parkdirect/daily`, { method: 'POST', headers: { ...auth, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    log(`failure reported -> HTTP ${r.status}`);
+  } catch (e) {
+    log(`failure not reported: ${e.message}`);
+  }
 }
 
 async function main() {
@@ -54,7 +72,7 @@ async function main() {
 
     const res = await fetch(`${site}/api/parkdirect/pending`, { headers: auth });
     if (res.status !== 200) throw new Error(`pending: HTTP ${res.status} ${(await res.text()).slice(0, 200)}`);
-    const { pending } = await res.json();
+    const { pending, runRequested } = await res.json();
 
     // Monthly transfer files the website is missing; tried once a day (Japan time).
     const today = new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10);
@@ -65,7 +83,12 @@ async function main() {
       if (rr.status === 200) ({ wanted } = await rr.json());
       else log(`remittance: HTTP ${rr.status} ${(await rr.text()).slice(0, 200)} (transfer files skipped)`);
     }
-    if (!pending.length && !wanted.length) return; // nothing to do: Park Direct is not contacted
+    const jstHour = new Date(Date.now() + 9 * 3600 * 1000).getUTCHours();
+    const dailyDue = jstHour >= DAILY_HOUR && !(existsSync(DAILY_TRIED) && readFileSync(DAILY_TRIED, 'utf8').trim() === today);
+    const listNotices = pending.filter((p) => p.kind !== 'switch');
+    const fullRead = dailyDue || Boolean(runRequested) || listNotices.length > 0;
+    const runKind = runRequested ? 'request' : dailyDue ? 'daily' : 'notice';
+    if (!pending.length && !wanted.length && !fullRead) return; // nothing to do: Park Direct is not contacted
     if (existsSync(LOGIN_FAILED)) {
       const failedAt = Number(readFileSync(LOGIN_FAILED, 'utf8').trim()) || 0;
       const waitMs = LOGIN_WAIT_HOURS * 3600 * 1000 - (Date.now() - failedAt);
@@ -77,6 +100,8 @@ async function main() {
     }
     // Counted as today's try before the login, so a failed login is not repeated for the transfer files.
     if (wanted.length) writeFileSync(REMIT_TRIED, today);
+    if (dailyDue) writeFileSync(DAILY_TRIED, today);
+    if (fullRead) log(`full read (${runKind})`);
     if (pending.length) log(`pending: ${pending.map((p) => `#${p.id} ${p.kind} 区画${p.space_no ?? '?'}`).join(', ')}`);
     if (wanted.length) log(`transfer files wanted: ${wanted.join(', ')}`);
 
@@ -85,10 +110,11 @@ async function main() {
     mkdirSync(keepDir, { recursive: true });
     const stamp = () => new Date().toISOString().replace(/[:.]/g, '-');
     const browser = await chromium.launch({ headless: true });
-    const listNotices = pending.filter((p) => p.kind !== 'switch');
     const switchNotices = pending.filter((p) => p.kind === 'switch');
     const switchPages = [];
     let customers = null;
+    let active = null;
+    let fullError = null; // { stage, error } reported to the site after the browser closes
     let remit = null;
     let remitError = null;
     try {
@@ -102,10 +128,27 @@ async function main() {
         await page.screenshot({ path: join(HOME, 'login-error.png'), fullPage: true }).catch(() => {});
         writeFileSync(LOGIN_FAILED, String(Date.now()));
         log(`Park Direct login failed; no new login for ${LOGIN_WAIT_HOURS} hours`);
+        if (fullRead) await report(site, auth, { ok: false, kind: runKind, stage: 'login', error: e.message });
         throw e;
       }
       rmSync(LOGIN_FAILED, { force: true });
-      if (listNotices.length) customers = await exportCustomerList(page);
+      if (fullRead) {
+        try {
+          active = await readActiveList(page);
+          log(`利用顧客: ${active.rows.length} of ${active.shownTotal} rows`);
+        } catch (e) {
+          fullError = { stage: 'list', error: e.message };
+          await page.screenshot({ path: join(HOME, 'list-error.png'), fullPage: true }).catch(() => {});
+        }
+        if (!fullError) {
+          try {
+            customers = await exportCustomerList(page, new Date(), { withApplications: true });
+          } catch (e) {
+            fullError = { stage: 'export', error: e.message };
+            await page.screenshot({ path: join(HOME, 'export-error.png'), fullPage: true }).catch(() => {});
+          }
+        }
+      }
       for (const n of switchNotices) {
         try {
           switchPages.push({ id: n.id, url: n.detail_url, text: await contractPageText(page, n.detail_url) });
@@ -126,15 +169,19 @@ async function main() {
     } finally {
       await browser.close();
     }
-    if (customers) {
+    if (fullError) {
+      log(`full read stopped (${fullError.stage}): ${fullError.error}`);
+      await report(site, auth, { ok: false, kind: runKind, ...fullError });
+    } else if (customers && active) {
       const { bytes, fileName } = customers;
       writeFileSync(join(keepDir, `${stamp()}_${fileName}`), bytes);
-      const up = await fetch(`${site}/api/parkdirect/ingest`, {
+      writeFileSync(join(keepDir, `${stamp()}_riyou-kokyaku.json`), JSON.stringify(active));
+      const up = await fetch(`${site}/api/parkdirect/daily`, {
         method: 'POST',
-        headers: { ...auth, 'Content-Type': 'text/csv', 'X-File-Name': encodeURIComponent(fileName), 'X-Notice-Ids': listNotices.map((p) => p.id).join(',') },
-        body: bytes,
+        headers: { ...auth, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ok: true, kind: runKind, fileName, csvBase64: bytes.toString('base64'), active, noticeIds: listNotices.map((p) => p.id) }),
       });
-      log(`${bytes.length} bytes -> HTTP ${up.status} ${(await up.text()).slice(0, 500)}`);
+      log(`daily ${active.rows.length} rows + ${bytes.length} bytes -> HTTP ${up.status} ${(await up.text()).slice(0, 500)}`);
     }
     for (const sp of switchPages) {
       writeFileSync(join(keepDir, `${stamp()}_switch-${sp.id}.txt`), sp.text);

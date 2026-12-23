@@ -12,6 +12,7 @@ import { applyCustomerList } from '@/lib/parkdirect-sync';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { getAppLang } from '@/lib/app-lang';
 import { parkDirectText } from '@/lib/content/parkdirect';
+import { sendFaultMail } from '@/lib/parkdirect-fault-mail';
 
 const MAX_BYTES = 1024 * 1024;
 
@@ -115,4 +116,62 @@ export async function applyCount() {
   revalidatePath('/admin');
   revalidatePath('/admin/monthly');
   to({ ok: 'applied', n: String(data) });
+}
+
+// Daily Park Direct check (owner, 2026-12-23): the email to Park Direct, its switch, the trial mode, "Run now".
+const inc = (params) => to({ tab: 'incomplete', ...params });
+
+export async function sendPdFaultMail(fd) {
+  const { claims } = await requireAdmin();
+  const id = Number(fd.get('id'));
+  if (!Number.isInteger(id)) inc({ err: 'pdMail' });
+  const db = createAdminClient();
+  const r = await sendFaultMail(db, id, claims.sub);
+  await db.from('audit_log').insert({ actor: claims.sub, action: 'send_parkdirect_fault_mail', entity: 'parkdirect_fault_mails', entity_id: String(id), detail: r });
+  revalidatePath('/admin/monthly');
+  if (r.error === 'allCorrected') inc({ ok: 'pdMailNone' });
+  if (r.error) inc({ err: r.error === 'send' ? 'pdMailSend' : 'pdMail' });
+  inc({ ok: 'pdMailSent' });
+}
+
+export async function discardPdFaultMail(fd) {
+  const { claims } = await requireAdmin();
+  const id = Number(fd.get('id'));
+  if (!Number.isInteger(id)) inc({ err: 'pdMail' });
+  const db = createAdminClient();
+  await db.from('parkdirect_fault_mails').update({ state: 'discarded', decided_by: claims.sub, decided_at: new Date().toISOString() }).eq('id', id).eq('state', 'draft');
+  revalidatePath('/admin/monthly');
+  inc({ ok: 'pdMailDiscarded' });
+}
+
+export async function setPdMailMode(fd) {
+  const { claims } = await requireAdmin();
+  const mode = fd.get('mode') === 'auto' ? 'auto' : 'manual';
+  const db = createAdminClient();
+  const { error } = await db.from('monthly_settings').update({ pd_mail_mode: mode, pd_mail_mode_changed_at: new Date().toISOString(), pd_mail_mode_changed_by: claims.sub }).eq('id', 1);
+  if (error) inc({ err: error.message.slice(0, 200) });
+  await db.from('audit_log').insert({ actor: claims.sub, action: 'set_parkdirect_mail_mode', entity: 'monthly_settings', entity_id: '1', detail: { mode } });
+  revalidatePath('/admin/monthly');
+  inc({ ok: 'pdMode' });
+}
+
+export async function setPdDryRun(fd) {
+  const { claims } = await requireAdmin();
+  const dry = fd.get('dry') === '1';
+  const db = createAdminClient();
+  const { error } = await db.from('monthly_settings').update({ pd_dry_run: dry, pd_dry_run_changed_at: new Date().toISOString(), pd_dry_run_changed_by: claims.sub }).eq('id', 1);
+  if (error) inc({ err: error.message.slice(0, 200) });
+  await db.from('audit_log').insert({ actor: claims.sub, action: 'set_parkdirect_dry_run', entity: 'monthly_settings', entity_id: '1', detail: { dry } });
+  revalidatePath('/admin/monthly');
+  inc({ ok: 'pdDry' });
+}
+
+export async function requestPdRun() {
+  const { claims } = await requireAdmin();
+  const db = createAdminClient();
+  const { error } = await db.from('monthly_settings').update({ pd_run_requested_at: new Date().toISOString() }).eq('id', 1);
+  if (error) inc({ err: error.message.slice(0, 200) });
+  await db.from('audit_log').insert({ actor: claims.sub, action: 'request_parkdirect_run', entity: 'monthly_settings', entity_id: '1', detail: {} });
+  revalidatePath('/admin/monthly');
+  inc({ ok: 'pdRun' });
 }
