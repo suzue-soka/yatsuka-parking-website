@@ -36,28 +36,29 @@ export default async function Terms() {
       <PageTitle title={R.title} />
       {flat && <FlatContractView c={flat} F={FP} T={T} billing />}
       <div className="grid" style={{ alignItems: 'start' }}>
+        {(current.length > 0 || !flat) && (
         <div className="card">
-          <h2 style={{ marginTop: 0 }}>{current.length ? R.yourDiscounts : R.requested}</h2>
-          <ul>
-            {current.length
-              ? current.map((s) => (
+          {/* The shop's buttons (Btn. IDs). The older 「お申し込みの割引」 list read requested_discounts, which the
+              application no longer fills (leftover removed, owner 2026-12-24). */}
+          {current.length > 0 && (
+            <>
+              <h2 style={{ marginTop: 0 }}>{R.yourDiscounts}</h2>
+              <ul>
+                {current.map((s) => (
                   <li key={s.store_no}>
                     {s.machine_no == null ? R.store(s.store_no) : R.button(s.machine_no, s.button)}：
                     {s.machine_no == null
                       ? priceLabel(T.yen(yen(dt(s.discount_code)?.yen)), P.discountLabel(dt(s.discount_code)?.hours))
                       : buttonValue(s, (v) => T.yen(yen(v)), R.full)}
                   </li>
-                ))
-              : (p.requested_discounts || []).map((c) => (
-                  <li key={c}>
-                    {priceLabel(T.yen(yen(dt(c)?.yen)), P.discountLabel(dt(c)?.hours))}
-                  </li>
                 ))}
-          </ul>
+              </ul>
+            </>
+          )}
           {/* Rule B (owner, 2026-11-30): replaces the volume-discount table. Not for flat-fee partners. */}
           {!flat && (
             <>
-              <h2>{P.billing.title}</h2>
+              <h2 style={current.length ? undefined : { marginTop: 0 }}>{P.billing.title}</h2>
               <ul>
                 {P.portalBilling.map((x) => (
                   <li key={x}>{x}</li>
@@ -66,6 +67,7 @@ export default async function Terms() {
             </>
           )}
         </div>
+        )}
         <div className="card">
           <h2 style={{ marginTop: 0 }}>{R.paymentTitle}</h2>
           <ul>
