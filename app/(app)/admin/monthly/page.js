@@ -5,7 +5,7 @@ import PageTitle from '@/components/portal/PageTitle';
 import SubmitButton from '@/components/SubmitButton';
 import SpaceFileForm from './SpaceFileForm';
 import CustomerListForm from './CustomerListForm';
-import { applyCount, setCarKana, setApprovalMode, approveRequest, sendPdFaultMail, discardPdFaultMail, setPdMailMode } from './actions';
+import { applyCount, setCarKana, setApprovalMode, approveRequest, sendPdFaultMail, setPdMailMode } from './actions';
 import TableSearch from '@/components/admin/TableSearch';
 import { plainError } from '@/lib/content/admin-ask';
 import { getAppLang } from '@/lib/app-lang';
@@ -49,15 +49,12 @@ export default async function MonthlyPage({ searchParams }) {
     flagContext(supabase),
   ]);
   // Daily Park Direct check (owner, 2026-12-23). Read apart, so the page still works before its migration runs.
-  const [{ data: pdSet }, { data: runs }, { data: faults }, { data: mails }] = await Promise.all([
+  const [{ data: pdSet }, { data: faults }, { data: drafts }] = await Promise.all([
     supabase.from('monthly_settings').select('pd_mail_mode').eq('id', 1).maybeSingle(),
-    supabase.from('parkdirect_runs').select('*').order('created_at', { ascending: false }).limit(1),
     supabase.from('parkdirect_faults').select('*').is('resolved_at', null).order('first_seen'),
-    supabase.from('parkdirect_fault_mails').select('*').in('state', ['draft', 'sent']).order('created_at', { ascending: false }).limit(6),
+    supabase.from('parkdirect_fault_mails').select('*').eq('state', 'draft').order('created_at', { ascending: false }).limit(1),
   ]);
-  const lastRun = runs?.[0] || null;
-  const draft = (mails || []).find((m) => m.state === 'draft') || null;
-  const sentMails = (mails || []).filter((m) => m.state === 'sent').slice(0, 5);
+  const draft = drafts?.[0] || null;
   const pdAuto = pdSet?.pd_mail_mode === 'auto';
   const panel = occ?.monthly_contracts ?? null;
   const N = t.notices;
@@ -297,42 +294,6 @@ export default async function MonthlyPage({ searchParams }) {
 
       {tab === 'incomplete' && (
         <div className="card">
-          <HelpTitle help={M.daily.help} style={{ marginTop: 0 }}>{M.daily.title}</HelpTitle>
-          {!lastRun ? (
-            <p>{M.daily.never}</p>
-          ) : (
-            <>
-              <p style={{ marginBottom: 'var(--space-sm)' }}>
-                {M.daily.last(`${jst(lastRun.created_at)}（${M.daily.kind[lastRun.kind] || lastRun.kind}）`)}
-              </p>
-              {lastRun.ok ? (
-                <p className="ok" style={{ marginTop: 0 }}>{M.daily.ok(lastRun.read_total ?? '—')}</p>
-              ) : (
-                <p className="alert is-error" role="alert">{M.daily.failed(lastRun.stage || '—', lastRun.error || '')}</p>
-              )}
-              {lastRun.ok && lastRun.detail && (
-                <details>
-                  <summary>{M.daily.diffTitle}</summary>
-                  <ul className="small">
-                    {lastRun.detail.added?.length > 0 && <li>{M.daily.diff.added(lastRun.detail.added.map((x) => x.space).join('、'))}</li>}
-                    {lastRun.detail.updated?.length > 0 && (
-                      <li>{M.daily.diff.updated(lastRun.detail.updated.map((x) => `${M.inc.th[0]} ${x.space}（${x.fields.join("・")}）`).join('、'))}</li>
-                    )}
-                    {['onListNoData', 'inFileNotOnList', 'storedNotOnList'].map((k) =>
-                      lastRun.detail[k]?.length ? <li key={k} className="warn">{M.daily.diff[k](lastRun.detail[k].join('、'))}</li> : null
-                    )}
-                    <li>{M.daily.diff.faults(lastRun.detail.faults?.length ?? 0)}</li>
-                    {!lastRun.detail.added?.length && !lastRun.detail.updated?.length && <li>{M.daily.diff.nothing}</li>}
-                  </ul>
-                </details>
-              )}
-            </>
-          )}
-        </div>
-      )}
-
-      {tab === 'incomplete' && (
-        <div className="card">
           <HelpTitle help={M.pdMail.help} style={{ marginTop: 0 }}>{M.pdMail.title}</HelpTitle>
           <div className="mc-mode">
             <h3 style={{ margin: 0 }}>{M.pdMail.mode.title}</h3>
@@ -357,58 +318,14 @@ export default async function MonthlyPage({ searchParams }) {
               <p style={{ margin: 'var(--space-sm) 0' }}>
                 {M.pdMail.subject}：<strong>{draft.subject}</strong>
               </p>
-              <pre lang="ja" style={{ whiteSpace: 'pre-wrap', fontFamily: 'inherit', margin: 0 }}>{draft.body}</pre>
+              <pre lang="ja" style={{ whiteSpace: 'pre-wrap', fontFamily: 'inherit', margin: 0, overflow: 'hidden' }}>{draft.body}</pre>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-sm)', marginTop: 'var(--space-md)' }}>
                 <form action={sendPdFaultMail}>
                   <input type="hidden" name="id" value={draft.id} />
                   <SubmitButton confirm={M.pdMail.sendConfirm}>{M.pdMail.send}</SubmitButton>
                 </form>
-                <form action={discardPdFaultMail}>
-                  <input type="hidden" name="id" value={draft.id} />
-                  <SubmitButton className="btn btn-line">{M.pdMail.discard}</SubmitButton>
-                </form>
               </div>
             </div>
-          )}
-          {faults?.length > 0 && (
-            <>
-              <h3>{M.pdMail.faultsTitle}</h3>
-              <div className="table-wrap">
-                <SortableTable><table className="adm-table">
-                  <thead>
-                    <tr>
-                      {M.pdMail.faultsTh.map((h) => (
-                        <th key={h}>{h}</th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {faults.map((f) => (
-                      <tr key={f.id}>
-                        <td style={num} data-label={M.pdMail.faultsTh[0]}>{f.space_no || ''}</td>
-                        <td data-label={M.pdMail.faultsTh[1]}>{M.pdMail.field[f.field] || f.field}</td>
-                        <td data-label={M.pdMail.faultsTh[2]}><span className="warn">{M.pdMail.problem[f.problem]}</span></td>
-                        <td style={num} data-label={M.pdMail.faultsTh[3]}>{jst(f.first_seen)}</td>
-                        <td data-label={M.pdMail.faultsTh[4]}>
-                          {f.reminded_at ? M.pdMail.reminded(jst(f.reminded_at)) : f.asked_at ? M.pdMail.asked(jst(f.asked_at)) : M.pdMail.notAsked}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table></SortableTable>
-              </div>
-            </>
-          )}
-          {sentMails.length > 0 && (
-            <details>
-              <summary>{M.pdMail.sent}</summary>
-              {sentMails.map((m) => (
-                <div key={m.id} className="small" style={{ marginTop: 'var(--space-sm)' }}>
-                  <strong>{M.pdMail.sentAt(jst(m.sent_at))}</strong>
-                  <pre lang="ja" style={{ whiteSpace: 'pre-wrap', fontFamily: 'inherit', margin: 0 }}>{m.body}</pre>
-                </div>
-              ))}
-            </details>
           )}
         </div>
       )}

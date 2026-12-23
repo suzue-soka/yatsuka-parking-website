@@ -138,14 +138,12 @@ async function main() {
           log(`利用顧客: ${active.rows.length} of ${active.shownTotal} rows`);
         } catch (e) {
           fullError = { stage: 'list', error: e.message };
-          await page.screenshot({ path: join(HOME, 'list-error.png'), fullPage: true }).catch(() => {});
         }
         if (!fullError) {
           try {
             customers = await exportCustomerList(page, new Date(), { withApplications: true });
           } catch (e) {
             fullError = { stage: 'export', error: e.message };
-            await page.screenshot({ path: join(HOME, 'export-error.png'), fullPage: true }).catch(() => {});
           }
         }
       }
@@ -175,7 +173,6 @@ async function main() {
     } else if (customers && active) {
       const { bytes, fileName } = customers;
       writeFileSync(join(keepDir, `${stamp()}_${fileName}`), bytes);
-      writeFileSync(join(keepDir, `${stamp()}_riyou-kokyaku.json`), JSON.stringify(active));
       const up = await fetch(`${site}/api/parkdirect/daily`, {
         method: 'POST',
         headers: { ...auth, 'Content-Type': 'application/json' },
