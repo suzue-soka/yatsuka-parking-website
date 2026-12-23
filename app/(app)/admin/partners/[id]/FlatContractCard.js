@@ -17,6 +17,60 @@ export default function FlatContractCard({ p, contracts, accounts, rows = [], sp
   const Y = (n) => T.yen(yen(n));
   const bySpaces = edit ? edit.spaces != null : false;
   const inline = { marginRight: 6 };
+  const form = (
+    <form action={saveFlatContract} className="form" style={{ marginTop: 'var(--space-xl)' }} key={edit?.id ?? 'new'}>
+      {edit && <h3 style={{ margin: 0 }}>{F.editTitle}</h3>}
+      <input type="hidden" name="id" value={p.id} />
+      {edit && <input type="hidden" name="contract" value={edit.id} />}
+      <label htmlFor="ff_from">{F.from}</label>
+      <input id="ff_from" name="from" type="month" required defaultValue={toMonthInput(edit?.from_month)} />
+      <label htmlFor="ff_to">{F.to}</label>
+      <input id="ff_to" name="to" type="month" defaultValue={toMonthInput(edit?.to_month)} />
+      {/* Automatic renewal (owner, 2026-12-16; contract Art. 7-2): on by default for a new contract */}
+      <Switch name="auto_renew" defaultChecked={edit ? !!edit.auto_renew : true} yes={D.yes} no={D.no}>{F.autoRenew}</Switch>
+      <p className="small muted" style={{ margin: 0 }}>{F.renewHelp}</p>
+      <label htmlFor="ff_notice">{F.noticeMonths}</label>
+      <input id="ff_notice" name="notice_months" type="number" min={1} max={12} step={1} required defaultValue={edit?.notice_months ?? 3} />
+      <label htmlFor="ff_notice_on">{F.endNoticeOn}</label>
+      <input id="ff_notice_on" name="end_notice_on" type="date" defaultValue={edit?.end_notice_on ?? ''} />
+      <label htmlFor="ff_notice_by">{F.endNoticeBy}</label>
+      <select id="ff_notice_by" name="end_notice_by" defaultValue={edit?.end_notice_by ?? ''}>
+        <option value="">—</option>
+        <option value="suzue">{F.by.suzue}</option>
+        <option value="partner">{F.by.partner}</option>
+      </select>
+      <fieldset style={{ border: 0, padding: 0, margin: 0 }}>
+        <legend>{F.kind}</legend>
+        <label className="check">
+          <input type="radio" name="kind" value="fixed" defaultChecked={!bySpaces} />
+          {F.kindFixed}
+        </label>
+        <label className="check">
+          <input type="radio" name="kind" value="spaces" defaultChecked={bySpaces} />
+          {F.kindSpaces}
+        </label>
+      </fieldset>
+      <label htmlFor="ff_monthly">{F.monthly}</label>
+      <input id="ff_monthly" name="monthly_yen" type="number" min={1} step={1} defaultValue={edit?.monthly_yen ?? ''} />
+      <label htmlFor="ff_spaces">{F.spaces}</label>
+      <input id="ff_spaces" name="spaces" type="number" min={1} step={1} defaultValue={edit?.spaces ?? ''} />
+      <label htmlFor="ff_unit">{F.unit}</label>
+      <input id="ff_unit" name="unit_yen" type="number" min={1} step={1} defaultValue={edit?.unit_yen ?? ''} />
+      <p className="small muted" style={{ margin: 0 }}>{F.taxNote}</p>
+      <Switch name="show_usage" defaultChecked={!!edit?.show_usage} yes={D.yes} no={D.no}>{F.showUsage}</Switch>
+      <label htmlFor="ff_note">{F.note}</label>
+      <input id="ff_note" name="note" type="text" maxLength={500} defaultValue={edit?.note ?? ''} />
+      {edit && <p className="small muted" style={{ margin: 0 }}>{F.changeNote}</p>}
+      <div style={{ display: 'flex', gap: 'var(--space-md)', flexWrap: 'wrap' }}>
+        <SubmitButton className="btn btn-primary">{edit ? F.update : F.save}</SubmitButton>
+        {edit && (
+          <Link className="btn btn-line" href={`/admin/partners/${p.id}#flat`}>
+            {F.cancelEdit}
+          </Link>
+        )}
+      </div>
+    </form>
+  );
   return (
     <div className="card" id="flat" style={{ marginBottom: 'var(--space-xl)' }}>
       <HelpTitle help={F.intro} style={{ marginTop: 0 }}>{F.title}</HelpTitle>
@@ -152,58 +206,13 @@ export default function FlatContractCard({ p, contracts, accounts, rows = [], sp
         </>
       )}
 
-      <form action={saveFlatContract} className="form" style={{ marginTop: 'var(--space-xl)' }} key={edit?.id ?? 'new'}>
-        <h3 style={{ margin: 0 }}>{edit ? F.editTitle : F.addTitle}</h3>
-        <input type="hidden" name="id" value={p.id} />
-        {edit && <input type="hidden" name="contract" value={edit.id} />}
-        <label htmlFor="ff_from">{F.from}</label>
-        <input id="ff_from" name="from" type="month" required defaultValue={toMonthInput(edit?.from_month)} />
-        <label htmlFor="ff_to">{F.to}</label>
-        <input id="ff_to" name="to" type="month" defaultValue={toMonthInput(edit?.to_month)} />
-        {/* Automatic renewal (owner, 2026-12-16; contract Art. 7-2): on by default for a new contract */}
-        <Switch name="auto_renew" defaultChecked={edit ? !!edit.auto_renew : true} yes={D.yes} no={D.no}>{F.autoRenew}</Switch>
-        <p className="small muted" style={{ margin: 0 }}>{F.renewHelp}</p>
-        <label htmlFor="ff_notice">{F.noticeMonths}</label>
-        <input id="ff_notice" name="notice_months" type="number" min={1} max={12} step={1} required defaultValue={edit?.notice_months ?? 3} />
-        <label htmlFor="ff_notice_on">{F.endNoticeOn}</label>
-        <input id="ff_notice_on" name="end_notice_on" type="date" defaultValue={edit?.end_notice_on ?? ''} />
-        <label htmlFor="ff_notice_by">{F.endNoticeBy}</label>
-        <select id="ff_notice_by" name="end_notice_by" defaultValue={edit?.end_notice_by ?? ''}>
-          <option value="">—</option>
-          <option value="suzue">{F.by.suzue}</option>
-          <option value="partner">{F.by.partner}</option>
-        </select>
-        <fieldset style={{ border: 0, padding: 0, margin: 0 }}>
-          <legend>{F.kind}</legend>
-          <label className="check">
-            <input type="radio" name="kind" value="fixed" defaultChecked={!bySpaces} />
-            {F.kindFixed}
-          </label>
-          <label className="check">
-            <input type="radio" name="kind" value="spaces" defaultChecked={bySpaces} />
-            {F.kindSpaces}
-          </label>
-        </fieldset>
-        <label htmlFor="ff_monthly">{F.monthly}</label>
-        <input id="ff_monthly" name="monthly_yen" type="number" min={1} step={1} defaultValue={edit?.monthly_yen ?? ''} />
-        <label htmlFor="ff_spaces">{F.spaces}</label>
-        <input id="ff_spaces" name="spaces" type="number" min={1} step={1} defaultValue={edit?.spaces ?? ''} />
-        <label htmlFor="ff_unit">{F.unit}</label>
-        <input id="ff_unit" name="unit_yen" type="number" min={1} step={1} defaultValue={edit?.unit_yen ?? ''} />
-        <p className="small muted" style={{ margin: 0 }}>{F.taxNote}</p>
-        <Switch name="show_usage" defaultChecked={!!edit?.show_usage} yes={D.yes} no={D.no}>{F.showUsage}</Switch>
-        <label htmlFor="ff_note">{F.note}</label>
-        <input id="ff_note" name="note" type="text" maxLength={500} defaultValue={edit?.note ?? ''} />
-        {edit && <p className="small muted" style={{ margin: 0 }}>{F.changeNote}</p>}
-        <div style={{ display: 'flex', gap: 'var(--space-md)', flexWrap: 'wrap' }}>
-          <SubmitButton className="btn btn-primary">{edit ? F.update : F.save}</SubmitButton>
-          {edit && (
-            <Link className="btn btn-line" href={`/admin/partners/${p.id}#flat`}>
-              {F.cancelEdit}
-            </Link>
-          )}
-        </div>
-      </form>
+      {/* Add form closed behind a button (owner, 2026-12-23); the Edit link still opens the form as before */}
+      {edit ? form : (
+        <details className="flat-add">
+          <summary className="btn btn-line">{F.addTitle}</summary>
+          {form}
+        </details>
+      )}
 
       {contracts.length > 0 && (
         <form action={inviteFlatPartner} className="form" style={{ marginTop: 'var(--space-xl)', marginBottom: 0 }}>
