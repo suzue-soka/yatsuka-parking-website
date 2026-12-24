@@ -12,7 +12,7 @@
 // decides who is active, and downloads one 顧客リスト出力 with 申込 ticked (switched customers are in it only as
 // 申込者 rows). Both go to /api/parkdirect/daily (lib/parkdirect-daily.js). If the run cannot finish, the site is
 // told and emails admin@; the list is then left as it was. The daily check is tried once a day; when the site gives
-// no answer to the data, it is tried again at the next start (owner, 2026-12-24).
+// no answer to the data, it is tried once more at the next start (owner, 2026-12-24).
 //
 // It also asks /api/parkdirect/remittance which monthly 送金明細 (transfer detail) files the website
 // does not have yet; those are downloaded from 送金明細ファイル一覧 and sent to the same address
@@ -35,6 +35,7 @@ const REMIT_TRIED = join(HOME, 'remittance-tried.txt'); // Japan date of the las
 const LOGIN_FAILED = join(HOME, 'login-failed.txt'); // time (ms) of the last failed login
 const LOGIN_WAIT_HOURS = 6;
 const DAILY_TRIED = join(HOME, 'daily-tried.txt'); // Japan date of the last daily check
+const DAILY_RETRIED = join(HOME, 'daily-retried.txt'); // Japan date of the last second try
 const DAILY_HOUR = 6; // 06:00 JST (owner, 2026-12-23)
 
 function log(msg) {
@@ -182,10 +183,15 @@ async function main() {
         });
         log(`daily ${active.rows.length} rows + ${bytes.length} bytes -> HTTP ${up.status} ${(await up.text()).slice(0, 500)}`);
       } catch (e) {
-        // No answer from the site: the next start of the job (15 minutes later) does the daily check again.
+        // No answer from the site: the next start of the job (15 minutes later) does the daily check again, once a day.
         if (runKind === 'daily') {
-          rmSync(DAILY_TRIED, { force: true });
-          log('no answer from the site: the daily check is tried again at the next start');
+          if (existsSync(DAILY_RETRIED) && readFileSync(DAILY_RETRIED, 'utf8').trim() === today) {
+            log('no answer from the site to the second try: the next daily check is tomorrow');
+          } else {
+            writeFileSync(DAILY_RETRIED, today);
+            rmSync(DAILY_TRIED, { force: true });
+            log('no answer from the site: the daily check is tried again at the next start');
+          }
         }
         throw e;
       }
