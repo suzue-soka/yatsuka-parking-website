@@ -330,7 +330,7 @@ export function proposedSign(saved, entries) {
 export default function SignSheet({ lang, entries, edits, setEdits, logo = null, wanted = false }) {
   const t = programText(lang);
   const s = t.sign;
-  const { saved, dirty, kind, who } = useSim();
+  const { saved, dirty, kind, who, open, close } = useSim();
   const ready = saved && !dirty;
   // A hotel's card (owner, 2026-12-22): 「ご宿泊のお客様」, the price per night and check-in/out, typed below;
   // no price is proposed
@@ -338,8 +338,9 @@ export default function SignSheet({ lang, entries, edits, setEdits, logo = null,
   // Free or paid parking for the guests, one required choice; paid asks the price per night (owner, 2026-12-22)
   const stay = edits.stay ?? '';
   const night = String(edits.night ?? '');
-  const checkIn = String(edits.checkIn ?? '');
-  const checkOut = String(edits.checkOut ?? '');
+  // Check-in and checkout are typed once, in step 1 of the simulator (owner, 2026-12-24)
+  const checkIn = hotel ? open : '';
+  const checkOut = hotel ? close : '';
   const stayHours = [checkIn && `チェックイン ${checkIn}`, checkOut && `チェックアウト ${checkOut}`].filter(Boolean).join('\n');
   const proposal = { ...proposedSign(ready ? saved : null, entries), ...(hotel && stayHours ? { hours: stayHours } : {}) };
   const value = (k) => edits[k] ?? proposal[k];
@@ -388,14 +389,8 @@ export default function SignSheet({ lang, entries, edits, setEdits, logo = null,
               </span>
             )}
           </div>
-          <div className="form">
-            <label htmlFor="sign_check_in">{s.checkIn}</label>
-            <input id="sign_check_in" name="sign_check_in" type="time" step={300} value={checkIn} onChange={(e) => setEdits({ ...edits, checkIn: e.target.value, hours: undefined })} />
-          </div>
-          <div className="form">
-            <label htmlFor="sign_check_out">{s.checkOut}</label>
-            <input id="sign_check_out" name="sign_check_out" type="time" step={300} value={checkOut} onChange={(e) => setEdits({ ...edits, checkOut: e.target.value, hours: undefined })} />
-          </div>
+          <input type="hidden" name="sign_check_in" value={checkIn} />
+          <input type="hidden" name="sign_check_out" value={checkOut} />
         </div>
       )}
       <div className="sign-pair sign-map-pair">

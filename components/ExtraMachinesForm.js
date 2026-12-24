@@ -7,8 +7,7 @@
 import { useState } from 'react';
 import SubmitButton from '@/components/SubmitButton';
 import { nearSteps } from '@/components/PartnerSim';
-import { valueChoices, hotelStays, FULL, MAX_MACHINES } from '@/lib/value-items';
-import { parseTime, hoursForValue } from '@/lib/partner-rate';
+import { valueChoices, hotelStays, labelHours, FULL, MAX_MACHINES } from '@/lib/value-items';
 import { applyValuesText } from '@/lib/content/apply-values';
 import { getContent } from '@/lib/content';
 
@@ -22,14 +21,13 @@ export default function ExtraMachinesForm({ action, lang = 'ja', open, close, de
   const [count, setCount] = useState(1);
   const [items, setItems] = useState(() => Array.from({ length: MAX_MACHINES }, () => [first, second]));
   const [all, setAll] = useState(false);
-  const start = parseTime(open);
   // A hotel's stays read 「1泊（3,000円）」 (owner, 2026-12-24)
   const stays = hotel ? hotelStays(open, close) : [];
   const label = (v) => {
     if (v === FULL) return t.full;
     const stay = stays.find((x) => x.value === v);
     const yenText = c.yen(v.toLocaleString('ja-JP'));
-    return stay ? t.stayValue(stay.nights, yenText) : t.hoursValue(...hoursForValue(start, v), yenText);
+    return stay ? t.stayValue(stay.nights, yenText) : t.amountValue(yenText, labelHours(open, v));
   };
   const setValue = (i, j, raw) => {
     const v = raw === '' ? '' : raw === FULL ? FULL : Number(raw);
