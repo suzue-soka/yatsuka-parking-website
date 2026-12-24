@@ -36,10 +36,11 @@ test('duplicates by corporate / invoice number, with the date and reason of a re
 });
 
 test('settings flags follow the simulator suggestion', () => {
-  // 10:00-20:00, a 1-hour visit needs 1時間 and a 3-hour visit 3時間 (time tickets, owner 2026-12-24); 5 hours also 3時間
+  // 10:00-20:00, a 1-hour visit needs 1時間 and a 3-hour visit 3時間 (time tickets, owner 2026-12-24); 5 hours 1,200円
   const types = [{ h: '1', n: '50' }, { h: '3', n: '20' }];
   assert.deepEqual(neededValues('10:00', '20:00', types), ['t1', 't3']);
-  assert.deepEqual(neededValues('10:00', '20:00', [{ h: '5', n: '5' }]), ['t3']);
+  assert.deepEqual(neededValues('10:00', '20:00', [{ h: '5', n: '5' }]), [1200]);
+  assert.deepEqual(neededValues('10:00', '20:00', [{ h: '0', n: '5', all: true }]), [1200]);
   // A fixed amount needs the value the shop chose, or 1時間 (owner, 2026-12-15 / 2026-12-24)
   assert.deepEqual(neededValues('10:00', '20:00', [{ h: '1', n: '240', basis: 'fixed', pick: 't2' }, { h: '1', n: '9', basis: 'fixed', pick: null }]), ['t2', 't1']);
   assert.deepEqual(settingsFlags('10:00', '20:00', types, [{ values: ['t1', 't3'] }]), { above: [], full: false, machines: null });

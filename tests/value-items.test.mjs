@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { windowFee, stayFee, minutesForValue } from '../lib/partner-rate.js';
-import { valueItems, hasValues, itemLabel, valueChoices, valueYen, valueRank, parseValue } from '../lib/value-items.js';
+import { valueItems, hasValues, itemLabel, valueChoices, valueYen, valueRank, parseValue, longCover, longCovers } from '../lib/value-items.js';
 
 const fd = (o) => ({ get: (k) => (k in o ? o[k] : null) });
 
@@ -162,4 +162,16 @@ test('time tickets in the Amano email, the shop emails and the map sign card (ow
   assert.equal(machineLines('en', [{ values: ['t2'] }])[0], 'Button 1 2 hours');
   assert.equal(discountText('t3'), '3時間分の駐車料金を割引');
   assert.equal(discountText(1400), '1,400円割引');
+});
+
+test('a visit longer than 3 hours gets 1,200円, which the shop may then choose (owner, 2026-12-24)', () => {
+  assert.equal(longCover('10:00', '19:00', 180), null);
+  assert.equal(longCover('10:00', '19:00', 240), 1200);
+  assert.equal(longCover('10:00', '19:00', 13 * 60), 1200);
+  assert.deepEqual(longCovers('10:00', '19:00', [{ h: '1' }, { h: '5' }, { h: '2', basis: 'fixed' }]), [1200]);
+  assert.deepEqual(longCovers('10:00', '19:00', [{ h: '1', all: true }]), [1200]);
+  assert.deepEqual(longCovers('10:00', '12:00', [{ h: '1', all: true }]), []);
+  const base = { open_time: '10:00', close_time: '19:00', count: '1', v_0_0: '1200' };
+  assert.equal(valueItems({ get: (k) => (k in base ? base[k] : null) }), null);
+  assert.deepEqual(valueItems({ get: (k) => (k in base ? base[k] : null) }, { extra: longCovers('10:00', '19:00', [{ h: '4' }]) }).items, [{ values: [1200] }]);
 });
