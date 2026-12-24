@@ -7,7 +7,7 @@
 import { useState } from 'react';
 import SubmitButton from '@/components/SubmitButton';
 import { nearSteps } from '@/components/PartnerSim';
-import { valueSteps, FULL, MAX_MACHINES } from '@/lib/value-items';
+import { valueSteps, FULL, MAX_MACHINES, isTime, parseValue, timeLabel } from '@/lib/value-items';
 import { parseTime, hoursForValue } from '@/lib/partner-rate';
 import { applyValuesText } from '@/lib/content/apply-values';
 import { getContent } from '@/lib/content';
@@ -23,9 +23,10 @@ export default function ExtraMachinesForm({ action, lang = 'ja', open, close, de
   const [items, setItems] = useState(() => Array.from({ length: MAX_MACHINES }, () => [first, second]));
   const [all, setAll] = useState(false);
   const start = parseTime(open);
-  const label = (v) => (v === FULL ? t.full : t.hoursValue(...hoursForValue(start, v), c.yen(v.toLocaleString('ja-JP'))));
+  // 1, 2 or 3 hours, or an amount above 1,200円 (owner, 2026-12-24)
+  const label = (v) => (v === FULL ? t.full : isTime(v) ? timeLabel(v, lang) : t.hoursValue(...hoursForValue(start, v), c.yen(v.toLocaleString('ja-JP'))));
   const setValue = (i, j, raw) => {
-    const v = raw === '' ? '' : raw === FULL ? FULL : Number(raw);
+    const v = raw === '' ? '' : parseValue(raw);
     setItems(items.map((row, k) => (k === i ? (j === 0 ? [v, row[1]] : [row[0], v]) : row)));
   };
   const options = (i, j) => (all ? steps : nearSteps(steps, first, second, items[i][j]));

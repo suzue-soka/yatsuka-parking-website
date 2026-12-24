@@ -329,7 +329,7 @@ export default async function Portal() {
               {settings.map((m, i) => (
                 <li key={i}>
                   <span>{B.orderForm.machine.replace('{n}', i + 1)}</span>
-                  <span className="num">{itemLabel(m, (v) => T.yen(yen(v)), (c) => discountText(T, c), applyValuesText(lang).full)}</span>
+                  <span className="num">{itemLabel(m, (v) => T.yen(yen(v)), (c) => discountText(T, c), applyValuesText(lang).full, lang)}</span>
                 </li>
               ))}
             </ul>

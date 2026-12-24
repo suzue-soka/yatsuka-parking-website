@@ -96,7 +96,7 @@ export default async function PartnerUsage({ searchParams }) {
                         .map((s) =>
                           s.machine_no == null
                             ? `${s.store_no}：${T.yen(yen(s.discount_types?.unit_yen))}${s.note ? `（${s.note}）` : ''}` /* price per validation (owner, 2026-11-16) */
-                            : `${two(s.store_no)}：${buttonValue(s, (v) => T.yen(yen(v)), L.register.full)}`,
+                            : `${two(s.store_no)}：${buttonValue(s, (v) => T.yen(yen(v)), L.register.full, null, lang)}`,
                         )
                         .join(' / ')}
                       {(p.loans || []).map((l) => (

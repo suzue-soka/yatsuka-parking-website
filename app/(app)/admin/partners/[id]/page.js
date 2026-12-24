@@ -1,4 +1,4 @@
-import { itemLabel } from '@/lib/value-items';
+import { itemLabel, valueText } from '@/lib/value-items';
 import { billingPostcode } from '@/lib/postcode';
 import { applyValuesText } from '@/lib/content/apply-values';
 import SubmitButton from '@/components/SubmitButton';
@@ -140,13 +140,13 @@ export default async function AdminPartner({ params, searchParams }) {
   const afterUse = (afterRows || []).filter((r) => r.partner_id === id);
   const valueIssues = (valueRows || []).filter((r) => r.partner_id === id);
   const amanoResult = (r) => (r.result === 'sent' ? W.amanoSent : r.result === 'unset' ? W.amanoUnset : `${W.amanoFailed}：${r.error || ''}`);
-  const yenText = (v) => (v === 'full' ? A.btnFull : T.yen(Number(v).toLocaleString('ja-JP')));
+  const yenText = (v) => valueText(v, (n) => T.yen(n.toLocaleString('ja-JP')), A.btnFull, lang);
   // Machines with their two Btn. IDs (given at approval; owner, 2026-12-06), and the numbers from before.
   const btnMachines = machinesOf(stores);
   const oldStores = (stores || []).filter((s) => s.machine_no == null);
-  const btnText = (b) => `${A.btn(two(b.store_no))}：${buttonValue(b, (v) => T.yen(v.toLocaleString('ja-JP')), A.btnFull, A.btnUnused)}`;
+  const btnText = (b) => `${A.btn(two(b.store_no))}：${buttonValue(b, (v) => T.yen(v.toLocaleString('ja-JP')), A.btnFull, A.btnUnused, lang)}`;
   const itemsText = (items) =>
-    (items || []).map((m, i) => `${B.orderForm.machine.replace('{n}', i + 1)}：${itemLabel(m, (v) => T.yen(v.toLocaleString('ja-JP')), label)}`);
+    (items || []).map((m, i) => `${B.orderForm.machine.replace('{n}', i + 1)}：${itemLabel(m, (v) => T.yen(v.toLocaleString('ja-JP')), label, A.btnFull, lang)}`);
   const label = (code) => discountText(T, code);
   // Every invoice waiting for payment, oldest first.
   const unpaidList = (invoices || [])

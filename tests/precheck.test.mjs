@@ -36,17 +36,19 @@ test('duplicates by corporate / invoice number, with the date and reason of a re
 });
 
 test('settings flags follow the simulator suggestion', () => {
-  // 10:00-20:00, a 1-hour visit needs 400円 and a 3-hour visit 1,200円
+  // 10:00-20:00, a 1-hour visit needs 1 hour and a 3-hour visit 3 hours (time tickets, owner 2026-12-24)
   const types = [{ h: '1', n: '50' }, { h: '3', n: '20' }];
-  assert.deepEqual(neededValues('10:00', '20:00', types), [400, 1200]);
+  assert.deepEqual(neededValues('10:00', '20:00', types), ['h1', 'h3']);
   // A fixed amount needs the value the shop chose, or the smallest one (owner, 2026-12-15)
-  assert.deepEqual(neededValues('10:00', '20:00', [{ h: '1', n: '240', basis: 'fixed', pick: 800 }, { h: '1', n: '9', basis: 'fixed', pick: null }]), [800, 400]);
-  assert.deepEqual(settingsFlags('10:00', '20:00', types, [{ values: [400, 1200] }]), { above: [], full: false, machines: null });
-  const odd = settingsFlags('10:00', '20:00', types, [{ values: [400, 1600] }, { values: ['full'] }]);
+  assert.deepEqual(neededValues('10:00', '20:00', [{ h: '1', n: '240', basis: 'fixed', pick: 'h2' }, { h: '1', n: '9', basis: 'fixed', pick: null }]), ['h2', 'h1']);
+  assert.deepEqual(settingsFlags('10:00', '20:00', types, [{ values: ['h1', 'h3'] }]), { above: [], full: false, machines: null });
+  // 1,200円 set by Suzue in admin is above what a 3-hour visit needs
+  assert.deepEqual(settingsFlags('10:00', '20:00', types, [{ values: ['h1', 1200] }]).above, [1200]);
+  const odd = settingsFlags('10:00', '20:00', types, [{ values: ['h1', 1600] }, { values: ['full'] }]);
   assert.deepEqual(odd.above, [1600]);
   assert.equal(odd.full, true);
   assert.deepEqual(odd.machines, { have: 2, need: 1 });
-  assert.equal(settingsFlags('10:00', '20:00', null, [{ values: [400] }]), null);
+  assert.equal(settingsFlags('10:00', '20:00', null, [{ values: ['h1'] }]), null);
 });
 
 test('a hotel choosing 全額無料 is not flagged (owner, 2026-12-22: offered to every hotel)', () => {

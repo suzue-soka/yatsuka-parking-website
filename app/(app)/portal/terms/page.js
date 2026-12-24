@@ -49,7 +49,7 @@ export default async function Terms() {
                     {s.machine_no == null ? R.store(s.store_no) : R.button(s.machine_no, s.button)}：
                     {s.machine_no == null
                       ? priceLabel(T.yen(yen(dt(s.discount_code)?.yen)), P.discountLabel(dt(s.discount_code)?.hours))
-                      : buttonValue(s, (v) => T.yen(yen(v)), R.full)}
+                      : buttonValue(s, (v) => T.yen(yen(v)), R.full, null, lang)}
                   </li>
                 ))}
               </ul>

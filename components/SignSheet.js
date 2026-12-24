@@ -13,7 +13,7 @@ import { OTHER_LINE } from '@/lib/content/card-lines';
 import { programText } from '@/lib/content/program';
 import { applyValuesText } from '@/lib/content/apply-values';
 import { scheduleText, closedDaysText } from '@/lib/schedule';
-import { FULL } from '@/lib/value-items';
+import { FULL, isTime, timeLabel, byValue } from '@/lib/value-items';
 import { websiteUrl } from '@/lib/sign-card';
 import { fitLogo } from '@/lib/logo-fit';
 import { benefitItems, condLines, conditionText, discountText, emWidth, hoursLines, hoursRows, hoursSize, offerSizes, fitSize } from '@/lib/sign-card';
@@ -268,7 +268,8 @@ function TicketSample({ s, name, setName, value, cut = false, title }) {
     setDate(`${now.getFullYear()}/${p2(now.getMonth() + 1)}/${p2(now.getDate())}　${p2(now.getHours())}:${p2(now.getMinutes())}`);
   }, []);
   // ⑥ is the amount in yen (owner, 2026-12-11: 「割引金額 … 円 not time」); 全額割引 for the full fee
-  const discount = value == null ? '' : value === FULL ? s.ticketFull : `${Number(value).toLocaleString('ja-JP')}円`;
+  // A time ticket shows its hours (owner, 2026-12-24); what Amano's machine prints for it is not verified
+  const discount = value == null ? '' : value === FULL ? s.ticketFull : isTime(value) ? timeLabel(value) : `${Number(value).toLocaleString('ja-JP')}円`;
   return (
     <div className="ticket-wrap">
       <p className="ticket-title">{title ?? s.ticketTitle}</p>
@@ -306,7 +307,7 @@ export const SIGN_FIELDS = ['name', 'line', 'phone', 'hours', 'closed'];
  */
 export function benefitText(saved, s) {
   if (!saved) return '';
-  const values = [...new Set(saved.machines.flat().filter((v) => v != null))].sort((a, b) => (a === FULL ? 1 : b === FULL ? -1 : a - b));
+  const values = [...new Set(saved.machines.flat().filter((v) => v != null))].sort(byValue);
   const buy = new Map(Array.isArray(saved.buys) ? saved.buys : []);
   const frees = new Set(Array.isArray(saved.frees) ? saved.frees : []);
   return values.map((v) => (buy.get(v) ? conditionText(buy.get(v)) : '') + (v === FULL || frees.has(v) ? s.free : discountText(v))).join('／');

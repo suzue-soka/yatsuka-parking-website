@@ -89,7 +89,7 @@ function Fields({ id, lang, fields, R, sheet }) {
 
 export default function ApplicationEdit({ id, lang, fields, sim, R, sheet = null }) {
   return (
-    <SimProvider initial={sim} withCategory autoSave>
+    <SimProvider initial={sim} withCategory autoSave admin>
       <Fields id={id} lang={lang} fields={fields} R={R} sheet={sheet} />
     </SimProvider>
   );
