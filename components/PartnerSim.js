@@ -7,7 +7,7 @@
 import { Fragment, createContext, useContext, useEffect, useState } from 'react';
 import { stayFee, parseTime, windowFee, hoursForValue } from '@/lib/partner-rate';
 import { FREE_MINUTES } from '@/lib/fees';
-import { valueChoices, FULL, FULL_SUGGEST_ABOVE, MAX_MACHINES, isTime, timeHours, parseValue, valueRank, valueYen } from '@/lib/value-items';
+import { valueChoices, FULL, FULL_SUGGEST_ABOVE, MAX_MACHINES, isTime, timeHours, parseValue, valueRank, valueYen, longCover, longCovers } from '@/lib/value-items';
 import { parsePaperQty } from '@/lib/paper-order';
 import { SITE } from '@/lib/site';
 import { applyValuesText } from '@/lib/content/apply-values';
@@ -130,7 +130,8 @@ export function SimProvider({ children, initial, persist, withCategory = false, 
   const total = windowFee(open, close);
   // 1時間, 2時間, 3時間, then the amounts above 1,200円 (owner, 2026-12-24); the amounts follow the real fee hour
   // by hour from opening (owner, 2026-12-02), no fixed maximum (2026-12-03)
-  const steps = valueChoices(open, close, { admin, extra: extraValues });
+  // A visit pattern longer than 3 hours gets 1,200円 (owner, 2026-12-24), so that amount becomes a choice
+  const steps = valueChoices(open, close, { admin, extra: [...(extraValues || []), ...longCovers(open, close, types)] });
   const ready = steps.length > 0;
   const start = parseTime(open);
   const windowMin = ready ? (parseTime(close) - start + 1440) % 1440 || 1440 : 0;
@@ -151,11 +152,10 @@ export function SimProvider({ children, initial, persist, withCategory = false, 
     // A visit inside the free time costs nothing, so it needs no button
     const free = minutes > 0 && minutes <= FREE_MINUTES;
     const cost = ready && minutes > 0 && !free ? stayFee(start, minutes) : 0;
-    // The time ticket of the visit's hours (owner, 2026-12-24): 1時間, 2時間 or 3時間; a longer visit also gets
-    // 3時間, and the customer pays the hours after it. 全額無料 when the visit costs more than 8,400円 (hotels,
-    // owner 2026-12-02/22).
+    // The time ticket of the visit's hours (owner, 2026-12-24): 1時間, 2時間 or 3時間; a longer visit gets
+    // 1,200円 (owner, 2026-12-24). 全額無料 when the visit costs more than 8,400円 (hotels, owner 2026-12-02/22).
     const hours = Math.ceil(minutes / 60);
-    const cover = cost > 0 ? `t${Math.min(Math.max(hours, 1), 3)}` : 0;
+    const cover = cost > 0 ? (hours > 3 ? longCover(open, close, minutes) : `t${Math.max(hours, 1)}`) : 0;
     const suggested = hotel && cost > FULL_SUGGEST_ABOVE ? FULL : cover;
     const value = (ty.pick === FULL && hotel) || (ty.pick != null && ty.pick !== FULL && steps.includes(ty.pick)) ? ty.pick : suggested;
     // Above the suggestion (owner, 2026-12-06: warn, do not block) the most the shop can pay per customer is
