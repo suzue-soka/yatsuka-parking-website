@@ -14,7 +14,7 @@ import { getContent } from '@/lib/content';
 import { CATEGORIES } from '@/lib/program-data';
 import { cardLines, CLINIC_WHO } from '@/lib/content/card-lines';
 import { programText } from '@/lib/content/program';
-import { FULL, isTime, timeHours } from '@/lib/value-items';
+import { FULL } from '@/lib/value-items';
 import { parseTime } from '@/lib/partner-rate';
 
 // Site palette only (owner, 2026-12-07): navy, orange, their light tints, white
@@ -805,7 +805,7 @@ function OneMachine({ index, last, many, lang }) {
                 {title}
               </text>
               <text x={b.lx + 11} y="43" textAnchor="middle">
-                {values[j] === FULL ? t.full : isTime(values[j]) ? t.timeTicket(timeHours(values[j])) : yen(values[j])}
+                {values[j] === FULL ? t.full : yen(values[j])}
               </text>
             </g>
           );

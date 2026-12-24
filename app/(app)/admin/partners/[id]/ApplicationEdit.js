@@ -89,7 +89,6 @@ function Fields({ id, lang, fields, R, sheet }) {
 
 export default function ApplicationEdit({ id, lang, fields, sim, R, sheet = null }) {
   return (
-    // Suzue can set any amount, 1,200円 included (owner, 2026-12-24)
     <SimProvider initial={sim} withCategory autoSave admin>
       <Fields id={id} lang={lang} fields={fields} R={R} sheet={sheet} />
     </SimProvider>

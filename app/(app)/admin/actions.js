@@ -1,7 +1,7 @@
 'use server';
 
 import { headers } from 'next/headers';
-import { itemLabel, isTime, timeHours } from '@/lib/value-items';
+import { itemLabel } from '@/lib/value-items';
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { requireAdmin } from '@/lib/admin-guard';
@@ -132,8 +132,7 @@ async function amanoMail(supabase, partnerId, requestId) {
     const items = req?.items || [];
     if (!p || !items.length) throw new Error('no approved machine request');
     const T = appText('ja');
-    // A time ticket reads 3時間 (owner, 2026-12-24: 「店No.4 3時間」)
-    const yenText = (v) => (v === 'full' ? '全額無料' : isTime(v) ? `${timeHours(v)}時間` : T.yen(Number(v).toLocaleString('ja-JP')));
+    const yenText = (v) => (v === 'full' ? '全額無料' : T.yen(Number(v).toLocaleString('ja-JP')));
     // Each button with its 店No. (the Btn. ID given at approval; owner, 2026-12-06). An order lists the
     // machines of that request; a settings change lists the shop's machines with the values after the change.
     const { data: btnRows } = await supabase.from('store_numbers').select('store_no, machine_no, button, value, valid_to, request_id').eq('partner_id', partnerId).not('machine_no', 'is', null);
@@ -247,7 +246,7 @@ export async function requestResubmission(fd) {
   }
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(fields.email)) back(id, { err: 'email' });
   if (!postcodeDigits(fields.postal_code)) back(id, { err: 'postal_code' });
-  // Suzue may set any amount, 1,200円 included (owner, 2026-12-24)
+  // Suzue may set any amount (owner, 2026-12-24)
   const service = readService(fd, fields.category, { admin: true });
   if (service.error) back(id, { err: service.error });
   const sim = { ...service.simState, category: fields.category };
@@ -386,7 +385,7 @@ export async function decideMachineRequest(fd) {
     const mail = requestApprovedMail(lang, {
       name: p.name,
       code: p.partner_code,
-      lines: r.items.map((m) => itemLabel(m, (v) => T.yen(v.toLocaleString('ja-JP')), (c) => discountText(T, c), undefined, applyValuesText(lang).timeTicket)),
+      lines: r.items.map((m) => itemLabel(m, (v) => T.yen(v.toLocaleString('ja-JP')), (c) => discountText(T, c))),
       portalUrl: `${await origin()}/portal/billing`,
       change: r.kind === 'change',
     });
