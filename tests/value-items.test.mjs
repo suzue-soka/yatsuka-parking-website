@@ -80,9 +80,11 @@ test('cost estimate: customers × validation value; value from a daytime duratio
 
 test('values above the opening-hours fee (hotel case, owner 2026-12-02)', async () => {
   const { coveredMinutes } = await import('../lib/partner-rate.js');
-  const r = valueItems(fd({ open_time: '15:00', close_time: '11:00', count: '1', v_0_0: '3200', v_0_1: '8400' }), { hotel: true });
+  const r = valueItems(fd({ open_time: '15:00', close_time: '11:00', count: '1', v_0_0: '3000', v_0_1: '8400' }), { hotel: true });
   assert.equal(r.total, 3000); // 1,200 + 600 + 1,200
-  assert.deepEqual(r.items, [{ values: [3200, 8400] }]);
+  assert.deepEqual(r.items, [{ values: [3000, 8400] }]);
+  // hotels choose 1泊〜4泊, 1週間〜4週間 (owner, 2026-12-24): 3,200円 is not one of them
+  assert.equal(valueItems(fd({ open_time: '15:00', close_time: '11:00', count: '1', v_0_0: '3200' }), { hotel: true }), null);
   const from15 = 15 * 60;
   assert.equal(coveredMinutes(from15, 1200), 7 * 60); // until 22:00 (day maximum)
   assert.equal(coveredMinutes(from15, 1600), 11 * 60); // night 100円/60分 → until 02:00
@@ -159,8 +161,8 @@ test('time tickets in the Amano email, the shop emails and the map sign card (ow
   const { machineLines } = await import('../lib/content/mail.js');
   const { discountText } = await import('../lib/sign-card.js');
   assert.equal(amanoMachineLine({ buttons: [{ store_no: 4, value: 't3' }, { store_no: 5, value: null }] }), '店No.04：3時間、店No.05：未使用');
-  assert.equal(machineLines('ja', [{ values: ['t1', 1300] }])[0], 'ボタン1 1時間、ボタン2 1,300円');
-  assert.equal(machineLines('en', [{ values: ['t2'] }])[0], 'Button 1 2 hours');
+  assert.equal(machineLines('ja', [{ values: ['t1', 1300] }])[0], 'ボタン1 1時間無料、ボタン2 1,300円');
+  assert.equal(machineLines('en', [{ values: ['t2'] }])[0], 'Button 1 2 hours free');
   assert.equal(discountText('t3'), '3時間分の駐車料金を割引');
   assert.equal(discountText(1400), '1,400円割引');
 });
@@ -185,4 +187,10 @@ test('shops choose amounts up to 1,800円; hotels and the admin correction go hi
   assert.ok(yen({ hotel: true }).some((v) => v > 1800));
   assert.ok(yen({ admin: true }).some((v) => v > 1800));
   assert.ok(yen({ extra: [2600] }).includes(2600));
+});
+
+test('hotel stays from check-in to checkout (owner, 2026-12-24)', async () => {
+  const { hotelStays } = await import('../lib/value-items.js');
+  assert.deepEqual(hotelStays('15:00', '11:00').map((x) => x.value), [3000, 4800, 6600, 8400, 13800, 26400, 39000, 51600]);
+  assert.deepEqual(valueChoices('15:00', '11:00', { hotel: true }).slice(3), [3000, 4800, 6600, 8400, 13800, 26400, 39000, 51600]);
 });
