@@ -180,6 +180,7 @@ export default async function AdminPartner({ params, searchParams }) {
               </Row>
               <Row label={F.partner_code}>{p.partner_code}</Row>
               <Row label={F.name}>{p.name}</Row>
+              {p.company_name && <Row label={F.company_name}>{p.company_name}</Row>}
               <Row label={F.category}>{P.categories[p.category] || p.category}</Row>
               <Row label={F.representative}>{p.representative}</Row>
               <Row label={F.contact_name}>{p.contact_name}</Row>
