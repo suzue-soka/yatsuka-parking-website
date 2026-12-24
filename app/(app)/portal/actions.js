@@ -47,6 +47,7 @@ export async function requestChange(fd) {
   const postal = s(fd, 'postal_code', 10);
   if (postal && !postcodeDigits(postal)) go('/portal/company', { err: 'postal' });
   // The billing address has its own postcode (owner, 2026-12-24 JST); compared with the one invoices print
+  // (billingPostcode, Claude's fallback rule)
   const billingPostal = s(fd, 'billing_postal_code', 10);
   if (billingPostal && !postcodeDigits(billingPostal)) go('/portal/company', { err: 'postal' });
   const value = (k) => (k === 'postal_code' ? normalizePostcode(postal) || '' : k === 'billing_postal_code' ? normalizePostcode(billingPostal) || '' : s(fd, k, 300));
