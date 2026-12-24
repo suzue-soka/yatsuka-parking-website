@@ -9,7 +9,6 @@ import { useState } from 'react';
 import SubmitButton from '@/components/SubmitButton';
 import { nearSteps } from '@/components/PartnerSim';
 import { valueChoices, FULL, MAX_MACHINES, isTime, timeHours, parseValue } from '@/lib/value-items';
-import { parseTime, hoursForValue } from '@/lib/partner-rate';
 import { applyValuesText } from '@/lib/content/apply-values';
 import { getContent } from '@/lib/content';
 
@@ -23,8 +22,7 @@ export default function ExtraMachinesForm({ action, lang = 'ja', open, close, de
   const [count, setCount] = useState(1);
   const [items, setItems] = useState(() => Array.from({ length: MAX_MACHINES }, () => [first, second]));
   const [all, setAll] = useState(false);
-  const start = parseTime(open);
-  const label = (v) => (v === FULL ? t.full : isTime(v) ? t.timeTicket(timeHours(v)) : t.hoursValue(...hoursForValue(start, v), c.yen(v.toLocaleString('ja-JP'))));
+  const label = (v) => (v === FULL ? t.full : isTime(v) ? t.timeTicket(timeHours(v)) : c.yen(v.toLocaleString('ja-JP')));
   const setValue = (i, j, raw) => {
     const v = raw === '' ? '' : parseValue(raw);
     setItems(items.map((row, k) => (k === i ? (j === 0 ? [v, row[1]] : [row[0], v]) : row)));

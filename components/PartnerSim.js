@@ -5,7 +5,7 @@
 // application form further down reads the same entries, so the shop types them once.
 // Validation values follow the parking fee hour by hour from opening (owner, 2026-12-02).
 import { Fragment, createContext, useContext, useEffect, useState } from 'react';
-import { stayFee, parseTime, windowFee, hoursForValue } from '@/lib/partner-rate';
+import { stayFee, parseTime, windowFee } from '@/lib/partner-rate';
 import { FREE_MINUTES } from '@/lib/fees';
 import { valueChoices, FULL, FULL_SUGGEST_ABOVE, MAX_MACHINES, isTime, timeHours, parseValue, valueRank, valueYen, longCover, longCovers } from '@/lib/value-items';
 import { parsePaperQty } from '@/lib/paper-order';
@@ -157,7 +157,9 @@ export function SimProvider({ children, initial, persist, withCategory = false, 
     const hours = Math.ceil(minutes / 60);
     const cover = cost > 0 ? (hours > 3 ? longCover(open, close, minutes) : `t${Math.max(hours, 1)}`) : 0;
     const suggested = hotel && cost > FULL_SUGGEST_ABOVE ? FULL : cover;
-    const value = (ty.pick === FULL && hotel) || (ty.pick != null && ty.pick !== FULL && steps.includes(ty.pick)) ? ty.pick : suggested;
+    // Choices of the visit (owner, 2026-12-24): up to 3 hours only 1時間, 2時間, 3時間; a longer visit only amounts
+    const choices = steps.filter((v) => (hours <= 3 ? isTime(v) : !isTime(v)));
+    const value = (ty.pick === FULL && hotel) || (ty.pick != null && ty.pick !== FULL && choices.includes(ty.pick)) ? ty.pick : suggested;
     // Above the suggestion (owner, 2026-12-06: warn, do not block) the most the shop can pay per customer is
     // the value itself; otherwise at most the value and never more than the fee of the visit
     const over = value !== FULL && suggested !== FULL && valueRank(value) > valueRank(suggested);
@@ -168,7 +170,7 @@ export function SimProvider({ children, initial, persist, withCategory = false, 
     const th = timeHours(value);
     const rest = cost <= 0 || value === FULL || over ? 0 : th ? (minutes > th * 60 ? stayFee(start + th * 60, minutes - th * 60) : 0) : Math.max(cost - per, 0);
     const done = (cost > 0 || (ready && free)) && Number.isInteger(n) && n >= 1 && n <= 99999;
-    return { ...ty, minutes, count: n, cost, cover, free, suggested, value, per, rest, over, done, total: done ? n * per : 0 };
+    return { ...ty, minutes, count: n, cost, cover, free, suggested, value, per, rest, over, done, choices, total: done ? n * per : 0 };
   });
   // Every period entered must be complete (days and both times) before the settings can be saved
   const filled = ready && Boolean(schedule) && rows.every((r) => r.done) && rows.some((r) => !r.free);
@@ -297,13 +299,11 @@ export function SimProvider({ children, initial, persist, withCategory = false, 
 
 export const useSim = () => useContext(Sim);
 
-/** "1時間（400円）", or "3〜12時間（1,200円）" when several hours cost the same (owner, 2026-12-06: hours first). */
+/** 「2時間」 for a time ticket, 「1,300円」 for an amount, with no hours (owner, 2026-12-24). */
 function useValueLabel(lang) {
   const yen = useYen(lang);
   const t = applyValuesText(lang);
-  const s = useSim();
-  const start = parseTime(s.open);
-  return (v) => (v === FULL ? t.full : isTime(v) ? t.timeTicket(timeHours(v)) : t.hoursValue(...hoursForValue(start, v), yen(v)));
+  return (v) => (v === FULL ? t.full : isTime(v) ? t.timeTicket(timeHours(v)) : yen(v));
 }
 
 /** Drawing of one QR discount ticket machine: which button is used for what, and which stays unused. */
@@ -604,7 +604,7 @@ export function Simulator({ lang = 'ja', machines = true, apply = false, chips =
                               {lang === 'en' ? `: ${t.buttonValue}` : `：${t.buttonValue}`}
                             </>
                           );
-                          const opts = [...(s.allValues ? s.steps : nearSteps(s.steps, r.cover, r.value)), ...(r.fixed || !s.hotel ? [] : [FULL])];
+                          const opts = [...(r.fixed ? (s.allValues ? s.steps : nearSteps(s.steps, r.cover, r.value)) : s.allValues ? r.choices : nearSteps(r.choices, r.cover, r.value)), ...(r.fixed || !s.hotel ? [] : [FULL])];
                           const pickValue = (v) => setType(k, { pick: parseValue(v) });
                           // Application page: every value shown as a button, the star on the suggested one
                           // (owner, 2026-12-15); the separate 「★ おすすめ」 beside the button name would repeat it
