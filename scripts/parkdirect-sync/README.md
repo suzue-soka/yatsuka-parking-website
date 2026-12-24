@@ -21,7 +21,8 @@ contract, with space, 区画管理番号, plate and term) and downloads one 顧�
 `/api/parkdirect/daily`. The tab decides who is active; the export fills the 利用者 (user) name, フリガナ, address and phone, and 契約番号.
 Customers who switched from 鈴江 are in the export only as 申込者 rows (seen 2026-12-23: 61 on the tab = 33 契約者
 + 28 switched 申込者, joined by 区画管理番号). If the tab cannot be read whole or the site refuses the data, the
-list is left unchanged and admin@ gets an email; the daily check is tried once a day (`daily-tried.txt`). Copy:
+list is left unchanged and admin@ gets an email; the daily check is tried once a day (`daily-tried.txt`), and again
+at the next start, 15 minutes later, when the site gives no answer to the data (owner, 2026-12-24). Copy:
 `csv\<time>_顧客リスト_….csv`. Needs the migration
 `20261223000100_parkdirect_daily.sql` and `20261223000200_parkdirect_daily_fixes.sql`.
 

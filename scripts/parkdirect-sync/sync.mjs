@@ -11,7 +11,8 @@
 // is pending, the job reads the 利用顧客 (customers) tab, which
 // decides who is active, and downloads one 顧客リスト出力 with 申込 ticked (switched customers are in it only as
 // 申込者 rows). Both go to /api/parkdirect/daily (lib/parkdirect-daily.js). If the run cannot finish, the site is
-// told and emails admin@; the list is then left as it was. The daily check is tried once a day.
+// told and emails admin@; the list is then left as it was. The daily check is tried once a day; when the site gives
+// no answer to the data, it is tried again at the next start (owner, 2026-12-24).
 //
 // It also asks /api/parkdirect/remittance which monthly 送金明細 (transfer detail) files the website
 // does not have yet; those are downloaded from 送金明細ファイル一覧 and sent to the same address
@@ -173,12 +174,21 @@ async function main() {
     } else if (customers && active) {
       const { bytes, fileName } = customers;
       writeFileSync(join(keepDir, `${stamp()}_${fileName}`), bytes);
-      const up = await fetch(`${site}/api/parkdirect/daily`, {
-        method: 'POST',
-        headers: { ...auth, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ok: true, kind: runKind, fileName, csvBase64: bytes.toString('base64'), active, noticeIds: listNotices.map((p) => p.id) }),
-      });
-      log(`daily ${active.rows.length} rows + ${bytes.length} bytes -> HTTP ${up.status} ${(await up.text()).slice(0, 500)}`);
+      try {
+        const up = await fetch(`${site}/api/parkdirect/daily`, {
+          method: 'POST',
+          headers: { ...auth, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ok: true, kind: runKind, fileName, csvBase64: bytes.toString('base64'), active, noticeIds: listNotices.map((p) => p.id) }),
+        });
+        log(`daily ${active.rows.length} rows + ${bytes.length} bytes -> HTTP ${up.status} ${(await up.text()).slice(0, 500)}`);
+      } catch (e) {
+        // No answer from the site: the next start of the job (15 minutes later) does the daily check again.
+        if (runKind === 'daily') {
+          rmSync(DAILY_TRIED, { force: true });
+          log('no answer from the site: the daily check is tried again at the next start');
+        }
+        throw e;
+      }
     }
     for (const sp of switchPages) {
       writeFileSync(join(keepDir, `${stamp()}_switch-${sp.id}.txt`), sp.text);
