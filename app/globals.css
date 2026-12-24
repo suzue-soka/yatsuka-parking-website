@@ -975,6 +975,10 @@ tbody tr {
   min-height: 140px;
   resize: vertical;
 }
+/* Card design hint inside the box: smaller than typed text, box size unchanged (owner, 2026-12-24) */
+.form #sign_comment::placeholder {
+  font-size: var(--text-sm);
+}
 .form fieldset {
   border: 0;
   padding: 0;
