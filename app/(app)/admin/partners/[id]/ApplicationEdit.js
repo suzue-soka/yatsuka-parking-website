@@ -63,7 +63,7 @@ function Fields({ id, lang, fields, R, sheet }) {
       {text('email', t.f.email, { required: true, type: 'email' })}
       <section className="apply-group" style={{ marginTop: 28 }}>
         <h2>{R.service}</h2>
-        <Simulator lang={lang} machines={false} apply />
+        <Simulator lang={lang} apply />
         <MachineFields lang={lang} apply />
       </section>
       {/* The sheet the applicant will check on the re-submission form, as Suzue corrects (owner, 2026-12-24 "+++") */}

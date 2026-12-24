@@ -469,7 +469,7 @@ export function ticketName(entries, edits) {
 export function SignTicket({ lang, entries, edits, setEdits, confirmed = false, onConfirm }) {
   const s = programText(lang).sign;
   const a = applyValuesText(lang);
-  const { ticketButtons } = useSim();
+  const { ticketButtons, hotel } = useSim();
   const { name, cut } = ticketName(entries, edits);
   // One sample per button (owner, 2026-12-17 "+++"): patterns with the same discount share a button and print
   // the same ticket; the name is one setting, so editing it on one sample changes them all
@@ -491,7 +491,7 @@ export function SignTicket({ lang, entries, edits, setEdits, confirmed = false, 
             setName={setName}
             value={b.value}
             cut={cut}
-            title={`${many ? `${a.machine.replace('{n}', Math.floor(k / 2) + 1)} ` : ''}${a.button((k % 2) + 1)}${l}${a.type(b.types.map((i) => i + 1).join(joint))}${r}`}
+            title={`${many ? `${a.machine.replace('{n}', Math.floor(k / 2) + 1)} ` : ''}${a.button((k % 2) + 1)}${hotel ? `${l}${a.type(b.types.map((i) => i + 1).join(joint))}${r}` : ''}`}
           />
         ))}
       </div>

@@ -7,7 +7,7 @@
 // - under it the QR discount ticket machine with its two buttons: a button with a value changes colour
 //   and the value floats above it; a ticket comes out from time to time and when the buttons are pressed.
 import { useEffect, useRef, useState } from 'react';
-import { useSim } from '@/components/PartnerSim';
+import { useSim, useRowName } from '@/components/PartnerSim';
 import ChoiceChips from '@/components/ChoiceChips';
 import { applyValuesText } from '@/lib/content/apply-values';
 import { getContent } from '@/lib/content';
@@ -589,6 +589,7 @@ function CarPark({ types, ready, canCome }) {
 export function StoreScene({ lang }) {
   const s = useSim();
   const t = applyValuesText(lang, 'apply');
+  const rowName = useRowName(lang);
   const shop = s.shop || {};
   const kind = CATEGORIES.includes(s.category) ? s.category : 'other';
   // Customer types with a visit time and a number of customers
@@ -699,7 +700,7 @@ export function StoreScene({ lang }) {
         <p className="sc-legend small">
           {types.map((r) => (
             <span key={r.k}>
-              <i style={{ background: TYPE_COLORS[r.k % TYPE_COLORS.length] }} /> {t.type(r.k + 1)}
+              <i style={{ background: TYPE_COLORS[r.k % TYPE_COLORS.length] }} /> {rowName(r.k)}
             </span>
           ))}
         </p>
@@ -720,6 +721,7 @@ export function MachineScene({ lang }) {
 function OneMachine({ index, last, many, lang }) {
   const s = useSim();
   const t = applyValuesText(lang, 'apply');
+  const rowName = useRowName(lang);
   const c = getContent(lang);
   const yen = (n) => c.yen(n.toLocaleString('ja-JP'));
   // Buttons of this machine: a value once the settings are complete
@@ -793,7 +795,10 @@ function OneMachine({ index, last, many, lang }) {
             their numbers on the first line and the discount value under it */}
         {BUTTONS.map((b, j) => {
           if (values[j] == null) return null;
-          const title = types[j].length ? t.type(types[j].map((k) => k + 1).join(lang === 'en' ? ',' : '・')) : '';
+          // A hotel's stays by number; a shop's stays or purchase conditions (owner, 2026-12-24). An amount with no
+          // condition has no name: the value under it says it
+          const names = s.hotel ? [] : [...new Set(types[j].filter((k) => !(s.rows[k].fixed && !s.rows[k].buy)).map(rowName))];
+          const title = !types[j].length ? '' : s.hotel ? t.type(types[j].map((k) => k + 1).join(lang === 'en' ? ',' : '・')) : names.join(lang === 'en' ? ', ' : '・');
           return (
             <g key={`${j}-${values[j]}`} className="mc-value" style={{ animationDelay: `${j * 0.600}s` }}>
               <rect x={b.lx - 66} y="4" width="132" height="46" rx="12" />

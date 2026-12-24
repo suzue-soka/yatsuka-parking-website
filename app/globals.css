@@ -2750,7 +2750,7 @@ p {
 .sim-machines .apply-est { margin: 12px 0 16px; }
 @media (max-width: 420px) { .sim-machines .apply-est { padding: 12px 14px; } }
 .apply-est-month { margin: 12px 0 6px; font-size: 22px; font-weight: 800; color: var(--navy); }
-/* Monthly estimate under the last 来店パターン in step 1 (owner, 2026-12-16) */
+/* Monthly estimate under the visitors of step 2 (owner, 2026-12-16) */
 .apply-est-visits { margin: 12px 0; }
 .apply-est-visits .apply-est-month { margin-top: 0; }
 /* The billing rule beside the monthly estimate, on an orange tint (owner, 2026-12-17) */
@@ -3056,13 +3056,13 @@ p {
 /* One QR ticket sample per button (owner, 2026-12-17), side by side, wrapping on a phone */
 .ticket-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 16px; margin-top: 4px; }
 
-/* Remove-pattern × at the top right, on the line of the navy 来店パターンN tag, filled navy (owner, 2026-12-17) */
+/* Remove × at the top right, on the line of the navy tag of a hotel's stay (ご宿泊N), filled navy (owner, 2026-12-17) */
 .simx-type { position: relative; }
 .simx-type > .simx-remove { position: absolute; top: 6.4px; right: 10px; margin: 0; display: grid; place-items: center; border: 0; background: var(--navy); color: #fff; font-weight: 700; }
 .simx-type > .simx-remove:hover { background: var(--navy-2); }
 .simx-type > .simx-remove:focus-visible { outline: 3px solid var(--orange); outline-offset: 2px; }
 
-/* 負担のしかた on the line of the 来店パターンN tag (owner, 2026-12-17); kept clear of the × at the top right */
+/* 負担のしかた on the line of the ご宿泊N tag (owner, 2026-12-17); kept clear of the × at the top right */
 .simx-type > .simx-basis-label { margin-right: 40px; }
 
 /* Visit pattern rows: every word on one baseline (owner, 2026-12-17 "align all the text in one row") */
@@ -3070,6 +3070,48 @@ p {
 .simx-type .simx-all input { align-self: center; }
 /* Fixed amount: 円以上（税込） and the customers on the line of the amount box, under its label */
 .simx-type > .simx-buy, .simx-type > .simx-buy ~ .simx-field { align-self: last baseline; }
+
+/* Step 2 as questions and sentences (owner, 2026-12-24): two numbered parts, the questions as choice buttons, and
+   cards of sentences whose blanks are underlined instead of boxed: orange under a menu to choose from, grey under
+   a number to type (owner, 2026-12-07). A phrase (.fs-ph) never breaks, so a line breaks only between phrases.
+   Blanks are 44 px high and 16 px on every screen, so a phone does not zoom in on them. */
+.fs-part { display: flex; align-items: center; gap: 8px; margin: 12px 0 4px; font-size: 17px; font-weight: 700; color: var(--navy); }
+.fs-two > .fs-part { margin-top: 22px; padding-top: 14px; border-top: 1px solid var(--line-2); }
+.fs-n { display: inline-grid; place-items: center; flex: none; width: 22px; height: 22px; border-radius: 50%; background: var(--navy); color: var(--white); font-family: var(--font-num); font-size: 12px; font-weight: 700; }
+.fs-q { margin: 14px 0 6px; }
+.fs-q-label { margin: 0 0 6px; font-size: 14px; font-weight: 700; color: var(--navy); }
+.fs-machine-title { margin-top: 14px; }
+.fs-card { margin: 12px 0; padding: 8px 16px; border: 1px solid var(--line-2); border-radius: var(--radius-lg); background: var(--white); }
+.fs-line { margin: 0; font-size: var(--text-md); line-height: 2.4; color: var(--grey-2); }
+/* A card of several sentences (one for each amount, one for each group of visitors): a rule between them */
+.fs-rows > .fs-line + .fs-line { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--line); }
+.fs-ph { display: inline-block; max-width: 100%; white-space: nowrap; }
+.sim .fs-card select.fs-sel,
+.sim .fs-card input.fs-num {
+  box-sizing: border-box; height: 44px; min-height: 44px; margin: 0 4px; padding: 14px 2px 2px; border: 0; border-bottom: 2px solid var(--field-edge);
+  border-radius: 0; background-color: transparent; font: inherit; font-weight: 700; line-height: 1.4; color: var(--navy); vertical-align: baseline;
+}
+.sim .fs-card select.fs-sel {
+  max-width: 100%; padding-right: 20px; border-bottom-color: var(--orange); appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23003870' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 4px bottom 12px;
+}
+.sim .fs-card input.fs-num { width: 2.8em; text-align: center; font-family: var(--font-num); appearance: textfield; }
+.sim .fs-card input.fs-num.fs-wide { width: 4.6em; }
+.fs-num::-webkit-outer-spin-button, .fs-num::-webkit-inner-spin-button { appearance: none; margin: 0; }
+.fs-card .simx-add { min-height: 44px; margin: 8px 0 4px; }
+/* The round × keeps its size; its tap area is 44 px and stays clear of the add button under it */
+.fs-line > .fs-x { position: relative; margin-left: 8px; vertical-align: middle; }
+.fs-line > .fs-x::after { content: ''; position: absolute; inset: -7px; }
+.fs-calc { list-style: none; margin: 6px 0 4px; padding: 8px 0 0; border-top: 1px solid var(--line-2); font-weight: 700; color: var(--navy); }
+@media (max-width: 480px) {
+  .fs-card { padding: 8px 12px; }
+  /* Phone: the × stands at the right end of the sentence's last line, which keeps that corner free for it,
+     so the × is never left alone on a line of its own at the left */
+  .fs-line:has(> .fs-x) { position: relative; }
+  .fs-line:has(> .fs-x)::after { content: ''; display: inline-block; width: 36px; }
+  .fs-line > .fs-x { position: absolute; z-index: var(--z-raised); right: 0; bottom: 2px; margin: 0; }
+}
 /* 4: one menu on phones; the admin menu (☰) and its profile menu replace the site menu and footer */
 
 /* H4 Computers (mouse): rows about 36 px, and long tables scroll in their own box so the column names stay on top.
