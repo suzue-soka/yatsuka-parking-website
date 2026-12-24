@@ -211,6 +211,46 @@ export function SignCard({ sheet, code, logo = null, website = '' }) {
   );
 }
 
+/**
+ * The sheet the applicant will see on the re-submission form, drawn from Suzue's corrections (owner,
+ * 2026-12-24 "+++"): the same text the form proposes (store name, business, phone, hours, closed days,
+ * parking benefit) from the entries and the saved simulator, read-only. The form starts without the shop's
+ * own edits to the name, phone, hours and closed days, so they are not shown here either; a hotel keeps its
+ * guest parking answers. `stored`: the sheet the shop sent.
+ */
+export function SignPreview({ entries, stored, waiting }) {
+  const s = programText('ja').sign;
+  const { saved, dirty, kind, who } = useSim();
+  const ready = saved && !dirty;
+  const hotel = entries.category === 'hotel';
+  const stayHours = hotel ? [stored.check_in && `チェックイン ${stored.check_in}`, stored.check_out && `チェックアウト ${stored.check_out}`].filter(Boolean).join('\n') : '';
+  const text = { ...proposedSign(ready ? saved : null, entries), ...(stayHours ? { hours: stayHours } : {}) };
+  const line = entries.category === 'other' || kind === OTHER_LINE ? '' : kind || '';
+  const heading = hotel ? s.guests : entries.category === 'medical' && who ? who : s.visitors;
+  const benefit = hotel ? (stored.stay === 'free' ? s.free : stored.stay === 'paid' && stored.night ? s.night(Number(stored.night).toLocaleString('ja-JP')) : '') : ready ? benefitText(saved, s) : '';
+  const url = websiteUrl(entries.website);
+  return (
+    <>
+      <div className="sign-card sign-card-print" lang="ja">
+        <CardLayout
+          s={s}
+          pin={<PinMark />}
+          name={<span className="sign-text">{text.name}</span>}
+          qr={url && <WebsiteQr url={url} />}
+          line={line}
+          phone={text.phone}
+          hoursText={text.hours}
+          closed={text.closed || 'なし'}
+          closedText={text.closed}
+          benefit={benefit}
+          heading={heading}
+        />
+      </div>
+      {!ready && <p className="small simx-warn">{waiting}</p>}
+    </>
+  );
+}
+
 /** Number of characters as the ticket counts them (one per character, emoji included). */
 const chars = (v) => [...String(v || '')].length;
 const firstChars = (v, n) => [...String(v || '')].slice(0, n).join('');

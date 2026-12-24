@@ -5,7 +5,9 @@
 // application itself changes only when the shop re-submits.
 import { SimProvider, Simulator, MachineFields, SavedFields, useSim } from '@/components/PartnerSim';
 import { CategoryField } from '@/components/SimScene';
+import { useState } from 'react';
 import SubmitButton from '@/components/SubmitButton';
+import { SignPreview } from '@/components/SignSheet';
 import PostcodeInput from '@/components/PostcodeInput';
 import { postcodeText } from '@/lib/postcode';
 import { programText } from '@/lib/content/program';
@@ -21,18 +23,21 @@ function Row({ id, label, children }) {
   );
 }
 
-function Fields({ id, lang, fields, R }) {
+function Fields({ id, lang, fields, R, sheet }) {
   const t = programText(lang);
   const P = postcodeText(lang);
   const v = applyValuesText(lang, 'apply');
   const sim = useSim();
+  // The entries the sheet preview is drawn from, read from the form as they are typed (owner, 2026-12-24)
+  const pick = (f) => Object.fromEntries(['store', 'public_phone', 'website'].map((k) => [k, String((f.get ? f.get(k) : f[k]) || '').trim()]));
+  const [entries, setEntries] = useState(() => pick(fields));
   const text = (name, label, extra = {}) => (
     <Row id={`edit_${name}`} label={label}>
       <input id={`edit_${name}`} name={name} defaultValue={fields[name]} maxLength={name === 'address' || name === 'website' ? 300 : 200} {...extra} />
     </Row>
   );
   return (
-    <form action={requestResubmission} className="form apply-form">
+    <form action={requestResubmission} className="form apply-form" onInput={(e) => setEntries(pick(new FormData(e.currentTarget)))}>
       <input type="hidden" name="id" value={id} />
       <input type="hidden" name="category" value={sim.category} />
       <SavedFields />
@@ -57,6 +62,14 @@ function Fields({ id, lang, fields, R }) {
         <Simulator lang={lang} machines={false} apply />
         <MachineFields lang={lang} apply />
       </section>
+      {/* The sheet the applicant will check on the re-submission form, as Suzue corrects (owner, 2026-12-24 "+++") */}
+      {sheet && (
+        <section className="review-fix-card">
+          <h3>{R.cardTitle}</h3>
+          <p className="small muted">{R.cardNote}</p>
+          <SignPreview entries={{ ...entries, category: sim.category }} stored={sheet} waiting={R.cardWait} />
+        </section>
+      )}
       <label className="check">
         <input type="checkbox" name="need_doc" />
         <span>{R.needDoc}</span>
@@ -70,10 +83,10 @@ function Fields({ id, lang, fields, R }) {
   );
 }
 
-export default function ApplicationEdit({ id, lang, fields, sim, R }) {
+export default function ApplicationEdit({ id, lang, fields, sim, R, sheet = null }) {
   return (
     <SimProvider initial={sim} withCategory autoSave>
-      <Fields id={id} lang={lang} fields={fields} R={R} />
+      <Fields id={id} lang={lang} fields={fields} R={R} sheet={sheet} />
     </SimProvider>
   );
 }
