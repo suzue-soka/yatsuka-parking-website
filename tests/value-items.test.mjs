@@ -161,8 +161,8 @@ test('time tickets in the Amano email, the shop emails and the map sign card (ow
   const { machineLines } = await import('../lib/content/mail.js');
   const { discountText } = await import('../lib/sign-card.js');
   assert.equal(amanoMachineLine({ buttons: [{ store_no: 4, value: 't3' }, { store_no: 5, value: null }] }), '店No.04：3時間、店No.05：未使用');
-  assert.equal(machineLines('ja', [{ values: ['t1', 1300] }])[0], 'ボタン1 1時間、ボタン2 1,300円');
-  assert.equal(machineLines('en', [{ values: ['t2'] }])[0], 'Button 1 2 hours');
+  assert.equal(machineLines('ja', [{ values: ['t1', 1300] }])[0], 'ボタン1 1時間無料、ボタン2 1,300円');
+  assert.equal(machineLines('en', [{ values: ['t2'] }])[0], 'Button 1 2 hours free');
   assert.equal(discountText('t3'), '3時間分の駐車料金を割引');
   assert.equal(discountText(1400), '1,400円割引');
 });

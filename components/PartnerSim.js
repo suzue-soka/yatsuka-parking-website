@@ -509,6 +509,8 @@ export function Simulator({ lang = 'ja', machines = true, apply = false, chips =
       <p className="small muted sim-note">{t.typesWhole}</p>
       {/* Before the first use of the word; it was only explained below step 6 */}
       {apply && <p className="small muted sim-note">{t.valueHelp}</p>}
+      {/* Advice for every shop (owner, 2026-12-24) */}
+      {apply && <p className="small muted sim-note">{t.ticketAdvice}</p>}
       {/* One row for each type of customer (owner, 2026-12-05): time at the shop and customers a month */}
       <div className="simx-types">
         {s.types.map((ty, k) => {
