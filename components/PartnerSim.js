@@ -286,7 +286,7 @@ export function SimProvider({ children, initial, persist, withCategory = false, 
     }
   };
   return (
-    <Sim.Provider value={{ shop, setShop, closedNote, setClosedNote, category, setCategory, hotel, kind, setKind, who, setWho, canSave, time, periods, setPeriods, schedule, longestIndex, types, setTypes, ans, answered, setCover, setCond, setTime, admin, rows, buttons, buttonOf, ticketButtons, needed, windowMin, needConfirm, confirmed, setConfirmed, allValues, setAllValues, forget, open, close, total, steps, max, ready, estimate, count, setCount: setExtra, values, setValues, second, setSecond, bound, hasSecond, machineValue, filled, current, saved, save, dirty, paper, setPaper }}>
+    <Sim.Provider value={{ shop, setShop, closedNote, setClosedNote, category, setCategory, hotel, kind, setKind, who, setWho, canSave, time, periods, setPeriods, schedule, longestIndex, types, setTypes, ans, answered, setCover, setCond, setTime, rows, buttons, buttonOf, ticketButtons, needed, windowMin, needConfirm, confirmed, setConfirmed, allValues, setAllValues, forget, open, close, total, steps, max, ready, estimate, count, setCount: setExtra, values, setValues, second, setSecond, bound, hasSecond, machineValue, filled, current, saved, save, dirty, paper, setPaper }}>
       {children}
     </Sim.Provider>
   );
@@ -1094,8 +1094,9 @@ export function useRowName(lang) {
   };
 }
 
-// Review window (owner, 2026-12-16): a hotel's stays with their button value; a shop's buttons (owner, 2026-12-24),
-// each with its purchase condition in front when it has one (「税込1,000円以上お買い上げで 400円（1時間）」)
+// Review window (owner, 2026-12-16): a hotel's stays with their button value. A shop's lines have no names since
+// 2026-12-24, so its buttons are listed instead (not an owner decision), each with its purchase condition in front
+// when it has one (「税込1,000円以上お買い上げで 400円（1時間）」)
 export function PatternValues({ lang }) {
   const t = applyValuesText(lang, 'apply');
   const label = useValueLabel(lang);
@@ -1204,8 +1205,8 @@ export function MachineFields({ lang = 'ja', mode = 'order', apply = false, esti
 
   return (
     <div className="sim-machines form">
-      {/* The step's number appears once the simulator is filled in (owner, 2026-12-06); it is 3 since step 2 ends
-          with the machine (owner, 2026-12-24) */}
+      {/* The step's number appears once the simulator is filled in (owner, 2026-12-06). It is 3 since the heading
+          「3. おすすめのボタン設定」 went when step 2 took the machine (the renumbering is not an owner decision) */}
       {s.filled && <p className="sim-step">{t.step4}</p>}
       {/* The QR tickets show once one line has its discount, above the note on what is still missing (owner, 2026-12-17) */}
       {!s.filled && apply && ticket}

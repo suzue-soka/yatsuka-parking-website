@@ -49,9 +49,9 @@ test('the answers a saved list stands for', () => {
 const buttons = (types, o) => [...new Set(simRows(types, o).rows.map((r) => r.value))];
 
 test('saved applications and settings open with the buttons they had', () => {
-  // The two applications on record (2026-12-24): fixed amounts with a purchase amount, unchanged
-  const roop = [{ h: '1', m: '0', n: '120', all: false, buy: '4500', pick: null, basis: 'fixed' }];
-  assert.deepEqual(openTypes(roop, '09:00', '19:30'), roop);
+  // Fixed amounts with a purchase amount, as the form saved them before 2026-12-24: unchanged
+  const one = [{ h: '1', m: '0', n: '120', all: false, buy: '4500', pick: null, basis: 'fixed' }];
+  assert.deepEqual(openTypes(one, '09:00', '19:30'), one);
   const two = [{ h: '1', m: '0', n: '50', all: false, buy: '1', pick: 400, basis: 'fixed' }, { h: '1', m: '0', n: '50', all: false, buy: '1', pick: 1200, basis: 'fixed' }];
   assert.deepEqual(openTypes(two, '10:00', '19:00'), two);
   assert.deepEqual(buttons(openTypes(two, '10:00', '19:00'), { ...shop, needBuy: true }), [400, 1200]);

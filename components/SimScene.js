@@ -795,8 +795,9 @@ function OneMachine({ index, last, many, lang }) {
             their numbers on the first line and the discount value under it */}
         {BUTTONS.map((b, j) => {
           if (values[j] == null) return null;
-          // A hotel's stays by number; a shop's stays or purchase conditions (owner, 2026-12-24). An amount with no
-          // condition has no name: the value under it says it
+          // A hotel's stays by number. A shop's lines have no names since 2026-12-24, so each is named by its stay
+          // or purchase condition (not an owner decision). An amount with no condition has no name: the value
+          // under it says it
           const names = s.hotel ? [] : [...new Set(types[j].filter((k) => !(s.rows[k].fixed && !s.rows[k].buy)).map(rowName))];
           const title = !types[j].length ? '' : s.hotel ? t.type(types[j].map((k) => k + 1).join(lang === 'en' ? ',' : '・')) : names.join(lang === 'en' ? ', ' : '・');
           return (
