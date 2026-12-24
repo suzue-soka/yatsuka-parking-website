@@ -210,7 +210,7 @@ export default function ApplyForm({ lang = 'ja', service = null, resubmit = null
   const [entries, setEntries] = useState({});
   // A re-submission starts from the ticket name the shop sent (owner, 2026-12-11)
   const [signEdits, setSignEdits] = useState(
-    resubmit ? { ...(pre.ticket_name ? { ticket: pre.ticket_name } : {}), ...(pre.sign_comment ? { comment: pre.sign_comment } : {}), ...(pre.sign_stay ? { stay: pre.sign_stay } : {}), ...(pre.sign_night ? { night: pre.sign_night } : {}), ...(pre.sign_check_in ? { checkIn: pre.sign_check_in } : {}), ...(pre.sign_check_out ? { checkOut: pre.sign_check_out } : {}) } : {},
+    resubmit ? { ...(pre.ticket_name ? { ticket: pre.ticket_name } : {}), ...(pre.sign_comment ? { comment: pre.sign_comment } : {}), ...(pre.sign_stay ? { stay: pre.sign_stay } : {}), ...(pre.sign_night ? { night: pre.sign_night } : {}) } : {},
   );
   // A ticket name cut to 10 characters must be confirmed (owner, 2026-12-16); the tick holds the name it was
   // given for, so a change of store name asks again

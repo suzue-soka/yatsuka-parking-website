@@ -5,9 +5,9 @@
 // application form further down reads the same entries, so the shop types them once.
 // Validation values follow the parking fee hour by hour from opening (owner, 2026-12-02).
 import { Fragment, createContext, useContext, useEffect, useState } from 'react';
-import { stayFee, parseTime, windowFee, hoursForValue } from '@/lib/partner-rate';
+import { stayFee, parseTime, windowFee } from '@/lib/partner-rate';
 import { FREE_MINUTES } from '@/lib/fees';
-import { valueChoices, hotelStays, FULL, FULL_SUGGEST_ABOVE, MAX_MACHINES } from '@/lib/value-items';
+import { valueChoices, hotelStays, labelHours, FULL, MAX_MACHINES } from '@/lib/value-items';
 import { parsePaperQty } from '@/lib/paper-order';
 import { SITE } from '@/lib/site';
 import { applyValuesText } from '@/lib/content/apply-values';
@@ -127,8 +127,8 @@ export function SimProvider({ children, initial, persist, withCategory = false, 
   const open = time.oh ? `${time.oh}:${time.om}` : '';
   const close = time.ch ? `${time.ch}:${time.cm}` : '';
   const total = windowFee(open, close);
-  // Values follow the real fee hour by hour from opening (owner, 2026-12-02), up to 1,800円 for shops; hotels get
-  // their stays, Suzue's correction any amount (owner, 2026-12-24)
+  // Values follow the real fee hour by hour from opening (owner, 2026-12-02), up to the fee from opening to closing
+  // for shops; hotels get only their stays, Suzue's correction any amount (owner, 2026-12-24)
   const steps = valueChoices(open, close, { admin, hotel, extra: extraValues });
   const stays = hotel ? hotelStays(open, close) : [];
   const ready = steps.length > 0;
@@ -154,8 +154,8 @@ export function SimProvider({ children, initial, persist, withCategory = false, 
     // opening to closing (owner, 2026-12-02)
     const cover = cost > 0 ? steps.find((v) => v >= cost) ?? max : 0;
     const capped = cost > 0 ? [...steps].reverse().find((v) => v <= Math.min(cover, total)) ?? cover : 0;
-    // A hotel's stay over 3 hours gets the smallest of its 1泊〜4週間 that covers it, else 全額無料 (owner, 2026-12-24)
-    const suggested = hotel && minutes > 180 ? stays.find((x) => x.value >= cost)?.value ?? FULL : hotel && cost > FULL_SUGGEST_ABOVE ? FULL : capped;
+    // A hotel gets the smallest of its 1泊〜4週間 that covers the stay, else 全額無料 (owner, 2026-12-24)
+    const suggested = hotel ? stays.find((x) => x.value >= cost)?.value ?? FULL : capped;
     const value = (ty.pick === FULL && hotel) || (ty.pick != null && ty.pick !== FULL && steps.includes(ty.pick)) ? ty.pick : suggested;
     // Above the suggestion (owner, 2026-12-06: warn, do not block) the most the shop can pay per customer is
     // the value itself; otherwise at most the value and never more than the fee of the visit
@@ -274,6 +274,14 @@ export function SimProvider({ children, initial, persist, withCategory = false, 
       // Storage full or blocked: the form still works
     }
   }, [persist, restored, periods, closedNote, types, extra, values, second, confirmed, saved, category, kind, who, paper]);
+  // A hotel has one check-in to checkout range for every day (owner, 2026-12-24): hours typed before the 業種 was
+  // set to 宿泊 become that range (the longest one), with no closed days
+  useEffect(() => {
+    if (!hotel) return;
+    const one = periods.length === 1 && DAYS.every((d) => periods[0].days.includes(d));
+    if (!one) setPeriods([{ ...(periods[longestIndex] || periods[0]), days: [...DAYS] }]);
+    if (closedNote) setClosedNote('');
+  }, [hotel, periods, longestIndex, closedNote]);
   const forget = () => {
     try {
       if (persist) window.sessionStorage.removeItem(persist);
@@ -290,18 +298,17 @@ export function SimProvider({ children, initial, persist, withCategory = false, 
 
 export const useSim = () => useContext(Sim);
 
-/** "1時間（400円）", or "3〜12時間（1,200円）" when several hours cost the same (owner, 2026-12-06: hours first);
+/** 「400円（1時間）」, 「800円（2時間）」, then the amount alone (「1,200円」) (owner, 2026-12-24);
  * a hotel's stays read 「1泊（3,000円）」 or 「1週間（13,800円）」 (owner, 2026-12-24). */
 function useValueLabel(lang) {
   const yen = useYen(lang);
   const t = applyValuesText(lang);
   const s = useSim();
-  const start = parseTime(s.open);
   const stays = s.hotel ? hotelStays(s.open, s.close) : [];
   return (v) => {
     if (v === FULL) return t.full;
     const stay = stays.find((x) => x.value === v);
-    return stay ? t.stayValue(stay.nights, yen(v)) : t.hoursValue(...hoursForValue(start, v), yen(v));
+    return stay ? t.stayValue(stay.nights, yen(v)) : t.amountValue(yen(v), labelHours(s.open, v));
   };
 }
 
@@ -431,13 +438,47 @@ export function Simulator({ lang = 'ja', machines = true, apply = false, chips =
   // tells the 32 menus apart (audit, 2026-12-16)
   const rowName = (row, j) => `${row.day === 'hol' ? t.holidayRow : dayName(lang, row.day)}${j > 0 ? ' 2' : ''}`;
   const periodDone = (x) => x.days.length > 0 && periodMinutes({ open: x.oh ? `${x.oh}:${x.om}` : '', close: x.ch ? `${x.ch}:${x.cm}` : '' }) > 0;
+  // A hotel types its check-in and checkout instead of opening hours (owner, 2026-12-24): one time range for
+  // every day, which the stays are calculated from and the map sign card shows
+  const setStay = (patch) => s.setPeriods([{ ...(s.periods[s.longestIndex] || s.periods[0]), ...patch, days: [...DAYS] }]);
+  const stayValue = (f) => (s.periods[s.longestIndex] || s.periods[0])?.[f] ?? '';
+  const staySelect = (prefix, legend) => (
+    <fieldset className="sim-time">
+      <legend>{legend}</legend>
+      <span>
+        <select aria-label={`${legend} ${t.hour}`} value={stayValue(`${prefix}h`)} onChange={(e) => setStay({ [`${prefix}h`]: e.target.value })}>
+          <option value="">--</option>
+          {HOURS.map((h) => (
+            <option key={h} value={h}>
+              {h}
+            </option>
+          ))}
+        </select>
+        <span>:</span>
+        <select aria-label={`${legend} ${t.minute}`} value={stayValue(`${prefix}m`)} onChange={(e) => setStay({ [`${prefix}m`]: e.target.value })}>
+          {MINUTES.map((m) => (
+            <option key={m} value={m}>
+              {m}
+            </option>
+          ))}
+        </select>
+      </span>
+    </fieldset>
+  );
 
 
   return (
     <div className="sim" id="simulator">
       {!apply && <p className="sim-title">{t.simTitle}</p>}
 
-      <p className="sim-step">{t.step1}</p>
+      <p className="sim-step">{s.hotel ? t.step1Hotel : t.step1}</p>
+      {s.hotel ? (
+        <div className="hrs-stay" id="sim-hours">
+          {staySelect('o', t.checkIn)}
+          {staySelect('c', t.checkOut)}
+        </div>
+      ) : (
+      <>
       {/* One row per day (owner's reference, 2026-12-07): open or closed, opening and closing time, and a
           second time on the same day for a lunch break. Stored as periods, so the calculation is unchanged.
           Each row has a visible 定休日 box; pressing the day's name does the same. */}
@@ -490,6 +531,8 @@ export function Simulator({ lang = 'ja', machines = true, apply = false, chips =
       {/* Only once a time has been chosen somewhere, not on the empty form */}
       {s.periods.some(periodDone) && !s.periods.every(periodDone) && <p className="small simx-warn">{t.periodIncomplete}</p>}
       <p className="small muted sim-note">{t.overnight}</p>
+      </>
+      )}
 
       <p className="sim-step">{t.step2}</p>
       <p className="small muted sim-note">{t.typesHelp}</p>
@@ -640,7 +683,7 @@ export function Simulator({ lang = 'ja', machines = true, apply = false, chips =
                       </div>
                     )}
                     {/* Warnings, never blocking (owner, 2026-12-06) */}
-                    {!r.free && r.minutes > s.windowMin && <p className="small sim-note simx-warn">{t.longVisit}</p>}
+                    {!r.free && !s.hotel && r.minutes > s.windowMin && <p className="small sim-note simx-warn">{t.longVisit}</p>}
                     {!r.free && r.per < r.cost && <p className="small sim-note simx-warn">{t.underNote(yen(r.cost - r.per))}</p>}
                     {r.over && <p className="small sim-note simx-warn">{t.overSuggested}</p>}
                     {/* QR tickets are valid only on the day printed (owner, 2026-12-24) */}

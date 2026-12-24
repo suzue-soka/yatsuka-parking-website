@@ -29,13 +29,14 @@ test('same value on both buttons is kept once', () => {
 
 test('rejects off-step values, missing hours and bad counts', () => {
   const base = { open_time: '10:00', close_time: '19:00', count: '1' };
-  assert.notEqual(valueItems(fd({ ...base, v_0_0: '1300' })), null); // 10:00 → 23:00: 1,200 + 1 night hour
+  assert.equal(valueItems(fd({ ...base, v_0_0: '1300' })), null); // above the fee from opening to closing (owner, 2026-12-24)
+  assert.notEqual(valueItems(fd({ ...base, close_time: '23:00', v_0_0: '1300' })), null); // 10:00 → 23:00: 1,200 + 1 night hour
   assert.equal(valueItems(fd({ ...base, v_0_0: '450' })), null);
   assert.equal(valueItems(fd({ ...base, v_0_0: '300' })), null); // not a whole hour
   assert.equal(valueItems(fd({ ...base, v_0_0: '1000' })), null);
   assert.equal(valueItems(fd({ ...base, v_0_0: '0' })), null);
   assert.notEqual(valueItems(fd({ ...base, v_0_0: '12000' }), { admin: true }), null); // no fixed maximum for Suzue (owner, 2026-12-03)
-  assert.equal(valueItems(fd({ ...base, v_0_0: '12000' })), null); // a shop: up to 1,800円 (owner, 2026-12-24)
+  assert.equal(valueItems(fd({ ...base, v_0_0: '12000' })), null); // a shop: up to the fee from opening to closing (owner, 2026-12-24)
   assert.equal(valueItems(fd({ ...base, v_0_0: '2000' })), null); // not on the fee curve from 10:00
   assert.equal(valueItems(fd({ ...base })), null);
   assert.equal(valueItems(fd({ open_time: '', close_time: '19:00', count: '1', v_0_0: '400' })), null);
@@ -134,19 +135,23 @@ test('invitation email carries the one-time link and the next steps', async () =
   }
 });
 
-test('yen tickets: shops choose up to 1,800円, hotels their stays, Suzue any amount (owner, 2026-12-24)', async () => {
-  const { valueChoices, hotelStays } = await import('../lib/value-items.js');
-  const shop = valueChoices('10:00', '19:00');
-  assert.deepEqual(shop.slice(0, 3), [400, 800, 1200]);
-  assert.equal(Math.max(...shop), 1800);
+test('shops choose up to the fee from opening to closing, hotels only their stays, Suzue any amount (owner, 2026-12-24)', async () => {
+  const { valueChoices, hotelStays, labelHours } = await import('../lib/value-items.js');
+  assert.deepEqual(valueChoices('10:00', '19:00'), [400, 800, 1200]);
+  assert.equal(Math.max(...valueChoices('10:00', '23:00')), 1300);
+  assert.equal(Math.max(...valueChoices('08:00', '08:00')), 1800); // open 24 hours from 08:00
+  assert.equal(Math.max(...valueChoices('00:00', '00:00')), 2000); // open 24 hours from 00:00
   assert.ok(valueChoices('10:00', '19:00', { admin: true }).some((v) => v > 1800));
   assert.ok(valueChoices('10:00', '19:00', { extra: [3000] }).includes(3000));
   assert.deepEqual(hotelStays('15:00', '11:00').map((x) => x.value), [3000, 4800, 6600, 8400, 13800, 26400, 39000, 51600]);
-  const hotel = valueChoices('15:00', '11:00', { hotel: true });
-  assert.ok(hotel.includes(51600) && hotel.every((v) => v <= 1200 || hotelStays('15:00', '11:00').some((x) => x.value === v)));
-  // a form value above 1,800円 is refused for a shop
-  const big = { open_time: '10:00', close_time: '19:00', count: '1', v_0_0: '3000' };
+  assert.deepEqual(valueChoices('15:00', '11:00', { hotel: true }), [3000, 4800, 6600, 8400, 13800, 26400, 39000, 51600]);
+  // labels: 400円（1時間）, 800円（2時間）, then the amount alone
+  assert.deepEqual([400, 800, 1200, 1300].map((v) => labelHours('10:00', v)), [1, 2, 0, 0]);
+  const big = { open_time: '10:00', close_time: '19:00', count: '1', v_0_0: '1300' };
   assert.equal(valueItems(fd(big)), null);
   assert.ok(valueItems(fd(big), { admin: true }));
   assert.ok(valueItems(fd({ ...big, v_0_0: '1200' })));
+  const hotelFd = { open_time: '15:00', close_time: '11:00', count: '1', v_0_0: '1200' };
+  assert.equal(valueItems(fd(hotelFd), { hotel: true }), null);
+  assert.ok(valueItems(fd({ ...hotelFd, v_0_0: '3000' }), { hotel: true }));
 });
