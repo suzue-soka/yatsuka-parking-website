@@ -3397,3 +3397,6 @@ body:has(.fleet-page) .footer { display: none; }
     background-color: var(--color-accent-tint);
   }
 }
+/* The sheet preview on the correction form (owner, 2026-12-24) */
+.review-fix-card { display: grid; gap: var(--space-sm); }
+.review-fix-card h3 { margin: 0; }

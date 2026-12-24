@@ -329,6 +329,7 @@ export default async function AdminPartner({ params, searchParams }) {
                   fields={p.resubmit_token_hash && p.revision?.fields ? { ...snapshot.fields, ...p.revision.fields } : snapshot.fields}
                   sim={p.resubmit_token_hash && p.revision?.sim ? p.revision.sim : snapshot.sim}
                   R={RT}
+                  sheet={p.sign_sheet}
                 />
               </details>
             </>
