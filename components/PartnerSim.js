@@ -131,7 +131,7 @@ export function SimProvider({ children, initial, persist, withCategory = false, 
   // 1時間, 2時間, 3時間, then the amounts above 1,200円 (owner, 2026-12-24); the amounts follow the real fee hour
   // by hour from opening (owner, 2026-12-02), no fixed maximum (2026-12-03)
   // A visit pattern longer than 3 hours gets 1,200円 (owner, 2026-12-24), so that amount becomes a choice
-  const steps = valueChoices(open, close, { admin, extra: [...(extraValues || []), ...longCovers(open, close, types)] });
+  const steps = valueChoices(open, close, { admin, hotel, extra: [...(extraValues || []), ...longCovers(open, close, types)] });
   const ready = steps.length > 0;
   const start = parseTime(open);
   const windowMin = ready ? (parseTime(close) - start + 1440) % 1440 || 1440 : 0;

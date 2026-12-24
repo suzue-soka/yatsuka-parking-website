@@ -103,6 +103,7 @@ export default async function Billing({ searchParams }) {
                   lang={lang}
                   open={p.open_time}
                   close={p.close_time}
+                  hotel={p.category === 'hotel'}
                   defaults={(approved.find((r) => Array.isArray(r.items?.[0]?.values)) || {}).items?.[0]?.values || []}
                   labels={{ machine: B.orderForm.machine, none: B.orderForm.none, confirm: B.requestConfirm, submit: B.requestSubmit }}
                 />

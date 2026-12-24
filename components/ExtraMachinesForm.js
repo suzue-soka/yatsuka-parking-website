@@ -12,10 +12,10 @@ import { valueChoices, FULL, MAX_MACHINES, isTime, timeHours, parseValue } from 
 import { applyValuesText } from '@/lib/content/apply-values';
 import { getContent } from '@/lib/content';
 
-export default function ExtraMachinesForm({ action, lang = 'ja', open, close, defaults = [], labels }) {
+export default function ExtraMachinesForm({ action, lang = 'ja', open, close, defaults = [], labels, hotel = false }) {
   const t = applyValuesText(lang);
   const c = getContent(lang);
-  const steps = valueChoices(open, close);
+  const steps = valueChoices(open, close, { hotel });
   const ok = (v) => v === FULL || steps.includes(v);
   const first = ok(defaults[0]) ? defaults[0] : steps[0];
   const second = ok(defaults[1]) ? defaults[1] : '';
