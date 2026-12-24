@@ -1,6 +1,6 @@
 import PartnersView from '@/components/views/PartnersView';
 import { createAdminClient } from '@/lib/supabase/admin';
-import { partnerForToken, applicationSnapshot } from '@/lib/application-form';
+import { partnerForToken, applicationSnapshot, correctionAmounts } from '@/lib/application-form';
 import { programText } from '@/lib/content/program';
 import { jstToday } from '@/lib/dates';
 import { SITE } from '@/lib/site';
@@ -53,6 +53,8 @@ export default async function ResubmitView({ lang, token }) {
     needDoc: Boolean(rev.needDoc),
     hasDoc: Boolean(p.doc_path),
     untilText: untilText(lang, p.resubmit_until),
+    // Amounts up to 1,200円 Suzue set in the correction stay choices (owner, 2026-12-24)
+    extra: correctionAmounts(p.revision),
   };
   return <PartnersView lang={lang} resubmit={resubmit} />;
 }

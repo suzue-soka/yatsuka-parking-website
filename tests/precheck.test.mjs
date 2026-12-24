@@ -36,13 +36,14 @@ test('duplicates by corporate / invoice number, with the date and reason of a re
 });
 
 test('settings flags follow the simulator suggestion', () => {
-  // 10:00-20:00, a 1-hour visit needs 400円 and a 3-hour visit 1,200円
+  // 10:00-20:00, a 1-hour visit needs 1時間 and a 3-hour visit 3時間 (time tickets, owner 2026-12-24); 5 hours also 3時間
   const types = [{ h: '1', n: '50' }, { h: '3', n: '20' }];
-  assert.deepEqual(neededValues('10:00', '20:00', types), [400, 1200]);
-  // A fixed amount needs the value the shop chose, or the smallest one (owner, 2026-12-15)
-  assert.deepEqual(neededValues('10:00', '20:00', [{ h: '1', n: '240', basis: 'fixed', pick: 800 }, { h: '1', n: '9', basis: 'fixed', pick: null }]), [800, 400]);
-  assert.deepEqual(settingsFlags('10:00', '20:00', types, [{ values: [400, 1200] }]), { above: [], full: false, machines: null });
-  const odd = settingsFlags('10:00', '20:00', types, [{ values: [400, 1600] }, { values: ['full'] }]);
+  assert.deepEqual(neededValues('10:00', '20:00', types), ['t1', 't3']);
+  assert.deepEqual(neededValues('10:00', '20:00', [{ h: '5', n: '5' }]), ['t3']);
+  // A fixed amount needs the value the shop chose, or 1時間 (owner, 2026-12-15 / 2026-12-24)
+  assert.deepEqual(neededValues('10:00', '20:00', [{ h: '1', n: '240', basis: 'fixed', pick: 't2' }, { h: '1', n: '9', basis: 'fixed', pick: null }]), ['t2', 't1']);
+  assert.deepEqual(settingsFlags('10:00', '20:00', types, [{ values: ['t1', 't3'] }]), { above: [], full: false, machines: null });
+  const odd = settingsFlags('10:00', '20:00', types, [{ values: ['t1', 1600] }, { values: ['full'] }]);
   assert.deepEqual(odd.above, [1600]);
   assert.equal(odd.full, true);
   assert.deepEqual(odd.machines, { have: 2, need: 1 });

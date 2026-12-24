@@ -5,6 +5,7 @@ import { requireAdmin } from '@/lib/admin-guard';
 import PageTitle from '@/components/portal/PageTitle';
 import { monthParam, shiftMonth, yen } from '@/lib/dates';
 import { getAppLang } from '@/lib/app-lang';
+import { applyValuesText } from '@/lib/content/apply-values';
 import { appText } from '@/lib/content/app';
 import { loadPartnerUsage } from '@/lib/partner-usage';
 import { loanerText } from '@/lib/content/loaners';
@@ -96,7 +97,7 @@ export default async function PartnerUsage({ searchParams }) {
                         .map((s) =>
                           s.machine_no == null
                             ? `${s.store_no}：${T.yen(yen(s.discount_types?.unit_yen))}${s.note ? `（${s.note}）` : ''}` /* price per validation (owner, 2026-11-16) */
-                            : `${two(s.store_no)}：${buttonValue(s, (v) => T.yen(yen(v)), L.register.full)}`,
+                            : `${two(s.store_no)}：${buttonValue(s, (v) => T.yen(yen(v)), L.register.full, null, applyValuesText(lang).timeTicket)}`,
                         )
                         .join(' / ')}
                       {(p.loans || []).map((l) => (

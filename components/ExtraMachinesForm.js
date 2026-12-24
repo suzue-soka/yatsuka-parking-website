@@ -1,13 +1,14 @@
 'use client';
 
 // Request for extra QR discount ticket machines with the same values as the simulator (owner, 2026-12-06):
-// the fee after each whole hour from the shop's opening time, or 全額無料. The older form offered the
+// 1時間, 2時間, 3時間 (owner, 2026-12-24), the fee after each whole hour from the shop's opening time above
+// 1,200円, or 全額無料. The older form offered the
 // discount codes of the paper-ticket rate (300円（1時間無料）…), which no longer match a shop's settings.
 // Field names as in the application: count, v_<machine>_0, v_<machine>_1 (lib/value-items.js).
 import { useState } from 'react';
 import SubmitButton from '@/components/SubmitButton';
 import { nearSteps } from '@/components/PartnerSim';
-import { valueSteps, FULL, MAX_MACHINES } from '@/lib/value-items';
+import { valueChoices, FULL, MAX_MACHINES, isTime, timeHours, parseValue } from '@/lib/value-items';
 import { parseTime, hoursForValue } from '@/lib/partner-rate';
 import { applyValuesText } from '@/lib/content/apply-values';
 import { getContent } from '@/lib/content';
@@ -15,7 +16,7 @@ import { getContent } from '@/lib/content';
 export default function ExtraMachinesForm({ action, lang = 'ja', open, close, defaults = [], labels }) {
   const t = applyValuesText(lang);
   const c = getContent(lang);
-  const steps = valueSteps(open, close);
+  const steps = valueChoices(open, close);
   const ok = (v) => v === FULL || steps.includes(v);
   const first = ok(defaults[0]) ? defaults[0] : steps[0];
   const second = ok(defaults[1]) ? defaults[1] : '';
@@ -23,9 +24,9 @@ export default function ExtraMachinesForm({ action, lang = 'ja', open, close, de
   const [items, setItems] = useState(() => Array.from({ length: MAX_MACHINES }, () => [first, second]));
   const [all, setAll] = useState(false);
   const start = parseTime(open);
-  const label = (v) => (v === FULL ? t.full : t.hoursValue(...hoursForValue(start, v), c.yen(v.toLocaleString('ja-JP'))));
+  const label = (v) => (v === FULL ? t.full : isTime(v) ? t.timeTicket(timeHours(v)) : t.hoursValue(...hoursForValue(start, v), c.yen(v.toLocaleString('ja-JP'))));
   const setValue = (i, j, raw) => {
-    const v = raw === '' ? '' : raw === FULL ? FULL : Number(raw);
+    const v = raw === '' ? '' : parseValue(raw);
     setItems(items.map((row, k) => (k === i ? (j === 0 ? [v, row[1]] : [row[0], v]) : row)));
   };
   const options = (i, j) => (all ? steps : nearSteps(steps, first, second, items[i][j]));

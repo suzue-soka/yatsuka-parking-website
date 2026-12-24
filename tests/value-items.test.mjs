@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { windowFee, stayFee, minutesForValue } from '../lib/partner-rate.js';
-import { valueItems, hasValues, itemLabel } from '../lib/value-items.js';
+import { valueItems, hasValues, itemLabel, valueChoices, valueYen, valueRank, parseValue } from '../lib/value-items.js';
 
 const fd = (o) => ({ get: (k) => (k in o ? o[k] : null) });
 
@@ -14,22 +14,42 @@ test('fee from opening to closing at the planned rate', () => {
   assert.equal(minutesForValue(400), 60);
 });
 
-test('accepts one or two values per machine, from the fee after each whole hour from opening', () => {
-  const r = valueItems(fd({ open_time: '10:00', close_time: '19:00', count: '2', v_0_0: '400', v_0_1: '1200', v_1_0: '800' }));
-  assert.deepEqual(r, { open: '10:00', close: '19:00', total: 1200, items: [{ values: [400, 1200] }, { values: [800] }] });
+test('accepts one or two values per machine: time tickets, or the fee after a whole hour from opening above 1,200円', () => {
+  const r = valueItems(fd({ open_time: '10:00', close_time: '19:00', count: '2', v_0_0: 't1', v_0_1: '1300', v_1_0: 't3' }));
+  assert.deepEqual(r, { open: '10:00', close: '19:00', total: 1200, items: [{ values: ['t1', 1300] }, { values: ['t3'] }] });
   assert.equal(hasValues(r.items), true);
-  assert.equal(itemLabel(r.items[0], (v) => `${v}円`, (c) => c), '400円・1200円');
+  assert.equal(itemLabel(r.items[0], (v) => `${v}円`, (c) => c), '1時間・1300円');
+  assert.equal(itemLabel(r.items[1], (v) => `${v}円`, (c) => c, undefined, (h) => `${h} hours`), '3 hours');
 });
 
 test('same value on both buttons is kept once', () => {
-  const r = valueItems(fd({ open_time: '9:00', close_time: '18:00', count: '1', v_0_0: '400', v_0_1: '400' }));
-  assert.deepEqual(r.items, [{ values: [400] }]);
+  const r = valueItems(fd({ open_time: '9:00', close_time: '18:00', count: '1', v_0_0: 't2', v_0_1: 't2' }));
+  assert.deepEqual(r.items, [{ values: ['t2'] }]);
   assert.equal(r.open, '09:00');
+});
+
+test('time tickets replace 400/800/1,200円 for shops; Suzue can still set any amount (owner, 2026-12-24)', () => {
+  assert.deepEqual(valueChoices('10:00', '19:00').slice(0, 5), ['t1', 't2', 't3', 1300, 1400]);
+  const base = { open_time: '10:00', close_time: '19:00', count: '1' };
+  for (const v of ['400', '800', '1200']) assert.equal(valueItems(fd({ ...base, v_0_0: v })), null);
+  assert.equal(valueItems(fd({ ...base, v_0_0: 't4' })), null);
+  assert.deepEqual(valueItems(fd({ ...base, v_0_0: '1200' }), { admin: true }).items, [{ values: [1200] }]);
+  assert.deepEqual(valueItems(fd({ ...base, v_0_0: '1200' }), { extra: [1200] }).items, [{ values: [1200] }]);
+  assert.equal(valueItems(fd({ ...base, v_0_0: '800' }), { extra: [1200] }), null);
+  // What a ticket takes off at most, from opening: 3 hours by day 1,200円, from 21:00 400 + 100 + 100
+  assert.equal(valueYen('t3', 10 * 60), 1200);
+  assert.equal(valueYen('t3', 21 * 60), 600);
+  assert.equal(valueYen(1400, 0), 1400);
+  assert.ok(valueRank('t3') < valueRank(1300) && valueRank(1300) < valueRank('full'));
+  assert.equal(parseValue('t2'), 't2');
+  assert.equal(parseValue('1300'), 1300);
+  assert.equal(parseValue('x'), null);
 });
 
 test('rejects off-step values, missing hours and bad counts', () => {
   const base = { open_time: '10:00', close_time: '19:00', count: '1' };
   assert.notEqual(valueItems(fd({ ...base, v_0_0: '1300' })), null); // 10:00 → 23:00: 1,200 + 1 night hour
+  assert.notEqual(valueItems(fd({ ...base, v_0_0: 't3' })), null);
   assert.equal(valueItems(fd({ ...base, v_0_0: '450' })), null);
   assert.equal(valueItems(fd({ ...base, v_0_0: '300' })), null); // not a whole hour
   assert.equal(valueItems(fd({ ...base, v_0_0: '1000' })), null);
@@ -37,8 +57,8 @@ test('rejects off-step values, missing hours and bad counts', () => {
   assert.notEqual(valueItems(fd({ ...base, v_0_0: '12000' })), null); // no fixed maximum (owner, 2026-12-03)
   assert.equal(valueItems(fd({ ...base, v_0_0: '2000' })), null); // not on the fee curve from 10:00
   assert.equal(valueItems(fd({ ...base })), null);
-  assert.equal(valueItems(fd({ open_time: '', close_time: '19:00', count: '1', v_0_0: '400' })), null);
-  assert.equal(valueItems(fd({ ...base, count: '6', v_0_0: '400' })), null);
+  assert.equal(valueItems(fd({ open_time: '', close_time: '19:00', count: '1', v_0_0: 't1' })), null);
+  assert.equal(valueItems(fd({ ...base, count: '60', v_0_0: 't1' })), null);
 });
 
 test('older requests with discount codes still read', () => {
@@ -131,4 +151,15 @@ test('invitation email carries the one-time link and the next steps', async () =
     assert.ok(m.text.includes('Google Authenticator') && m.text.includes('テスト店舗'));
     assert.ok(m.text.includes('2026年12月30日 10:56') && m.html.includes('2026年12月30日 10:56'), 'the email says until when the link works');
   }
+});
+
+test('time tickets in the Amano email, the shop emails and the map sign card (owner, 2026-12-24)', async () => {
+  const { amanoMachineLine } = await import('../lib/button-ids.js');
+  const { machineLines } = await import('../lib/content/mail.js');
+  const { discountText } = await import('../lib/sign-card.js');
+  assert.equal(amanoMachineLine({ buttons: [{ store_no: 4, value: 't3' }, { store_no: 5, value: null }] }), '店No.04：3時間、店No.05：未使用');
+  assert.equal(machineLines('ja', [{ values: ['t1', 1300] }])[0], 'ボタン1 1時間、ボタン2 1,300円');
+  assert.equal(machineLines('en', [{ values: ['t2'] }])[0], 'Button 1 2 hours');
+  assert.equal(discountText('t3'), '3時間分の駐車料金を割引');
+  assert.equal(discountText(1400), '1,400円割引');
 });
