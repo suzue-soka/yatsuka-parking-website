@@ -56,3 +56,8 @@ test('a hotel choosing 全額無料 is not flagged (owner, 2026-12-22: offered t
   assert.equal(settingsFlags('15:00', '11:00', types, [{ values: ['full'] }]).full, true);
   assert.equal(settingsFlags('15:00', '11:00', types, [{ values: ['full'] }], 'hotel').full, false);
 });
+
+test('a hotel needs the stay that covers the visit (owner, 2026-12-24)', async () => {
+  const { neededValues } = await import('../lib/precheck.js');
+  assert.deepEqual(neededValues('15:00', '11:00', [{ all: true, n: 10 }], true), [3000]);
+});

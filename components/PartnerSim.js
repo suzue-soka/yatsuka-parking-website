@@ -154,7 +154,7 @@ export function SimProvider({ children, initial, persist, withCategory = false, 
     const free = minutes > 0 && minutes <= FREE_MINUTES;
     const cost = ready && minutes > 0 && !free ? stayFee(start, minutes) : 0;
     // The time ticket of the visit's hours (owner, 2026-12-24): 1時間, 2時間 or 3時間; a longer visit gets
-    // 1,200円 (owner, 2026-12-24). 全額無料 when the visit costs more than 8,400円 (hotels, owner 2026-12-02/22).
+    // 1,200円 (owner, 2026-12-24).
     const hours = Math.ceil(minutes / 60);
     // A hotel's longer stay gets the smallest of its 1泊〜4週間 that covers it, else 全額無料 (owner, 2026-12-24)
     const stayCover = hotel ? stays.find((x) => x.value >= cost)?.value ?? FULL : null;
