@@ -158,7 +158,7 @@ export function SimProvider({ children, initial, persist, withCategory = false, 
     const cover = cost > 0 ? (hours > 3 ? longCover(open, close, minutes) : `t${Math.max(hours, 1)}`) : 0;
     const suggested = hotel && cost > FULL_SUGGEST_ABOVE ? FULL : cover;
     // Choices of the visit (owner, 2026-12-24): up to 3 hours only 1時間, 2時間, 3時間; a longer visit only amounts
-    const choices = steps.filter((v) => (minutes > 0 && hours <= 3 ? isTime(v) : !isTime(v)));
+    const choices = steps.filter((v) => (hours <= 3 ? isTime(v) : !isTime(v)));
     const value = (ty.pick === FULL && hotel) || (ty.pick != null && ty.pick !== FULL && choices.includes(ty.pick)) ? ty.pick : suggested;
     // Above the suggestion (owner, 2026-12-06: warn, do not block) the most the shop can pay per customer is
     // the value itself; otherwise at most the value and never more than the fee of the visit
