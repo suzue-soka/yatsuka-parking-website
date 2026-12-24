@@ -7,7 +7,7 @@
 import { Fragment, createContext, useContext, useEffect, useState } from 'react';
 import { stayFee, parseTime, windowFee } from '@/lib/partner-rate';
 import { FREE_MINUTES } from '@/lib/fees';
-import { valueChoices, FULL, FULL_SUGGEST_ABOVE, MAX_MACHINES, isTime, timeHours, parseValue, valueRank, valueYen, longCover, longCovers } from '@/lib/value-items';
+import { valueChoices, hotelStays, FULL, MAX_MACHINES, isTime, timeHours, parseValue, valueRank, valueYen, longCover, longCovers } from '@/lib/value-items';
 import { parsePaperQty } from '@/lib/paper-order';
 import { SITE } from '@/lib/site';
 import { applyValuesText } from '@/lib/content/apply-values';
@@ -131,7 +131,8 @@ export function SimProvider({ children, initial, persist, withCategory = false, 
   // 1時間, 2時間, 3時間, then the amounts above 1,200円 (owner, 2026-12-24); the amounts follow the real fee hour
   // by hour from opening (owner, 2026-12-02), no fixed maximum (2026-12-03)
   // A visit pattern longer than 3 hours gets 1,200円 (owner, 2026-12-24), so that amount becomes a choice
-  const steps = valueChoices(open, close, { admin, hotel, extra: [...(extraValues || []), ...longCovers(open, close, types)] });
+  const steps = valueChoices(open, close, { admin, hotel, extra: [...(extraValues || []), ...(hotel ? [] : longCovers(open, close, types))] });
+  const stays = hotel ? hotelStays(open, close) : [];
   const ready = steps.length > 0;
   const start = parseTime(open);
   const windowMin = ready ? (parseTime(close) - start + 1440) % 1440 || 1440 : 0;
@@ -155,8 +156,10 @@ export function SimProvider({ children, initial, persist, withCategory = false, 
     // The time ticket of the visit's hours (owner, 2026-12-24): 1時間, 2時間 or 3時間; a longer visit gets
     // 1,200円 (owner, 2026-12-24). 全額無料 when the visit costs more than 8,400円 (hotels, owner 2026-12-02/22).
     const hours = Math.ceil(minutes / 60);
-    const cover = cost > 0 ? (hours > 3 ? longCover(open, close, minutes) : `t${Math.max(hours, 1)}`) : 0;
-    const suggested = hotel && cost > FULL_SUGGEST_ABOVE ? FULL : cover;
+    // A hotel's longer stay gets the smallest of its 1泊〜4週間 that covers it, else 全額無料 (owner, 2026-12-24)
+    const stayCover = hotel ? stays.find((x) => x.value >= cost)?.value ?? FULL : null;
+    const cover = cost > 0 ? (hours > 3 ? (hotel ? stayCover : longCover(open, close, minutes)) : `t${Math.max(hours, 1)}`) : 0;
+    const suggested = cover;
     // Choices of the visit (owner, 2026-12-24): up to 3 hours only 1時間, 2時間, 3時間; a longer visit only amounts
     const choices = steps.filter((v) => (hours <= 3 ? isTime(v) : !isTime(v)));
     const value = (ty.pick === FULL && hotel) || (ty.pick != null && ty.pick !== FULL && choices.includes(ty.pick)) ? ty.pick : suggested;
@@ -299,11 +302,19 @@ export function SimProvider({ children, initial, persist, withCategory = false, 
 
 export const useSim = () => useContext(Sim);
 
-/** 「2時間」 for a time ticket, 「1,300円」 for an amount, with no hours (owner, 2026-12-24). */
+/** 「2時間」 for a time ticket, 「1,300円」 for an amount, with no hours (owner, 2026-12-24); a hotel's stays read
+ * 「1泊（3,000円）」 or 「1週間（13,800円）」 (owner, 2026-12-24). */
 function useValueLabel(lang) {
   const yen = useYen(lang);
   const t = applyValuesText(lang);
-  return (v) => (v === FULL ? t.full : isTime(v) ? t.timeTicket(timeHours(v)) : yen(v));
+  const s = useSim();
+  const stays = s.hotel ? hotelStays(s.open, s.close) : [];
+  return (v) => {
+    if (v === FULL) return t.full;
+    if (isTime(v)) return t.timeTicket(timeHours(v));
+    const stay = stays.find((x) => x.value === v);
+    return stay ? t.stayValue(stay.nights, yen(v)) : yen(v);
+  };
 }
 
 /** Drawing of one QR discount ticket machine: which button is used for what, and which stays unused. */
@@ -604,7 +615,7 @@ export function Simulator({ lang = 'ja', machines = true, apply = false, chips =
                               {lang === 'en' ? `: ${t.buttonValue}` : `：${t.buttonValue}`}
                             </>
                           );
-                          const opts = [...(r.fixed ? (s.allValues ? s.steps : nearSteps(s.steps, r.cover, r.value)) : s.allValues ? r.choices : nearSteps(r.choices, r.cover, r.value)), ...(r.fixed || !s.hotel ? [] : [FULL])];
+                          const opts = [...(r.fixed ? (s.allValues ? s.steps : nearSteps(s.steps, r.cover, r.value)) : s.allValues || s.hotel ? r.choices : nearSteps(r.choices, r.cover, r.value)), ...(r.fixed || !s.hotel ? [] : [FULL])];
                           const pickValue = (v) => setType(k, { pick: parseValue(v) });
                           // Application page: every value shown as a button, the star on the suggested one
                           // (owner, 2026-12-15); the separate 「★ おすすめ」 beside the button name would repeat it
@@ -642,6 +653,8 @@ export function Simulator({ lang = 'ja', machines = true, apply = false, chips =
                     {!r.free && r.minutes > s.windowMin && <p className="small sim-note simx-warn">{t.longVisit}</p>}
                     {!r.free && r.rest > 0 && <p className="small sim-note simx-warn">{t.underNote(yen(r.rest))}</p>}
                     {r.over && <p className="small sim-note simx-warn">{t.overSuggested}</p>}
+                    {/* QR tickets are valid only on the day printed (owner, 2026-12-24) */}
+                    {s.hotel && !r.free && r.value !== FULL && !isTime(r.value) && <p className="small sim-note">{t.hotelCheckout}</p>}
                     {r.value === FULL && (
                       <>
                         <p className="small sim-note">{t.fullHotel}</p>
