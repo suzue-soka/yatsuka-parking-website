@@ -537,10 +537,11 @@ export function Simulator({ lang = 'ja', machines = true, apply = false, chips =
       <p className="sim-step">{t.step2}</p>
       <p className="small muted sim-note">{t.typesHelp}</p>
       {/* Visits of any length: one pattern of 営業時間のすべて (owner, 2026-12-22) */}
-      <p className="small muted sim-note">{t.typesWhole}</p>
-      {/* Before the first use of the word; it was only explained below step 6 */}
-      {apply && <p className="small muted sim-note">{t.valueHelp}</p>}
-      {/* Advice for every shop (owner, 2026-12-24) */}
+      {/* Not for a hotel: it speaks of a shop's opening hours (owner, 2026-12-24) */}
+      {!s.hotel && <p className="small muted sim-note">{t.typesWhole}</p>}
+      {/* Before the first use of the word; it was only explained below step 6. A hotel reads 「ホテル」 (owner, 2026-12-24) */}
+      {apply && <p className="small muted sim-note">{s.hotel ? t.valueHelpHotel : t.valueHelp}</p>}
+      {/* Advice for every shop: when more than one ticket helps (owner, 2026-12-24) */}
       {apply && <p className="small muted sim-note">{t.ticketAdvice}</p>}
       {/* One row for each type of customer (owner, 2026-12-05): time at the shop and customers a month */}
       <div className="simx-types">
