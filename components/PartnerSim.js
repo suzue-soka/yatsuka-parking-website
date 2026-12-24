@@ -5,9 +5,9 @@
 // application form further down reads the same entries, so the shop types them once.
 // Validation values follow the parking fee hour by hour from opening (owner, 2026-12-02).
 import { Fragment, createContext, useContext, useEffect, useState } from 'react';
-import { stayFee, parseTime, windowFee } from '@/lib/partner-rate';
+import { stayFee, parseTime, windowFee, hoursForValue } from '@/lib/partner-rate';
 import { FREE_MINUTES } from '@/lib/fees';
-import { valueChoices, hotelStays, FULL, MAX_MACHINES, isTime, timeHours, parseValue, valueRank, valueYen, longCover, longCovers } from '@/lib/value-items';
+import { valueChoices, hotelStays, FULL, FULL_SUGGEST_ABOVE, MAX_MACHINES } from '@/lib/value-items';
 import { parsePaperQty } from '@/lib/paper-order';
 import { SITE } from '@/lib/site';
 import { applyValuesText } from '@/lib/content/apply-values';
@@ -59,9 +59,10 @@ function linkHours(text) {
 }
 
 export function nearSteps(steps, ...keep) {
-  const kept = keep.filter((v) => v != null && steps.includes(v));
-  const top = Math.max(0, ...kept.map((v) => steps.indexOf(v)));
-  return steps.filter((v, k) => k <= top + NEAR_EXTRA || kept.includes(v));
+  const nums = keep.filter((v) => typeof v === 'number' && v > 0);
+  const top = Math.max(steps[0] ?? 0, ...nums.filter((v) => steps.includes(v)));
+  const i = steps.findIndex((v) => v >= top);
+  return steps.filter((v, k) => k <= i + NEAR_EXTRA || nums.includes(v));
 }
 
 const Sim = createContext(null);
@@ -83,8 +84,6 @@ function useYen(lang) {
 // application (owner, 2026-12-06). `initial.types` fills the customer types of the last request.
 // `autoSave` (application page, owner 2026-12-07): no save button; the entries count as saved as soon as they
 // are complete. `shop` holds the shop details typed further down the form, for the drawing.
-// `admin` (Suzue's correction form) also offers the amounts up to 1,200円; `extraValues` lists such amounts a shop may keep
-// (Suzue's correction it re-submits, or its own buttons in a settings change) (owner, 2026-12-24).
 export function SimProvider({ children, initial, persist, withCategory = false, autoSave = false, admin = false, extraValues = [] }) {
   const [shop, setShop] = useState({});
   // The shop's business type, asked first on the application so the drawing can match it (owner, 2026-12-07)
@@ -121,19 +120,19 @@ export function SimProvider({ children, initial, persist, withCategory = false, 
       .filter((ty) => ty && /^\d{1,3}$/.test(String(ty.h)) && /^\d{1,5}$/.test(String(ty.n)))
       .slice(0, MAX_TYPES)
       // Types saved before whole hours (with minutes) are rounded up to the next hour
-      .map((ty) => ({ h: String(Math.max(Number(ty.h) + (Number(ty.m) > 0 ? 1 : 0), 1)), m: '0', n: String(ty.n), pick: ty.pick === FULL || isTime(ty.pick) || Number.isInteger(ty.pick) ? ty.pick : null, all: ty.all === true, basis: ty.basis === 'fixed' ? 'fixed' : 'time', buy: cleanBuy(ty.buy) }));
+      .map((ty) => ({ h: String(Math.max(Number(ty.h) + (Number(ty.m) > 0 ? 1 : 0), 1)), m: '0', n: String(ty.n), pick: ty.pick === FULL || Number.isInteger(ty.pick) ? ty.pick : null, all: ty.all === true, basis: ty.basis === 'fixed' ? 'fixed' : 'time', buy: cleanBuy(ty.buy) }));
     return list.length ? list : [newType()];
   });
   const [allValues, setAllValues] = useState(false);
   const open = time.oh ? `${time.oh}:${time.om}` : '';
   const close = time.ch ? `${time.ch}:${time.cm}` : '';
   const total = windowFee(open, close);
-  // 1時間, 2時間, 3時間, then the amounts above 1,200円 (owner, 2026-12-24); the amounts follow the real fee hour
-  // by hour from opening (owner, 2026-12-02), no fixed maximum (2026-12-03)
-  // A visit pattern longer than 3 hours gets 1,200円 (owner, 2026-12-24), so that amount becomes a choice
-  const steps = valueChoices(open, close, { admin, hotel, extra: [...(extraValues || []), ...(hotel ? [] : longCovers(open, close, types))] });
+  // Values follow the real fee hour by hour from opening (owner, 2026-12-02), up to 1,800円 for shops; hotels get
+  // their stays, Suzue's correction any amount (owner, 2026-12-24)
+  const steps = valueChoices(open, close, { admin, hotel, extra: extraValues });
   const stays = hotel ? hotelStays(open, close) : [];
   const ready = steps.length > 0;
+  const max = ready ? steps[steps.length - 1] : 0;
   const start = parseTime(open);
   const windowMin = ready ? (parseTime(close) - start + 1440) % 1440 || 1440 : 0;
   const rows = types.map((ty) => {
@@ -143,37 +142,27 @@ export function SimProvider({ children, initial, persist, withCategory = false, 
       const n = Number(ty.n);
       const suggested = null;
       const value = ty.pick != null && ty.pick !== FULL && steps.includes(ty.pick) ? ty.pick : ready ? steps[0] : 0;
-      // A time ticket costs the shop the fee of its hours from opening (owner, 2026-12-24)
-      const per = ready ? valueYen(value, start) : 0;
       const done = ready && Number.isInteger(n) && n >= 1 && n <= 99999;
-      return { ...ty, fixed: true, minutes: 0, count: n, cost: per, cover: value, free: false, suggested, value, per, rest: 0, over: false, done, total: done ? n * per : 0 };
+      return { ...ty, fixed: true, minutes: 0, count: n, cost: value, cover: value, free: false, suggested, value, per: value, over: false, done, total: done ? n * value : 0 };
     }
     const minutes = ty.all ? windowMin : ty.h === '' ? 0 : Number(ty.h) * 60;
     const n = Number(ty.n);
     // A visit inside the free time costs nothing, so it needs no button
     const free = minutes > 0 && minutes <= FREE_MINUTES;
     const cost = ready && minutes > 0 && !free ? stayFee(start, minutes) : 0;
-    // The time ticket of the visit's hours (owner, 2026-12-24): 1時間, 2時間 or 3時間; a longer visit gets
-    // 1,200円 (owner, 2026-12-24).
-    const hours = Math.ceil(minutes / 60);
-    // A hotel's longer stay gets the smallest of its 1泊〜4週間 that covers it, else 全額無料 (owner, 2026-12-24)
-    const stayCover = hotel ? stays.find((x) => x.value >= cost)?.value ?? FULL : null;
-    const cover = cost > 0 ? (hours > 3 ? (hotel ? stayCover : longCover(open, close, minutes)) : `t${Math.max(hours, 1)}`) : 0;
-    const suggested = cover;
-    // Choices of the visit (owner, 2026-12-24): up to 3 hours only 1時間, 2時間, 3時間; a longer visit only amounts
-    const choices = steps.filter((v) => (hours <= 3 ? isTime(v) : !isTime(v)));
-    const value = (ty.pick === FULL && hotel) || (ty.pick != null && ty.pick !== FULL && choices.includes(ty.pick)) ? ty.pick : suggested;
+    // 全額無料 when the visit costs more than 8,400円 (owner, 2026-12-02); never more than the fee from
+    // opening to closing (owner, 2026-12-02)
+    const cover = cost > 0 ? steps.find((v) => v >= cost) ?? max : 0;
+    const capped = cost > 0 ? [...steps].reverse().find((v) => v <= Math.min(cover, total)) ?? cover : 0;
+    // A hotel's stay over 3 hours gets the smallest of its 1泊〜4週間 that covers it, else 全額無料 (owner, 2026-12-24)
+    const suggested = hotel && minutes > 180 ? stays.find((x) => x.value >= cost)?.value ?? FULL : hotel && cost > FULL_SUGGEST_ABOVE ? FULL : capped;
+    const value = (ty.pick === FULL && hotel) || (ty.pick != null && ty.pick !== FULL && steps.includes(ty.pick)) ? ty.pick : suggested;
     // Above the suggestion (owner, 2026-12-06: warn, do not block) the most the shop can pay per customer is
     // the value itself; otherwise at most the value and never more than the fee of the visit
-    const over = value !== FULL && suggested !== FULL && valueRank(value) > valueRank(suggested);
-    const worth = cost > 0 ? valueYen(value, start) : 0;
-    const per = value === FULL ? cost : over ? worth : Math.min(worth, cost);
-    // What the customer still pays: after a time ticket's hours the fee starts again from that time (Kimura-san,
-    // Amano, via owner 2026-12-24: 10:00-15:00 with 3時間 = shop 1,200円, customer 800円); an amount leaves the rest
-    const th = timeHours(value);
-    const rest = cost <= 0 || value === FULL || over ? 0 : th ? (minutes > th * 60 ? stayFee(start + th * 60, minutes - th * 60) : 0) : Math.max(cost - per, 0);
+    const over = value !== FULL && suggested !== FULL && value > suggested;
+    const per = value === FULL ? cost : over ? value : Math.min(value, cost);
     const done = (cost > 0 || (ready && free)) && Number.isInteger(n) && n >= 1 && n <= 99999;
-    return { ...ty, minutes, count: n, cost, cover, free, suggested, value, per, rest, over, done, choices, total: done ? n * per : 0 };
+    return { ...ty, minutes, count: n, cost, cover, free, suggested, value, per, over, done, total: done ? n * per : 0 };
   });
   // Every period entered must be complete (days and both times) before the settings can be saved
   const filled = ready && Boolean(schedule) && rows.every((r) => r.done) && rows.some((r) => !r.free);
@@ -239,8 +228,7 @@ export function SimProvider({ children, initial, persist, withCategory = false, 
         }),
         // Buttons that pay the whole fee (owner, 2026-12-22): 全額無料, or a pattern of 営業時間のすべて whose value
         // covers the fee from opening to closing. The map sign card prints 駐車料金無料 only for these.
-        // A time ticket pays it when its hours cover the opening time (owner, 2026-12-24)
-        frees: buttons.filter((b) => b.value === FULL || b.types.some((k) => rows[k].all && !rows[k].fixed && (isTime(b.value) ? timeHours(b.value) * 60 >= rows[k].minutes : b.value >= rows[k].cost))).map((b) => b.value),
+        frees: buttons.filter((b) => b.value === FULL || b.types.some((k) => rows[k].all && !rows[k].fixed && b.value >= rows[k].cost)).map((b) => b.value),
       }
     : null;
   // ご利用内容 is saved with a button and can be changed and saved again at any time (owner, 2026-12-04);
@@ -294,7 +282,7 @@ export function SimProvider({ children, initial, persist, withCategory = false, 
     }
   };
   return (
-    <Sim.Provider value={{ shop, setShop, closedNote, setClosedNote, category, setCategory, hotel, kind, setKind, who, setWho, canSave, time, periods, setPeriods, schedule, longestIndex, types, setTypes, rows, buttons, buttonOf, ticketButtons, needed, windowMin, needConfirm, confirmed, setConfirmed, allValues, setAllValues, forget, open, close, total, steps, ready, estimate, count, setCount: setExtra, values, setValues, second, setSecond, bound, hasSecond, machineValue, filled, current, saved, save, dirty, paper, setPaper }}>
+    <Sim.Provider value={{ shop, setShop, closedNote, setClosedNote, category, setCategory, hotel, kind, setKind, who, setWho, canSave, time, periods, setPeriods, schedule, longestIndex, types, setTypes, rows, buttons, buttonOf, ticketButtons, needed, windowMin, needConfirm, confirmed, setConfirmed, allValues, setAllValues, forget, open, close, total, steps, max, ready, estimate, count, setCount: setExtra, values, setValues, second, setSecond, bound, hasSecond, machineValue, filled, current, saved, save, dirty, paper, setPaper }}>
       {children}
     </Sim.Provider>
   );
@@ -302,18 +290,18 @@ export function SimProvider({ children, initial, persist, withCategory = false, 
 
 export const useSim = () => useContext(Sim);
 
-/** 「2時間」 for a time ticket, 「1,300円」 for an amount, with no hours (owner, 2026-12-24); a hotel's stays read
- * 「1泊（3,000円）」 or 「1週間（13,800円）」 (owner, 2026-12-24). */
+/** "1時間（400円）", or "3〜12時間（1,200円）" when several hours cost the same (owner, 2026-12-06: hours first);
+ * a hotel's stays read 「1泊（3,000円）」 or 「1週間（13,800円）」 (owner, 2026-12-24). */
 function useValueLabel(lang) {
   const yen = useYen(lang);
   const t = applyValuesText(lang);
   const s = useSim();
+  const start = parseTime(s.open);
   const stays = s.hotel ? hotelStays(s.open, s.close) : [];
   return (v) => {
     if (v === FULL) return t.full;
-    if (isTime(v)) return t.timeTicket(timeHours(v));
     const stay = stays.find((x) => x.value === v);
-    return stay ? t.stayValue(stay.nights, yen(v)) : yen(v);
+    return stay ? t.stayValue(stay.nights, yen(v)) : t.hoursValue(...hoursForValue(start, v), yen(v));
   };
 }
 
@@ -344,7 +332,7 @@ function MachineDiagram({ index, lang }) {
               {b ? (
                 <>
                   <span className="num simx-uses-value" style={nowrap}>
-                    {b.value === FULL ? t.full : isTime(b.value) ? t.timeTicket(timeHours(b.value)) : yen(b.value)}
+                    {b.value === FULL ? t.full : yen(b.value)}
                   </span>
                   <span className="simx-tags">
                     {b.types.map((k) => (
@@ -617,8 +605,8 @@ export function Simulator({ lang = 'ja', machines = true, apply = false, chips =
                               {lang === 'en' ? `: ${t.buttonValue}` : `：${t.buttonValue}`}
                             </>
                           );
-                          const opts = [...(r.fixed ? (s.allValues ? s.steps : nearSteps(s.steps, r.cover, r.value)) : s.allValues || s.hotel ? r.choices : nearSteps(r.choices, r.cover, r.value)), ...(r.fixed || !s.hotel ? [] : [FULL])];
-                          const pickValue = (v) => setType(k, { pick: parseValue(v) });
+                          const opts = [...(s.allValues || (s.hotel && !r.fixed) ? s.steps : nearSteps(s.steps, r.cover, r.value)), ...(r.fixed || !s.hotel ? [] : [FULL])];
+                          const pickValue = (v) => setType(k, { pick: v === FULL ? FULL : Number(v) });
                           // Application page: every value shown as a button, the star on the suggested one
                           // (owner, 2026-12-15); the separate 「★ おすすめ」 beside the button name would repeat it
                           if (chips)
@@ -653,10 +641,10 @@ export function Simulator({ lang = 'ja', machines = true, apply = false, chips =
                     )}
                     {/* Warnings, never blocking (owner, 2026-12-06) */}
                     {!r.free && r.minutes > s.windowMin && <p className="small sim-note simx-warn">{t.longVisit}</p>}
-                    {!r.free && r.rest > 0 && <p className="small sim-note simx-warn">{t.underNote(yen(r.rest))}</p>}
+                    {!r.free && r.per < r.cost && <p className="small sim-note simx-warn">{t.underNote(yen(r.cost - r.per))}</p>}
                     {r.over && <p className="small sim-note simx-warn">{t.overSuggested}</p>}
                     {/* QR tickets are valid only on the day printed (owner, 2026-12-24) */}
-                    {s.hotel && !r.free && r.value !== FULL && !isTime(r.value) && <p className="small sim-note">{t.hotelCheckout}</p>}
+                    {s.hotel && !r.free && hotelStays(s.open, s.close).some((x) => x.value === r.value) && <p className="small sim-note">{t.hotelCheckout}</p>}
                     {r.value === FULL && (
                       <>
                         <p className="small sim-note">{t.fullHotel}</p>
@@ -897,12 +885,12 @@ export function MachineFields({ lang = 'ja', mode = 'order', apply = false, esti
       // Application page: every value shown as a button (owner, 2026-12-15)
       <div className="form">
         <p className="choice-head" id={`v_${i}_${j}_label`}>{text}</p>
-        <ChoiceChips name={`pick_v_${i}_${j}`} labelledBy={`v_${i}_${j}_label`} value={value(i, j)} onChange={(v) => setValue(i, j, parseValue(v))} options={pickOptions(i, j).map((v) => ({ value: v, label: label(v) }))} />
+        <ChoiceChips name={`pick_v_${i}_${j}`} labelledBy={`v_${i}_${j}_label`} value={value(i, j)} onChange={(v) => setValue(i, j, v === FULL ? FULL : Number(v))} options={pickOptions(i, j).map((v) => ({ value: v, label: label(v) }))} />
       </div>
     ) : (
       <div className="form">
         <label htmlFor={`v_${i}_${j}`}>{text}</label>
-        <select id={`v_${i}_${j}`} value={value(i, j)} onChange={(e) => setValue(i, j, parseValue(e.target.value))}>
+        <select id={`v_${i}_${j}`} value={value(i, j)} onChange={(e) => setValue(i, j, e.target.value === FULL ? FULL : Number(e.target.value))}>
           {pickOptions(i, j).map((v) => (
             <option key={v} value={v}>
               {label(v)}

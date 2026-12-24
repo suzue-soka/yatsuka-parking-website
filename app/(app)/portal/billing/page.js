@@ -68,7 +68,7 @@ export default async function Billing({ searchParams }) {
               <ul className="request-items">
                 {open.items.map((m, i) => (
                   <li key={i}>
-                    {B.orderForm.machine.replace('{n}', i + 1)}：{itemLabel(m, (v) => T.yen(yen(v)), (c) => discountText(T, c), applyValuesText(lang).full, applyValuesText(lang).timeTicket)}
+                    {B.orderForm.machine.replace('{n}', i + 1)}：{itemLabel(m, (v) => T.yen(yen(v)), (c) => discountText(T, c), applyValuesText(lang).full)}
                   </li>
                 ))}
               </ul>

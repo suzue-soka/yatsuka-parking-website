@@ -1,3 +1,5 @@
+-- Rolled back in the code (owner, 2026-12-24 22:48 JST: "roll back to yen tickets"). The site no longer offers or
+-- writes 't1'..'t3'; this file stays because it was run on the database, and what it allows is unused.
 -- Time tickets (owner, 2026-12-24): a button covers the first 1, 2 or 3 hours of the stay from entry. The shop
 -- pays the yen actually taken off (ParkingWeb 割引額, as for every button under rule B); charging starts again
 -- after those hours (Kimura-san, Amano, via the owner). Stored on a button as 't1', 't2', 't3'.

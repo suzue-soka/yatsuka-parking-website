@@ -1,7 +1,6 @@
 import PageTitle from '@/components/portal/PageTitle';
 import { priceLabel } from '@/lib/price-label';
 import { getAppLang } from '@/lib/app-lang';
-import { applyValuesText } from '@/lib/content/apply-values';
 import { onbText } from '@/lib/content/onboarding';
 import { programText } from '@/lib/content/program';
 import { requirePartner } from '@/lib/portal-guard';
@@ -50,7 +49,7 @@ export default async function Terms() {
                     {s.machine_no == null ? R.store(s.store_no) : R.button(s.machine_no, s.button)}：
                     {s.machine_no == null
                       ? priceLabel(T.yen(yen(dt(s.discount_code)?.yen)), P.discountLabel(dt(s.discount_code)?.hours))
-                      : buttonValue(s, (v) => T.yen(yen(v)), R.full, null, applyValuesText(lang).timeTicket)}
+                      : buttonValue(s, (v) => T.yen(yen(v)), R.full)}
                   </li>
                 ))}
               </ul>

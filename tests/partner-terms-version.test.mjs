@@ -5,7 +5,7 @@ import { PARTNER_TERMS } from '../lib/content/partner-terms.js';
 
 // Each application saves PARTNER_TERMS.version (関先生 FAX 2026-12-17). When the 約款 text changes,
 // set a new version and put the new hash here, so two different texts never share one version.
-const PINNED = { '2026-12-16': '7f1e3be8b84b5edc', '2026-12-24': 'c3ba1c756ee34840' };
+const PINNED = { '2026-12-16': '7f1e3be8b84b5edc' };
 
 test('the 約款 text matches its version', () => {
   const { version, ...text } = PARTNER_TERMS;

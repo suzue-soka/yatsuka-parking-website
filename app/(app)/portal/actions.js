@@ -2,7 +2,7 @@
 
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
-import { valueItems, simTypes, longCovers } from '@/lib/value-items';
+import { valueItems, simTypes } from '@/lib/value-items';
 import { validChangeStart } from '@/lib/change-request';
 import { requirePartner } from '@/lib/portal-guard';
 import { normalizePostcode, postcodeDigits, billingPostcode } from '@/lib/postcode';
@@ -99,8 +99,7 @@ export async function requestSettingsChange(fd) {
   const { supabase, claims, partner } = await requirePartner('/portal/settings');
   const fail = (err) => go('/portal/settings', { err });
   if (!partner || !['approved', 'active'].includes(partner.status)) fail('settings cannot be changed now');
-  // A visit pattern longer than 3 hours may have 1,200円 (owner, 2026-12-24)
-  const picked = valueItems(fd, { hotel: partner?.category === 'hotel', extra: longCovers(String(fd.get('open_time') || ''), String(fd.get('close_time') || ''), simTypes(fd)) });
+  const picked = valueItems(fd, { hotel: partner?.category === 'hotel' });
   if (!picked) fail('save the settings in the simulator first');
   const start = s(fd, 'start_on', 10);
   if (!validChangeStart(start)) fail('choose a start date from today on');

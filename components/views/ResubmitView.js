@@ -53,7 +53,7 @@ export default async function ResubmitView({ lang, token }) {
     needDoc: Boolean(rev.needDoc),
     hasDoc: Boolean(p.doc_path),
     untilText: untilText(lang, p.resubmit_until),
-    // Amounts up to 1,200円 Suzue set in the correction stay choices (owner, 2026-12-24)
+    // Amounts above the shop limit that Suzue set in the correction stay choices (owner, 2026-12-24)
     extra: correctionAmounts(p.revision),
   };
   return <PartnersView lang={lang} resubmit={resubmit} />;
