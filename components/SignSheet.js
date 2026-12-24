@@ -13,7 +13,7 @@ import { OTHER_LINE } from '@/lib/content/card-lines';
 import { programText } from '@/lib/content/program';
 import { applyValuesText } from '@/lib/content/apply-values';
 import { scheduleText, closedDaysText } from '@/lib/schedule';
-import { FULL } from '@/lib/value-items';
+import { FULL, isTime, timeHours, byValue } from '@/lib/value-items';
 import { websiteUrl } from '@/lib/sign-card';
 import { fitLogo } from '@/lib/logo-fit';
 import { benefitItems, condLines, conditionText, discountText, emWidth, hoursLines, hoursRows, hoursSize, offerSizes, fitSize } from '@/lib/sign-card';
@@ -268,7 +268,8 @@ function TicketSample({ s, name, setName, value, cut = false, title }) {
     setDate(`${now.getFullYear()}/${p2(now.getMonth() + 1)}/${p2(now.getDate())}　${p2(now.getHours())}:${p2(now.getMinutes())}`);
   }, []);
   // ⑥ is the amount in yen (owner, 2026-12-11: 「割引金額 … 円 not time」); 全額割引 for the full fee
-  const discount = value == null ? '' : value === FULL ? s.ticketFull : `${Number(value).toLocaleString('ja-JP')}円`;
+  // A time ticket shows its hours (owner, 2026-12-24); how Amano prints it is not known yet
+  const discount = value == null ? '' : value === FULL ? s.ticketFull : isTime(value) ? `${timeHours(value)}時間` : `${Number(value).toLocaleString('ja-JP')}円`;
   return (
     <div className="ticket-wrap">
       <p className="ticket-title">{title ?? s.ticketTitle}</p>
@@ -299,14 +300,15 @@ function TicketSample({ s, name, setName, value, cut = false, title }) {
 export const SIGN_FIELDS = ['name', 'line', 'phone', 'hours', 'closed'];
 
 /**
- * Parking benefit line from the saved values, several joined with ／ (owner, 2026-12-22): each value in yen,
+ * Parking benefit line from the saved values, several joined with ／ (owner, 2026-12-22): a time ticket 「3時間分の駐車料金を割引」
+ * (owner, 2026-12-24), any other value in yen,
  * 「400円割引（1時間分）」 or 「1,200円割引」; 「駐車料金無料」 only for a button that pays the whole fee (全額無料, or
  * 営業時間のすべて with a value that covers opening to closing). A button whose patterns all ask for a purchase
  * gets its condition in front (owner, 2026-12-16): 「税込1,000円以上お買い上げで400円割引（1時間分）」.
  */
 export function benefitText(saved, s) {
   if (!saved) return '';
-  const values = [...new Set(saved.machines.flat().filter((v) => v != null))].sort((a, b) => (a === FULL ? 1 : b === FULL ? -1 : a - b));
+  const values = [...new Set(saved.machines.flat().filter((v) => v != null))].sort(byValue);
   const buy = new Map(Array.isArray(saved.buys) ? saved.buys : []);
   const frees = new Set(Array.isArray(saved.frees) ? saved.frees : []);
   return values.map((v) => (buy.get(v) ? conditionText(buy.get(v)) : '') + (v === FULL || frees.has(v) ? s.free : discountText(v))).join('／');
