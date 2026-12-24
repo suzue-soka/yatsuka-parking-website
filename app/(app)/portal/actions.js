@@ -72,7 +72,7 @@ export async function requestMachines(fd) {
   // Validation values in yen (v_<machine>_<button>), checked against the shop's own opening hours (owner,
   // 2026-12-06). The older fixed discount codes are no longer accepted (owner, 2026-12-24: leftover).
   const withHours = { get: (k) => (k === 'open_time' ? partner.open_time : k === 'close_time' ? partner.close_time : fd.get(k)) };
-  const picked = valueItems(withHours);
+  const picked = valueItems(withHours, { hotel: partner?.category === 'hotel' });
   if (!picked) fail('choose 1 or 2 values for each machine');
   const items = picked.items;
   const { data: pending } = await supabase.from('machine_requests').select('id').eq('status', 'pending').limit(1);
@@ -100,7 +100,7 @@ export async function requestSettingsChange(fd) {
   const fail = (err) => go('/portal/settings', { err });
   if (!partner || !['approved', 'active'].includes(partner.status)) fail('settings cannot be changed now');
   // A visit pattern longer than 3 hours may have 1,200円 (owner, 2026-12-24)
-  const picked = valueItems(fd, { extra: longCovers(String(fd.get('open_time') || ''), String(fd.get('close_time') || ''), simTypes(fd)) });
+  const picked = valueItems(fd, { hotel: partner?.category === 'hotel', extra: longCovers(String(fd.get('open_time') || ''), String(fd.get('close_time') || ''), simTypes(fd)) });
   if (!picked) fail('save the settings in the simulator first');
   const start = s(fd, 'start_on', 10);
   if (!validChangeStart(start)) fail('choose a start date from today on');
