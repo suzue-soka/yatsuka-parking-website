@@ -1,4 +1,5 @@
 import SubmitButton from '@/components/SubmitButton';
+import { billingPostcode } from '@/lib/postcode';
 import Link from 'next/link';
 import { requireAdmin } from '@/lib/admin-guard';
 import PageTitle from '@/components/portal/PageTitle';
@@ -32,7 +33,7 @@ export default async function AdminRequests({ searchParams }) {
     supabase.from('inquiries').select('id, subject, body, created_at, partners(id, partner_code, name)').eq('status', 'open').order('created_at'),
     supabase
       .from('change_requests')
-      .select('id, changes, created_at, partners(id, partner_code, name, name_kana, representative, postal_code, address, billing_name, billing_address, permission_b)')
+      .select('id, changes, created_at, partners(id, partner_code, name, name_kana, representative, postal_code, address, billing_name, billing_postal_code, billing_address, permission_b)')
       .eq('status', 'pending')
       .order('created_at'),
     supabase
@@ -94,7 +95,7 @@ export default async function AdminRequests({ searchParams }) {
                 {Object.entries(r.changes || {}).map(([k, v]) => (
                   <tr key={k}>
                     <th scope="row">{F[k] || k}</th>
-                    <td style={{ whiteSpace: 'normal' }}>{typeof v === 'boolean' ? O.company.signValue[Boolean(r.partners?.[k])] : r.partners?.[k] || '—'}</td>
+                    <td style={{ whiteSpace: 'normal' }}>{typeof v === 'boolean' ? O.company.signValue[Boolean(r.partners?.[k])] : (k === 'billing_postal_code' ? billingPostcode(r.partners) : r.partners?.[k]) || '—'}</td>
                     <td style={{ whiteSpace: 'normal' }}>
                       <strong>{typeof v === 'boolean' ? O.company.signValue[v] : String(v)}</strong>
                     </td>

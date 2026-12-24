@@ -18,7 +18,7 @@ export async function GET(request, { params }) {
 
   const { data: inv } = await supabase
     .from('invoices')
-    .select('*, invoice_lines(description, quantity, unit_yen, amount_yen), partners(partner_code, name, billing_name, billing_address, address)')
+    .select('*, invoice_lines(description, quantity, unit_yen, amount_yen), partners(partner_code, name, billing_name, billing_postal_code, billing_address, postal_code, address)')
     .eq('id', id)
     .maybeSingle();
   if (!inv) return new Response('Not found', { status: 404 });
