@@ -635,12 +635,9 @@ export default function ApplyForm({ lang = 'ja', service = null, resubmit = null
         {/* Optional wishes about the card design, sent with the sheet (owner, 2026-12-22) */}
         <Field id="sign_comment" label={t.sign.commentLabel} t={t}>
           <div>
-            <textarea id="sign_comment" name="sign_comment" rows={3} maxLength={COMMENT_MAX} value={signEdits.comment ?? ''} onChange={(e) => setSignEdits({ ...signEdits, comment: e.target.value })} aria-describedby="sign_comment_count" />
+            <textarea id="sign_comment" name="sign_comment" rows={3} maxLength={COMMENT_MAX} value={signEdits.comment ?? ''} onChange={(e) => setSignEdits({ ...signEdits, comment: e.target.value })} placeholder={t.sign.commentHelp} aria-describedby="sign_comment_count" />
             <p id="sign_comment_count" className="small muted" style={{ margin: '4px 0 0', textAlign: 'right' }}>
               {t.sign.commentCount((signEdits.comment ?? '').length)}
-            </p>
-            <p className="small muted" style={{ margin: '6px 0 0' }}>
-              {t.sign.commentHelp}
             </p>
           </div>
         </Field>
