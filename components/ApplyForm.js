@@ -434,7 +434,7 @@ export default function ApplyForm({ lang = 'ja', service = null, resubmit = null
         {/* Billing address, optional (owner, 2026-12-24 JST): printed on invoices instead of 所在地; under 代表者名 (owner, 2026-12-24 "+++") */}
         <div className="apply-row">
           <span className="apply-spacer" aria-hidden="true" />
-          <BillingAddressField t={t.f} defaultValue={pre.billing_address} onChange={() => setTimeout(check)} />
+          <BillingAddressField t={t.f} postcode={P} defaultValue={pre.billing_address} defaultPostcode={pre.billing_postal_code} onChange={() => setTimeout(check)} />
         </div>
       </Group>
 

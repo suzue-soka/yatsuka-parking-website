@@ -5,7 +5,7 @@ import { revalidatePath } from 'next/cache';
 import { valueItems, simTypes } from '@/lib/value-items';
 import { validChangeStart } from '@/lib/change-request';
 import { requirePartner } from '@/lib/portal-guard';
-import { normalizePostcode, postcodeDigits } from '@/lib/postcode';
+import { normalizePostcode, postcodeDigits, billingPostcode } from '@/lib/postcode';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { randomUUID } from 'node:crypto';
 import { sendMail, ownAddress, mailConfigured } from '@/lib/mail';
@@ -37,15 +37,20 @@ export async function saveContact(fd) {
   go('/portal/company', error ? { err: error.message } : { ok: 'saved' });
 }
 
-const BILLING_FIELDS = ['name', 'name_kana', 'representative', 'postal_code', 'address', 'billing_name', 'billing_address'];
+const BILLING_FIELDS = ['name', 'name_kana', 'representative', 'postal_code', 'address', 'billing_name', 'billing_postal_code', 'billing_address'];
 
 export async function requestChange(fd) {
   const { supabase, partner } = await requirePartner('/portal/company');
   // The postcode is saved as 340-0022; one that is not 7 digits is refused (owner, 2026-12-22)
   const postal = s(fd, 'postal_code', 10);
   if (postal && !postcodeDigits(postal)) go('/portal/company', { err: 'postal' });
-  const value = (k) => (k === 'postal_code' ? normalizePostcode(postal) || '' : s(fd, k, 300));
-  const changes = Object.fromEntries(BILLING_FIELDS.map((k) => [k, value(k)]).filter(([k, v]) => v && v !== partner?.[k]));
+  // The billing address has its own postcode (owner, 2026-12-24 JST); compared with the one invoices print
+  // (billingPostcode, Claude's fallback rule)
+  const billingPostal = s(fd, 'billing_postal_code', 10);
+  if (billingPostal && !postcodeDigits(billingPostal)) go('/portal/company', { err: 'postal' });
+  const value = (k) => (k === 'postal_code' ? normalizePostcode(postal) || '' : k === 'billing_postal_code' ? normalizePostcode(billingPostal) || '' : s(fd, k, 300));
+  const now = { ...partner, billing_postal_code: billingPostcode(partner) };
+  const changes = Object.fromEntries(BILLING_FIELDS.map((k) => [k, value(k)]).filter(([k, v]) => v && v !== now?.[k]));
   // Signs inside the car park: a request Suzue confirms, no longer a direct switch (owner, 2026-12-15)
   const sign = fd.get('permission_b') === 'on';
   if (sign !== Boolean(partner?.permission_b)) changes.permission_b = sign;

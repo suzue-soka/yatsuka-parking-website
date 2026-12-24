@@ -1,4 +1,5 @@
 import { notFound, redirect } from 'next/navigation';
+import { billingPostcode } from '@/lib/postcode';
 import { createClient, getClaims } from '@/lib/supabase/server';
 import { isVerified } from '@/lib/login-verified';
 import PrintButton from '@/components/PrintButton';
@@ -27,7 +28,7 @@ export default async function Invoice({ params }) {
 
   const { data: inv } = await supabase
     .from('invoices')
-    .select('*, invoice_lines(description, quantity, unit_yen, amount_yen), partners(partner_code, name, billing_name, billing_address, address)')
+    .select('*, invoice_lines(description, quantity, unit_yen, amount_yen), partners(partner_code, name, billing_name, billing_postal_code, billing_address, postal_code, address)')
     .eq('id', id)
     .maybeSingle();
   if (!inv) notFound();
@@ -90,6 +91,7 @@ export default async function Invoice({ params }) {
           <div className="doc-to">
             <p className="doc-to-name">{I.to(p.billing_name || p.name || '')}</p>
             <p className="doc-small">
+              {billingPostcode(p) && <span className="nowrap">〒{billingPostcode(p)} </span>}
               {p.billing_address || p.address}
               <br />
               {I.partnerId}：{p.partner_code}

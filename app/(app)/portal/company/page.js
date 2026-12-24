@@ -1,6 +1,6 @@
 import SubmitButton from '@/components/SubmitButton';
 import PostcodeInput from '@/components/PostcodeInput';
-import { postcodeText } from '@/lib/postcode';
+import { postcodeText, billingPostcode } from '@/lib/postcode';
 import PageTitle from '@/components/portal/PageTitle';
 import StoreTabs from '@/components/portal/StoreTabs';
 import RequestList from '@/components/RequestList';
@@ -48,7 +48,9 @@ export default async function Company({ searchParams }) {
   // Latest value asked for each field that is still under review (history is newest first)
   const asked = {};
   for (const h of history || []) if (h.status === 'pending') for (const [k, v] of Object.entries(h.changes || {})) asked[k] ??= v;
-  const billingFields = ['name', 'name_kana', 'representative', 'postal_code', 'address', 'billing_name', 'billing_address'];
+  const billingFields = ['name', 'name_kana', 'representative', 'postal_code', 'address', 'billing_name', 'billing_postal_code', 'billing_address'];
+  // The postcode invoices print (billing postcode, else the store's while the billing address is the store's)
+  const shown = { ...p, billing_postal_code: billingPostcode(p) };
   const PC = postcodeText(lang);
 
   return (
@@ -131,10 +133,10 @@ export default async function Company({ searchParams }) {
                     {F[k]}
                     {asked[k] && <span className="field-tag"><StatusBadge status="pending" label={C.reqStatus.pending} /></span>}
                   </label>
-                  {k === 'postal_code' ? (
-                    <PostcodeInput id={k} name={k} className="w-postal" defaultValue={p[k] || ''} hint={PC.hint} bad={PC.bad} />
+                  {k === 'postal_code' || k === 'billing_postal_code' ? (
+                    <PostcodeInput id={k} name={k} addressName={k === 'billing_postal_code' ? 'billing_address' : 'address'} className="w-postal" defaultValue={shown[k] || ''} hint={PC.hint} bad={PC.bad} />
                   ) : (
-                    <input id={k} name={k} type="text" maxLength={300} defaultValue={p[k] || ''} aria-describedby={asked[k] ? `${k}-asked` : undefined} />
+                    <input id={k} name={k} type="text" maxLength={300} defaultValue={shown[k] || ''} aria-describedby={asked[k] ? `${k}-asked` : undefined} />
                   )}
                   {asked[k] && <p id={`${k}-asked`} className="small field-asked">{C.asked(asked[k])}</p>}
                 </div>
