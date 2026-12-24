@@ -277,7 +277,7 @@ export function proposedSign(saved, entries) {
   const ja = programText('ja');
   const periods = saved?.periods;
   return {
-    name: entries.company || '',
+    name: entries.store || '',
     line: ja.categories[entries.category] || '',
     phone: entries.public_phone || '',
     hours: saved ? hoursLines(scheduleText('ja', periods)) || `${saved.open}〜${saved.close}` : '',
@@ -424,7 +424,7 @@ export default function SignSheet({ lang, entries, edits, setEdits, logo = null,
 /** ②店舗名 on the ticket: the first 10 characters of the store name until the shop changes it. `cut`: the
  * store name is longer and the shop has not changed the ticket name yet. */
 export function ticketName(entries, edits) {
-  const name = edits.name ?? entries.company ?? '';
+  const name = edits.name ?? entries.store ?? '';
   return { name: edits.ticket ?? firstChars(name, 10), cut: edits.ticket == null && chars(name) > 10 };
 }
 

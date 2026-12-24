@@ -120,6 +120,10 @@ export default async function Company({ searchParams }) {
           <div className="card">
             <h2 style={{ marginTop: 0 }}>{C.billingTitle}</h2>
             <p className="small muted">{C.billingNote}</p>
+            {/* Company name from the application, shown here (owner, 2026-12-24 "+++") */}
+            <p className="small">
+              {F.company_name}: <strong>{p.company_name || '—'}</strong>
+            </p>
             <form action={requestChange} className="form">
               {billingFields.map((k) => (
                 <div key={k} className="form">
