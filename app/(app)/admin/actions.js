@@ -491,7 +491,7 @@ export async function recheckRegistry(fd) {
   const corporation = p.doc_kind === 'registry';
   const reg = parseRegNumber(s(fd, 'reg_number', 40), corporation);
   if (reg?.error) back(id, { warn: ' ', wk: 'regBad' });
-  // The register knows the company, not the store (owner, 2026-12-24 "+++")
+  // 法人番号 check with the company name (owner, 2026-12-24 "+++")
   const check = await checkApplicant({ name: p.company_name || p.name, address: p.address, corporation, reg });
   const { error: upErr } = await admin.from('partners').update({ reg_number: reg?.number || null }).eq('id', id);
   if (upErr) back(id, { err: upErr.message });

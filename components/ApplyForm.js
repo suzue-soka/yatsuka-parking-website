@@ -57,7 +57,7 @@ function jump(e) {
 
 // Entries kept in the tab until the application is sent (see the effect below)
 const KEEP_KEY = 'apply-form';
-const KEEP_FIELDS = ['company', 'representative', 'postal_code', 'address', 'public_phone', 'website', 'contact', 'phone', 'email'];
+const KEEP_FIELDS = ['store', 'company', 'representative', 'postal_code', 'address', 'public_phone', 'website', 'contact', 'phone', 'email'];
 const SIGN_KEY = 'apply-sign';
 // Numbers of the required steps as the form shows them: step 6 (listing) is optional; the paper rolls are
 // part of step 1 since the equipment cart (owner, 2026-12-10)
