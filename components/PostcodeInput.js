@@ -8,8 +8,8 @@ import { postcodeDigits, normalizePostcode } from '@/lib/postcode';
 
 // `showBad` (application form, test 2026-12-23): the `bad` message is also written under the field once the user
 // leaves it with a postcode that is not 7 digits, as the phone and email fields do.
-// `replaceSaved` (Suzue's correction form, owner 2026-12-24): the address the form opened with belongs to the old
-// postcode, so a new postcode replaces it too; an address changed by hand is still kept
+// `replaceSaved` (Suzue's correction form; owner 2026-12-24: a new postcode did not change the address): a new
+// postcode also replaces the address the form opened with; an address changed by hand is kept (Claude's choice)
 export default function PostcodeInput({ id, name, addressName = 'address', hint, bad, showBad = false, replaceSaved = false, defaultValue = '', required = false, className, ...rest }) {
   const last = useRef({ digits: postcodeDigits(defaultValue), filled: '' });
   const [wrong, setWrong] = useState(false);
