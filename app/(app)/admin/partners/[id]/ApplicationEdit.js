@@ -23,13 +23,17 @@ function Row({ id, label, children }) {
   );
 }
 
+const ENTRY_KEYS = ['store', 'public_phone', 'website'];
+
 function Fields({ id, lang, fields, R, sheet }) {
   const t = programText(lang);
   const P = postcodeText(lang);
   const v = applyValuesText(lang, 'apply');
   const sim = useSim();
   // The entries the sheet preview is drawn from, read from the form as they are typed (owner, 2026-12-24)
-  const pick = (f) => Object.fromEntries(['store', 'public_phone', 'website'].map((k) => [k, String((f.get ? f.get(k) : f[k]) || '').trim()]));
+  // Only these text boxes: a re-render on a menu's input event put the menu back before its change event
+  // reached the simulator, so 負担のしかた could not be changed (owner, 2026-12-24)
+  const pick = (f) => Object.fromEntries(ENTRY_KEYS.map((k) => [k, String((f.get ? f.get(k) : f[k]) || '').trim()]));
   const [entries, setEntries] = useState(() => pick(fields));
   const text = (name, label, extra = {}) => (
     <Row id={`edit_${name}`} label={label}>
@@ -37,7 +41,7 @@ function Fields({ id, lang, fields, R, sheet }) {
     </Row>
   );
   return (
-    <form action={requestResubmission} className="form apply-form" onInput={(e) => setEntries(pick(new FormData(e.currentTarget)))}>
+    <form action={requestResubmission} className="form apply-form" onInput={(e) => ENTRY_KEYS.includes(e.target.name) && setEntries(pick(new FormData(e.currentTarget)))}>
       <input type="hidden" name="id" value={id} />
       <input type="hidden" name="category" value={sim.category} />
       <SavedFields />
