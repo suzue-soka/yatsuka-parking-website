@@ -2,13 +2,11 @@
 
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
-import { machineItems } from '@/lib/machine-items';
 import { valueItems, simTypes } from '@/lib/value-items';
 import { validChangeStart } from '@/lib/change-request';
 import { requirePartner } from '@/lib/portal-guard';
 import { normalizePostcode, postcodeDigits, billingPostcode } from '@/lib/postcode';
 import { createAdminClient } from '@/lib/supabase/admin';
-import { discountType } from '@/lib/program-data';
 import { randomUUID } from 'node:crypto';
 import { sendMail, ownAddress, mailConfigured } from '@/lib/mail';
 import { machineRequestNotice } from '@/lib/content/mail';
@@ -71,13 +69,12 @@ export async function requestMachines(fd) {
   const { supabase, claims, partner } = await requirePartner('/portal/billing');
   const fail = (err) => go('/portal/billing', { err });
   if (!partner || !['approved', 'active'].includes(partner.status)) fail('machines cannot be requested now');
-  // A shop with opening hours on record sends validation values in yen (v_<machine>_<button>), checked
-  // against its own hours; the others send the older discount codes (owner, 2026-12-06).
+  // Validation values in yen (v_<machine>_<button>), checked against the shop's own opening hours (owner,
+  // 2026-12-06). The older fixed discount codes are no longer accepted (owner, 2026-12-24: leftover).
   const withHours = { get: (k) => (k === 'open_time' ? partner.open_time : k === 'close_time' ? partner.close_time : fd.get(k)) };
-  const picked = fd.get('v_0_0') !== null ? valueItems(withHours) : null;
-  const items = picked ? picked.items : machineItems(fd);
-  if (fd.get('v_0_0') !== null && !picked) fail('choose 1 or 2 values for each machine');
-  if (!picked && items.some((m) => m.discounts.length < 1 || m.discounts.some((c) => !discountType(c)))) fail('choose 1 or 2 discount values for each machine');
+  const picked = valueItems(withHours);
+  if (!picked) fail('choose 1 or 2 values for each machine');
+  const items = picked.items;
   const { data: pending } = await supabase.from('machine_requests').select('id').eq('status', 'pending').limit(1);
   if (pending?.length) fail('there is already a machine request under review');
   const admin = createAdminClient();

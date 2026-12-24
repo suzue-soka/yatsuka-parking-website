@@ -36,9 +36,9 @@ function Fields({ id, lang, fields, R }) {
       <input type="hidden" name="id" value={id} />
       <input type="hidden" name="category" value={sim.category} />
       <SavedFields />
-      {text('company', t.f.company, { required: true })}
+      {/* Same order as the application form (owner, 2026-12-24 "+++") */}
+      {text('store', t.f.store, { required: true })}
       <CategoryField lang={lang} label={t.f.category} choose={t.choose} options={t.categories} required={t.required} />
-      {text('representative', t.f.representative, { required: true })}
       <Row id="edit_postal_code" label={P.label}>
         <div>
           <PostcodeInput id="edit_postal_code" name="postal_code" required defaultValue={fields.postal_code} hint={P.hint} bad={P.bad} />
@@ -47,6 +47,8 @@ function Fields({ id, lang, fields, R }) {
       {text('address', t.f.address, { required: true })}
       {text('public_phone', t.f.publicPhone, { required: true, type: 'tel' })}
       {text('website', t.f.website)}
+      {text('company', t.f.company)}
+      {text('representative', t.f.representative, { required: true })}
       {text('contact', t.f.contact, { required: true })}
       {text('phone', t.f.phone, { type: 'tel' })}
       {text('email', t.f.email, { required: true, type: 'email' })}

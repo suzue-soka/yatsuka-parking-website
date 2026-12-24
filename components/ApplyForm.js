@@ -57,7 +57,7 @@ function jump(e) {
 
 // Entries kept in the tab until the application is sent (see the effect below)
 const KEEP_KEY = 'apply-form';
-const KEEP_FIELDS = ['company', 'representative', 'postal_code', 'address', 'public_phone', 'website', 'contact', 'phone', 'email'];
+const KEEP_FIELDS = ['store', 'company', 'representative', 'postal_code', 'address', 'public_phone', 'website', 'contact', 'phone', 'email'];
 const SIGN_KEY = 'apply-sign';
 // Numbers of the required steps as the form shows them: step 6 (listing) is optional; the paper rolls are
 // part of step 1 since the equipment cart (owner, 2026-12-10)
@@ -222,7 +222,7 @@ export default function ApplyForm({ lang = 'ja', service = null, resubmit = null
     const form = formRef.current;
     if (!form) return;
     const fd = new FormData(form);
-    const next = Object.fromEntries(['company', 'address', 'public_phone', 'website'].map((k) => [k, String(fd.get(k) || '').trim()]));
+    const next = Object.fromEntries(['store', 'address', 'public_phone', 'website'].map((k) => [k, String(fd.get(k) || '').trim()]));
     setEntries((prev) => (JSON.stringify(prev) === JSON.stringify(next) ? prev : next));
     // What the drawing shows from these steps (owner, 2026-12-07): the name on the sign, a pin for the address,
     // the telephone burst once a phone number is valid, the envelope once the email address is valid
@@ -231,7 +231,7 @@ export default function ApplyForm({ lang = 'ja', service = null, resubmit = null
       return Boolean(el && 'value' in el && el.value.trim() && el.checkValidity());
     };
     const phoneOk = (k) => ok(k) && form.elements.namedItem(k).value.replace(/\D/g, '').length >= 10;
-    const shop = { name: String(fd.get('company') || '').trim(), address: ok('address'), phone: phoneOk('public_phone') || phoneOk('phone'), email: ok('email'), logo: logoRef.current };
+    const shop = { name: String(fd.get('store') || '').trim(), address: ok('address'), phone: phoneOk('public_phone') || phoneOk('phone'), email: ok('email'), logo: logoRef.current };
     setShop((prev) => (JSON.stringify(prev) === JSON.stringify(shop) ? prev : shop));
   }, [setShop]);
   const check = useCallback(() => {
@@ -325,7 +325,7 @@ export default function ApplyForm({ lang = 'ja', service = null, resubmit = null
           <dl>
             <dt>{t.doneAt}</dt>
             <dd className="num">{sent.at}</dd>
-            <dt>{t.f.company}</dt>
+            <dt>{t.f.store}</dt>
             <dd>{sent.shop}</dd>
             <dt>{t.f.email}</dt>
             <dd>{sent.email}</dd>
@@ -358,7 +358,7 @@ export default function ApplyForm({ lang = 'ja', service = null, resubmit = null
     dialogRef.current?.close();
     if (!form || blocked || pending) return;
     const fd = new FormData(form);
-    setSent({ at: new Date().toLocaleString(lang === 'ja' ? 'ja-JP' : lang === 'zh' ? 'zh-CN' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short' }), shop: String(fd.get('company') || ''), email: String(fd.get('email') || '') });
+    setSent({ at: new Date().toLocaleString(lang === 'ja' ? 'ja-JP' : lang === 'zh' ? 'zh-CN' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short' }), shop: String(fd.get('store') || ''), email: String(fd.get('email') || '') });
     startTransition(() => action(fd));
   };
 
@@ -377,7 +377,7 @@ export default function ApplyForm({ lang = 'ja', service = null, resubmit = null
         e.preventDefault();
         if (pending) return;
         const fd = new FormData(e.currentTarget);
-        setReview({ shop: String(fd.get('company') || ''), email: String(fd.get('email') || '') });
+        setReview({ shop: String(fd.get('store') || ''), email: String(fd.get('email') || '') });
         dialogRef.current?.showModal();
       }}
     >
@@ -391,14 +391,12 @@ export default function ApplyForm({ lang = 'ja', service = null, resubmit = null
       </div>
 
       <Group title={t.sections.business} step="business" done={done.business}>
-        <Field id="company" label={t.f.company} req t={t} changed={ch('company')}>
-          <input id="company" name="company" required maxLength={200} autoComplete="organization" defaultValue={pre.company} />
+        {/* Store name first, its own box (owner, 2026-12-24 "+++": a shop found 会社名・店舗名 unclear) */}
+        <Field id="store" label={t.f.store} req t={t} changed={ch('store')}>
+          <input id="store" name="store" required maxLength={200} defaultValue={pre.store} />
         </Field>
         {/* 業種 second, so the drawing shows the shop's kind of business early (owner, 2026-12-07) */}
         <CategoryField lang={lang} label={t.f.category} choose={t.choose} options={t.categories} required={t.required} changed={ch('category') ? t.resub.changed : null} chips />
-        <Field id="representative" label={t.f.representative} req t={t} changed={ch('representative')}>
-          <input id="representative" name="representative" required maxLength={200} defaultValue={pre.representative} />
-        </Field>
         {/* Postcode on its own; 7 digits fill in the address (owner, 2026-12-22) */}
         <Field id="postal_code" label={P.label} req t={t} changed={ch('postal_code')}>
           <div>
@@ -411,11 +409,6 @@ export default function ApplyForm({ lang = 'ja', service = null, resubmit = null
             <p id="address-hint" className="small muted" style={{ margin: '4px 0 0' }}>{t.f.addressHint}</p>
           </div>
         </Field>
-        {/* Billing address, optional (owner, 2026-12-24 JST): printed on invoices instead of 所在地 */}
-        <div className="apply-row">
-          <span className="apply-spacer" aria-hidden="true" />
-          <BillingAddressField t={t.f} postcode={P} defaultValue={pre.billing_address} defaultPostcode={pre.billing_postal_code} onChange={() => setTimeout(check)} />
-        </div>
         {/* The number for the public, shown on the information sheet; the business number only if different (owner, 2026-12-07) */}
         <Field id="public_phone" label={t.f.publicPhone} req t={t} changed={ch('public_phone')}>
           <div>
@@ -430,6 +423,19 @@ export default function ApplyForm({ lang = 'ja', service = null, resubmit = null
         <Field id="website" label={t.f.website} t={t} changed={ch('website')}>
           <input id="website" name="website" type="text" inputMode="url" autoCapitalize="off" maxLength={300} placeholder="https://" defaultValue={pre.website} />
         </Field>
+        {/* Company name and its representative after the store's fields (owner, 2026-12-24 "+++"); optional, a sole
+            proprietor has no company name */}
+        <Field id="company" label={t.f.company} t={t} changed={ch('company')}>
+          <input id="company" name="company" maxLength={200} autoComplete="organization" defaultValue={pre.company} />
+        </Field>
+        <Field id="representative" label={t.f.representative} req t={t} changed={ch('representative')}>
+          <input id="representative" name="representative" required maxLength={200} defaultValue={pre.representative} />
+        </Field>
+        {/* Billing address, optional (owner, 2026-12-24 JST): printed on invoices instead of 所在地; under 代表者名 (owner, 2026-12-24 "+++") */}
+        <div className="apply-row">
+          <span className="apply-spacer" aria-hidden="true" />
+          <BillingAddressField t={t.f} postcode={P} defaultValue={pre.billing_address} defaultPostcode={pre.billing_postal_code} onChange={() => setTimeout(check)} />
+        </div>
       </Group>
 
       <TicketSlot.Provider
@@ -755,7 +761,7 @@ export default function ApplyForm({ lang = 'ja', service = null, resubmit = null
       <dialog className="apply-confirm" ref={dialogRef} aria-labelledby="apply-confirm-title">
         <h2 id="apply-confirm-title">{t.confirm.title}</h2>
         <dl className="apply-confirm-who">
-          <dt>{t.f.company}</dt>
+          <dt>{t.f.store}</dt>
           <dd>{review.shop}</dd>
           <dt>{t.f.email}</dt>
           <dd>{review.email}</dd>

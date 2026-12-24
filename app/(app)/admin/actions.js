@@ -116,7 +116,7 @@ async function amanoMail(supabase, partnerId, requestId) {
     const cc = [...new Set([...addressList(SITE.amanoOrderCc), ownAddress()].filter(Boolean))];
     const { data: p } = await supabase
       .from('partners')
-      .select('name, partner_code, representative, contact_name, address, phone, email, open_time, close_time, ticket_name')
+      .select('name, company_name, partner_code, representative, contact_name, address, phone, email, open_time, close_time, ticket_name')
       .eq('id', partnerId)
       .single();
     // paper_roll (owner, 2026-12-07) is read when its column exists; otherwise the request is read without it
@@ -147,6 +147,7 @@ async function amanoMail(supabase, partnerId, requestId) {
         );
     const mail = amanoOrderMail({
       name: p.name,
+      company: p.company_name,
       representative: p.representative,
       contact: p.contact_name,
       address: p.address,
@@ -240,7 +241,7 @@ export async function requestResubmission(fd) {
   // The corrected entries, read and checked like the application form
   const fields = Object.fromEntries(EDIT_FIELDS.map((k) => [k, s(fd, k, k === 'address' || k === 'website' ? 300 : 200)]));
   fields.postal_code = normalizePostcode(fields.postal_code) || '';
-  for (const k of ['company', 'category', 'representative', 'postal_code', 'address', 'public_phone', 'contact', 'email', 'paper_roll']) {
+  for (const k of ['store', 'category', 'representative', 'postal_code', 'address', 'public_phone', 'contact', 'email', 'paper_roll']) {
     if (!fields[k]) back(id, { err: `${k}: required` });
   }
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(fields.email)) back(id, { err: 'email' });
@@ -264,7 +265,7 @@ export async function requestResubmission(fd) {
   const PT = programText(lang);
   const AV = applyValuesText(lang, 'apply');
   const shown = (k, v) => (k === 'category' ? PT.categories[v] || v : k === 'paper_roll' ? paperText(parsePaperQty(v), getContent(lang).validator.paper.items.map((x) => x.name), lang === 'en' ? ', ' : '、') : v);
-  const label = { company: PT.f.company, category: PT.f.category, representative: PT.f.representative, postal_code: postcodeText(lang).label, address: PT.f.address, public_phone: PT.f.publicPhone, website: PT.f.website, contact: PT.f.contact, phone: PT.f.phone, email: PT.f.email, paper_roll: AV.paperLabel };
+  const label = { store: PT.f.store, company: PT.f.company, category: PT.f.category, representative: PT.f.representative, postal_code: postcodeText(lang).label, address: PT.f.address, public_phone: PT.f.publicPhone, website: PT.f.website, contact: PT.f.contact, phone: PT.f.phone, email: PT.f.email, paper_roll: AV.paperLabel };
   const changes = changed.filter((k) => k !== 'service').map((k) => [label[k], shown(k, base.fields[k]), shown(k, fields[k])]);
   if (serviceChanged) {
     const hours = (x) => (x.open && x.close ? `${x.open}〜${x.close}` : '');
@@ -485,12 +486,13 @@ export async function recheckRegistry(fd) {
   await requireAdmin();
   const id = s(fd, 'id', 40);
   const admin = createAdminClient();
-  const { data: p, error } = await admin.from('partners').select('name, address, doc_kind').eq('id', id).single();
+  const { data: p, error } = await admin.from('partners').select('name, company_name, address, doc_kind').eq('id', id).single();
   if (error) back(id, { err: error.message });
   const corporation = p.doc_kind === 'registry';
   const reg = parseRegNumber(s(fd, 'reg_number', 40), corporation);
   if (reg?.error) back(id, { warn: ' ', wk: 'regBad' });
-  const check = await checkApplicant({ name: p.name, address: p.address, corporation, reg });
+  // 法人番号 check with the company name (owner, 2026-12-24 "+++")
+  const check = await checkApplicant({ name: p.company_name || p.name, address: p.address, corporation, reg });
   const { error: upErr } = await admin.from('partners').update({ reg_number: reg?.number || null }).eq('id', id);
   if (upErr) back(id, { err: upErr.message });
   if (!(await saveRegistryCheck(admin, id, check))) back(id, { err: 'registry check not saved' });
