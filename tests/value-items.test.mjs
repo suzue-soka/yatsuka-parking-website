@@ -95,9 +95,10 @@ test('全額無料 is accepted as a button value and labelled (owner, 2026-12-02
 test('customer types of the simulator ride along with a request, or are dropped when not valid', async () => {
   const { simTypes } = await import('../lib/value-items.js');
   // Whole hours from 1 hour, or the whole opening time (owner, 2026-12-06)
-  const ok = [{ h: '1', m: '0', n: '500', pick: null }, { h: 3, n: 20, pick: 'full', all: true }];
+  // A purchase condition also goes with the whole fee of a visit (owner, 2026-12-24)
+  const ok = [{ h: '1', m: '0', n: '500', pick: null, buy: '3000' }, { h: 3, n: 20, pick: 'full', all: true }];
   assert.deepEqual(simTypes(fd({ sim_types: JSON.stringify(ok) })), [
-    { h: '1', m: '0', n: '500', pick: null, all: false, basis: 'time', buy: '' },
+    { h: '1', m: '0', n: '500', pick: null, all: false, basis: 'time', buy: '3000' },
     { h: '3', m: '0', n: '20', pick: 'full', all: true, basis: 'time', buy: '' },
   ]);
   // A fixed amount with a purchase condition (owner, 2026-12-15): no whole-time tick, no 全額無料

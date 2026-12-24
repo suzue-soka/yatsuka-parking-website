@@ -5,9 +5,9 @@
 // application form further down reads the same entries, so the shop types them once.
 // Validation values follow the parking fee hour by hour from opening (owner, 2026-12-02).
 import { Fragment, createContext, useContext, useEffect, useState } from 'react';
-import { stayFee, parseTime, windowFee } from '@/lib/partner-rate';
 import { FREE_MINUTES } from '@/lib/fees';
-import { valueChoices, hotelStays, labelHours, FULL, MAX_MACHINES } from '@/lib/value-items';
+import { hotelStays, labelHours, FULL, MAX_MACHINES } from '@/lib/value-items';
+import { answersOf, openTypes, simRows, cleanBuy } from '@/lib/service-answers';
 import { parsePaperQty } from '@/lib/paper-order';
 import { SITE } from '@/lib/site';
 import { applyValuesText } from '@/lib/content/apply-values';
@@ -23,13 +23,13 @@ const MAX_TYPES = 10;
 const nowrap = { whiteSpace: 'nowrap' };
 // A customer type (owner, 2026-12-06): the visit is a whole number of hours from 1 hour, or the whole
 // opening time (`all`). Partial hours are not offered, so the values stay on the hourly fee steps.
-// A new pattern starts at 1 hour, the minimum visit (owner, 2026-12-06); a grey "1" hint looked filled in but was empty
+// A new line starts at 1 hour, the minimum visit (owner, 2026-12-06); a grey "1" hint looked filled in but was empty
 const newType = () => ({ h: '1', m: '0', n: '', pick: null, all: false, basis: 'time', buy: '' });
-// How a visit pattern's discount is set (owner, 2026-12-15): `time` covers the fee of the visit (as before);
+// How a line's discount is set (owner, 2026-12-15): `time` covers the fee of the visit;
 // `fixed` covers a set amount whatever the time, with an optional purchase condition (`buy`, yen or more),
 // e.g. 1 hour off for purchases of 1,000円 or more. The QR machine still gives one fixed value per button.
+// A shop no longer chooses this itself: its three answers do (owner, 2026-12-24, lib/service-answers.js).
 const BASES = ['time', 'fixed'];
-const cleanBuy = (v) => (/^\d{1,7}$/.test(String(v ?? '')) && Number(v) > 0 ? String(Number(v)) : '');
 
 // The value lists show the values near the one in use; the others appear with the 「すべて表示」 tick
 // (owner, 2026-12-06: a 1-hour visit listed 129 values, up to 14 days). `keep` values always stay listed.
@@ -116,56 +116,47 @@ export function SimProvider({ children, initial, persist, withCategory = false, 
   // Closed days the day rows cannot say (元日, 毎月第3水曜日), as text (owner, 2026-12-07)
   const [closedNote, setClosedNote] = useState(typeof initial?.closedNote === 'string' ? initial.closedNote : '');
   const [types, setTypes] = useState(() => {
-    const list = (Array.isArray(initial?.types) ? initial.types : [])
+    // A saved list opens as the answers it stands for, with the buttons it had (lib/service-answers.js)
+    const list = openTypes(initial?.types, initial?.open || '', initial?.close || '', { hotel: initial?.category === 'hotel', admin, extra: extraValues })
       .filter((ty) => ty && /^\d{1,3}$/.test(String(ty.h)) && /^\d{1,5}$/.test(String(ty.n)))
       .slice(0, MAX_TYPES)
       // Types saved before whole hours (with minutes) are rounded up to the next hour
       .map((ty) => ({ h: String(Math.max(Number(ty.h) + (Number(ty.m) > 0 ? 1 : 0), 1)), m: '0', n: String(ty.n), pick: ty.pick === FULL || Number.isInteger(ty.pick) ? ty.pick : null, all: ty.all === true, basis: ty.basis === 'fixed' ? 'fixed' : 'time', buy: cleanBuy(ty.buy) }));
     return list.length ? list : [newType()];
   });
+  // The shop's three answers (owner, 2026-12-24); a saved application opens with the answers its lines stand for
+  const [ans, setAns] = useState(() => (Array.isArray(initial?.types) && initial.types.length ? answersOf(types) : answersOf(null)));
+  const answered = hotel || Boolean(ans.cover && ans.cond && (ans.cover === 'part' || ans.time));
+  const line = (o = {}) => ({ ...newType(), ...o });
+  const setCover = (cover) => {
+    if (cover === ans.cover) return;
+    // 店内にいる時間 is asked again for the whole fee; an amount has no visit time
+    setAns({ ...ans, cover, time: '' });
+    setTypes(cover === 'part' ? [line({ basis: 'fixed' })] : [line()]);
+  };
+  const setCond = (cond) => {
+    if (cond === ans.cond) return;
+    setAns({ ...ans, cond });
+    // Without a purchase condition there is one amount: nothing would tell two buttons apart
+    if (cond === 'come') setTypes((ans.cover === 'part' ? types.slice(0, 1) : types).map((ty) => ({ ...ty, buy: '' })));
+  };
+  const setTime = (time) => {
+    if (time === ans.time) return;
+    setAns({ ...ans, time });
+    const stays = types.filter((ty) => ty.basis !== 'fixed');
+    const first = { ...(stays[0] || line()), all: false, pick: null };
+    if (!first.h) first.h = '1';
+    if (time === 'any') setTypes([{ ...first, all: true }]);
+    else if (time === 'same') setTypes([first]);
+    else setTypes(stays.length > 1 ? [first, ...stays.slice(1).map((ty) => ({ ...ty, all: false }))] : [first, line({ h: String(Math.min(Number(first.h) + 2, 336)), buy: first.buy })]);
+  };
   const [allValues, setAllValues] = useState(false);
   const open = time.oh ? `${time.oh}:${time.om}` : '';
   const close = time.ch ? `${time.ch}:${time.cm}` : '';
-  const total = windowFee(open, close);
-  // Values follow the real fee hour by hour from opening (owner, 2026-12-02), up to the fee from opening to closing
-  // for shops; hotels get only their stays, Suzue's correction any amount (owner, 2026-12-24)
-  const steps = valueChoices(open, close, { admin, hotel, extra: extraValues });
-  const stays = hotel ? hotelStays(open, close) : [];
-  const ready = steps.length > 0;
-  const max = ready ? steps[steps.length - 1] : 0;
-  const start = parseTime(open);
-  const windowMin = ready ? (parseTime(close) - start + 1440) % 1440 || 1440 : 0;
-  const rows = types.map((ty) => {
-    // A fixed amount: no visit time and no ★ suggestion (owner, 2026-12-16); the value starts at the smallest
-    // one (1 hour) so the pattern is complete, 全額無料 is not offered
-    if (ty.basis === 'fixed') {
-      const n = Number(ty.n);
-      const suggested = null;
-      const value = ty.pick != null && ty.pick !== FULL && steps.includes(ty.pick) ? ty.pick : ready ? steps[0] : 0;
-      const done = ready && Number.isInteger(n) && n >= 1 && n <= 99999;
-      return { ...ty, fixed: true, minutes: 0, count: n, cost: value, cover: value, free: false, suggested, value, per: value, over: false, done, total: done ? n * value : 0 };
-    }
-    const minutes = ty.all ? windowMin : ty.h === '' ? 0 : Number(ty.h) * 60;
-    const n = Number(ty.n);
-    // A visit inside the free time costs nothing, so it needs no button
-    const free = minutes > 0 && minutes <= FREE_MINUTES;
-    const cost = ready && minutes > 0 && !free ? stayFee(start, minutes) : 0;
-    // 全額無料 when the visit costs more than 8,400円 (owner, 2026-12-02); never more than the fee from
-    // opening to closing (owner, 2026-12-02)
-    const cover = cost > 0 ? steps.find((v) => v >= cost) ?? max : 0;
-    const capped = cost > 0 ? [...steps].reverse().find((v) => v <= Math.min(cover, total)) ?? cover : 0;
-    // A hotel gets the smallest of its 1泊〜4週間 that covers the stay, else 全額無料 (owner, 2026-12-24)
-    const suggested = hotel ? stays.find((x) => x.value >= cost)?.value ?? FULL : capped;
-    const value = (ty.pick === FULL && hotel) || (ty.pick != null && ty.pick !== FULL && steps.includes(ty.pick)) ? ty.pick : suggested;
-    // Above the suggestion (owner, 2026-12-06: warn, do not block) the most the shop can pay per customer is
-    // the value itself; otherwise at most the value and never more than the fee of the visit
-    const over = value !== FULL && suggested !== FULL && value > suggested;
-    const per = value === FULL ? cost : over ? value : Math.min(value, cost);
-    const done = (cost > 0 || (ready && free)) && Number.isInteger(n) && n >= 1 && n <= 99999;
-    return { ...ty, minutes, count: n, cost, cover, free, suggested, value, per, over, done, total: done ? n * per : 0 };
-  });
+  // The values and the result of each line (lib/service-answers.js): a hotel's stays, or a shop's answers
+  const { rows, steps, total, ready, max, windowMin } = simRows(types, { open, close, hotel, admin, extra: extraValues, needBuy: ans.cond === 'buy' });
   // Every period entered must be complete (days and both times) before the settings can be saved
-  const filled = ready && Boolean(schedule) && rows.every((r) => r.done) && rows.some((r) => !r.free);
+  const filled = ready && Boolean(schedule) && answered && rows.every((r) => r.done) && rows.some((r) => !r.free);
   // One button for each different value, in the order of the types; types with the same value share it
   const buttons = [];
   if (filled) {
@@ -177,11 +168,11 @@ export function SimProvider({ children, initial, persist, withCategory = false, 
     });
   }
   const buttonOf = (k) => buttons.findIndex((b) => b.types.includes(k));
-  // The buttons as the QR ticket samples show them (owner, 2026-12-17): a pattern counts as soon as its discount
-  // is set (visit time, or a fixed amount), without waiting for the number of customers
+  // The buttons as the machine drawing and the QR ticket samples show them (owner, 2026-12-17): a line counts as soon
+  // as its discount is set (visit time, or an amount), without waiting for the number of customers
   const ticketButtons = [];
   rows.forEach((r, k) => {
-    if (!(r.fixed ? ready : r.cost > 0)) return;
+    if (!answered || !r.set || r.free) return;
     const b = ticketButtons.find((x) => x.value === r.value);
     if (b) b.types.push(k);
     else ticketButtons.push({ value: r.value, types: [k] });
@@ -197,7 +188,7 @@ export function SimProvider({ children, initial, persist, withCategory = false, 
   const [extra, setExtra] = useState(initMachines.length || 1);
   // Extra machines, or buttons without a customer type, must be confirmed before saving (owner, 2026-12-06)
   const [confirmed, setConfirmed] = useState(initMachines.length > 0);
-  // No 1–5 limit (owner, 2026-12-10): at least the machines the visit patterns need
+  // No 1–5 limit (owner, 2026-12-10): at least the machines the answers need
   const count = Math.min(Math.max(extra, needed), MAX_MACHINES);
   const [values, setValues] = useState(() => Array.from({ length: MAX_MACHINES }, (_, i) => [initMachines[i]?.[0] ?? null, initMachines[i]?.[1] ?? null]));
   const [second, setSecond] = useState(() => Array.from({ length: MAX_MACHINES }, (_, i) => initMachines[i]?.[1] != null));
@@ -209,7 +200,10 @@ export function SimProvider({ children, initial, persist, withCategory = false, 
   const bound = (i, j) => i * 2 + j < buttons.length;
   const machineValue = (i, j) => (bound(i, j) ? buttons[i * 2 + j].value : clamp(values[i][j]));
   const hasSecond = (i) => bound(i, 1) || second[i];
-  // `types` rides along so a later settings change can start from the same customer types
+  // `types` rides along so a later settings change can start from the same answers. A shop's visit by time is
+  // saved with its button as `pick`: opened again, it keeps that button (openTypes)
+  // A purchase condition: a hotel's fixed amount (owner, 2026-12-15), or a shop that answered お買い上げのお客様
+  const withBuy = (r) => (hotel ? Boolean(r.fixed) : ans.cond === 'buy');
   const current = filled
     ? {
         open,
@@ -219,14 +213,14 @@ export function SimProvider({ children, initial, persist, withCategory = false, 
         customers,
         count,
         machines: Array.from({ length: count }, (_, i) => [machineValue(i, 0), hasSecond(i) ? machineValue(i, 1) : null]),
-        types: rows.map((r) => ({ h: r.all || r.fixed ? '1' : r.h, m: '0', n: String(r.count), pick: r.pick, all: !r.fixed && !!r.all, basis: r.fixed ? 'fixed' : 'time', buy: r.fixed ? cleanBuy(r.buy) : '' })),
+        types: rows.map((r) => ({ h: r.all || r.fixed ? '1' : r.h, m: '0', n: String(r.count), pick: hotel || r.fixed ? r.pick : r.value || null, all: !r.fixed && !!r.all, basis: r.fixed ? 'fixed' : 'time', buy: withBuy(r) ? cleanBuy(r.buy) : '' })),
         // The purchase condition of each button for the map sign card (owner, 2026-12-16): [value, yen], only
-        // when every pattern on that button asks for one (the lowest); a button any customer gets has none
+        // when every line on that button asks for one (the lowest); a button any customer gets has none
         buys: buttons.flatMap((b) => {
-          const yen = b.types.map((k) => (rows[k].fixed ? Number(cleanBuy(rows[k].buy)) || 0 : 0));
+          const yen = b.types.map((k) => (withBuy(rows[k]) ? Number(cleanBuy(rows[k].buy)) || 0 : 0));
           return yen.every((y) => y > 0) ? [[b.value, Math.min(...yen)]] : [];
         }),
-        // Buttons that pay the whole fee (owner, 2026-12-22): 全額無料, or a pattern of 営業時間のすべて whose value
+        // Buttons that pay the whole fee (owner, 2026-12-22): 全額無料, or a line of 営業時間のすべて whose value
         // covers the fee from opening to closing. The map sign card prints 駐車料金無料 only for these.
         frees: buttons.filter((b) => b.value === FULL || b.types.some((k) => rows[k].all && !rows[k].fixed && b.value >= rows[k].cost)).map((b) => b.value),
       }
@@ -249,7 +243,9 @@ export function SimProvider({ children, initial, persist, withCategory = false, 
         if (Array.isArray(v.periods) && v.periods.length) setPeriods(v.periods);
         else if (v.time) setPeriods([{ days: [...DAYS], ...v.time }]);
         if (typeof v.closedNote === 'string') setClosedNote(v.closedNote);
-        if (Array.isArray(v.types) && v.types.length) setTypes(v.types);
+        // Lines kept by this tab before the questions of 2026-12-24 have no answers: the shop starts step 2 again
+        if (Array.isArray(v.types) && v.types.length && (v.ans || v.category === 'hotel')) setTypes(v.types);
+        if (v.ans && typeof v.ans === 'object') setAns({ cover: String(v.ans.cover || ''), cond: String(v.ans.cond || ''), time: String(v.ans.time || '') });
         if (Number.isInteger(v.extra)) setExtra(v.extra);
         if (Array.isArray(v.values)) setValues(v.values);
         if (Array.isArray(v.second)) setSecond(v.second);
@@ -269,11 +265,11 @@ export function SimProvider({ children, initial, persist, withCategory = false, 
   useEffect(() => {
     if (!persist || !restored) return;
     try {
-      window.sessionStorage.setItem(persist, JSON.stringify({ periods, closedNote, types, extra, values, second, confirmed, saved, category, kind, who, paper }));
+      window.sessionStorage.setItem(persist, JSON.stringify({ periods, closedNote, types, ans, extra, values, second, confirmed, saved, category, kind, who, paper }));
     } catch {
       // Storage full or blocked: the form still works
     }
-  }, [persist, restored, periods, closedNote, types, extra, values, second, confirmed, saved, category, kind, who, paper]);
+  }, [persist, restored, periods, closedNote, types, ans, extra, values, second, confirmed, saved, category, kind, who, paper]);
   // A hotel has one check-in to checkout range for every day (owner, 2026-12-24): hours typed before the 業種 was
   // set to 宿泊 become that range (the longest one), with no closed days
   useEffect(() => {
@@ -290,7 +286,7 @@ export function SimProvider({ children, initial, persist, withCategory = false, 
     }
   };
   return (
-    <Sim.Provider value={{ shop, setShop, closedNote, setClosedNote, category, setCategory, hotel, kind, setKind, who, setWho, canSave, time, periods, setPeriods, schedule, longestIndex, types, setTypes, rows, buttons, buttonOf, ticketButtons, needed, windowMin, needConfirm, confirmed, setConfirmed, allValues, setAllValues, forget, open, close, total, steps, max, ready, estimate, count, setCount: setExtra, values, setValues, second, setSecond, bound, hasSecond, machineValue, filled, current, saved, save, dirty, paper, setPaper }}>
+    <Sim.Provider value={{ shop, setShop, closedNote, setClosedNote, category, setCategory, hotel, kind, setKind, who, setWho, canSave, time, periods, setPeriods, schedule, longestIndex, types, setTypes, ans, answered, setCover, setCond, setTime, rows, buttons, buttonOf, ticketButtons, needed, windowMin, needConfirm, confirmed, setConfirmed, allValues, setAllValues, forget, open, close, total, steps, max, ready, estimate, count, setCount: setExtra, values, setValues, second, setSecond, bound, hasSecond, machineValue, filled, current, saved, save, dirty, paper, setPaper }}>
       {children}
     </Sim.Provider>
   );
@@ -316,8 +312,11 @@ function useValueLabel(lang) {
 function MachineDiagram({ index, lang }) {
   const t = applyValuesText(lang);
   const yen = useYen(lang);
+  const label = useValueLabel(lang);
   const s = useSim();
-  const slots = [0, 1].map((j) => s.buttons[index * 2 + j] || null);
+  // A shop's machine shows as soon as its answers set a discount, before the visitors are asked (owner, 2026-12-24);
+  // a hotel's once its stays are complete, as before
+  const slots = [0, 1].map((j) => (s.hotel ? s.buttons : s.ticketButtons)[index * 2 + j] || null);
   return (
     <div className="simx-machine">
       <p className="simx-machine-name">{t.machine.replace('{n}', index + 1)}</p>
@@ -339,15 +338,19 @@ function MachineDiagram({ index, lang }) {
               {b ? (
                 <>
                   <span className="num simx-uses-value" style={nowrap}>
-                    {b.value === FULL ? t.full : yen(b.value)}
+                    {/* A shop's amount reads as in its sentence, 「400円（1時間）」 (owner, 2026-12-24) */}
+                    {b.value === FULL ? t.full : s.hotel ? yen(b.value) : label(b.value)}
                   </span>
-                  <span className="simx-tags">
-                    {b.types.map((k) => (
-                      <span key={k} className="simx-tag">
-                        {t.type(k + 1)}
-                      </span>
-                    ))}
-                  </span>
+                  {/* A hotel's stays keep their tags; a shop's answers have no names */}
+                  {s.hotel && (
+                    <span className="simx-tags">
+                      {b.types.map((k) => (
+                        <span key={k} className="simx-tag">
+                          {t.type(k + 1)}
+                        </span>
+                      ))}
+                    </span>
+                  )}
                 </>
               ) : (
                 <span style={nowrap}>{t.unused}</span>
@@ -360,9 +363,227 @@ function MachineDiagram({ index, lang }) {
   );
 }
 
-// `apply` (application page): no simulator title, 来店パターン names, and the monthly maximum moves to the estimate
+// A sentence with blanks (owner, 2026-12-24): `|` marks where a line may break and {name} is a blank. A part
+// that holds a blank never breaks; in Japanese and Chinese no part does, so a line breaks only between phrases.
+function Sentence({ text, blanks = {}, phrases = true, children }) {
+  const fill = (x) => x.split(/(\{\w+\})/).map((part, j) => {
+    const m = part.match(/^\{(\w+)\}$/);
+    return m ? <Fragment key={j}>{blanks[m[1]]}</Fragment> : part;
+  });
+  return (
+    <p className="fs-line">
+      {text.split('|').map((x, i) => (phrases || /\{\w+\}/.test(x) ? <span key={i} className="fs-ph">{fill(x)}</span> : <Fragment key={i}>{fill(x)}</Fragment>))}
+      {children}
+    </p>
+  );
+}
+
+const wholeNumber = (v, max) => (v === '' ? '' : String(Math.min(Math.max(Math.floor(Math.abs(Number(v))) || 0, 0), max)));
+
+// Part 1 of step 2, お店について (owner, 2026-12-24): all or part of the fee, for coming or for purchasing, the
+// sentence that matches, and the time in the store with only the hours. No visitor numbers here.
+function StoreQuestions({ lang, t }) {
+  const s = useSim();
+  const q = t.q;
+  const label = useValueLabel(lang);
+  const { cover, cond, time } = s.ans;
+  const phrases = lang !== 'en';
+  const setType = (k, patch) => s.setTypes(s.types.map((ty, i) => (i === k ? { ...ty, ...patch } : ty)));
+  // A blank that comes once for each amount or time is read out with its number
+  const nth = (name, i, n) => (n > 1 ? `${name} ${i + 1}` : name);
+  const question = (id, text, value, onChange, options) => (
+    <div className="fs-q">
+      <p className="fs-q-label" id={id}>{text}</p>
+      <ChoiceChips name={id} labelledBy={id} value={value} onChange={onChange} options={options} />
+    </div>
+  );
+  // One purchase amount for the whole fee; one for each amount when the shop pays part of it
+  const buyBlank = (k, every, i = 0, n = 1) => (
+    <input
+      className="fs-num fs-wide"
+      type="number"
+      inputMode="numeric"
+      min={1}
+      max={9999999}
+      aria-label={nth(q.aBuy, i, n)}
+      value={s.types[k]?.buy || ''}
+      onChange={(e) => {
+        const buy = wholeNumber(e.target.value, 9999999);
+        if (every) s.setTypes(s.types.map((ty) => ({ ...ty, buy })));
+        else setType(k, { buy });
+      }}
+    />
+  );
+  // Suzue's correction form lists every amount, so it shows the ones near the amount in use
+  const amounts = (v) => (s.steps.length > 12 && !s.allValues ? nearSteps(s.steps, v) : s.steps);
+  const amountBlank = (k, i, n) => (
+    <select className="fs-sel" aria-label={nth(q.aAmount, i, n)} value={s.ready ? s.rows[k].value : ''} disabled={!s.ready} onChange={(e) => setType(k, { pick: Number(e.target.value) })}>
+      {!s.ready && <option value="">--</option>}
+      {amounts(s.rows[k].value).map((v) => (
+        <option key={v} value={v}>
+          {label(v)}
+        </option>
+      ))}
+    </select>
+  );
+  const hoursBlank = (k, i = 0, n = 1) => (
+    <input
+      className="fs-num"
+      type="number"
+      inputMode="numeric"
+      min={1}
+      max={336}
+      aria-label={nth(q.aHours, i, n)}
+      value={s.types[k].h}
+      // Part of an hour counts as the next whole hour (owner, 2026-12-06: 2.5 becomes 3)
+      onChange={(e) => setType(k, { pick: null, h: e.target.value === '' ? '' : String(Math.min(Math.max(Math.ceil(Number(e.target.value)) || 1, 1), 336)) })}
+    />
+  );
+  const remove = (k, name) => (
+    <button type="button" className="simx-remove fs-x" aria-label={`${name} ${t.removeType}`} onClick={() => s.setTypes(s.types.filter((_, i) => i !== k))}>
+      ×
+    </button>
+  );
+  const lines = s.types.map((ty, k) => ({ ty, k }));
+  const amountLines = lines.filter(({ ty }) => ty.basis === 'fixed');
+  const stayLines = lines.filter(({ ty }) => ty.basis !== 'fixed');
+  const addAmount = () => {
+    const top = Math.max(0, ...amountLines.map(({ k }) => s.rows[k].value));
+    s.setTypes([...s.types, { ...newType(), basis: 'fixed', pick: s.steps.find((v) => v > top) ?? null }]);
+  };
+  const addTime = () => {
+    const top = Math.max(0, ...stayLines.map(({ ty }) => Number(ty.h) || 0));
+    s.setTypes([...s.types, { ...newType(), h: String(Math.min(top + 1, 336)), buy: s.types[0]?.buy || '' }]);
+  };
+  const badBuy = cond === 'buy' && s.types.some((ty) => ty.buy !== '' && ty.buy != null && !cleanBuy(ty.buy));
+  return (
+    <div className="fs">
+      <p className="fs-part">
+        <span className="fs-n" aria-hidden="true">1</span>
+        {q.part1}
+      </p>
+      {question('sq-cover', q.cover, cover, s.setCover, [{ value: 'all', label: q.coverAll }, { value: 'part', label: q.coverPart }])}
+      {question('sq-cond', q.cond, cond, s.setCond, [{ value: 'come', label: q.condCome }, { value: 'buy', label: q.condBuy }])}
+      {cover === 'all' && cond && (
+        <div className="fs-card">
+          {cond === 'buy' ? <Sentence text={q.sAllBuy} phrases={phrases} blanks={{ buy: buyBlank(0, true) }} /> : <Sentence text={q.sAllCome} phrases={phrases} />}
+        </div>
+      )}
+      {cover === 'part' && cond && (
+        <div className="fs-card fs-rows">
+          {amountLines.map(({ k }, i) => (
+            <Sentence
+              key={k}
+              text={cond === 'buy' ? (i === 0 ? q.sPartBuy : q.sPartMore) : q.sPartCome}
+              phrases={phrases}
+              blanks={{ buy: buyBlank(k, false, i, amountLines.length), amount: amountBlank(k, i, amountLines.length) }}
+            >
+              {amountLines.length > 1 && remove(k, nth(q.aAmount, i, amountLines.length))}
+            </Sentence>
+          ))}
+          {cond === 'buy' && s.types.length < MAX_TYPES && (
+            <button type="button" className="simx-add" onClick={addAmount}>
+              ＋ {q.addAmount}
+            </button>
+          )}
+        </div>
+      )}
+      {badBuy && <p className="small simx-warn" role="alert">{q.badBuy}</p>}
+      {cover === 'all' && cond && question('sq-time', q.time, time, s.setTime, [{ value: 'same', label: q.timeSame }, { value: 'diff', label: q.timeDiff }, { value: 'any', label: q.timeAny }])}
+      {cover === 'all' && cond && time && (
+        <div className="fs-card">
+          {time === 'any' && <Sentence text={q.hAny} phrases={phrases} />}
+          {time === 'same' && stayLines[0] && <Sentence text={q.hSame(Number(stayLines[0].ty.h) || 0)} phrases={phrases} blanks={{ h: hoursBlank(stayLines[0].k) }} />}
+          {time === 'diff' && (
+            <>
+              <Sentence text={q.hHead} phrases={phrases} />
+              {stayLines.map(({ ty, k }, i) => (
+                <Sentence key={k} text={(i < stayLines.length - 1 ? q.hMid : q.hLast)(Number(ty.h) || 0)} phrases={phrases} blanks={{ h: hoursBlank(k, i, stayLines.length) }}>
+                  {stayLines.length > 2 && remove(k, nth(q.aHours, i, stayLines.length))}
+                </Sentence>
+              ))}
+              {s.types.length < MAX_TYPES && (
+                <button type="button" className="simx-add" onClick={addTime}>
+                  ＋ {q.addTime}
+                </button>
+              )}
+            </>
+          )}
+        </div>
+      )}
+      {/* Warning, never blocking (owner, 2026-12-06) */}
+      {s.ready && s.rows.some((r) => !r.fixed && !r.all && r.minutes > s.windowMin) && <p className="small sim-note simx-warn">{t.longVisit}</p>}
+    </div>
+  );
+}
+
+// Part 2 of step 2, ご来店の見込み (owner, 2026-12-24): once the machine is set, the visitors a month, one blank for
+// each stay or amount of part 1 (shown, not asked again), then the estimate
+function VisitorLines({ lang, t }) {
+  const s = useSim();
+  const q = t.q;
+  const yen = useYen(lang);
+  const label = useValueLabel(lang);
+  const name = useRowName(lang);
+  const phrases = lang !== 'en';
+  const setType = (k, patch) => s.setTypes(s.types.map((ty, i) => (i === k ? { ...ty, ...patch } : ty)));
+  const text = (r) => {
+    if (s.rows.length === 1 || r.all) return q.vAll;
+    if (!r.fixed) return q.vStay(r.h);
+    const buy = cleanBuy(r.buy);
+    return buy ? q.vBuy(Number(buy).toLocaleString('ja-JP')) : q.vAmount(label(r.value));
+  };
+  const bad = s.types.some((ty) => ty.n !== '' && !(Number.isInteger(Number(ty.n)) && Number(ty.n) >= 1 && Number(ty.n) <= 99999));
+  return (
+    <div className="fs fs-two">
+      <p className="fs-part">
+        <span className="fs-n" aria-hidden="true">2</span>
+        {q.part2}
+      </p>
+      <div className="fs-card fs-rows">
+        {s.rows.map((r, k) => (
+          <Sentence
+            key={k}
+            text={text(r)}
+            phrases={phrases}
+            blanks={{
+              n: (
+                <input
+                  className="fs-num fs-wide"
+                  type="number"
+                  inputMode="numeric"
+                  min={1}
+                  max={99999}
+                  placeholder="0"
+                  // Several blanks: each is read out with the stay or amount it belongs to
+                  aria-label={s.rows.length > 1 ? `${q.aVisitors} ${name(k)}` : q.aVisitors}
+                  value={s.types[k].n}
+                  onChange={(e) => setType(k, { n: e.target.value })}
+                />
+              ),
+            }}
+          />
+        ))}
+        {/* A number that cannot be used gets a message instead of an empty result (owner, 2026-12-06) */}
+        {bad && <p className="small simx-warn" role="alert">{q.badVisitors || t.badCustomers}</p>}
+        {s.filled && (
+          <ul className="fs-calc num">
+            {s.rows.filter((r) => !r.free).map((r, k) => (
+              <li key={k}>
+                {/* Breaks only before × and =, never inside an amount */}
+                {(q.calc || t.estCalc)(r.count.toLocaleString('ja-JP'), yen(r.per), yen(r.total)).split(/ (?=[×=])/).map((x, n) => [n ? ' ' : '', <span key={n} className="nowrap">{x}</span>])}
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// `apply` (application page): no simulator title, and the monthly maximum moves to the estimate
 // at the end of the form (owner, 2026-12-07)
-export function Simulator({ lang = 'ja', machines = true, apply = false, chips = false }) {
+export function Simulator({ lang = 'ja', apply = false, chips = false }) {
   const t = applyValuesText(lang, apply ? 'apply' : undefined);
   const yen = useYen(lang);
   const s = useSim();
@@ -535,15 +756,15 @@ export function Simulator({ lang = 'ja', machines = true, apply = false, chips =
       )}
 
       <p className="sim-step">{t.step2}</p>
-      <p className="small muted sim-note">{t.typesHelp}</p>
-      {/* Visits of any length: one pattern of 営業時間のすべて (owner, 2026-12-22) */}
-      {/* Not for a hotel: it speaks of a shop's opening hours (owner, 2026-12-24) */}
-      {!s.hotel && <p className="small muted sim-note">{t.typesWhole}</p>}
+      {s.hotel && <p className="small muted sim-note">{t.typesHelp}</p>}
       {/* Before the first use of the word; it was only explained below step 6. A hotel reads 「ホテル」 (owner, 2026-12-24) */}
       {apply && <p className="small muted sim-note">{s.hotel ? t.valueHelpHotel : t.valueHelp}</p>}
       {/* Advice for every shop: when more than one ticket helps (owner, 2026-12-24) */}
       {apply && <p className="small muted sim-note">{t.ticketAdvice}</p>}
-      {/* One row for each type of customer (owner, 2026-12-05): time at the shop and customers a month */}
+      {/* A shop describes itself and the form sets the machine (owner, 2026-12-24); a hotel keeps one row for
+          each stay: time at the hotel and guests a month */}
+      {!s.hotel && <StoreQuestions lang={lang} t={t} />}
+      {s.hotel && (
       <div className="simx-types">
         {s.types.map((ty, k) => {
           const name = t.type(k + 1);
@@ -702,13 +923,27 @@ export function Simulator({ lang = 'ja', machines = true, apply = false, chips =
           );
         })}
       </div>
-      {/* Under the last 来店パターン, above 追加 (owner, 2026-12-16); the cart's box keeps only machine and rolls */}
+      )}
+      {/* Part 1 ends with the machine as the answers set it; once it is ready, part 2 asks for the visitors
+          (owner, 2026-12-24) */}
+      {!s.hotel && s.ticketButtons.length > 0 && (
+        <>
+          <p className="fs-q-label fs-machine-title">{t.q.machineTitle}</p>
+          <div className="simx-machines">
+            {Array.from({ length: Math.ceil(s.ticketButtons.length / 2) }, (_, i) => (
+              <MachineDiagram key={i} index={i} lang={lang} />
+            ))}
+          </div>
+          <VisitorLines lang={lang} t={t} />
+        </>
+      )}
+      {/* Under the last line of visitors (owner, 2026-12-16); the cart's box keeps only machine and rolls */}
       {apply && s.filled && (
         <div className="apply-est apply-est-visits" role="status" aria-live="polite">
           <MonthlyEstimate lang={lang} />
         </div>
       )}
-      {s.types.length < MAX_TYPES && (
+      {s.hotel && s.types.length < MAX_TYPES && (
         <button type="button" className="simx-add" onClick={() => s.setTypes([...s.types, newType()])}>
           ＋ {t.addType}
         </button>
@@ -718,11 +953,11 @@ export function Simulator({ lang = 'ja', machines = true, apply = false, chips =
       {!s.filled && s.ready && s.rows.every((r) => r.done && r.free) && <p className="small sim-note simx-warn">{t.freeVisit(FREE_MINUTES)}</p>}
       {s.filled && (
         <>
-          {/* Step 3 is drawn by the machine animations beside the simulator on /partners (owner, 2026-12-07);
-              the portal settings change has no animation and keeps it */}
-          {machines && (
+          {/* A hotel's machines, where they were before (the settings change of the partner-only page; on /partners
+              the machine animations beside the form draw them, owner 2026-12-07) */}
+          {s.hotel && !apply && (
             <>
-              <p className="sim-step">{t.step3}</p>
+              <p className="fs-q-label fs-machine-title">{t.q.machineTitle}</p>
               <div className="simx-machines">
                 {Array.from({ length: s.needed }, (_, i) => (
                   <MachineDiagram key={i} index={i} lang={lang} />
@@ -815,7 +1050,7 @@ function Cart({ lang, withPaper }) {
   );
 }
 
-// Monthly estimate from the visits the shop entered (owner, 2026-12-16): under the last 来店パターン on
+// Monthly estimate from the visits the shop entered (owner, 2026-12-16): under the visitors of step 2 on
 // /partners, and in the review window; the amount never breaks, 月額の目安 stays one word
 function MonthlyEstimate({ lang }) {
   const c = getContent(lang);
@@ -843,23 +1078,47 @@ function MonthlyEstimate({ lang }) {
   );
 }
 
-// Review window (owner, 2026-12-16): each 来店パターン with its button value, and the purchase condition in
-// front when the pattern has one (「税込1,000円以上お買い上げで 1時間（400円）」); a visit inside the free time
-// has no button and is left out
+/** What a line of step 2 is called where it needs a name (drawing, review window): a hotel's 「ご宿泊1」; a shop's
+ * stay (「1時間ほど」, 「営業時間内」), its purchase condition (「税込1,000円以上」) or its amount. */
+export function useRowName(lang) {
+  const t = applyValuesText(lang);
+  const label = useValueLabel(lang);
+  const s = useSim();
+  return (k) => {
+    const r = s.rows[k];
+    if (!r) return '';
+    if (s.hotel) return t.type(k + 1);
+    const buy = cleanBuy(r.buy);
+    if (r.fixed) return buy ? t.q.rowBuy(Number(buy).toLocaleString('ja-JP')) : label(r.value);
+    return r.all ? t.q.rowAny : t.q.rowStay(r.h);
+  };
+}
+
+// Review window (owner, 2026-12-16): a hotel's stays with their button value. A shop's lines have no names since
+// 2026-12-24, so its buttons are listed instead (not an owner decision), each with its purchase condition in front
+// when it has one (「税込1,000円以上お買い上げで 400円（1時間）」)
 export function PatternValues({ lang }) {
   const t = applyValuesText(lang, 'apply');
   const label = useValueLabel(lang);
   const s = useSim();
-  const rows = s.rows.map((r, k) => ({ r, k })).filter(({ r }) => !r.free);
+  const [l, r2] = lang === 'en' ? [' (', ')'] : ['（', '）'];
+  const rows = s.hotel
+    ? s.rows.map((r, k) => ({ r, k })).filter(({ r }) => !r.free).map(({ r, k }) => ({ key: k, name: t.type(k + 1), buy: r.fixed ? r.buy : '', value: r.value }))
+    : s.buttons.map((b, i) => ({
+        key: i,
+        name: `${t.button((i % 2) + 1)}${s.buttons.length > 2 ? l + t.machine.replace('{n}', Math.floor(i / 2) + 1) + r2 : ''}`,
+        buy: new Map(s.current?.buys || []).get(b.value) || '',
+        value: b.value,
+      }));
   if (!rows.length) return null;
   return (
     <dl className="apply-confirm-who apply-confirm-values">
-      {rows.map(({ r, k }) => (
-        <Fragment key={k}>
-          <dt>{t.type(k + 1)}</dt>
+      {rows.map((x) => (
+        <Fragment key={x.key}>
+          <dt>{x.name}</dt>
           <dd>
-            {r.fixed && r.buy ? t.buyCond(r.buy) : ''}
-            <span className="nowrap">{label(r.value)}</span>
+            {x.buy ? t.buyCond(x.buy) : ''}
+            <span className="nowrap">{label(x.value)}</span>
           </dd>
         </Fragment>
       ))}
@@ -946,9 +1205,10 @@ export function MachineFields({ lang = 'ja', mode = 'order', apply = false, esti
 
   return (
     <div className="sim-machines form">
-      {/* The number 4 appears with step 3, once the simulator is filled in (owner, 2026-12-06: no 1, 2, 4) */}
+      {/* The step's number appears once the simulator is filled in (owner, 2026-12-06). It is 3 since the heading
+          「3. おすすめのボタン設定」 went when step 2 took the machine (the renumbering is not an owner decision) */}
       {s.filled && <p className="sim-step">{t.step4}</p>}
-      {/* The QR tickets show once one pattern has its discount, above the note on what is still missing (owner, 2026-12-17) */}
+      {/* The QR tickets show once one line has its discount, above the note on what is still missing (owner, 2026-12-17) */}
       {!s.filled && apply && ticket}
       {!s.filled ? (
         <p className="alert" style={{ margin: 0 }}>
@@ -957,14 +1217,18 @@ export function MachineFields({ lang = 'ja', mode = 'order', apply = false, esti
             ? t.needSim
             : !s.ready || !s.schedule
               ? linkHours(t.needHours)
-              : s.rows.some((r) => !r.fixed && r.minutes === 0)
-                ? t.needVisit
-                : t.needCustomers}
+              : s.hotel
+                ? s.rows.some((r) => !r.fixed && r.minutes === 0)
+                  ? t.needVisitHotel
+                  : t.needCustomersHotel
+                : !s.answered || s.rows.some((r) => !r.set)
+                  ? t.needVisit
+                  : t.needCustomers}
         </p>
       ) : (
         <>
           {/* Equipment cart (owner, 2026-12-10): the machine and, on the application, the two paper roll sets,
-              each with − / +; the machine never goes below what the visit patterns need, the rolls start at 0 */}
+              each with − / +; the machine never goes below what the answers need, the rolls start at 0 */}
           {/* Settings change (owner, 2026-12-17): no machine price and no − / +; the shop pays Amano only for the change */}
           {mode !== 'change' && <Cart lang={lang} withPaper={apply} />}
           {estimate && <Estimate lang={lang} monthly={false} />}
