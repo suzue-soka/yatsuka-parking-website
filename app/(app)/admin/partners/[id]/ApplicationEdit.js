@@ -32,7 +32,7 @@ function Fields({ id, lang, fields, R, sheet }) {
   const sim = useSim();
   // The entries the sheet preview is drawn from, read from the form as they are typed (owner, 2026-12-24)
   // Only these text boxes: a re-render on a menu's input event put the menu back before its change event
-  // reached the simulator, so 負担のしかた could not be changed (owner, 2026-12-24)
+  // reached the simulator, so 負担のしかた could not be changed (owner reported it 2026-12-24; cause found by Claude)
   const pick = (f) => Object.fromEntries(ENTRY_KEYS.map((k) => [k, String((f.get ? f.get(k) : f[k]) || '').trim()]));
   const [entries, setEntries] = useState(() => pick(fields));
   const text = (name, label, extra = {}) => (
