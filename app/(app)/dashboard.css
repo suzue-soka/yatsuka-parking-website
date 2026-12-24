@@ -1893,8 +1893,8 @@ th[aria-sort='descending'] a.th-sort::after { content: '\2060\00a0\2060▼'; col
 .review-panel .precheck { margin: 0 0 14px; padding: 10px 14px; border-radius: var(--radius-lg); background: var(--bg-soft, var(--bg)); }
 .review-panel .precheck ul, .review-calls ul { margin: 0; padding-left: 18px; }
 .review-panel .precheck li + li, .review-calls li + li { margin-top: var(--space-sm); }
-.review-calls, .review-panel details.review-fix { margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--line); }
-.review-panel details.review-fix summary { cursor: pointer; }
+.review-calls, details.review-fix { margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--line); }
+details.review-fix summary { cursor: pointer; }
 .review-fix .apply-group > h2 { position: static; display: inline-block; max-width: 100%; white-space: normal; font-size: 15px; margin: 0 0 var(--space-lg); }
 .review-fix label, .review-fix span { overflow-wrap: anywhere; }
 .review-fix .check { max-width: 100%; white-space: normal; } .review-fix .check span { min-width: 0; }
