@@ -313,6 +313,26 @@ export default async function AdminPartner({ params, searchParams }) {
               {p.resubmitted_at && <Row label={RT.resubmitted}>{jstDateTime(p.resubmitted_at)}</Row>}
             </tbody>
           </table>
+          {snapshot && (
+            <>
+              {/* Correction and re-submission (owner, 2026-12-09), at the bottom of the application, above the shop's
+                  card (owner, 2026-12-24) */}
+              <details className="review-fix">
+                <summary>
+                  <h3 style={{ display: 'inline' }}>{RT.title}</h3>
+                </summary>
+                <p className="small muted">{RT.help}</p>
+                {/* A correction already sent opens again as sent, so it can be changed and sent once more */}
+                <ApplicationEdit
+                  id={p.id}
+                  lang={lang}
+                  fields={p.resubmit_token_hash && p.revision?.fields ? { ...snapshot.fields, ...p.revision.fields } : snapshot.fields}
+                  sim={p.resubmit_token_hash && p.revision?.sim ? p.revision.sim : snapshot.sim}
+                  R={RT}
+                />
+              </details>
+            </>
+          )}
         </div>
         {/* The car park information sheet the shop consented to, with its Partner ID on the map pin, for printing
             (owner, 2026-12-08: the number is shown here after approval) */}
@@ -417,21 +437,6 @@ export default async function AdminPartner({ params, searchParams }) {
                   <SubmitButton className="btn btn-line">{A.calls.add}</SubmitButton>
                 </form>
               </div>
-              {/* Correction and re-submission (owner, 2026-12-09) */}
-              <details className="review-fix">
-                <summary>
-                  <h3 style={{ display: 'inline' }}>{RT.title}</h3>
-                </summary>
-                <p className="small muted">{RT.help}</p>
-                {/* A correction already sent opens again as sent, so it can be changed and sent once more */}
-                <ApplicationEdit
-                  id={p.id}
-                  lang={lang}
-                  fields={p.resubmit_token_hash && p.revision?.fields ? { ...snapshot.fields, ...p.revision.fields } : snapshot.fields}
-                  sim={p.resubmit_token_hash && p.revision?.sim ? p.revision.sim : snapshot.sim}
-                  R={RT}
-                />
-              </details>
               <form action={rejectApplication} className="form review-reject">
                 <input type="hidden" name="id" value={p.id} />
                 <h3>{A.review.rejectTitle}</h3>

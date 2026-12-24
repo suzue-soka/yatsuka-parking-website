@@ -41,7 +41,7 @@ function Fields({ id, lang, fields, R }) {
       <CategoryField lang={lang} label={t.f.category} choose={t.choose} options={t.categories} required={t.required} />
       <Row id="edit_postal_code" label={P.label}>
         <div>
-          <PostcodeInput id="edit_postal_code" name="postal_code" required defaultValue={fields.postal_code} hint={P.hint} bad={P.bad} />
+          <PostcodeInput id="edit_postal_code" name="postal_code" required defaultValue={fields.postal_code} hint={P.hint} bad={P.bad} replaceSaved />
         </div>
       </Row>
       {text('address', t.f.address, { required: true })}
