@@ -9,6 +9,7 @@ import { useEffect, useState } from 'react';
 import SignMap, { SignMapNote } from '@/components/SignMap';
 import { useSim } from '@/components/PartnerSim';
 import { OTHER_LINE, clinicWho } from '@/lib/content/card-lines';
+import { keptSign } from '@/lib/sign-restore';
 import { programText } from '@/lib/content/program';
 import { applyValuesText } from '@/lib/content/apply-values';
 import { scheduleText, closedDaysText } from '@/lib/schedule';
@@ -227,14 +228,17 @@ export function SignCard({ sheet, code, logo = null, website = '', category = ''
  * own edits to the name, phone, hours and closed days, so they are not shown here either; a hotel keeps its
  * guest parking answers. `stored`: the sheet the shop sent.
  */
-export function SignPreview({ entries, stored, waiting }) {
+export function SignPreview({ entries, stored, waiting, base = null }) {
   const s = programText('ja').sign;
-  const { saved, dirty, kind, who, words } = useSim();
+  const { saved, dirty, kind, who, words, open, close, schedule, closedNote } = useSim();
   const ready = saved && !dirty;
   const hotel = entries.category === 'hotel';
   const stayHours = hotel ? [stored.check_in && `チェックイン ${stored.check_in}`, stored.check_out && `チェックアウト ${stored.check_out}`].filter(Boolean).join('\n') : '';
-  const text = { ...proposedSign(ready ? saved : null, entries), ...(stayHours ? { hours: stayHours } : {}) };
-  const line = entries.category === 'other' || kind === OTHER_LINE ? '' : kind || '';
+  // The shop's own text on its card stays while the correction leaves its entry as sent (owner, 2026-12-25)
+  const kept = keptSign(stored, base, { store: entries.store, public_phone: entries.public_phone, category: entries.category, sim: { open, close, periods: schedule, closedNote } }).edits;
+  const ownText = Object.fromEntries(['name', 'phone', 'hours', 'closed'].filter((k) => k in kept).map((k) => [k, kept[k]]));
+  const text = { ...proposedSign(ready ? saved : null, entries), ...(stayHours ? { hours: stayHours } : {}), ...ownText };
+  const line = entries.category === 'other' || kind === OTHER_LINE ? kept.line || '' : kind || '';
   const heading = hotel ? s.guests : entries.category === 'medical' ? clinicWho(who) : s.visitors;
   const benefit = hotel ? (stored.stay === 'free' ? s.free : stored.stay === 'paid' && stored.night ? s.night(Number(stored.night).toLocaleString('ja-JP')) : '') : ready ? benefitText(saved, s, words) : '';
   const url = websiteUrl(entries.website);

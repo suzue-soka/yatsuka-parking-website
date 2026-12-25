@@ -9,6 +9,7 @@ import { useState } from 'react';
 import SubmitButton from '@/components/SubmitButton';
 import { SignPreview } from '@/components/SignSheet';
 import PostcodeInput from '@/components/PostcodeInput';
+import BillingAddressField from '@/components/BillingAddressField';
 import { postcodeText } from '@/lib/postcode';
 import { programText } from '@/lib/content/program';
 import { applyValuesText } from '@/lib/content/apply-values';
@@ -25,7 +26,7 @@ function Row({ id, label, children }) {
 
 const ENTRY_KEYS = ['store', 'public_phone', 'website'];
 
-function Fields({ id, lang, fields, R, sheet }) {
+function Fields({ id, lang, fields, R, sheet, base }) {
   const t = programText(lang);
   const P = postcodeText(lang);
   const v = applyValuesText(lang, 'apply');
@@ -58,6 +59,11 @@ function Fields({ id, lang, fields, R, sheet }) {
       {text('website', t.f.website)}
       {text('company', t.f.company)}
       {text('representative', t.f.representative, { required: true })}
+      {/* Billing address, as on the application under 代表者名 (owner, 2026-12-25: Suzue types it, the shop checks it) */}
+      <div className="apply-row">
+        <span className="apply-spacer" aria-hidden="true" />
+        <BillingAddressField t={t.f} postcode={P} defaultValue={fields.billing_address} defaultPostcode={fields.billing_postal_code} replaceSaved />
+      </div>
       {text('contact', t.f.contact, { required: true })}
       {text('phone', t.f.phone, { type: 'tel' })}
       {text('email', t.f.email, { required: true, type: 'email' })}
@@ -71,7 +77,7 @@ function Fields({ id, lang, fields, R, sheet }) {
         <section className="review-fix-card">
           <h3>{R.cardTitle}</h3>
           <p className="small muted">{R.cardNote}</p>
-          <SignPreview entries={{ ...entries, category: sim.category }} stored={sheet} waiting={R.cardWait} />
+          <SignPreview entries={{ ...entries, category: sim.category }} stored={sheet} base={base} waiting={R.cardWait} />
         </section>
       )}
       <label className="check">
@@ -87,10 +93,10 @@ function Fields({ id, lang, fields, R, sheet }) {
   );
 }
 
-export default function ApplicationEdit({ id, lang, fields, sim, R, sheet = null }) {
+export default function ApplicationEdit({ id, lang, fields, sim, R, sheet = null, base = null }) {
   return (
     <SimProvider initial={sim} withCategory autoSave admin>
-      <Fields id={id} lang={lang} fields={fields} R={R} sheet={sheet} />
+      <Fields id={id} lang={lang} fields={fields} R={R} sheet={sheet} base={base} />
     </SimProvider>
   );
 }

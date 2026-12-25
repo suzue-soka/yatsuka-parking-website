@@ -1,6 +1,7 @@
 import PartnersView from '@/components/views/PartnersView';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { partnerForToken, applicationSnapshot, correctionAmounts } from '@/lib/application-form';
+import { keptSign } from '@/lib/sign-restore';
 import { programText } from '@/lib/content/program';
 import { jstToday } from '@/lib/dates';
 import { SITE } from '@/lib/site';
@@ -43,12 +44,30 @@ export default async function ResubmitView({ lang, token }) {
       </section>
     );
   }
+  return <PartnersView lang={lang} resubmit={resubmitOf(p, req, lang, token)} />;
+}
+
+/** What the re-submission form opens with: the application, Suzue's corrections and what the shop already answered. */
+export function resubmitOf(p, req, lang, token) {
   const base = applicationSnapshot(p, req);
   const rev = p.revision || {};
+  const fields = { ...base.fields, ...(rev.fields || {}) };
+  const category = rev.fields?.category || base.fields.category;
+  const simNow = rev.sim || base.sim;
+  // What the shop already answered stays filled in (owner, 2026-12-25): the card's business line and its own text on
+  // the card, the paper roll sets; Suzue's correction wins where it changed the entry
+  const kept = keptSign(p.sign_sheet, base, { store: fields.store, public_phone: fields.public_phone, category, sim: simNow });
   const resubmit = {
     token,
-    fields: { ...base.fields, ...(rev.fields || {}) },
-    sim: { ...(rev.sim || base.sim), category: rev.fields?.category || base.fields.category },
+    fields,
+    sim: {
+      ...simNow,
+      category,
+      kind: simNow.kind || kept.kind,
+      who: simNow.who || kept.who,
+      paper: fields.paper_roll,
+    },
+    signEdits: kept.edits,
     changed: Array.isArray(rev.changed) ? rev.changed : [],
     needDoc: Boolean(rev.needDoc),
     hasDoc: Boolean(p.doc_path),
@@ -56,5 +75,5 @@ export default async function ResubmitView({ lang, token }) {
     // Amounts above the shop limit that Suzue set in the correction stay choices (owner, 2026-12-24)
     extra: correctionAmounts(p.revision),
   };
-  return <PartnersView lang={lang} resubmit={resubmit} />;
+  return resubmit;
 }
