@@ -32,6 +32,16 @@ test('part of the fee: the amount chosen, one button for each amount', () => {
   assert.equal(simRows([{ h: '1', n: '30', basis: 'time', buy: '' }], { ...shop, needBuy: true }).rows[0].set, false);
 });
 
+test('two amounts without a purchase condition: two buttons, each with its visitors (owner, 2026-12-25)', () => {
+  const types = [{ h: '1', n: '50', basis: 'fixed', pick: 400, buy: '' }, { h: '1', n: '50', basis: 'fixed', pick: 1200, buy: '' }];
+  const { rows } = simRows(types, shop);
+  assert.deepEqual(rows.map((r) => [r.value, r.total, r.done]), [[400, 20000, true], [1200, 60000, true]]);
+  assert.equal(sum(rows), 80000);
+  // Saved and opened again: the same two amounts, still without a purchase condition
+  assert.deepEqual(openTypes(types, '10:00', '19:00').map((ty) => [ty.basis, ty.pick, ty.n, ty.buy]), [['fixed', 400, '50', ''], ['fixed', 1200, '50', '']]);
+  assert.deepEqual(answersOf(openTypes(types, '10:00', '19:00')), { cover: 'part', cond: 'come', time: '' });
+});
+
 test('a hotel keeps its stays and its own choice', () => {
   const { rows } = simRows([{ h: '20', n: '10', basis: 'time', pick: null }, { h: '20', n: '5', basis: 'time', pick: 4800 }], { open: '15:00', close: '11:00', hotel: true });
   assert.deepEqual(rows.map((r) => r.value), [3000, 4800]);

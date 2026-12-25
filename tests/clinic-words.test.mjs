@@ -25,6 +25,7 @@ test('the titles, choices, sentences and hints of step 2 change the five words',
     ['貴院について', 'ご来院の見込み', 'ご来院の患者様', 'お買い上げの患者様', '院内にいる時間', '患者様によって違う'],
   );
   assert.equal(t.q.sPartBuy, '当院は、|税込 {buy} 円以上|お買い上げの患者様の|駐車料金を|{amount} まで|負担します。');
+  assert.equal(t.q.sPartComeMore, '患者様によっては、|{amount} まで|負担します。');
   assert.equal(t.q.vStay('3'), '3時間ほどの患者様は、|月に {n} 人ほど');
   // The hints name the two parts by their titles
   assert.equal(t.needVisit, '「2. 割引サービスの内容」の「貴院について」を入力してください。');

@@ -140,8 +140,8 @@ export function SimProvider({ children, initial, persist, withCategory = false, 
   const setCond = (cond) => {
     if (cond === ans.cond) return;
     setAns({ ...ans, cond });
-    // Without a purchase condition there is one amount: nothing would tell two buttons apart
-    if (cond === 'come') setTypes((ans.cover === 'part' ? types.slice(0, 1) : types).map((ty) => ({ ...ty, buy: '' })));
+    // Without a purchase condition the amounts stay (owner, 2026-12-25): the shop decides which button a customer gets
+    if (cond === 'come') setTypes(types.map((ty) => ({ ...ty, buy: '' })));
   };
   const setTime = (time) => {
     if (time === ans.time) return;
@@ -477,14 +477,14 @@ function StoreQuestions({ lang, t }) {
           {amountLines.map(({ k }, i) => (
             <Sentence
               key={k}
-              text={cond === 'buy' ? (i === 0 ? q.sPartBuy : q.sPartMore) : q.sPartCome}
+              text={cond === 'buy' ? (i === 0 ? q.sPartBuy : q.sPartMore) : i === 0 ? q.sPartCome : q.sPartComeMore}
               phrases={phrases}
               blanks={{ buy: buyBlank(k, false, i, amountLines.length), amount: amountBlank(k, i, amountLines.length) }}
             >
               {amountLines.length > 1 && remove(k, nth(q.aAmount, i, amountLines.length))}
             </Sentence>
           ))}
-          {cond === 'buy' && s.types.length < MAX_TYPES && (
+          {s.types.length < MAX_TYPES && (
             <button type="button" className="simx-add" onClick={addAmount}>
               ＋ {q.addAmount}
             </button>
