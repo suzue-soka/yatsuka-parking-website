@@ -340,7 +340,7 @@ export default async function AdminPartner({ params, searchParams }) {
         {p.sign_sheet && (
           <div className="card">
             <h2 style={{ marginTop: 0 }}>{A.signSheet}</h2>
-            <SignCard sheet={p.sign_sheet} code={p.partner_code} logo={p.logo_path ? logoUrl(p.logo_path) : p.logo_pending_path ? logoUrl(p.logo_pending_path) : null} website={p.website} />
+            <SignCard sheet={p.sign_sheet} code={p.partner_code} logo={p.logo_path ? logoUrl(p.logo_path) : p.logo_pending_path ? logoUrl(p.logo_pending_path) : null} website={p.website} category={p.category} />
             {p.sign_sheet.comment && (
               <div style={{ marginTop: 'var(--space-md)' }}>
                 <p className="small muted" style={{ margin: 0 }}>{A.signComment}</p>

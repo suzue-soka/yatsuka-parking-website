@@ -69,7 +69,7 @@ export async function GET(request, { params }) {
   const back = `/admin/partners/${id}`;
   if (!claims) return Response.redirect(new URL(`/login?next=${back}`, request.url), 303);
   if (claims.aal !== 'aal2') return Response.redirect(new URL(`/login/mfa?next=${back}`, request.url), 303);
-  const { data: p } = await supabase.from('partners').select('id, partner_code, name, address, website, sign_sheet, logo_path, logo_pending_path').eq('id', id).maybeSingle();
+  const { data: p } = await supabase.from('partners').select('id, partner_code, name, category, address, website, sign_sheet, logo_path, logo_pending_path').eq('id', id).maybeSingle();
   if (!p?.sign_sheet) return new Response('Not found', { status: 404 });
   const [{ logo, logoType, logoBg }, shop, map] = await Promise.all([logoImage(p.logo_path || p.logo_pending_path), geocode(p.address), areaMap()]);
   const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Tokyo' }).format(new Date());

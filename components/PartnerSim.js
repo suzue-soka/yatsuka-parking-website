@@ -11,7 +11,8 @@ import { answersOf, openTypes, simRows, cleanBuy } from '@/lib/service-answers';
 import { parsePaperQty } from '@/lib/paper-order';
 import { SITE } from '@/lib/site';
 import { applyValuesText } from '@/lib/content/apply-values';
-import { CLINIC_WHO } from '@/lib/content/card-lines';
+import { programText } from '@/lib/content/program';
+import { wordsFor } from '@/lib/sign-card';
 import { getContent } from '@/lib/content';
 import { DAYS, longestPeriod, cleanSchedule, periodMinutes, dayName } from '@/lib/schedule';
 import { markDate } from '@/lib/mark-date';
@@ -30,7 +31,6 @@ const newType = () => ({ h: '1', m: '0', n: '', pick: null, all: false, basis: '
 // `fixed` covers a set amount whatever the time, with an optional purchase condition (`buy`, yen or more),
 // e.g. 1 hour off for purchases of 1,000円 or more. The QR machine still gives one fixed value per button.
 // A shop no longer chooses this itself: its three answers do (owner, 2026-12-24, lib/service-answers.js).
-const BASES = ['time', 'fixed'];
 
 // The value lists show the values near the one in use; the others appear with the 「すべて表示」 tick
 // (owner, 2026-12-06: a 1-hour visit listed 129 values, up to 14 days). `keep` values always stay listed.
@@ -95,8 +95,12 @@ export function SimProvider({ children, initial, persist, withCategory = false, 
   // The business line and the customers' name on the map sign card, picked under the 業種 (owner, 2026-12-22)
   const [kind, setKind] = useState(initial?.kind || '');
   const [who, setWho] = useState(initial?.who || '');
-  // A clinic that names its customers 「施設ご来院患者様」 on the card reads step 2 in the same words (owner, 2026-12-25)
-  const patients = category === 'medical' && who === CLINIC_WHO[1];
+  // Step 2 is read in the words of the 業種 (owner, 2026-12-25): a clinic 当院 and 患者様 whatever it prints on its
+  // card, a salon ご利用, a hotel 当ホテル (wordsFor)
+  const words = wordsFor(category);
+  // What a hotel's guests pay for parking, asked in step 2 and printed on its card (owner, 2026-12-25)
+  const [guestFee, setGuestFee] = useState(initial?.guestFee === 'free' || initial?.guestFee === 'paid' ? initial.guestFee : '');
+  const [guestNight, setGuestNight] = useState(/^\d{1,6}$/.test(String(initial?.guestNight ?? '')) ? String(initial.guestNight) : '');
   const hm = (v) => (/^\d{1,2}:\d{2}$/.test(v || '') ? v.padStart(5, '0').split(':') : ['', '00']);
   // Opening hours are a list of periods (owner, 2026-12-06): lunch breaks, other hours by weekday or on
   // public holidays. The first one starts with every day ticked; the calculation uses the longest period.
@@ -124,18 +128,18 @@ export function SimProvider({ children, initial, persist, withCategory = false, 
       .filter((ty) => ty && /^\d{1,3}$/.test(String(ty.h)) && /^\d{1,5}$/.test(String(ty.n)))
       .slice(0, MAX_TYPES)
       // Types saved before whole hours (with minutes) are rounded up to the next hour
-      .map((ty) => ({ h: String(Math.max(Number(ty.h) + (Number(ty.m) > 0 ? 1 : 0), 1)), m: '0', n: String(ty.n), pick: ty.pick === FULL || Number.isInteger(ty.pick) ? ty.pick : null, all: ty.all === true, basis: ty.basis === 'fixed' ? 'fixed' : 'time', buy: cleanBuy(ty.buy) }));
+      .map((ty) => ({ h: String(Math.max(Number(ty.h) + (Number(ty.m) > 0 ? 1 : 0), 1)), m: '0', n: String(ty.n), pick: ty.pick === FULL || Number.isInteger(ty.pick) ? ty.pick : null, all: ty.all === true, basis: ty.basis === 'fixed' ? 'fixed' : 'time', buy: cleanBuy(ty.buy), ...(ty.part === true && ty.basis !== 'fixed' && ty.all !== true ? { part: true } : {}) }));
     return list.length ? list : [newType()];
   });
   // The shop's three answers (owner, 2026-12-24); a saved application opens with the answers its lines stand for
   const [ans, setAns] = useState(() => (Array.isArray(initial?.types) && initial.types.length ? answersOf(types) : answersOf(null)));
-  const answered = hotel || Boolean(ans.cover && ans.cond && (ans.cover === 'part' || ans.time));
+  const answered = hotel || Boolean(ans.cover && ans.cond && ans.time);
   const line = (o = {}) => ({ ...newType(), ...o });
   const setCover = (cover) => {
     if (cover === ans.cover) return;
-    // 店内にいる時間 is asked again for the whole fee; an amount has no visit time
+    // 店内にいる時間 is asked again: the lines under it depend on both answers
     setAns({ ...ans, cover, time: '' });
-    setTypes(cover === 'part' ? [line({ basis: 'fixed' })] : [line()]);
+    setTypes([line()]);
   };
   const setCond = (cond) => {
     if (cond === ans.cond) return;
@@ -146,12 +150,25 @@ export function SimProvider({ children, initial, persist, withCategory = false, 
   const setTime = (time) => {
     if (time === ans.time) return;
     setAns({ ...ans, time });
-    const stays = types.filter((ty) => ty.basis !== 'fixed');
-    const first = { ...(stays[0] || line()), all: false, pick: null };
+    const part = ans.cover === 'part';
+    const buy = types[0]?.buy || '';
+    // Part of the fee, whatever the time (owner, 2026-12-24): an amount, with no visit time
+    if (part && time === 'any') {
+      const amounts = types.filter((ty) => ty.basis === 'fixed');
+      setTypes(amounts.length ? amounts : [line({ basis: 'fixed', buy })]);
+      return;
+    }
+    // Stays; with part of the fee each one carries its amount, proposed as the fee of the stay (owner, 2026-12-25)
+    const mark = (ty) => {
+      const { part: _old, ...rest } = ty;
+      return { ...rest, all: false, pick: null, ...(part ? { part: true } : {}) };
+    };
+    const stays = types.filter((ty) => ty.basis !== 'fixed').map(mark);
+    const first = stays[0] || mark(line({ buy }));
     if (!first.h) first.h = '1';
     if (time === 'any') setTypes([{ ...first, all: true }]);
     else if (time === 'same') setTypes([first]);
-    else setTypes(stays.length > 1 ? [first, ...stays.slice(1).map((ty) => ({ ...ty, all: false }))] : [first, line({ h: String(Math.min(Number(first.h) + 2, 336)), buy: first.buy })]);
+    else setTypes(stays.length > 1 ? [first, ...stays.slice(1)] : [first, mark(line({ h: String(Math.min(Number(first.h) + 2, 336)), buy: first.buy }))]);
   };
   const [allValues, setAllValues] = useState(false);
   const open = time.oh ? `${time.oh}:${time.om}` : '';
@@ -207,6 +224,17 @@ export function SimProvider({ children, initial, persist, withCategory = false, 
   // saved with its button as `pick`: opened again, it keeps that button (openTypes)
   // A purchase condition: a hotel's fixed amount (owner, 2026-12-15), or a shop that answered お買い上げのお客様
   const withBuy = (r) => (hotel ? Boolean(r.fixed) : ans.cond === 'buy');
+  // What the map sign card reads of a set of buttons. The purchase condition of each button (owner, 2026-12-16):
+  // [value, yen], only when every line on that button asks for one (the lowest); a button any customer gets has
+  // none. Buttons that pay the whole fee (owner, 2026-12-22): 全額無料, or a line of 営業時間のすべて whose value covers
+  // the fee from opening to closing; the card prints 駐車料金無料 only for these.
+  const cardButtons = (list) => ({
+    buys: list.flatMap((b) => {
+      const yen = b.types.map((k) => (withBuy(rows[k]) ? Number(cleanBuy(rows[k].buy)) || 0 : 0));
+      return yen.every((y) => y > 0) ? [[b.value, Math.min(...yen)]] : [];
+    }),
+    frees: list.filter((b) => b.value === FULL || b.types.some((k) => rows[k].all && !rows[k].fixed && b.value >= rows[k].cost)).map((b) => b.value),
+  });
   const current = filled
     ? {
         open,
@@ -216,18 +244,13 @@ export function SimProvider({ children, initial, persist, withCategory = false, 
         customers,
         count,
         machines: Array.from({ length: count }, (_, i) => [machineValue(i, 0), hasSecond(i) ? machineValue(i, 1) : null]),
-        types: rows.map((r) => ({ h: r.all || r.fixed ? '1' : r.h, m: '0', n: String(r.count), pick: hotel || r.fixed ? r.pick : r.value || null, all: !r.fixed && !!r.all, basis: r.fixed ? 'fixed' : 'time', buy: withBuy(r) ? cleanBuy(r.buy) : '' })),
-        // The purchase condition of each button for the map sign card (owner, 2026-12-16): [value, yen], only
-        // when every line on that button asks for one (the lowest); a button any customer gets has none
-        buys: buttons.flatMap((b) => {
-          const yen = b.types.map((k) => (withBuy(rows[k]) ? Number(cleanBuy(rows[k].buy)) || 0 : 0));
-          return yen.every((y) => y > 0) ? [[b.value, Math.min(...yen)]] : [];
-        }),
-        // Buttons that pay the whole fee (owner, 2026-12-22): 全額無料, or a line of 営業時間のすべて whose value
-        // covers the fee from opening to closing. The map sign card prints 駐車料金無料 only for these.
-        frees: buttons.filter((b) => b.value === FULL || b.types.some((k) => rows[k].all && !rows[k].fixed && b.value >= rows[k].cost)).map((b) => b.value),
+        types: rows.map((r) => ({ h: r.all || r.fixed ? '1' : r.h, m: '0', n: String(r.count), pick: hotel || r.fixed ? r.pick : r.value || null, all: !r.fixed && !!r.all, basis: r.fixed ? 'fixed' : 'time', buy: withBuy(r) ? cleanBuy(r.buy) : '', ...(!hotel && !r.fixed && !r.all && r.part === true ? { part: true } : {}) })),
+        ...cardButtons(buttons),
       }
     : null;
+  // The map sign card shows the hours and the discounts as soon as the machine is set, before the visitors are typed
+  // (owner, 2026-12-25): the same fields of `current` that the card reads, from the buttons of the drawing
+  const cardDraft = current || (ready && schedule && ticketButtons.length ? { open, close, periods: schedule, closedNote: closedNote.trim(), machines: [ticketButtons.map((b) => b.value)], ...cardButtons(ticketButtons) } : null);
   // ご利用内容 is saved with a button and can be changed and saved again at any time (owner, 2026-12-04);
   // the application sends the saved settings.
   const [savedByButton, setSaved] = useState(null);
@@ -248,7 +271,8 @@ export function SimProvider({ children, initial, persist, withCategory = false, 
         if (typeof v.closedNote === 'string') setClosedNote(v.closedNote);
         // Lines kept by this tab before the questions of 2026-12-24 have no answers: the shop starts step 2 again
         if (Array.isArray(v.types) && v.types.length && (v.ans || v.category === 'hotel')) setTypes(v.types);
-        if (v.ans && typeof v.ans === 'object') setAns({ cover: String(v.ans.cover || ''), cond: String(v.ans.cond || ''), time: String(v.ans.time || '') });
+        // An amount kept by this tab before 2026-12-25 had no answer on the time: it does not depend on it
+        if (v.ans && typeof v.ans === 'object') setAns({ cover: String(v.ans.cover || ''), cond: String(v.ans.cond || ''), time: String(v.ans.time || (v.ans.cover === 'part' && v.ans.cond ? 'any' : '')) });
         if (Number.isInteger(v.extra)) setExtra(v.extra);
         if (Array.isArray(v.values)) setValues(v.values);
         if (Array.isArray(v.second)) setSecond(v.second);
@@ -256,6 +280,8 @@ export function SimProvider({ children, initial, persist, withCategory = false, 
         if (typeof v.category === 'string') setCategory(v.category);
         if (typeof v.kind === 'string') setKind(v.kind);
         if (typeof v.who === 'string') setWho(v.who);
+        if (v.guestFee === 'free' || v.guestFee === 'paid') setGuestFee(v.guestFee);
+        if (typeof v.guestNight === 'string') setGuestNight(v.guestNight.replace(/[^0-9]/g, '').slice(0, 6));
         if (v.saved) setSaved(v.saved);
         if (Array.isArray(v.paper) && v.paper.length === 2) setPaper(v.paper);
       }
@@ -268,11 +294,11 @@ export function SimProvider({ children, initial, persist, withCategory = false, 
   useEffect(() => {
     if (!persist || !restored) return;
     try {
-      window.sessionStorage.setItem(persist, JSON.stringify({ periods, closedNote, types, ans, extra, values, second, confirmed, saved, category, kind, who, paper }));
+      window.sessionStorage.setItem(persist, JSON.stringify({ periods, closedNote, types, ans, extra, values, second, confirmed, saved, category, kind, who, paper, guestFee, guestNight }));
     } catch {
       // Storage full or blocked: the form still works
     }
-  }, [persist, restored, periods, closedNote, types, ans, extra, values, second, confirmed, saved, category, kind, who, paper]);
+  }, [persist, restored, periods, closedNote, types, ans, extra, values, second, confirmed, saved, category, kind, who, paper, guestFee, guestNight]);
   // A hotel has one check-in to checkout range for every day (owner, 2026-12-24): hours typed before the 業種 was
   // set to 宿泊 become that range (the longest one), with no closed days
   useEffect(() => {
@@ -281,6 +307,15 @@ export function SimProvider({ children, initial, persist, withCategory = false, 
     if (!one) setPeriods([{ ...(periods[longestIndex] || periods[0]), days: [...DAYS] }]);
     if (closedNote) setClosedNote('');
   }, [hotel, periods, longestIndex, closedNote]);
+  // A hotel has one line (owner, 2026-12-25): a night from check-in to checkout, with the nights a month. Lines and
+  // answers typed as another 業種 are dropped, so nothing of them is left when the 業種 changes back
+  useEffect(() => {
+    if (!hotel || !restored) return;
+    const one = types.length === 1 && types[0].all === true && types[0].basis !== 'fixed' && types[0].pick == null && !types[0].buy && !types[0].part;
+    if (one) return;
+    setTypes([{ ...newType(), all: true }]);
+    setAns(answersOf(null));
+  }, [hotel, restored, types]);
   const forget = () => {
     try {
       if (persist) window.sessionStorage.removeItem(persist);
@@ -289,7 +324,7 @@ export function SimProvider({ children, initial, persist, withCategory = false, 
     }
   };
   return (
-    <Sim.Provider value={{ shop, setShop, closedNote, setClosedNote, category, setCategory, hotel, kind, setKind, who, setWho, patients, canSave, time, periods, setPeriods, schedule, longestIndex, types, setTypes, ans, answered, setCover, setCond, setTime, rows, buttons, buttonOf, ticketButtons, needed, windowMin, needConfirm, confirmed, setConfirmed, allValues, setAllValues, forget, open, close, total, steps, max, ready, estimate, count, setCount: setExtra, values, setValues, second, setSecond, bound, hasSecond, machineValue, filled, current, saved, save, dirty, paper, setPaper }}>
+    <Sim.Provider value={{ shop, setShop, closedNote, setClosedNote, category, setCategory, hotel, kind, setKind, who, setWho, words, guestFee, setGuestFee, guestNight, setGuestNight, cardDraft, canSave, time, periods, setPeriods, schedule, longestIndex, types, setTypes, ans, answered, setCover, setCond, setTime, rows, buttons, buttonOf, ticketButtons, needed, windowMin, needConfirm, confirmed, setConfirmed, allValues, setAllValues, forget, open, close, total, steps, max, ready, estimate, count, setCount: setExtra, values, setValues, second, setSecond, bound, hasSecond, machineValue, filled, current, saved, save, dirty, paper, setPaper }}>
       {children}
     </Sim.Provider>
   );
@@ -314,12 +349,10 @@ function useValueLabel(lang) {
 /** Drawing of one QR discount ticket machine: which button is used for what, and which stays unused. */
 function MachineDiagram({ index, lang }) {
   const t = applyValuesText(lang);
-  const yen = useYen(lang);
   const label = useValueLabel(lang);
   const s = useSim();
-  // A shop's machine shows as soon as its answers set a discount, before the visitors are asked (owner, 2026-12-24);
-  // a hotel's once its stays are complete, as before
-  const slots = [0, 1].map((j) => (s.hotel ? s.buttons : s.ticketButtons)[index * 2 + j] || null);
+  // The machine shows as soon as the answers set a discount, before the visitors are asked (owner, 2026-12-24)
+  const slots = [0, 1].map((j) => s.ticketButtons[index * 2 + j] || null);
   return (
     <div className="simx-machine">
       <p className="simx-machine-name">{t.machine.replace('{n}', index + 1)}</p>
@@ -341,19 +374,9 @@ function MachineDiagram({ index, lang }) {
               {b ? (
                 <>
                   <span className="num simx-uses-value" style={nowrap}>
-                    {/* A shop's amount reads as in its sentence, 「400円（1時間）」 (owner, 2026-12-24) */}
-                    {b.value === FULL ? t.full : s.hotel ? yen(b.value) : label(b.value)}
+                    {/* The amount reads as in the sentence, 「400円（1時間）」 (owner, 2026-12-24); a hotel's 「1泊（3,000円）」 */}
+                    {b.value === FULL ? t.full : label(b.value)}
                   </span>
-                  {/* A hotel's stays keep their tags; a shop's answers have no names */}
-                  {s.hotel && (
-                    <span className="simx-tags">
-                      {b.types.map((k) => (
-                        <span key={k} className="simx-tag">
-                          {t.type(k + 1)}
-                        </span>
-                      ))}
-                    </span>
-                  )}
                 </>
               ) : (
                 <span style={nowrap}>{t.unused}</span>
@@ -384,7 +407,8 @@ function Sentence({ text, blanks = {}, phrases = true, children }) {
 const wholeNumber = (v, max) => (v === '' ? '' : String(Math.min(Math.max(Math.floor(Math.abs(Number(v))) || 0, 0), max)));
 
 // Part 1 of step 2, お店について (owner, 2026-12-24): all or part of the fee, for coming or for purchasing, the
-// sentence that matches, and the time in the store with only the hours. No visitor numbers here.
+// sentence that matches, and the time in the store with only the hours. No visitor numbers here. With part of the
+// fee, each stay gets the amount the shop pays (owner, 2026-12-25).
 function StoreQuestions({ lang, t }) {
   const s = useSim();
   const q = t.q;
@@ -429,6 +453,17 @@ function StoreQuestions({ lang, t }) {
       ))}
     </select>
   );
+  // The amount of a stay when the shop pays part of the fee (owner, 2026-12-25): the fee of that stay, or less
+  const stayAmount = (k, i = 0, n = 1) => (
+    <select className="fs-sel" aria-label={nth(q.aAmount, i, n)} value={s.ready ? s.rows[k].value : ''} disabled={!s.ready} onChange={(e) => setType(k, { pick: Number(e.target.value) })}>
+      {!s.ready && <option value="">--</option>}
+      {s.steps.filter((v) => v <= s.rows[k].suggested).map((v) => (
+        <option key={v} value={v}>
+          {label(v)}
+        </option>
+      ))}
+    </select>
+  );
   const hoursBlank = (k, i = 0, n = 1) => (
     <input
       className="fs-num"
@@ -456,7 +491,7 @@ function StoreQuestions({ lang, t }) {
   };
   const addTime = () => {
     const top = Math.max(0, ...stayLines.map(({ ty }) => Number(ty.h) || 0));
-    s.setTypes([...s.types, { ...newType(), h: String(Math.min(top + 1, 336)), buy: s.types[0]?.buy || '' }]);
+    s.setTypes([...s.types, { ...newType(), h: String(Math.min(top + 1, 336)), buy: s.types[0]?.buy || '', ...(cover === 'part' ? { part: true } : {}) }]);
   };
   const badBuy = cond === 'buy' && s.types.some((ty) => ty.buy !== '' && ty.buy != null && !cleanBuy(ty.buy));
   return (
@@ -472,28 +507,9 @@ function StoreQuestions({ lang, t }) {
           {cond === 'buy' ? <Sentence text={q.sAllBuy} phrases={phrases} blanks={{ buy: buyBlank(0, true) }} /> : <Sentence text={q.sAllCome} phrases={phrases} />}
         </div>
       )}
-      {cover === 'part' && cond && (
-        <div className="fs-card fs-rows">
-          {amountLines.map(({ k }, i) => (
-            <Sentence
-              key={k}
-              text={cond === 'buy' ? (i === 0 ? q.sPartBuy : q.sPartMore) : i === 0 ? q.sPartCome : q.sPartComeMore}
-              phrases={phrases}
-              blanks={{ buy: buyBlank(k, false, i, amountLines.length), amount: amountBlank(k, i, amountLines.length) }}
-            >
-              {amountLines.length > 1 && remove(k, nth(q.aAmount, i, amountLines.length))}
-            </Sentence>
-          ))}
-          {s.types.length < MAX_TYPES && (
-            <button type="button" className="simx-add" onClick={addAmount}>
-              ＋ {q.addAmount}
-            </button>
-          )}
-        </div>
-      )}
-      {badBuy && <p className="small simx-warn" role="alert">{q.badBuy}</p>}
-      {cover === 'all' && cond && question('sq-time', q.time, time, s.setTime, [{ value: 'same', label: q.timeSame }, { value: 'diff', label: q.timeDiff }, { value: 'any', label: q.timeAny }])}
-      {cover === 'all' && cond && time && (
+      {cover === 'all' && badBuy && <p className="small simx-warn" role="alert">{q.badBuy}</p>}
+      {cover && cond && question('sq-time', q.time, time, s.setTime, [{ value: 'same', label: q.timeSame }, { value: 'diff', label: q.timeDiff }, { value: 'any', label: q.timeAny }])}
+      {cover && cond && time && (
         <div className="fs-card">
           {time === 'any' && <Sentence text={q.hAny} phrases={phrases} />}
           {time === 'same' && stayLines[0] && <Sentence text={q.hSame(Number(stayLines[0].ty.h) || 0)} phrases={phrases} blanks={{ h: hoursBlank(stayLines[0].k) }} />}
@@ -514,8 +530,75 @@ function StoreQuestions({ lang, t }) {
           )}
         </div>
       )}
+      {/* Part of the fee: the amount, under the time it goes with. Whatever the time, the amounts the shop names;
+          for a stay, the fee of that stay unless the shop chooses less (owner, 2026-12-25) */}
+      {cover === 'part' && cond && time === 'any' && (
+        <div className="fs-card fs-rows">
+          {amountLines.map(({ k }, i) => (
+            <Sentence
+              key={k}
+              text={cond === 'buy' ? (i === 0 ? q.sPartBuy : q.sPartMore) : i === 0 ? q.sPartCome : q.sPartComeMore}
+              phrases={phrases}
+              blanks={{ buy: buyBlank(k, false, i, amountLines.length), amount: amountBlank(k, i, amountLines.length) }}
+            >
+              {amountLines.length > 1 && remove(k, nth(q.aAmount, i, amountLines.length))}
+            </Sentence>
+          ))}
+          {s.types.length < MAX_TYPES && (
+            <button type="button" className="simx-add" onClick={addAmount}>
+              ＋ {q.addAmount}
+            </button>
+          )}
+        </div>
+      )}
+      {cover === 'part' && cond && time === 'same' && stayLines[0] && (
+        <div className="fs-card">
+          <Sentence text={cond === 'buy' ? q.sPartBuy : q.sPartCome} phrases={phrases} blanks={{ buy: buyBlank(0, true), amount: stayAmount(stayLines[0].k) }} />
+        </div>
+      )}
+      {cover === 'part' && cond && time === 'diff' && (
+        <div className="fs-card fs-rows">
+          {cond === 'buy' && <Sentence text={q.sPartLeadBuy} phrases={phrases} blanks={{ buy: buyBlank(0, true) }} />}
+          {stayLines.map(({ ty, k }, i) => (
+            <Sentence key={k} text={(cond === 'buy' ? q.sPartStay : i === 0 ? q.sPartStayFirst : q.sPartStayMore)(Number(ty.h) || 0)} phrases={phrases} blanks={{ amount: stayAmount(k, i, stayLines.length) }} />
+          ))}
+        </div>
+      )}
+      {cover === 'part' && badBuy && <p className="small simx-warn" role="alert">{q.badBuy}</p>}
       {/* Warning, never blocking (owner, 2026-12-06) */}
       {s.ready && s.rows.some((r) => !r.fixed && !r.all && r.minutes > s.windowMin) && <p className="small sim-note simx-warn">{t.longVisit}</p>}
+    </div>
+  );
+}
+
+// Part 1 for a hotel, ホテルについて (owner, 2026-12-25): what its guests pay for parking, which its card prints
+// (`guestFee`: asked on the application form only), and the sentence of the one button, 1 night
+function HotelQuestions({ lang, t, guestFee }) {
+  const s = useSim();
+  const q = t.q;
+  const sign = programText(lang).sign;
+  return (
+    <div className="fs">
+      <p className="fs-part">
+        <span className="fs-n" aria-hidden="true">1</span>
+        {q.part1}
+      </p>
+      {guestFee && (
+        <div className="fs-q" id="sign-stay">
+          <p className="fs-q-label" id="sq-guest">{sign.stayLabel}</p>
+          <ChoiceChips name="sq-guest" labelledBy="sq-guest" value={s.guestFee} onChange={s.setGuestFee} options={[{ value: 'free', label: sign.free }, { value: 'paid', label: sign.stayPaid }]} />
+          {s.guestFee === 'paid' && (
+            <span className="sign-hotel-yen">
+              <span>1泊</span>
+              <input id="sign_night" inputMode="numeric" maxLength={6} aria-label={sign.stayPaid} value={s.guestNight} onChange={(e) => s.setGuestNight(e.target.value.replace(/[^0-9]/g, ''))} />
+              <span>円（税込）</span>
+            </span>
+          )}
+        </div>
+      )}
+      <div className="fs-card">
+        <Sentence text={q.sHotel} phrases={lang !== 'en'} />
+      </div>
     </div>
   );
 }
@@ -530,11 +613,16 @@ function VisitorLines({ lang, t }) {
   const name = useRowName(lang);
   const phrases = lang !== 'en';
   const setType = (k, patch) => s.setTypes(s.types.map((ty, i) => (i === k ? { ...ty, ...patch } : ty)));
+  // Only the visits that get a discount are asked (owner, 2026-12-25): the customers of the purchase condition,
+  // or of each stay; several stays under one purchase condition are asked under that condition (`lead`)
+  const yenOf = (r) => (s.ans.cond === 'buy' && cleanBuy(r.buy) ? Number(cleanBuy(r.buy)).toLocaleString('ja-JP') : '');
+  const stays = s.rows.length > 1 && s.rows.every((r) => !r.fixed);
+  const lead = !s.hotel && stays && yenOf(s.rows[0]) ? q.vOfBuy(yenOf(s.rows[0])) : '';
   const text = (r) => {
-    if (s.rows.length === 1 || r.all) return q.vAll;
-    if (!r.fixed) return q.vStay(r.h);
-    const buy = cleanBuy(r.buy);
-    return buy ? q.vBuy(Number(buy).toLocaleString('ja-JP')) : q.vAmount(label(r.value));
+    if (s.hotel) return q.vHotel;
+    if (stays) return q.vStay(r.h);
+    if (yenOf(r)) return q.vBuy(yenOf(r));
+    return s.rows.length === 1 ? q.vAll : q.vAmount(label(r.value));
   };
   const bad = s.types.some((ty) => ty.n !== '' && !(Number.isInteger(Number(ty.n)) && Number(ty.n) >= 1 && Number(ty.n) <= 99999));
   return (
@@ -544,6 +632,7 @@ function VisitorLines({ lang, t }) {
         {q.part2}
       </p>
       <div className="fs-card fs-rows">
+        {lead && <Sentence text={lead} phrases={phrases} />}
         {s.rows.map((r, k) => (
           <Sentence
             key={k}
@@ -586,12 +675,11 @@ function VisitorLines({ lang, t }) {
 
 // `apply` (application page): no simulator title, and the monthly maximum moves to the estimate
 // at the end of the form (owner, 2026-12-07)
-export function Simulator({ lang = 'ja', apply = false, chips = false }) {
+// `guestFee` (the application form): a hotel is also asked what its guests pay, for its card
+export function Simulator({ lang = 'ja', apply = false, guestFee = false }) {
   const s = useSim();
-  const t = applyValuesText(lang, apply ? 'apply' : undefined, s.patients);
+  const t = applyValuesText(lang, apply ? 'apply' : undefined, s.words);
   const yen = useYen(lang);
-  const label = useValueLabel(lang);
-  const setType = (k, patch) => s.setTypes(s.types.map((ty, i) => (i === k ? { ...ty, ...patch } : ty)));
 
   const setPeriod = (k, patch) => s.setPeriods(s.periods.map((x, i) => (i === k ? { ...x, ...patch } : x)));
   const timeSelect = (k, prefix, legend) => (
@@ -759,177 +847,16 @@ export function Simulator({ lang = 'ja', apply = false, chips = false }) {
       )}
 
       <p className="sim-step">{t.step2}</p>
-      {s.hotel && <p className="small muted sim-note">{t.typesHelp}</p>}
       {/* Before the first use of the word; it was only explained below step 6. A hotel reads 「ホテル」 (owner, 2026-12-24) */}
       {apply && <p className="small muted sim-note">{s.hotel ? t.valueHelpHotel : t.valueHelp}</p>}
       {/* Advice for every shop: when more than one ticket helps (owner, 2026-12-24) */}
       {apply && <p className="small muted sim-note">{t.ticketAdvice}</p>}
-      {/* A shop describes itself and the form sets the machine (owner, 2026-12-24); a hotel keeps one row for
-          each stay: time at the hotel and guests a month */}
-      {!s.hotel && <StoreQuestions lang={lang} t={t} />}
-      {s.hotel && (
-      <div className="simx-types">
-        {s.types.map((ty, k) => {
-          const name = t.type(k + 1);
-          const fixed = ty.basis === 'fixed';
-          return (
-            <div key={k} className="simx-type" role="group" aria-label={name}>
-              <span className="simx-tag">{name}</span>
-              {/* 負担のしかた on the tag's line, right of it (owner, 2026-12-17) */}
-              {chips && (
-                <span className="simx-label simx-basis-label" id={`basis-${k}`}>
-                  {t.basis}
-                </span>
-              )}
-              {/* Time-based or a fixed amount (owner, 2026-12-15); orange = choosing */}
-              {chips ? (
-                <div className="simx-field simx-pick simx-basis">
-                  <ChoiceChips name={`basis_${k}`} labelledBy={`basis-${k}`} value={fixed ? 'fixed' : 'time'} onChange={(v) => setType(k, { basis: v, pick: null })} options={BASES.map((v) => ({ value: v, label: v === 'fixed' ? t.basisFixed : t.basisTime }))} />
-                </div>
-              ) : (
-                <label className="simx-field simx-basis">
-                  <span className="simx-label">{t.basis}</span>
-                  <select value={fixed ? 'fixed' : 'time'} onChange={(e) => setType(k, { basis: e.target.value, pick: null })}>
-                    {BASES.map((v) => (
-                      <option key={v} value={v}>
-                        {v === 'fixed' ? t.basisFixed : t.basisTime}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              )}
-              {fixed && <p className="small muted sim-note simx-basis-note">{t.fixedHint}</p>}
-              {fixed ? (
-                <span className="simx-field simx-buy">
-                  <span className="simx-label">{t.buy}</span>
-                  <input aria-label={`${name} ${t.buy}`} type="number" inputMode="numeric" min={1} max={9999999} value={ty.buy || ''} onChange={(e) => setType(k, { buy: e.target.value === '' ? '' : String(Math.max(Math.floor(Math.abs(Number(e.target.value))) || 0, 0)).slice(0, 7) })} />
-                  <span style={nowrap}>{t.buyUnit}</span>
-                </span>
-              ) : (
-              <>
-              <span className="simx-field">
-                <span className="simx-label">{t.visit}</span>
-                <input
-                  aria-label={`${name} ${t.visit} ${t.avgHours}`}
-                  type="number"
-                  inputMode="numeric"
-                  min={1}
-                  max={336}
-                  value={ty.all ? '' : ty.h}
-                  disabled={ty.all}
-                  placeholder={ty.all ? '' : '1'}
-                  onChange={(e) => {
-                    // Part of an hour counts as the next whole hour (owner, 2026-12-06: 2.5 becomes 3)
-                    const h = e.target.value === '' ? '' : String(Math.min(Math.max(Math.ceil(Number(e.target.value)) || 1, 1), 336));
-                    setType(k, { pick: null, h });
-                  }}
-                />
-                <span>{t.avgHours}</span>
-              </span>
-              <label className="simx-all">
-                <input type="checkbox" checked={!!ty.all} onChange={(e) => setType(k, { pick: null, all: e.target.checked })} /> {t.wholeOpen}
-              </label>
-              </>
-              )}
-              <span className="simx-field">
-                <span className="simx-label">{fixed ? t.customersFixed : t.customersShort}</span>
-                <input
-                  aria-label={`${name} ${t.customers}`}
-                  type="number"
-                  inputMode="numeric"
-                  min={1}
-                  max={99999}
-                  value={ty.n}
-                  placeholder="0"
-                  onChange={(e) => setType(k, { n: e.target.value })}
-                />
-                <span style={nowrap}>{t.perMonth}</span>
-              </span>
-              {s.types.length > 1 && (
-                <button type="button" className="simx-remove" aria-label={`${name} ${t.removeType}`} onClick={() => s.setTypes(s.types.filter((_, i) => i !== k))}>
-                  ×
-                </button>
-              )}
-              {/* A number that cannot be used gets a message instead of an empty result (owner, 2026-12-06) */}
-              {ty.n !== '' && !(Number.isInteger(Number(ty.n)) && Number(ty.n) >= 1 && Number(ty.n) <= 99999) && (
-                <p className="small simx-warn" role="alert" style={{ flexBasis: '100%' }}>
-                  {t.badCustomers}
-                </p>
-              )}
-              {/* The result sits in the type's own card (owner, 2026-12-07): the separate result card, the fee
-                  sentence and the fee bar repeated the inputs and the value, so they are gone */}
-              {s.filled && s.rows[k] && (() => {
-                const r = s.rows[k];
-                return (
-                  <div className="simx-type-res">
-                    {r.free ? <p className="small sim-note simx-warn">{t.freeVisit(FREE_MINUTES)}</p> : (
-                      <div className="simx-res-line">
-                        {(() => {
-                          const head = (
-                            <>
-                              {t.button((s.buttonOf(k) % 2) + 1)}
-                              {s.needed > 1 ? (lang === 'en' ? ' (' : '（') + t.machine.replace('{n}', Math.floor(s.buttonOf(k) / 2) + 1) + (lang === 'en' ? ')' : '）') : ''}
-                              {/* 「ボタン1：認証金額」 (owner, 2026-12-15) */}
-                              {lang === 'en' ? `: ${t.buttonValue}` : `：${t.buttonValue}`}
-                            </>
-                          );
-                          const opts = [...(s.allValues || (s.hotel && !r.fixed) ? s.steps : nearSteps(s.steps, r.cover, r.value)), ...(r.fixed || !s.hotel ? [] : [FULL])];
-                          const pickValue = (v) => setType(k, { pick: v === FULL ? FULL : Number(v) });
-                          // Application page: every value shown as a button, the star on the suggested one
-                          // (owner, 2026-12-15); the separate 「★ おすすめ」 beside the button name would repeat it
-                          if (chips)
-                            return (
-                              <div className="simx-field simx-pick">
-                                <span className="simx-label" id={`pick-${k}`}>{head}</span>
-                                <ChoiceChips name={`pick_${k}`} labelledBy={`pick-${k}`} value={r.value} onChange={pickValue} starLabel={t.suggestedBadge} options={opts.map((v) => ({ value: v, label: label(v), star: v === r.suggested }))} />
-                              </div>
-                            );
-                          return (
-                            <label className="simx-field">
-                              <span className="simx-label">
-                                {head}
-                                {r.value === r.suggested && <em className="simx-star">★ {t.suggestedBadge}</em>}
-                              </span>
-                              <select aria-label={`${name} ${t.valueIs}`} value={r.value} onChange={(e) => pickValue(e.target.value)}>
-                                {opts.map((v) => (
-                                  <option key={v} value={v}>
-                                    {v === r.suggested ? '★ ' : ''}
-                                    {label(v)}
-                                  </option>
-                                ))}
-                              </select>
-                            </label>
-                          );
-                        })()}
-                        <span className="num simx-calc">
-                          {/* Breaks only before × and =, never inside an amount */}
-                          {t.estCalc(r.count.toLocaleString('ja-JP'), yen(r.per), yen(r.total)).split(/ (?=[×=])/).map((x, n) => [n ? ' ' : '', <span key={n} className="nowrap">{x}</span>])}
-                        </span>
-                      </div>
-                    )}
-                    {/* Warnings, never blocking (owner, 2026-12-06) */}
-                    {!r.free && !s.hotel && r.minutes > s.windowMin && <p className="small sim-note simx-warn">{t.longVisit}</p>}
-                    {!r.free && r.per < r.cost && <p className="small sim-note simx-warn">{t.underNote(yen(r.cost - r.per))}</p>}
-                    {r.over && <p className="small sim-note simx-warn">{t.overSuggested}</p>}
-                    {/* QR tickets are valid only on the day printed (owner, 2026-12-24) */}
-                    {s.hotel && !r.free && hotelStays(s.open, s.close).some((x) => x.value === r.value) && <p className="small sim-note">{t.hotelCheckout}</p>}
-                    {r.value === FULL && (
-                      <>
-                        <p className="small sim-note">{t.fullHotel}</p>
-                        <p className="small sim-note simx-warn">{t.fullNote}</p>
-                      </>
-                    )}
-                  </div>
-                );
-              })()}
-            </div>
-          );
-        })}
-      </div>
-      )}
+      {/* A shop describes itself and the form sets the machine (owner, 2026-12-24); a hotel has the same two parts
+          (owner, 2026-12-25): what its guests pay, one button for 1 night, then the nights a month */}
+      {s.hotel ? <HotelQuestions lang={lang} t={t} guestFee={guestFee} /> : <StoreQuestions lang={lang} t={t} />}
       {/* Part 1 ends with the machine as the answers set it; once it is ready, part 2 asks for the visitors
           (owner, 2026-12-24) */}
-      {!s.hotel && s.ticketButtons.length > 0 && (
+      {s.ticketButtons.length > 0 && (
         <>
           <p className="fs-q-label fs-machine-title">{t.q.machineTitle}</p>
           <div className="simx-machines">
@@ -937,6 +864,8 @@ export function Simulator({ lang = 'ja', apply = false, chips = false }) {
               <MachineDiagram key={i} index={i} lang={lang} />
             ))}
           </div>
+          {/* QR tickets are valid only on the day printed (owner, 2026-12-24) */}
+          {s.hotel && <p className="small sim-note">{t.hotelCheckout}</p>}
           <VisitorLines lang={lang} t={t} />
         </>
       )}
@@ -946,28 +875,11 @@ export function Simulator({ lang = 'ja', apply = false, chips = false }) {
           <MonthlyEstimate lang={lang} />
         </div>
       )}
-      {s.hotel && s.types.length < MAX_TYPES && (
-        <button type="button" className="simx-add" onClick={() => s.setTypes([...s.types, newType()])}>
-          ＋ {t.addType}
-        </button>
-      )}
 
       {/* No instruction here: steps 1 and 2 already ask for the entries (owner, 2026-12-02) */}
       {!s.filled && s.ready && s.rows.every((r) => r.done && r.free) && <p className="small sim-note simx-warn">{t.freeVisit(FREE_MINUTES)}</p>}
       {s.filled && (
         <>
-          {/* A hotel's machines, where they were before (the settings change of the partner-only page; on /partners
-              the machine animations beside the form draw them, owner 2026-12-07) */}
-          {s.hotel && !apply && (
-            <>
-              <p className="fs-q-label fs-machine-title">{t.q.machineTitle}</p>
-              <div className="simx-machines">
-                {Array.from({ length: s.needed }, (_, i) => (
-                  <MachineDiagram key={i} index={i} lang={lang} />
-                ))}
-              </div>
-            </>
-          )}
           {s.buttons.length === 1 && <p className="small sim-note">{t.oneButton}</p>}
 
           {s.steps.length > nearSteps(s.steps).length && (
@@ -1057,8 +969,8 @@ function Cart({ lang, withPaper }) {
 // /partners, and in the review window; the amount never breaks, 月額の目安 stays one word
 function MonthlyEstimate({ lang }) {
   const c = getContent(lang);
-  const v = applyValuesText(lang, 'apply');
   const s = useSim();
+  const v = applyValuesText(lang, 'apply', s.words);
   const yen = (n) => c.yen(n.toLocaleString('ja-JP'));
   return (
     <>
@@ -1081,38 +993,39 @@ function MonthlyEstimate({ lang }) {
   );
 }
 
-/** What a line of step 2 is called where it needs a name (drawing, review window): a hotel's 「ご宿泊1」; a shop's
- * stay (「1時間ほど」, 「営業時間内」), its purchase condition (「税込1,000円以上」) or its amount. */
+/** What a line of step 2 is called where it needs a name (drawing): a hotel's 「1泊」; a shop's stay (「1時間ほど」,
+ * 「営業時間内」), its purchase condition (「税込1,000円以上」) or its amount. */
 export function useRowName(lang) {
-  const t = applyValuesText(lang);
   const label = useValueLabel(lang);
   const s = useSim();
+  const t = applyValuesText(lang, undefined, s.words);
   return (k) => {
     const r = s.rows[k];
     if (!r) return '';
-    if (s.hotel) return t.type(k + 1);
+    if (s.hotel) {
+      const stay = hotelStays(s.open, s.close).find((x) => x.value === r.value);
+      return stay ? t.nights(stay.nights) : '';
+    }
     const buy = cleanBuy(r.buy);
     if (r.fixed) return buy ? t.q.rowBuy(Number(buy).toLocaleString('ja-JP')) : label(r.value);
     return r.all ? t.q.rowAny : t.q.rowStay(r.h);
   };
 }
 
-// Review window (owner, 2026-12-16): a hotel's stays with their button value. A shop's lines have no names since
-// 2026-12-24, so its buttons are listed instead (not an owner decision), each with its purchase condition in front
-// when it has one (「税込1,000円以上お買い上げで 400円（1時間）」)
+// Review window (owner, 2026-12-16): the lines of step 2 have no names since 2026-12-24, so the buttons are listed
+// (not an owner decision), each with its purchase condition in front when it has one
+// (「税込1,000円以上お買い上げで 400円（1時間）」)
 export function PatternValues({ lang }) {
-  const t = applyValuesText(lang, 'apply');
   const label = useValueLabel(lang);
   const s = useSim();
+  const t = applyValuesText(lang, 'apply', s.words);
   const [l, r2] = lang === 'en' ? [' (', ')'] : ['（', '）'];
-  const rows = s.hotel
-    ? s.rows.map((r, k) => ({ r, k })).filter(({ r }) => !r.free).map(({ r, k }) => ({ key: k, name: t.type(k + 1), buy: r.fixed ? r.buy : '', value: r.value }))
-    : s.buttons.map((b, i) => ({
-        key: i,
-        name: `${t.button((i % 2) + 1)}${s.buttons.length > 2 ? l + t.machine.replace('{n}', Math.floor(i / 2) + 1) + r2 : ''}`,
-        buy: new Map(s.current?.buys || []).get(b.value) || '',
-        value: b.value,
-      }));
+  const rows = s.buttons.map((b, i) => ({
+    key: i,
+    name: `${t.button((i % 2) + 1)}${s.buttons.length > 2 ? l + t.machine.replace('{n}', Math.floor(i / 2) + 1) + r2 : ''}`,
+    buy: new Map(s.current?.buys || []).get(b.value) || '',
+    value: b.value,
+  }));
   if (!rows.length) return null;
   return (
     <dl className="apply-confirm-who apply-confirm-values">
@@ -1175,7 +1088,7 @@ export function Estimate({ lang, monthly = true }) {
 
 export function MachineFields({ lang = 'ja', mode = 'order', apply = false, estimate = false, chips = false }) {
   const s = useSim();
-  const t = applyValuesText(lang, apply ? 'apply' : undefined, s.patients);
+  const t = applyValuesText(lang, apply ? 'apply' : undefined, s.words);
   const yen = useYen(lang);
   const label = useValueLabel(lang);
   const { count, second, machineValue: value } = s;
@@ -1220,13 +1133,9 @@ export function MachineFields({ lang = 'ja', mode = 'order', apply = false, esti
             ? t.needSim
             : !s.ready || !s.schedule
               ? linkHours(t.needHours)
-              : s.hotel
-                ? s.rows.some((r) => !r.fixed && r.minutes === 0)
-                  ? t.needVisitHotel
-                  : t.needCustomersHotel
-                : !s.answered || s.rows.some((r) => !r.set)
-                  ? t.needVisit
-                  : t.needCustomers}
+              : !s.answered || s.rows.some((r) => !r.set)
+                ? t.needVisit
+                : t.needCustomers}
         </p>
       ) : (
         <>
