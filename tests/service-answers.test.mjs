@@ -4,16 +4,21 @@ import { answersOf, openTypes, simRows } from '../lib/service-answers.js';
 
 const shop = { open: '10:00', close: '19:00' };
 const sum = (rows) => rows.reduce((a, r) => a + r.total, 0);
+const buttons = (types, o) => [...new Set(simRows(types, o).rows.map((r) => r.value))];
 
 test('the whole fee, everyone 1 hour: a 400円 button, 60 visitors = 24,000円 (owner, 2026-12-24)', () => {
   const { rows } = simRows([{ h: '1', n: '60', basis: 'time' }], shop);
   assert.deepEqual(rows.map((r) => [r.value, r.per, r.total]), [[400, 400, 24000]]);
 });
 
-test('the whole fee, 1 and 3 hours: one 1,200円 button, 40 and 20 visitors = 40,000円', () => {
+test('the whole fee, 1 and 3 hours: a 400円 and a 1,200円 button, 40 and 20 visitors = 40,000円 (owner, 2026-12-25)', () => {
   const { rows } = simRows([{ h: '1', n: '40', basis: 'time' }, { h: '3', n: '20', basis: 'time' }], shop);
-  assert.deepEqual(rows.map((r) => [r.value, r.per, r.total]), [[1200, 400, 16000], [1200, 1200, 24000]]);
+  assert.deepEqual(rows.map((r) => [r.value, r.per, r.total]), [[400, 400, 16000], [1200, 1200, 24000]]);
   assert.equal(sum(rows), 40000);
+  // Stays with the same fee share a button: 3 hours and 5 hours both cost the day maximum
+  assert.deepEqual(buttons([{ h: '1', n: '1', basis: 'time' }, { h: '3', n: '1', basis: 'time' }, { h: '5', n: '1', basis: 'time' }], shop), [400, 1200]);
+  // Never more than the fee from opening to closing: 10:00 to 12:00 is 800円
+  assert.deepEqual(buttons([{ h: '1', n: '1', basis: 'time' }, { h: '3', n: '1', basis: 'time' }], { open: '10:00', close: '12:00' }), [400, 800]);
 });
 
 test('any length while open: the fee from opening to closing', () => {
@@ -56,8 +61,6 @@ test('the answers a saved list stands for', () => {
   assert.deepEqual(answersOf([{ basis: 'fixed', pick: 400, buy: '' }]), { cover: 'part', cond: 'come', time: '' });
 });
 
-const buttons = (types, o) => [...new Set(simRows(types, o).rows.map((r) => r.value))];
-
 test('saved applications and settings open with the buttons they had', () => {
   // Fixed amounts with a purchase amount, as the form saved them before 2026-12-24: unchanged
   const one = [{ h: '1', m: '0', n: '120', all: false, buy: '4500', pick: null, basis: 'fixed' }];
@@ -65,10 +68,15 @@ test('saved applications and settings open with the buttons they had', () => {
   const two = [{ h: '1', m: '0', n: '50', all: false, buy: '1', pick: 400, basis: 'fixed' }, { h: '1', m: '0', n: '50', all: false, buy: '1', pick: 1200, basis: 'fixed' }];
   assert.deepEqual(openTypes(two, '10:00', '19:00'), two);
   assert.deepEqual(buttons(openTypes(two, '10:00', '19:00'), { ...shop, needBuy: true }), [400, 1200]);
-  // Saved before 2026-12-24: 1 hour and 3 hours were two buttons, so they open as two amounts
+  // Saved before 2026-12-24: 1 hour and 3 hours were two buttons, and they still are
   const old = [{ h: '1', n: '50', basis: 'time', pick: null }, { h: '3', n: '20', basis: 'time', pick: null }];
-  assert.deepEqual(openTypes(old, '10:00', '19:00').map((ty) => [ty.basis, ty.pick, ty.n]), [['fixed', 400, '50'], ['fixed', 1200, '20']]);
-  assert.deepEqual(answersOf(openTypes(old, '10:00', '19:00')), { cover: 'part', cond: 'come', time: '' });
+  assert.deepEqual(openTypes(old, '10:00', '19:00'), old);
+  assert.deepEqual(answersOf(openTypes(old, '10:00', '19:00')), { cover: 'all', cond: 'come', time: 'diff' });
+  assert.deepEqual(buttons(openTypes(old, '10:00', '19:00'), shop), [400, 1200]);
+  // Saved on 2026-12-24 or 25, one 1,200円 button for both stays: it stays one 1,200円 button, as amounts
+  const shared = [{ h: '1', n: '40', basis: 'time', pick: 1200, buy: '' }, { h: '3', n: '20', basis: 'time', pick: 1200, buy: '' }];
+  assert.deepEqual(openTypes(shared, '10:00', '19:00').map((ty) => [ty.basis, ty.pick, ty.n]), [['fixed', 1200, '40'], ['fixed', 1200, '20']]);
+  assert.deepEqual(buttons(openTypes(shared, '10:00', '19:00'), shop), [1200]);
   // One visit by time, or the whole opening time: the same single button, so the whole-fee answer
   assert.deepEqual(answersOf(openTypes([{ h: '2', n: '80', basis: 'time', pick: null }], '11:00', '22:00')), { cover: 'all', cond: 'come', time: 'same' });
   assert.deepEqual(answersOf(openTypes([{ h: '1', n: '30', all: true, basis: 'time', pick: null }], '10:00', '19:00')), { cover: 'all', cond: 'come', time: 'any' });
@@ -83,12 +91,12 @@ test('saved applications and settings open with the buttons they had', () => {
 });
 
 test('what the form saves opens as the same answers', () => {
-  // 1 hour and 3 hours, one 1,200円 button: saved with that button on each line
-  const diff = [{ h: '1', n: '40', basis: 'time', pick: 1200, buy: '' }, { h: '3', n: '20', basis: 'time', pick: 1200, buy: '' }];
+  // 1 hour and 3 hours, a 400円 and a 1,200円 button: each line is saved with its own button
+  const diff = [{ h: '1', n: '40', basis: 'time', pick: 400, buy: '' }, { h: '3', n: '20', basis: 'time', pick: 1200, buy: '' }];
   const again = openTypes(diff, '10:00', '19:00');
   assert.deepEqual(answersOf(again), { cover: 'all', cond: 'come', time: 'diff' });
   assert.deepEqual(again.map((ty) => [ty.h, ty.n, ty.pick]), [['1', '40', null], ['3', '20', null]]);
-  assert.deepEqual(buttons(again, shop), [1200]);
+  assert.deepEqual(buttons(again, shop), [400, 1200]);
   // The whole fee for purchases, any length while open
   const any = openTypes([{ h: '1', n: '30', all: true, basis: 'time', pick: 1200, buy: '3000' }], '10:00', '19:00');
   assert.deepEqual(answersOf(any), { cover: 'all', cond: 'buy', time: 'any' });
