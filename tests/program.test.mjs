@@ -19,3 +19,25 @@ test('application estimate uses the top of the usage range and its volume discou
   assert.equal(estimateMonthly(USAGE_COUNT['u601-800'], 1200).total, 768000);
   assert.equal(estimateMonthly(USAGE_COUNT['u801+'], 2700).total, 1513890);
 });
+
+// The hotel's guest fee question in the language of the page; the card itself stays Japanese (owner, 2026-12-25)
+test('the hotel fee choices and the price box are translated on the form; the card text stays Japanese', async () => {
+  const { programText } = await import('../lib/content/program.js');
+  const form = (lang) => { const s = programText(lang).sign; return [s.stayFree, s.stayPaid, ...s.nightBox]; };
+  assert.deepEqual(form('ja'), ['駐車料金無料', '有料', '1泊', '円（税込）']);
+  assert.deepEqual(form('en'), ['Free parking', 'Paid', '¥', 'a night (incl. tax)']);
+  assert.deepEqual(form('zh'), ['免费停车', '收费', '每晚', '日元（含税）']);
+  for (const lang of ['ja', 'en', 'zh']) {
+    const s = programText(lang).sign;
+    assert.deepEqual([s.free, s.guests, s.night('4,800')], ['駐車料金無料', 'ご宿泊のお客様', '1泊4,800円（税込）'], lang);
+  }
+});
+
+// A clinic's card starts on 施設ご来院患者様 (owner, 2026-12-25)
+test('a clinic card names its patients until the clinic picks the other heading', async () => {
+  const { clinicWho, CLINIC_WHO } = await import('../lib/content/card-lines.js');
+  assert.equal(clinicWho(''), '施設ご来院患者様');
+  assert.equal(clinicWho(undefined), '施設ご来院患者様');
+  assert.equal(clinicWho('施設ご来店お客様'), '施設ご来店お客様');
+  assert.deepEqual(CLINIC_WHO, ['施設ご来店お客様', '施設ご来院患者様']);
+});

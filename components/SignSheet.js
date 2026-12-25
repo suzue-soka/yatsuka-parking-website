@@ -8,7 +8,7 @@
 import { useEffect, useState } from 'react';
 import SignMap, { SignMapNote } from '@/components/SignMap';
 import { useSim } from '@/components/PartnerSim';
-import { OTHER_LINE } from '@/lib/content/card-lines';
+import { OTHER_LINE, clinicWho } from '@/lib/content/card-lines';
 import { programText } from '@/lib/content/program';
 import { applyValuesText } from '@/lib/content/apply-values';
 import { scheduleText, closedDaysText } from '@/lib/schedule';
@@ -235,7 +235,7 @@ export function SignPreview({ entries, stored, waiting }) {
   const stayHours = hotel ? [stored.check_in && `チェックイン ${stored.check_in}`, stored.check_out && `チェックアウト ${stored.check_out}`].filter(Boolean).join('\n') : '';
   const text = { ...proposedSign(ready ? saved : null, entries), ...(stayHours ? { hours: stayHours } : {}) };
   const line = entries.category === 'other' || kind === OTHER_LINE ? '' : kind || '';
-  const heading = hotel ? s.guests : entries.category === 'medical' && who ? who : s.visitors;
+  const heading = hotel ? s.guests : entries.category === 'medical' ? clinicWho(who) : s.visitors;
   const benefit = hotel ? (stored.stay === 'free' ? s.free : stored.stay === 'paid' && stored.night ? s.night(Number(stored.night).toLocaleString('ja-JP')) : '') : ready ? benefitText(saved, s, words) : '';
   const url = websiteUrl(entries.website);
   return (
@@ -361,7 +361,7 @@ export default function SignSheet({ lang, entries, edits, setEdits, logo = null,
   // 「その他」 (in the list, or as the 業種); the heading: hotels 「ご宿泊のお客様」, clinics their choice
   const freeLine = entries.category === 'other' || kind === OTHER_LINE;
   const lineText = freeLine ? (edits.line ?? '') : kind || '';
-  const heading = hotel ? s.guests : entries.category === 'medical' && who ? who : s.visitors;
+  const heading = hotel ? s.guests : entries.category === 'medical' ? clinicWho(who) : s.visitors;
   // One line of the sheet, written over directly; a pencil beside it shows it can be changed (owner, 2026-12-22)
   const line = (k, max, extra = {}) => (
     <span className={`sign-edit sign-edit-${k}`}>

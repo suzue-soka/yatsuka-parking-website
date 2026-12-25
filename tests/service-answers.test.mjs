@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { answersOf, openTypes, simRows } from '../lib/service-answers.js';
+import { answersOf, openTypes, simRows, digitsOnly } from '../lib/service-answers.js';
 
 const shop = { open: '10:00', close: '19:00' };
 const sum = (rows) => rows.reduce((a, r) => a + r.total, 0);
@@ -120,4 +120,25 @@ test('what the form saves opens as the same answers', () => {
   const any = openTypes([{ h: '1', n: '30', all: true, basis: 'time', pick: 1200, buy: '3000' }], '10:00', '19:00');
   assert.deepEqual(answersOf(any), { cover: 'all', cond: 'buy', time: 'any' });
   assert.equal(any[0].buy, '3000');
+});
+
+// The number blanks of the sentences are text boxes that keep digits only (owner, 2026-12-25)
+test('a number blank keeps the digits: full-width ones count, letters, signs and commas are dropped', () => {
+  assert.equal(digitsOnly('4500'), '4500');
+  assert.equal(digitsOnly('４５００'), '4500');
+  assert.equal(digitsOnly('1,000円'), '1000');
+  assert.equal(digitsOnly('12e'), '12');
+  assert.equal(digitsOnly('45-0'), '450');
+  assert.equal(digitsOnly('4.50'), '450');
+  assert.equal(digitsOnly('-'), '');
+  assert.equal(digitsOnly(''), '');
+});
+
+test('the hours blank also keeps one decimal point, so part of an hour can become the next hour (owner, 2026-12-06)', () => {
+  assert.equal(digitsOnly('2.5', true), '2.5');
+  assert.equal(digitsOnly('２．５', true), '2.5');
+  assert.equal(digitsOnly('２。５', true), '2.5');
+  assert.equal(digitsOnly('2.', true), '2.');
+  assert.equal(digitsOnly('1.2.3', true), '1.23');
+  assert.equal(digitsOnly('3h', true), '3');
 });

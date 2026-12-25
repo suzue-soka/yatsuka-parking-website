@@ -4,10 +4,10 @@
 // the simulator sits in the billing card next to the text (simulator left, text right) and the
 // application form further down reads the same entries, so the shop types them once.
 // Validation values follow the parking fee hour by hour from opening (owner, 2026-12-02).
-import { Fragment, createContext, useContext, useEffect, useState } from 'react';
+import { Fragment, createContext, useContext, useEffect, useRef, useState } from 'react';
 import { FREE_MINUTES } from '@/lib/fees';
 import { hotelStays, labelHours, FULL, MAX_MACHINES } from '@/lib/value-items';
-import { answersOf, openTypes, simRows, cleanBuy } from '@/lib/service-answers';
+import { answersOf, openTypes, simRows, cleanBuy, digitsOnly } from '@/lib/service-answers';
 import { parsePaperQty } from '@/lib/paper-order';
 import { SITE } from '@/lib/site';
 import { applyValuesText } from '@/lib/content/apply-values';
@@ -406,6 +406,39 @@ function Sentence({ text, blanks = {}, phrases = true, children }) {
 
 const wholeNumber = (v, max) => (v === '' ? '' : String(Math.min(Math.max(Math.floor(Math.abs(Number(v))) || 0, 0), max)));
 
+// A number blank of a sentence (owner, 2026-12-25): a text box that keeps the digits only, so a letter, a sign, the
+// mouse wheel or an arrow key cannot change the number. Full-width digits count as digits. `shown` is the text on
+// screen while it is not a number yet: what a Japanese keyboard is still composing (read when it is confirmed),
+// or, with `point` (the hours), a number that ends with its decimal point.
+function NumBlank({ value, onNumber, wide = false, point = false, ...rest }) {
+  const [shown, setShown] = useState(null);
+  const composing = useRef(false);
+  const read = (text) => {
+    const v = digitsOnly(text, point);
+    setShown(v.endsWith('.') ? v : null);
+    onNumber(v.endsWith('.') ? v.slice(0, -1) : v);
+  };
+  return (
+    <input
+      className={wide ? 'fs-num fs-wide' : 'fs-num'}
+      type="text"
+      inputMode="numeric"
+      value={shown ?? value}
+      onCompositionStart={(e) => {
+        composing.current = true;
+        setShown(e.target.value);
+      }}
+      onChange={(e) => (composing.current ? setShown(e.target.value) : read(e.target.value))}
+      onCompositionEnd={(e) => {
+        composing.current = false;
+        read(e.target.value);
+      }}
+      onBlur={() => !composing.current && setShown(null)}
+      {...rest}
+    />
+  );
+}
+
 // Part 1 of step 2, お店について (owner, 2026-12-24): all or part of the fee, for coming or for purchasing, the
 // sentence that matches, and the time in the store with only the hours. No visitor numbers here. With part of the
 // fee, each stay gets the amount the shop pays (owner, 2026-12-25).
@@ -426,16 +459,12 @@ function StoreQuestions({ lang, t }) {
   );
   // One purchase amount for the whole fee; one for each amount when the shop pays part of it
   const buyBlank = (k, every, i = 0, n = 1) => (
-    <input
-      className="fs-num fs-wide"
-      type="number"
-      inputMode="numeric"
-      min={1}
-      max={9999999}
+    <NumBlank
+      wide
       aria-label={nth(q.aBuy, i, n)}
       value={s.types[k]?.buy || ''}
-      onChange={(e) => {
-        const buy = wholeNumber(e.target.value, 9999999);
+      onNumber={(v) => {
+        const buy = wholeNumber(v, 9999999);
         if (every) s.setTypes(s.types.map((ty) => ({ ...ty, buy })));
         else setType(k, { buy });
       }}
@@ -465,16 +494,12 @@ function StoreQuestions({ lang, t }) {
     </select>
   );
   const hoursBlank = (k, i = 0, n = 1) => (
-    <input
-      className="fs-num"
-      type="number"
-      inputMode="numeric"
-      min={1}
-      max={336}
+    <NumBlank
+      point
       aria-label={nth(q.aHours, i, n)}
       value={s.types[k].h}
       // Part of an hour counts as the next whole hour (owner, 2026-12-06: 2.5 becomes 3)
-      onChange={(e) => setType(k, { pick: null, h: e.target.value === '' ? '' : String(Math.min(Math.max(Math.ceil(Number(e.target.value)) || 1, 1), 336)) })}
+      onNumber={(v) => setType(k, { pick: null, h: v === '' ? '' : String(Math.min(Math.max(Math.ceil(Number(v)) || 1, 1), 336)) })}
     />
   );
   const remove = (k, name) => (
@@ -586,12 +611,12 @@ function HotelQuestions({ lang, t, guestFee }) {
       {guestFee && (
         <div className="fs-q" id="sign-stay">
           <p className="fs-q-label" id="sq-guest">{sign.stayLabel}</p>
-          <ChoiceChips name="sq-guest" labelledBy="sq-guest" value={s.guestFee} onChange={s.setGuestFee} options={[{ value: 'free', label: sign.free }, { value: 'paid', label: sign.stayPaid }]} />
+          <ChoiceChips name="sq-guest" labelledBy="sq-guest" value={s.guestFee} onChange={s.setGuestFee} options={[{ value: 'free', label: sign.stayFree }, { value: 'paid', label: sign.stayPaid }]} />
           {s.guestFee === 'paid' && (
             <span className="sign-hotel-yen">
-              <span>1泊</span>
+              <span>{sign.nightBox[0]}</span>
               <input id="sign_night" inputMode="numeric" maxLength={6} aria-label={sign.stayPaid} value={s.guestNight} onChange={(e) => s.setGuestNight(e.target.value.replace(/[^0-9]/g, ''))} />
-              <span>円（税込）</span>
+              <span>{sign.nightBox[1]}</span>
             </span>
           )}
         </div>
@@ -640,17 +665,13 @@ function VisitorLines({ lang, t }) {
             phrases={phrases}
             blanks={{
               n: (
-                <input
-                  className="fs-num fs-wide"
-                  type="number"
-                  inputMode="numeric"
-                  min={1}
-                  max={99999}
+                <NumBlank
+                  wide
                   placeholder="0"
                   // Several blanks: each is read out with the stay or amount it belongs to
                   aria-label={s.rows.length > 1 ? `${q.aVisitors} ${name(k)}` : q.aVisitors}
                   value={s.types[k].n}
-                  onChange={(e) => setType(k, { n: e.target.value })}
+                  onNumber={(v) => setType(k, { n: v })}
                 />
               ),
             }}
