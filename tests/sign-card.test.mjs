@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { benefitItems, condLines, conditionText, discountText, emWidth, hoursLines, hoursRows, hoursSize, offerSizes } from '../lib/sign-card.js';
+import { benefitItems, closedLabel, closedLine, condLines, conditionText, discountText, emWidth, hoursLines, hoursRows, hoursSize, offerSizes, wordsFor } from '../lib/sign-card.js';
 
 test('purchase condition is written tax included', () => {
   assert.equal(conditionText(1000), '税込1,000円以上お買い上げで');
@@ -52,5 +52,35 @@ test('the discount is printed larger than the hours, the condition on two lines 
   const h = hoursSize(hoursRows('月曜日〜日曜日\n09:00〜19:30'));
   assert.equal(s.label, 6);
   assert.equal(s.cond, 3);
+  // One discount with its condition still fits at 11 px on a phone; two with conditions do not
+  assert.equal(s.min, true);
+  assert.equal(offerSizes([1, 2].map((h) => ({ cond: '税込3,000円以上のご利用で', label: `${h * 400}円割引`, note: `（${h}時間分）` }))).min, false);
   assert.equal(h, 4.5);
+});
+
+// Owner, 2026-12-25
+test('the words of the condition follow the 業種', () => {
+  assert.deepEqual(['retail', 'beauty', 'food', 'leisure', 'finance', 'service', 'other', 'medical', 'hotel', ''].map(wordsFor), ['shop', 'use', 'use', 'use', 'use', 'use', 'use', 'clinic', 'hotel', 'shop']);
+  assert.equal(conditionText(4500, 'use'), '税込4,500円以上のご利用で');
+  assert.equal(conditionText(3000, 'clinic'), '3,000円以上のお支払いで');
+  assert.deepEqual(condLines('税込4,500円以上のご利用で'), ['税込4,500円以上の', 'ご利用で']);
+  assert.deepEqual(condLines('3,000円以上のお支払いで'), ['3,000円以上の', 'お支払いで']);
+  assert.deepEqual(benefitItems('税込4,500円以上のご利用で400円割引（1時間分）／3,000円以上のお支払いで1,200円割引'), [
+    { cond: '税込4,500円以上のご利用で', label: '400円割引', note: '（1時間分）' },
+    { cond: '3,000円以上のお支払いで', label: '1,200円割引', note: '' },
+  ]);
+});
+
+test('closed days: no line when there is none or for a hotel, 休診日 for a clinic', () => {
+  assert.equal(closedLine('retail', ''), '');
+  assert.equal(closedLine('retail', '水曜日、第2・4火曜日'), '定休日：水曜日、第2・4火曜日');
+  assert.equal(closedLine('medical', '日'), '休診日：日');
+  assert.equal(closedLine('hotel', '日'), '');
+  assert.equal(closedLabel('beauty'), '定休日');
+});
+
+test('hours that are the same every open day print without the list of days', () => {
+  assert.equal(hoursLines('月・火・木〜日 10:00〜19:00'), '10:00〜19:00');
+  assert.equal(hoursLines('月〜日 10:00〜13:00／14:30〜19:00'), '10:00〜13:00\n14:30〜19:00');
+  assert.equal(hoursLines('月・水・金 09:00〜18:00、火・木・土 09:00〜16:00'), '月・水・金 09:00〜18:00\n火・木・土 09:00〜16:00');
 });

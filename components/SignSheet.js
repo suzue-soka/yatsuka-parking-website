@@ -8,7 +8,6 @@
 import { useEffect, useState } from 'react';
 import SignMap, { SignMapNote } from '@/components/SignMap';
 import { useSim } from '@/components/PartnerSim';
-import ChoiceChips from '@/components/ChoiceChips';
 import { OTHER_LINE } from '@/lib/content/card-lines';
 import { programText } from '@/lib/content/program';
 import { applyValuesText } from '@/lib/content/apply-values';
@@ -16,7 +15,7 @@ import { scheduleText, closedDaysText } from '@/lib/schedule';
 import { FULL } from '@/lib/value-items';
 import { websiteUrl } from '@/lib/sign-card';
 import { fitLogo } from '@/lib/logo-fit';
-import { benefitItems, condLines, conditionText, discountText, emWidth, hoursLines, hoursRows, hoursSize, offerSizes, fitSize } from '@/lib/sign-card';
+import { benefitItems, closedLabel, closedLine, condLines, conditionText, discountText, emWidth, hoursLines, hoursMin, hoursRows, hoursSize, lineMin, offerSizes, fitSize, wordsFor } from '@/lib/sign-card';
 import qrcode from 'qrcode-generator';
 import { Pencil } from 'lucide-react';
 
@@ -112,11 +111,19 @@ function PinMark() {
  * them the details on the left (QR, business, phone, hours, closed days) and the discounts on the right, one
  * per row with their purchase condition. Sizes are in percent of the card's width (cqw), so the preview and
  * the admin copy keep the posted proportions. `hours`, `closed`, `name`, `line` and `phone` may be inputs.
+ * The closed days are a line only when there are some, 「休診日」 for a clinic, and never for a hotel (owner,
+ * 2026-12-25): `closedText` is the text, `closed` what is drawn after the label (the text, or its input).
  */
-function CardLayout({ s, pin, name, qr, line, phone, hours, hoursText, closed, closedText, benefit, heading }) {
+// A size in percent of the card's width, never under 11 px: on a phone the card is about 300 px wide and its
+// small lines fell to 9-10 px (owner, 2026-12-25). `min` false: the lines would not fit at 11 px, so they keep
+// the size that shows all of them
+const cq = (n, min = true) => (min ? `max(11px, ${n}cqw)` : `${n}cqw`);
+
+function CardLayout({ s, pin, name, qr, line, phone, hours, hoursText, closed, closedText, category, benefit, heading }) {
   const items = benefitItems(benefit);
   const sizes = offerSizes(items);
-  const closedSize = fitSize(`定休日：${closedText || 'なし'}`, 52, 3.5);
+  const closedShown = closedLine(category, closedText) || (closed && category !== 'hotel' ? `${closedLabel(category)}：` : '');
+  const closedSize = fitSize(closedShown, 52, 3.5);
   return (
     <div className="sign-inner">
       <div className="sign-top">
@@ -135,9 +142,11 @@ function CardLayout({ s, pin, name, qr, line, phone, hours, hoursText, closed, c
             </div>
           </div>
           {hours ?? <SignHours text={hoursText} />}
-          <p className="sign-closed" style={{ fontSize: `${closedSize}cqw` }}>
-            定休日：{closed}
-          </p>
+          {closedShown && (
+            <p className="sign-closed" style={{ fontSize: cq(closedSize, lineMin(closedShown, 52)) }}>
+              {closedLabel(category)}：{closed ?? closedText}
+            </p>
+          )}
         </div>
         <div className="sign-offer">
           <p className="sign-offer-head">{heading || s.visitors}</p>
@@ -145,15 +154,15 @@ function CardLayout({ s, pin, name, qr, line, phone, hours, hoursText, closed, c
             {items.map((i, k) => (
               <p key={k} className="sign-benefit">
                 {i.cond && (
-                  <small className="sign-cond" style={{ fontSize: `${sizes.cond}cqw` }}>
+                  <small className="sign-cond" style={{ fontSize: cq(sizes.cond, sizes.min) }}>
                     {condLines(i.cond).map((t) => (
                       <span key={t}>{t}</span>
                     ))}
                   </small>
                 )}
-                <b style={{ fontSize: `${sizes.label}cqw` }}>{i.label}</b>
+                <b style={{ fontSize: cq(sizes.label, sizes.min) }}>{i.label}</b>
                 {i.note && (
-                  <small className="sign-note" style={{ fontSize: `${sizes.note}cqw` }}>
+                  <small className="sign-note" style={{ fontSize: cq(sizes.note, sizes.min) }}>
                     {i.note}
                   </small>
                 )}
@@ -170,7 +179,7 @@ function CardLayout({ s, pin, name, qr, line, phone, hours, hoursText, closed, c
 function SignHours({ text, onClick }) {
   const rows = hoursRows(text);
   return (
-    <div className={`sign-hours${onClick ? ' sign-hours-edit' : ''}`} style={{ fontSize: `${hoursSize(rows)}cqw` }} onClick={onClick} role={onClick ? 'button' : undefined} tabIndex={onClick ? 0 : undefined} onKeyDown={onClick ? (e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), onClick()) : undefined}>
+    <div className={`sign-hours${onClick ? ' sign-hours-edit' : ''}`} style={{ fontSize: cq(hoursSize(rows), hoursMin(rows)) }} onClick={onClick} role={onClick ? 'button' : undefined} tabIndex={onClick ? 0 : undefined} onKeyDown={onClick ? (e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), onClick()) : undefined}>
       {rows.map((r, k) =>
         r.wide != null ? (
           <span key={k} className="sign-hours-wide">
@@ -189,7 +198,7 @@ function SignHours({ text, onClick }) {
 }
 
 /** The sheet as the shop left it under its consent, read-only, for the admin partner page (owner, 2026-12-08). */
-export function SignCard({ sheet, code, logo = null, website = '' }) {
+export function SignCard({ sheet, code, logo = null, website = '', category = '' }) {
   const s = programText('ja').sign;
   const url = websiteUrl(website);
   return (
@@ -202,8 +211,8 @@ export function SignCard({ sheet, code, logo = null, website = '' }) {
         line={sheet.line}
         phone={sheet.phone}
         hoursText={sheet.hours}
-        closed={sheet.closed || 'なし'}
         closedText={sheet.closed}
+        category={category}
         benefit={sheet.benefit}
         heading={sheet.heading}
       />
@@ -220,14 +229,14 @@ export function SignCard({ sheet, code, logo = null, website = '' }) {
  */
 export function SignPreview({ entries, stored, waiting }) {
   const s = programText('ja').sign;
-  const { saved, dirty, kind, who } = useSim();
+  const { saved, dirty, kind, who, words } = useSim();
   const ready = saved && !dirty;
   const hotel = entries.category === 'hotel';
   const stayHours = hotel ? [stored.check_in && `チェックイン ${stored.check_in}`, stored.check_out && `チェックアウト ${stored.check_out}`].filter(Boolean).join('\n') : '';
   const text = { ...proposedSign(ready ? saved : null, entries), ...(stayHours ? { hours: stayHours } : {}) };
   const line = entries.category === 'other' || kind === OTHER_LINE ? '' : kind || '';
   const heading = hotel ? s.guests : entries.category === 'medical' && who ? who : s.visitors;
-  const benefit = hotel ? (stored.stay === 'free' ? s.free : stored.stay === 'paid' && stored.night ? s.night(Number(stored.night).toLocaleString('ja-JP')) : '') : ready ? benefitText(saved, s) : '';
+  const benefit = hotel ? (stored.stay === 'free' ? s.free : stored.stay === 'paid' && stored.night ? s.night(Number(stored.night).toLocaleString('ja-JP')) : '') : ready ? benefitText(saved, s, words) : '';
   const url = websiteUrl(entries.website);
   return (
     <>
@@ -240,8 +249,8 @@ export function SignPreview({ entries, stored, waiting }) {
           line={line}
           phone={text.phone}
           hoursText={text.hours}
-          closed={text.closed || 'なし'}
           closedText={text.closed}
+          category={entries.category}
           benefit={benefit}
           heading={heading}
         />
@@ -302,14 +311,15 @@ export const SIGN_FIELDS = ['name', 'line', 'phone', 'hours', 'closed'];
  * Parking benefit line from the saved values, several joined with ／ (owner, 2026-12-22): each value in yen,
  * 「400円割引（1時間分）」 or 「1,200円割引」; 「駐車料金無料」 only for a button that pays the whole fee (全額無料, or
  * 営業時間のすべて with a value that covers opening to closing). A button whose patterns all ask for a purchase
- * gets its condition in front (owner, 2026-12-16): 「税込1,000円以上お買い上げで400円割引（1時間分）」.
+ * gets its condition in front (owner, 2026-12-16): 「税込1,000円以上お買い上げで400円割引（1時間分）」, in the words of
+ * the 業種 (`words`, owner 2026-12-25: 「税込4,500円以上のご利用で」, a clinic 「3,000円以上のお支払いで」).
  */
-export function benefitText(saved, s) {
+export function benefitText(saved, s, words = 'shop') {
   if (!saved) return '';
   const values = [...new Set(saved.machines.flat().filter((v) => v != null))].sort((a, b) => (a === FULL ? 1 : b === FULL ? -1 : a - b));
   const buy = new Map(Array.isArray(saved.buys) ? saved.buys : []);
   const frees = new Set(Array.isArray(saved.frees) ? saved.frees : []);
-  return values.map((v) => (buy.get(v) ? conditionText(buy.get(v)) : '') + (v === FULL || frees.has(v) ? s.free : discountText(v))).join('／');
+  return values.map((v) => (buy.get(v) ? conditionText(buy.get(v), words) : '') + (v === FULL || frees.has(v) ? s.free : discountText(v))).join('／');
 }
 
 /** Text the form proposes, from the entries: { name, line, phone, hours, closed }. */
@@ -330,19 +340,22 @@ export function proposedSign(saved, entries) {
 export default function SignSheet({ lang, entries, edits, setEdits, logo = null, wanted = false }) {
   const t = programText(lang);
   const s = t.sign;
-  const { saved, dirty, kind, who, open, close } = useSim();
+  const { saved, dirty, kind, who, open, close, cardDraft, guestFee, guestNight } = useSim();
   const ready = saved && !dirty;
-  // A hotel's card (owner, 2026-12-22): 「ご宿泊のお客様」, the price per night and check-in/out, typed below;
-  // no price is proposed
+  // The card shows the hours and the discounts as soon as the machine is set, before the visitors are typed
+  // (owner, 2026-12-25); what is sent is the saved settings, which the form needs complete before it can be sent
+  const card = ready ? saved : cardDraft;
+  const words = wordsFor(entries.category);
+  // A hotel's card (owner, 2026-12-22): 「ご宿泊のお客様」, the price per night and check-in/out; no price is proposed
   const hotel = entries.category === 'hotel';
-  // Free or paid parking for the guests, one required choice; paid asks the price per night (owner, 2026-12-22)
-  const stay = edits.stay ?? '';
-  const night = String(edits.night ?? '');
+  // Free or paid parking for the guests, with the price per night: answered in step 2 (owner, 2026-12-25)
+  const stay = hotel ? guestFee : '';
+  const night = hotel ? guestNight : '';
   // Check-in and checkout are typed once, in step 1 of the simulator (owner, 2026-12-24)
   const checkIn = hotel ? open : '';
   const checkOut = hotel ? close : '';
   const stayHours = [checkIn && `チェックイン ${checkIn}`, checkOut && `チェックアウト ${checkOut}`].filter(Boolean).join('\n');
-  const proposal = { ...proposedSign(ready ? saved : null, entries), ...(hotel && stayHours ? { hours: stayHours } : {}) };
+  const proposal = { ...proposedSign(card, entries), ...(hotel && stayHours ? { hours: stayHours } : {}) };
   const value = (k) => edits[k] ?? proposal[k];
   // Business line (owner, 2026-12-22, option A): the text picked under the 業種; written with the pencil only for
   // 「その他」 (in the list, or as the 業種); the heading: hotels 「ご宿泊のお客様」, clinics their choice
@@ -358,9 +371,12 @@ export default function SignSheet({ lang, entries, edits, setEdits, logo = null,
   );
   // Business and phone are centred like the card, so their inputs are as wide as their text (owner, 2026-12-22)
   const fitWidth = (v) => ({ width: `${emWidth(v || '') + 0.5}em`, maxWidth: '100%' });
-  const benefit = hotel ? (stay === 'free' ? s.free : stay === 'paid' && night ? s.night(Number(night).toLocaleString('ja-JP')) : '') : ready ? benefitText(saved, s) : '';
+  const benefit = hotel ? (stay === 'free' ? s.free : stay === 'paid' && night ? s.night(Number(night).toLocaleString('ja-JP')) : '') : card ? benefitText(card, s, words) : '';
   // The hours show as on the card; a click opens them for editing (one line per row)
   const [editHours, setEditHours] = useState(false);
+  // The closed days are a line of the card only when there are some; it stays while the shop is typing in it
+  const [editClosed, setEditClosed] = useState(false);
+  const closedOn = !hotel && (Boolean(value('closed')) || editClosed);
   const [mapState, setMapState] = useState('wait');
 
   // Right under the car park sign tick, the card beside a map of the car park and the shop (owner, 2026-12-16 "+++")
@@ -377,22 +393,14 @@ export default function SignSheet({ lang, entries, edits, setEdits, logo = null,
       <input type="hidden" name="sign_benefit" value={benefit} />
       <input type="hidden" name="sign_heading" value={heading} />
       {hotel && (
-        <div className="sign-hotel">
-          <div className="form sign-hotel-stay" id="sign-stay">
-            <p className="choice-head" id="sign_stay_label">{s.stayLabel}</p>
-            <ChoiceChips name="sign_stay" required={wanted} labelledBy="sign_stay_label" value={stay} onChange={(v) => setEdits({ ...edits, stay: v })} options={[{ value: 'free', label: s.free }, { value: 'paid', label: s.stayPaid }]} />
-            {stay === 'paid' && (
-              <span className="sign-hotel-yen">
-                <span>1泊</span>
-                <input id="sign_night" name="sign_night" inputMode="numeric" required={wanted} maxLength={6} aria-label={s.stayPaid} value={night} onChange={(e) => setEdits({ ...edits, night: e.target.value.replace(/[^0-9]/g, '') })} />
-                <span>円（税込）</span>
-              </span>
-            )}
-          </div>
+        <>
+          <input type="hidden" name="sign_stay" value={stay} />
+          <input type="hidden" name="sign_night" value={stay === 'paid' ? night : ''} />
           <input type="hidden" name="sign_check_in" value={checkIn} />
           <input type="hidden" name="sign_check_out" value={checkOut} />
-        </div>
+        </>
       )}
+      {!closedOn && <input type="hidden" name="sign_closed" value="" />}
       <div className="sign-pair sign-map-pair">
       {/* The sheet as posted: number pin, name (logo) box, details box (lang="ja": always Japanese) */}
       <div className="sign-card" lang="ja" aria-label={s.title}>
@@ -442,8 +450,9 @@ export default function SignSheet({ lang, entries, edits, setEdits, logo = null,
               </>
             )
           }
-          closed={line('closed', 100, { placeholder: 'なし' })}
+          closed={closedOn ? line('closed', 100, { onFocus: () => setEditClosed(true), onBlur: () => setEditClosed(false) }) : null}
           closedText={value('closed')}
+          category={entries.category}
           benefit={benefit}
           heading={heading}
         />
@@ -451,7 +460,7 @@ export default function SignSheet({ lang, entries, edits, setEdits, logo = null,
       <SignMap s={s} address={entries.address} name={value('name')} onState={setMapState} />
       </div>
       <SignMapNote s={s} state={mapState} />
-      {!ready && <p className="small simx-warn">{s.notSaved}</p>}
+      {!card && <p className="small simx-warn">{s.notSaved}</p>}
     </div>
   );
 }
@@ -469,15 +478,13 @@ export function ticketName(entries, edits) {
 export function SignTicket({ lang, entries, edits, setEdits, confirmed = false, onConfirm }) {
   const s = programText(lang).sign;
   const a = applyValuesText(lang);
-  const { ticketButtons, hotel } = useSim();
+  const { ticketButtons } = useSim();
   const { name, cut } = ticketName(entries, edits);
   // One sample per button (owner, 2026-12-17 "+++"): patterns with the same discount share a button and print
   // the same ticket; the name is one setting, so editing it on one sample changes them all
   const many = ticketButtons.length > 2;
-  const joint = lang === 'en' ? ', ' : '・';
   const setName = (v) => setEdits({ ...edits, ticket: v });
   if (!ticketButtons.length) return <input type="hidden" name="ticket_name" value={name} />;
-  const [l, r] = lang === 'en' ? [' (', ')'] : ['（', '）'];
   return (
     <div className={`sign-ticket${cut ? ' is-cut' : ''}`}>
       <input type="hidden" name="ticket_name" value={name} />
@@ -491,7 +498,7 @@ export function SignTicket({ lang, entries, edits, setEdits, confirmed = false, 
             setName={setName}
             value={b.value}
             cut={cut}
-            title={`${many ? `${a.machine.replace('{n}', Math.floor(k / 2) + 1)} ` : ''}${a.button((k % 2) + 1)}${hotel ? `${l}${a.type(b.types.map((i) => i + 1).join(joint))}${r}` : ''}`}
+            title={`${many ? `${a.machine.replace('{n}', Math.floor(k / 2) + 1)} ` : ''}${a.button((k % 2) + 1)}`}
           />
         ))}
       </div>

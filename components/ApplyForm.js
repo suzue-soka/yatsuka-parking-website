@@ -210,7 +210,7 @@ export default function ApplyForm({ lang = 'ja', service = null, resubmit = null
   const [entries, setEntries] = useState({});
   // A re-submission starts from the ticket name the shop sent (owner, 2026-12-11)
   const [signEdits, setSignEdits] = useState(
-    resubmit ? { ...(pre.ticket_name ? { ticket: pre.ticket_name } : {}), ...(pre.sign_comment ? { comment: pre.sign_comment } : {}), ...(pre.sign_stay ? { stay: pre.sign_stay } : {}), ...(pre.sign_night ? { night: pre.sign_night } : {}) } : {},
+    resubmit ? { ...(pre.ticket_name ? { ticket: pre.ticket_name } : {}), ...(pre.sign_comment ? { comment: pre.sign_comment } : {}) } : {},
   );
   // A ticket name cut to 10 characters must be confirmed (owner, 2026-12-16); the tick holds the name it was
   // given for, so a change of store name asks again
@@ -346,11 +346,12 @@ export default function ApplyForm({ lang = 'ja', service = null, resubmit = null
   const STEP_IDS = ['step-business', 'step-service', 'step-contact', 'step-document', 'step-consent'];
   const STEP_TITLES = [t.sections.business, t.sections.service, t.sections.contact, t.sections.document, t.sections.consent];
   const firstOpen = stepsDone.indexOf(false);
-  const stayMissing = wantSign && sim.category === 'hotel' && (!signEdits.stay || (signEdits.stay === 'paid' && !String(signEdits.night ?? '')));
+  const stayMissing = wantSign && sim.category === 'hotel' && (!sim.guestFee || (sim.guestFee === 'paid' && !sim.guestNight));
   const blocked = !started || firstOpen >= 0 || stayMissing;
 
   const terms = t.agreeTerms(t.termsLink);
   const privacy = t.agreePrivacy(t.privacyLink);
+  const staffNote = t.staffNote(sim.category);
 
   // Sent by hand (not the form action prop) so the entries stay if there is an error
   const send = () => {
@@ -606,6 +607,13 @@ export default function ApplyForm({ lang = 'ja', service = null, resubmit = null
             {terms[2]}
           </span>
         </label>
+        <p className="small muted check-note">
+          {staffNote[0]}
+          <a href={`${href(lang, '/')}#monthly`} target="_blank" rel="noopener">
+            {staffNote[1]}
+          </a>
+          {staffNote[2]}
+        </p>
         <label className="check">
           <input type="checkbox" name="privacy" required />
           <span>

@@ -33,7 +33,7 @@ export default function PartnersView({ lang = 'ja', resubmit = null }) {
           step 1 ご利用内容 and saved with a button; steps 2-6 follow right below. The title and the machine card
           was where 「提携店舗に申し込む」 lands (owner, 2026-11-30); the machine card moved below the form
           on 2026-12-05. */}
-      <SimProvider persist={resubmit ? undefined : 'apply-sim'} initial={resubmit?.sim} extraValues={resubmit?.extra} withCategory autoSave>
+      <SimProvider persist={resubmit ? undefined : 'apply-sim'} initial={resubmit ? { ...resubmit.sim, guestFee: resubmit.fields?.sign_stay, guestNight: resubmit.fields?.sign_night } : undefined} extraValues={resubmit?.extra} withCategory autoSave>
       {/* One heading at the top (owner, 2026-12-07): the PARTNERS label and the 「提携店舗のご案内」 title are gone;
           the application title is the page heading, then the start note (owner, 2026-12-06; the program
           paragraph t.intro is only on the home page) and the form intro. */}
@@ -70,7 +70,7 @@ export default function PartnersView({ lang = 'ja', resubmit = null }) {
             resubmit={resubmit ? { token: resubmit.token, fields: resubmit.fields, changed: resubmit.changed, needDoc: resubmit.needDoc, hasDoc: resubmit.hasDoc } : null}
             service={
               <ServiceGroup title={t.sections.service} id="step-service" changed={Boolean(resubmit?.changed?.some((k) => k === 'service' || k === 'paper_roll'))} changedLabel={t.resub.changed}>
-                <Simulator lang={lang} apply chips />
+                <Simulator lang={lang} apply guestFee />
                 <MachineFields lang={lang} apply estimate chips />
               </ServiceGroup>
             }
