@@ -1,6 +1,8 @@
 import { createClient, getClaims } from '@/lib/supabase/server';
 import { pdfAssets, pdfResponse } from '@/lib/pdf/assets';
 import { stickerPdf, geocode } from '@/lib/sticker-pdf';
+import { shopPin } from '@/lib/map-tiles';
+import { createAdminClient } from '@/lib/supabase/admin';
 import { websiteUrl } from '@/lib/sign-card';
 import { logoUrl } from '@/components/PartnerLogoBox';
 import { stickerLogo } from '@/lib/logo-print';
@@ -60,6 +62,14 @@ async function areaMap() {
   return mapPng;
 }
 
+/** The pin moved by hand (partners.map_pin, internal column: read with the service role, for admins only). */
+async function movedPin(supabase, claims, id) {
+  const { data: me } = await supabase.from('profiles').select('role').eq('id', claims.sub).maybeSingle();
+  if (me?.role !== 'admin') return null;
+  const { data } = await createAdminClient().from('partners').select('map_pin').eq('id', id).maybeSingle();
+  return data?.map_pin || null;
+}
+
 // Print file of a partner's map sign sticker (owner, 2026-12-16). Admins only (database rules); sign-in and
 // 2-step verification apply.
 export async function GET(request, { params }) {
@@ -71,7 +81,9 @@ export async function GET(request, { params }) {
   if (claims.aal !== 'aal2') return Response.redirect(new URL(`/login/mfa?next=${back}`, request.url), 303);
   const { data: p } = await supabase.from('partners').select('id, partner_code, name, category, address, website, sign_sheet, logo_path, logo_pending_path').eq('id', id).maybeSingle();
   if (!p?.sign_sheet) return new Response('Not found', { status: 404 });
-  const [{ logo, logoType, logoBg }, shop, map] = await Promise.all([logoImage(p.logo_path || p.logo_pending_path), geocode(p.address), areaMap()]);
+  const [{ logo, logoType, logoBg }, found, map, mapPin] = await Promise.all([logoImage(p.logo_path || p.logo_pending_path), geocode(p.address), areaMap(), movedPin(supabase, claims, id)]);
+  // The pin the admin moved by hand wins over the address (owner, 2026-12-25)
+  const shop = shopPin(mapPin, found, p.address);
   const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Tokyo' }).format(new Date());
   const pdf = await stickerPdf({
     partner: p,

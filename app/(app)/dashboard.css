@@ -3400,3 +3400,14 @@ body:has(.fleet-page) .footer { display: none; }
 /* The sheet preview on the correction form (owner, 2026-12-24) */
 .review-fix-card { display: grid; gap: var(--space-sm); }
 .review-fix-card h3 { margin: 0; }
+
+/* Shop pin moved by hand on the admin partner page (owner, 2026-12-25): the pin is a button that can be dragged
+   (mouse, finger) or moved with the arrow keys; the hit area is at least 44 x 44 px */
+.pin-drag { pointer-events: auto; padding: 0; border: 0; background: none; font: inherit; cursor: grab; touch-action: none; min-width: 44px; min-height: 44px; justify-content: flex-end; }
+.pin-drag:active { cursor: grabbing; }
+.pin-drag:focus-visible { outline: 3px solid var(--navy); outline-offset: 2px; border-radius: var(--radius-md); }
+.pin-help { margin: var(--space-sm) 0 0; }
+.pin-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: var(--space-sm); }
+.pin-actions:empty { display: none; }
+.pin-actions form { margin: 0; }
+.pin-warn { margin: var(--space-sm) 0 0; color: var(--color-warning); }

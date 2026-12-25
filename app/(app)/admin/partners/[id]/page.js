@@ -28,8 +28,8 @@ import { logoUrl } from '@/components/PartnerLogoBox';
 import { approveLogo, rejectLogo } from './logo-actions';
 import { logoPrintCheck } from '@/lib/logo-print';
 import { geocode } from '@/lib/sticker-pdf';
-import { areaSpot, AREA_CREDIT } from '@/lib/map-tiles';
-import AreaMap from '@/components/AreaMap';
+import { areaSpot, shopPin, AREA_CREDIT } from '@/lib/map-tiles';
+import PinMover from './PinMover';
 import RegistryCheck from './RegistryCheck';
 import ApplicationEdit from './ApplicationEdit';
 import { applicationSnapshot } from '@/lib/application-form';
@@ -134,6 +134,8 @@ export default async function AdminPartner({ params, searchParams }) {
     p.sign_sheet && p.address ? geocode(p.address) : null,
   ]);
   const usage = (usageRows || []).find((r) => r.partner_id === id) || null;
+  // The pin moved by hand wins over the address (owner, 2026-12-25)
+  const pin = shopPin(p.map_pin, shopPoint, p.address);
   // Termination (owner, 2026-12-09)
   const TM = A.term;
   const { data: afterRows } = p.status === 'terminated' ? await supabase.rpc('terminated_usage') : { data: null };
@@ -348,10 +350,12 @@ export default async function AdminPartner({ params, searchParams }) {
               </div>
             )}
             {/* The shop's position on one static map, the same area as page 2 of the sticker PDF (owner, 2026-12-22) */}
-            <div className="area-map-wrap">
-              <AreaMap point={areaSpot(shopPoint) ? shopPoint : null} name={p.sign_sheet.name || p.name} />
+            {/* The admin can move the pin by hand (owner, 2026-12-25), e.g. two shops in one building */}
+            <div className="area-map-wrap" id="shop-map">
+              <PinMover key={pin ? `${pin.lat},${pin.lng}` : 'none'} id={p.id} point={areaSpot(pin) ? pin : null} name={p.sign_sheet.name || p.name} moved={!!pin?.moved} addressChanged={!!pin?.addressChanged} T={{ pinHelp: A.pinHelp, pinLabel: A.pinLabel(p.sign_sheet.name || p.name), pinSave: A.pinSave, pinUndo: A.pinUndo, pinReset: A.pinReset }} />
+              {pin?.addressChanged && <p className="small pin-warn">{A.pinAddrChanged(p.map_pin.address)}</p>}
               <p className="small muted area-map-note">
-                {!shopPoint ? A.mapMiss : areaSpot(shopPoint) ? A.mapAt(shopPoint.title) : A.mapOut(shopPoint.title)}{' '}
+                {!pin ? A.mapMiss : pin.moved ? A.mapMoved(pin.found?.title) : areaSpot(pin) ? A.mapAt(pin.title) : A.mapOut(pin.title)}{' '}
                 <span className="map-credit" lang="ja">{AREA_CREDIT}</span>
               </p>
             </div>
