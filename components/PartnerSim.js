@@ -11,6 +11,7 @@ import { answersOf, openTypes, simRows, cleanBuy } from '@/lib/service-answers';
 import { parsePaperQty } from '@/lib/paper-order';
 import { SITE } from '@/lib/site';
 import { applyValuesText } from '@/lib/content/apply-values';
+import { CLINIC_WHO } from '@/lib/content/card-lines';
 import { getContent } from '@/lib/content';
 import { DAYS, longestPeriod, cleanSchedule, periodMinutes, dayName } from '@/lib/schedule';
 import { markDate } from '@/lib/mark-date';
@@ -94,6 +95,8 @@ export function SimProvider({ children, initial, persist, withCategory = false, 
   // The business line and the customers' name on the map sign card, picked under the 業種 (owner, 2026-12-22)
   const [kind, setKind] = useState(initial?.kind || '');
   const [who, setWho] = useState(initial?.who || '');
+  // A clinic that names its customers 「施設ご来院患者様」 on the card reads step 2 in the same words (owner, 2026-12-25)
+  const patients = category === 'medical' && who === CLINIC_WHO[1];
   const hm = (v) => (/^\d{1,2}:\d{2}$/.test(v || '') ? v.padStart(5, '0').split(':') : ['', '00']);
   // Opening hours are a list of periods (owner, 2026-12-06): lunch breaks, other hours by weekday or on
   // public holidays. The first one starts with every day ticked; the calculation uses the longest period.
@@ -286,7 +289,7 @@ export function SimProvider({ children, initial, persist, withCategory = false, 
     }
   };
   return (
-    <Sim.Provider value={{ shop, setShop, closedNote, setClosedNote, category, setCategory, hotel, kind, setKind, who, setWho, canSave, time, periods, setPeriods, schedule, longestIndex, types, setTypes, ans, answered, setCover, setCond, setTime, rows, buttons, buttonOf, ticketButtons, needed, windowMin, needConfirm, confirmed, setConfirmed, allValues, setAllValues, forget, open, close, total, steps, max, ready, estimate, count, setCount: setExtra, values, setValues, second, setSecond, bound, hasSecond, machineValue, filled, current, saved, save, dirty, paper, setPaper }}>
+    <Sim.Provider value={{ shop, setShop, closedNote, setClosedNote, category, setCategory, hotel, kind, setKind, who, setWho, patients, canSave, time, periods, setPeriods, schedule, longestIndex, types, setTypes, ans, answered, setCover, setCond, setTime, rows, buttons, buttonOf, ticketButtons, needed, windowMin, needConfirm, confirmed, setConfirmed, allValues, setAllValues, forget, open, close, total, steps, max, ready, estimate, count, setCount: setExtra, values, setValues, second, setSecond, bound, hasSecond, machineValue, filled, current, saved, save, dirty, paper, setPaper }}>
       {children}
     </Sim.Provider>
   );
@@ -584,9 +587,9 @@ function VisitorLines({ lang, t }) {
 // `apply` (application page): no simulator title, and the monthly maximum moves to the estimate
 // at the end of the form (owner, 2026-12-07)
 export function Simulator({ lang = 'ja', apply = false, chips = false }) {
-  const t = applyValuesText(lang, apply ? 'apply' : undefined);
-  const yen = useYen(lang);
   const s = useSim();
+  const t = applyValuesText(lang, apply ? 'apply' : undefined, s.patients);
+  const yen = useYen(lang);
   const label = useValueLabel(lang);
   const setType = (k, patch) => s.setTypes(s.types.map((ty, i) => (i === k ? { ...ty, ...patch } : ty)));
 
@@ -1171,10 +1174,10 @@ export function Estimate({ lang, monthly = true }) {
 }
 
 export function MachineFields({ lang = 'ja', mode = 'order', apply = false, estimate = false, chips = false }) {
-  const t = applyValuesText(lang, apply ? 'apply' : undefined);
+  const s = useSim();
+  const t = applyValuesText(lang, apply ? 'apply' : undefined, s.patients);
   const yen = useYen(lang);
   const label = useValueLabel(lang);
-  const s = useSim();
   const { count, second, machineValue: value } = s;
   const ticket = useContext(TicketSlot);
   const setValue = (i, j, v) => {
