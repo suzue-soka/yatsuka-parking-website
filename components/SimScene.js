@@ -12,7 +12,7 @@ import ChoiceChips from '@/components/ChoiceChips';
 import { applyValuesText } from '@/lib/content/apply-values';
 import { getContent } from '@/lib/content';
 import { CATEGORIES } from '@/lib/program-data';
-import { cardLines, CLINIC_WHO } from '@/lib/content/card-lines';
+import { cardLines, CLINIC_WHO, clinicWho } from '@/lib/content/card-lines';
 import { programText } from '@/lib/content/program';
 import { FULL } from '@/lib/value-items';
 import { parseTime } from '@/lib/partner-rate';
@@ -94,7 +94,7 @@ function CardLineFields({ lang, choose, required }) {
       {s.category === 'medical' && (
         <div className="apply-row">
           <span id="card-who-label" className="apply-label">{t.whoLabel}</span>
-          <ChoiceChips name="card_who" labelledBy="card-who-label" value={s.who || CLINIC_WHO[0]} onChange={s.setWho} options={CLINIC_WHO.map((v) => ({ value: v, label: v }))} />
+          <ChoiceChips name="card_who" labelledBy="card-who-label" value={clinicWho(s.who)} onChange={s.setWho} options={CLINIC_WHO.map((v) => ({ value: v, label: v }))} />
         </div>
       )}
     </>

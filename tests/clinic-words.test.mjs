@@ -5,7 +5,7 @@ import { applyValuesText } from '../lib/content/apply-values.js';
 // Step 2 in a clinic's words (owner, 2026-12-25): what a business of the 業種 病院・クリニック reads, whatever
 // it prints on its map sign card
 const LANGS = ['ja', 'en', 'zh'];
-const KEYS = ['longVisit', 'badCustomers', 'needVisit', 'needCustomers'];
+const KEYS = ['longVisit', 'badCustomers', 'needVisit', 'needCustomers', 'estTitle', 'maxNote'];
 const SHOP_WORDS = { ja: /当店|お店|ご来店|お客様|店内/, en: /\b(shop|store|customers?)\b/i, zh: /贵店|本店|来店|在店|顾客/ };
 // Every text of step 2 with those words, the ones built from a value too
 const texts = (t) =>
@@ -78,11 +78,33 @@ test('for a clinic, nothing outside step 2\'s titles, choices, sentences and hin
       // A text without a shop word stays as it is (the English hint for the visitors)
       assert.ok(changed.includes('q'), `${lang} ${mode}`);
       // The condition in front of a button's value in the review window follows the same words
-      assert.deepEqual(changed.filter((k) => k !== 'q' && k !== 'buyCond' && !KEYS.includes(k)), [], `${lang} ${mode}`);
+      // and so does the estimate box (owner, 2026-12-25): its four lines on the application form
+      assert.deepEqual(changed.filter((k) => k !== 'q' && k !== 'buyCond' && k !== 'est' && !KEYS.includes(k)), [], `${lang} ${mode}`);
+      if (shop.est) assert.deepEqual(Object.keys(shop.est).filter((k) => String(shop.est[k]) !== String(clinic.est[k]) && !['estimate', 'bill', 'example', 'note'].includes(k)), [], `${lang} ${mode}`);
     }
   }
   // The help lines under the step title keep お客様
   assert.match(applyValuesText('ja', 'apply', 'clinic').valueHelp, /お客様/);
+});
+
+test('a clinic\'s estimate box says ご来院 and 患者様 (owner, 2026-12-25)', () => {
+  const t = applyValuesText('ja', 'apply', 'clinic');
+  assert.deepEqual(t.est.estimate('80'), ['月80人のご来院による', '月額の目安']);
+  assert.equal(t.est.bill, 'ご請求額は、患者様ごとに実際に割り引かれた金額の合計です。');
+  assert.equal(t.est.example, '例：認証金額400\u2060円で、駐車料金が200\u2060円の患者様は、200\u2060円のご請求です。');
+  assert.equal(t.est.note, 'ご来院人数が見込みより増えた場合は、この目安を上回ることがあります。');
+  assert.equal(applyValuesText('ja', undefined, 'clinic').estTitle('80'), '月80人のご来院による月額の目安（税込）');
+  // The other lines of the estimate, and a shop's box, stay as they are
+  assert.equal(t.est.tax, applyValuesText('ja', 'apply').est.tax);
+  assert.deepEqual(applyValuesText('ja', 'apply').est.estimate('80'), ['月80人のご来店による', '月額の目安']);
+  const en = applyValuesText('en', 'apply', 'clinic');
+  assert.equal(en.est.bill, 'Your invoice is the total of the discounts actually given to each patient.');
+  assert.equal(applyValuesText('zh', 'apply', 'clinic').est.note, '来院人数超过预估时，可能会高于此参考金额。');
+  for (const lang of LANGS) {
+    const c = applyValuesText(lang, 'apply', 'clinic');
+    const box = [c.est.estimate('80').join(''), c.est.bill, c.est.example, c.est.note, c.estTitle('80'), c.maxNote];
+    assert.deepEqual(box.filter((v) => SHOP_WORDS[lang].test(v)), [], lang);
+  }
 });
 
 // The words of the purchase condition by 業種 (owner, 2026-12-25)
