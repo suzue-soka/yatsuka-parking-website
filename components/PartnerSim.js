@@ -409,8 +409,9 @@ const wholeNumber = (v, max) => (v === '' ? '' : String(Math.min(Math.max(Math.f
 // A number blank of a sentence (owner, 2026-12-25): a text box that keeps the digits only, so a letter, a sign, the
 // mouse wheel or an arrow key cannot change the number. Full-width digits count as digits. `shown` is the text on
 // screen while it is not a number yet: what a Japanese keyboard is still composing (read when it is confirmed),
-// or, with `point` (the hours), a number that ends with its decimal point.
-function NumBlank({ value, onNumber, wide = false, point = false, ...rest }) {
+// or, with `point` (the hours), a number that ends with its decimal point. `plain`: a boxed field outside a
+// sentence that reads its number the same way (the hotel's price per night).
+function NumBlank({ value, onNumber, wide = false, point = false, plain = false, ...rest }) {
   const [shown, setShown] = useState(null);
   const composing = useRef(false);
   const read = (text) => {
@@ -420,7 +421,7 @@ function NumBlank({ value, onNumber, wide = false, point = false, ...rest }) {
   };
   return (
     <input
-      className={wide ? 'fs-num fs-wide' : 'fs-num'}
+      className={plain ? undefined : wide ? 'fs-num fs-wide' : 'fs-num'}
       type="text"
       inputMode="numeric"
       value={shown ?? value}
@@ -615,7 +616,7 @@ function HotelQuestions({ lang, t, guestFee }) {
           {s.guestFee === 'paid' && (
             <span className="sign-hotel-yen">
               <span>{sign.nightBox[0]}</span>
-              <input id="sign_night" inputMode="numeric" maxLength={6} aria-label={sign.stayPaid} value={s.guestNight} onChange={(e) => s.setGuestNight(e.target.value.replace(/[^0-9]/g, ''))} />
+              <NumBlank plain id="sign_night" maxLength={6} aria-label={sign.stayPaid} value={s.guestNight} onNumber={(v) => s.setGuestNight(v.slice(0, 6))} />
               <span>{sign.nightBox[1]}</span>
             </span>
           )}
