@@ -33,6 +33,7 @@ import PinMover from './PinMover';
 import RegistryCheck from './RegistryCheck';
 import ApplicationEdit from './ApplicationEdit';
 import { applicationSnapshot } from '@/lib/application-form';
+import { keptSign } from '@/lib/sign-restore';
 import { duplicates, settingsFlags } from '@/lib/precheck';
 import { SignCard } from '@/components/SignSheet';
 import { machinesOf, buttonValue, two } from '@/lib/button-ids';
@@ -122,6 +123,13 @@ export default async function AdminPartner({ params, searchParams }) {
     };
   }
   const snapshot = p.status === 'applied' ? applicationSnapshot(p, appRequest) : null;
+  // The correction form opens as last sent, or as the application, with what the shop answered for its card
+  // (business line, clinic heading) and its paper roll sets (owner, 2026-12-25, lib/sign-restore.js)
+  const sent = Boolean(p.resubmit_token_hash);
+  const editFields = snapshot && (sent && p.revision?.fields ? { ...snapshot.fields, ...p.revision.fields } : snapshot.fields);
+  const editSimBase = snapshot && (sent && p.revision?.sim ? p.revision.sim : snapshot.sim);
+  const keptCard = snapshot && keptSign(p.sign_sheet, snapshot, { store: editFields.store, public_phone: editFields.public_phone, category: editFields.category, sim: editSimBase });
+  const editSim = snapshot && { ...editSimBase, kind: editSimBase.kind || keptCard.kind, who: editSimBase.who || keptCard.who, paper: editFields.paper_roll };
   // After approval (owner, 2026-12-09): emails to Amano with their result, 3 months without usage, value check.
   // Each read gives nothing until the SQL of 2026-12-09 is run.
   const W = A.watch;
@@ -328,10 +336,11 @@ export default async function AdminPartner({ params, searchParams }) {
                 <ApplicationEdit
                   id={p.id}
                   lang={lang}
-                  fields={p.resubmit_token_hash && p.revision?.fields ? { ...snapshot.fields, ...p.revision.fields } : snapshot.fields}
-                  sim={p.resubmit_token_hash && p.revision?.sim ? p.revision.sim : snapshot.sim}
+                  fields={editFields}
+                  sim={editSim}
                   R={RT}
                   sheet={p.sign_sheet}
+                  base={snapshot}
                 />
               </details>
             </>

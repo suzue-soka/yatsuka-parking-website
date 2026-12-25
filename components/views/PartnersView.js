@@ -67,7 +67,7 @@ export default function PartnersView({ lang = 'ja', resubmit = null }) {
               billing text right (owner, 2026-12-05) */}
           <ApplyForm
             lang={lang}
-            resubmit={resubmit ? { token: resubmit.token, fields: resubmit.fields, changed: resubmit.changed, needDoc: resubmit.needDoc, hasDoc: resubmit.hasDoc } : null}
+            resubmit={resubmit ? { token: resubmit.token, fields: resubmit.fields, changed: resubmit.changed, needDoc: resubmit.needDoc, hasDoc: resubmit.hasDoc, signEdits: resubmit.signEdits } : null}
             service={
               <ServiceGroup title={t.sections.service} id="step-service" changed={Boolean(resubmit?.changed?.some((k) => k === 'service' || k === 'paper_roll'))} changedLabel={t.resub.changed}>
                 <Simulator lang={lang} apply guestFee />

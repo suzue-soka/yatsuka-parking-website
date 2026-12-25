@@ -246,12 +246,18 @@ export async function requestResubmission(fd) {
   }
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(fields.email)) back(id, { err: 'email' });
   if (!postcodeDigits(fields.postal_code)) back(id, { err: 'postal_code' });
+  // Billing address (owner, 2026-12-25): Suzue types it for the shop to check; unticked = the store's 所在地 (empty)
+  const billingOn = fd.get('billing_other') === 'on';
+  fields.billing_postal_code = billingOn ? normalizePostcode(s(fd, 'billing_postal_code', 10)) || '' : '';
+  fields.billing_address = billingOn ? s(fd, 'billing_address', 300) : '';
+  if (billingOn && !fields.billing_address) back(id, { err: 'billing_address: required' });
+  if (billingOn && !postcodeDigits(fields.billing_postal_code)) back(id, { err: 'billing_postal_code' });
   // Suzue may set any amount (owner, 2026-12-24)
   const service = readService(fd, fields.category, { admin: true });
   if (service.error) back(id, { err: service.error });
   const sim = { ...service.simState, category: fields.category };
   const same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
-  const changed = EDIT_FIELDS.filter((k) => String(base.fields[k] ?? '') !== fields[k]);
+  const changed = [...EDIT_FIELDS, 'billing_postal_code', 'billing_address'].filter((k) => String(base.fields[k] ?? '') !== fields[k]);
   const baseItems = (req?.items || []).map((m) => m?.values || []);
   const serviceChanged =
     !same(baseItems, service.simState.machines) || base.sim.open !== service.simState.open || base.sim.close !== service.simState.close ||
@@ -266,7 +272,7 @@ export async function requestResubmission(fd) {
   const PT = programText(lang);
   const AV = applyValuesText(lang, 'apply');
   const shown = (k, v) => (k === 'category' ? PT.categories[v] || v : k === 'paper_roll' ? paperText(parsePaperQty(v), getContent(lang).validator.paper.items.map((x) => x.name), lang === 'en' ? ', ' : '、') : v);
-  const label = { store: PT.f.store, company: PT.f.company, category: PT.f.category, representative: PT.f.representative, postal_code: postcodeText(lang).label, address: PT.f.address, public_phone: PT.f.publicPhone, website: PT.f.website, contact: PT.f.contact, phone: PT.f.phone, email: PT.f.email, paper_roll: AV.paperLabel };
+  const label = { store: PT.f.store, company: PT.f.company, category: PT.f.category, representative: PT.f.representative, postal_code: postcodeText(lang).label, address: PT.f.address, public_phone: PT.f.publicPhone, website: PT.f.website, contact: PT.f.contact, phone: PT.f.phone, email: PT.f.email, paper_roll: AV.paperLabel, billing_postal_code: onbText(lang).company.fields.billing_postal_code, billing_address: PT.f.billingAddress };
   const changes = changed.filter((k) => k !== 'service').map((k) => [label[k], shown(k, base.fields[k]), shown(k, fields[k])]);
   if (serviceChanged) {
     const hours = (x) => (x.open && x.close ? `${x.open}〜${x.close}` : '');

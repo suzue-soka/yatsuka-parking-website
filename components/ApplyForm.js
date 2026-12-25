@@ -208,9 +208,10 @@ export default function ApplyForm({ lang = 'ja', service = null, resubmit = null
   const doneRef = useRef(null);
   // Entries the information sheet is proposed from, and the shop's own changes to its text (owner, 2026-12-07)
   const [entries, setEntries] = useState({});
-  // A re-submission starts from the ticket name the shop sent (owner, 2026-12-11)
+  // A re-submission starts from the ticket name the shop sent (owner, 2026-12-11) and its own text on the card
+  // (owner, 2026-12-25, lib/sign-restore.js)
   const [signEdits, setSignEdits] = useState(
-    resubmit ? { ...(pre.ticket_name ? { ticket: pre.ticket_name } : {}), ...(pre.sign_comment ? { comment: pre.sign_comment } : {}) } : {},
+    resubmit ? { ...(resubmit.signEdits || {}), ...(pre.ticket_name ? { ticket: pre.ticket_name } : {}), ...(pre.sign_comment ? { comment: pre.sign_comment } : {}) } : {},
   );
   // A ticket name cut to 10 characters must be confirmed (owner, 2026-12-16); the tick holds the name it was
   // given for, so a change of store name asks again
@@ -435,7 +436,7 @@ export default function ApplyForm({ lang = 'ja', service = null, resubmit = null
         {/* Billing address, optional (owner, 2026-12-24 JST): printed on invoices instead of 所在地; under 代表者名 (owner, 2026-12-24 "+++") */}
         <div className="apply-row">
           <span className="apply-spacer" aria-hidden="true" />
-          <BillingAddressField t={t.f} postcode={P} defaultValue={pre.billing_address} defaultPostcode={pre.billing_postal_code} onChange={() => setTimeout(check)} />
+          <BillingAddressField t={t.f} postcode={P} defaultValue={pre.billing_address} defaultPostcode={pre.billing_postal_code} onChange={() => setTimeout(check)} changed={ch('billing_address') || ch('billing_postal_code') ? t.resub.changed : null} />
         </div>
       </Group>
 
