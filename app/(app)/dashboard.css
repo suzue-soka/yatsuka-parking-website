@@ -3070,6 +3070,12 @@ details.review-fix summary { cursor: pointer; }
 .btn-set { display: flex; flex-wrap: wrap; gap: var(--space-md) var(--space-xl); align-items: flex-end; margin-top: 6px; padding: 10px var(--space-lg); border: 1px solid var(--line); border-radius: var(--radius-md); }
 .btn-set > div { display: flex; flex-direction: column; gap: 6px; }
 .btn-set > div > label { margin-top: 0; }
+.btn-set > .chips { flex-direction: row; gap: var(--space-md); }
+/* Loaner order to Amano (owner, 2026-12-26): values the shops use, the email shown before it is sent */
+.order-inuse { margin: 0; }
+.order-inuse ul { margin: var(--space-sm) 0 0; padding-left: 20px; }
+.mail-copy { white-space: pre-wrap; overflow-wrap: anywhere; font-family: inherit; font-size: var(--text-sm); background: var(--color-surface-pale); padding: var(--space-lg); border-radius: var(--radius-md); margin: 6px 0 0; }
+.order-actions { display: flex; flex-wrap: wrap; gap: var(--space-md); margin-top: var(--space-lg); }
 
 /* 7 Same layout on every page: a main button as wide as its words (not the whole card); request lists in titled panels */
 .pd-admin .form > .btn { align-self: flex-start; min-width: 12em; }

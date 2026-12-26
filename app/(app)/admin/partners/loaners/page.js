@@ -8,9 +8,10 @@ import { appText } from '@/lib/content/app';
 import { loanerText } from '@/lib/content/loaners';
 import { plainError } from '@/lib/content/admin-ask';
 import { jstToday } from '@/lib/dates';
-import { getContent } from '@/lib/content';
 import { ownAddress } from '@/lib/mail';
-import { saveLoanerMachine, removeLoanerMachine, saveMachineLoan, returnMachineLoan, deleteMachineLoan, orderLoanerMachines, receiveLoanerMachine } from './actions';
+import LoanerOrderForm from '@/components/admin/LoanerOrderForm';
+import { freePairs, shopsInUse, valuesInUse, lastOrderFields } from '@/lib/loaner-order';
+import { saveLoanerMachine, removeLoanerMachine, saveMachineLoan, returnMachineLoan, deleteMachineLoan, orderLoanerMachines, previewLoanerOrder, receiveLoanerMachine } from './actions';
 
 export async function generateMetadata() {
   return { title: loanerText(await getAppLang()).title, robots: { index: false, follow: false } };
@@ -34,12 +35,16 @@ export default async function LoanersPage({ searchParams }) {
   const H = t.loans;
   const sp = await searchParams;
 
-  const [{ data: machines, error }, { data: loans }, { data: partners }, { data: orders }] = await Promise.all([
+  const [{ data: machines, error }, { data: loans }, { data: partners }, { data: orders }, { data: storeRows }, { data: allPartners }, { data: requests }] = await Promise.all([
     supabase.from('loaner_machines').select('store_no, store_no2, model, serial_no, button1_yen, button2_yen, button1_full, button2_full, note, ordered_on, received_on').order('store_no'),
     supabase.from('machine_loans').select('id, store_no, partner_id, lent_on, returned_on, note, doc_no').order('lent_on', { ascending: false }).order('id', { ascending: false }),
     supabase.from('partners').select('id, partner_code, name').not('partner_code', 'is', null).order('partner_code'),
     // Orders of Suzue's own machines to Amano (owner, 2026-12-22), with a copy of each email
     supabase.from('loaner_orders').select('id, at, machines, result, error, to_addr, cc_addr, subject, body').order('at', { ascending: false }).limit(20),
+    // For the order form (owner, 2026-12-26): which Btn. IDs are taken, and the values the shops use
+    supabase.from('store_numbers').select('store_no, partner_id, value, valid_to'),
+    supabase.from('partners').select('id, name, status, terminated_at').in('status', ['applied', 'approved', 'active', 'suspended']),
+    supabase.from('machine_requests').select('partner_id, kind, status, items').eq('kind', 'application').eq('status', 'pending'),
   ]);
   const list = machines || [];
   const loanList = loans || [];
@@ -65,7 +70,18 @@ export default async function LoanersPage({ searchParams }) {
   const waiting = (m) => m.ordered_on && !m.received_on;
   const lendable = list.filter((m) => !waiting(m));
   const orderCount = Math.min(4, Math.max(1, Number(sp?.o) || 1));
-  const paperNames = getContent(lang).validator.paper.items.map((x) => x.name);
+  // The Btn. IDs order_loaner_machines will give, the shops' values, and the names of the last order
+  const pairs = freePairs(storeRows, list, today);
+  const shopsUsing = shopsInUse({ partners: allPartners, storeRows, requests, today });
+  const inUse = valuesInUse(shopsUsing);
+  const last = lastOrderFields((orders || []).find((o) => o.body)?.body);
+  // First order (owner, 2026-12-26): his values; afterwards the form opens with those of the last order
+  const orderDefaults = {
+    ticketName: last.ticketName ?? O.firstOrder.ticketName,
+    representative: last.representative ?? O.firstOrder.representative,
+    contact: last.contact ?? O.firstOrder.contact,
+    email: last.email ?? (ownAddress() || ''),
+  };
   const stamp = (at) => new Date(at).toLocaleString('ja-JP', { timeZone: 'Asia/Tokyo', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
 
   return (
@@ -210,55 +226,17 @@ export default async function LoanersPage({ searchParams }) {
                 </Link>
               ))}
             </p>
-            <form action={orderLoanerMachines} className="form" key={`order-${orderCount}`}>
-              <input type="hidden" name="count" value={orderCount} />
-              {Array.from({ length: orderCount }, (_, i) => i + 1).map((n) => (
-                <fieldset key={n} style={{ border: 0, padding: 0, margin: 0 }}>
-                  <legend style={{ fontWeight: 700 }}>{O.machine(n)}</legend>
-                  {[1, 2].map((b) => (
-                    <div className="btn-set" key={b}>
-                      <div>
-                        <label htmlFor={`o_m${n}_b${b}`}>{O.button(b)}</label>
-                        <input id={`o_m${n}_b${b}`} name={`m${n}_b${b}`} type="number" min={1} step={1} className="w-yen" />
-                      </div>
-                      <label className="check">
-                        <input type="checkbox" name={`m${n}_b${b}_full`} /> {O.full(b)}
-                      </label>
-                    </div>
-                  ))}
-                </fieldset>
-              ))}
-              <p className="small muted" style={{ margin: 0 }}>
-                {O.unusedHint}
-              </p>
-              <label htmlFor="o_ticket">{O.ticketName}</label>
-              <input id="o_ticket" name="ticket_name" type="text" maxLength={10} />
-              <fieldset style={{ border: 0, padding: 0, margin: 0 }}>
-                <legend>{O.paper}</legend>
-                <div className="btn-set">
-                  {['paper10', 'paper60'].map((k, i) => (
-                    <div key={k}>
-                      <label htmlFor={`o_${k}`}>{O.paperSet(paperNames[i])}</label>
-                      <input id={`o_${k}`} name={k} type="number" min={0} max={999} step={1} defaultValue={0} className="w-id" />
-                    </div>
-                  ))}
-                </div>
-              </fieldset>
-              <label htmlFor="o_rep">{O.representative}</label>
-              <input id="o_rep" name="representative" type="text" maxLength={100} />
-              <label htmlFor="o_contact">{O.contact}</label>
-              <input id="o_contact" name="contact" type="text" maxLength={100} />
-              <label htmlFor="o_email">{O.email}</label>
-              <input id="o_email" name="email" type="email" maxLength={200} defaultValue={ownAddress() || ''} />
-              <p className="small muted" style={{ margin: 0 }}>
-                {O.fixed}
-              </p>
-              <div>
-                <SubmitButton className="btn btn-primary" confirm={O.confirm}>
-                  {O.send}
-                </SubmitButton>
-              </div>
-            </form>
+            <LoanerOrderForm
+              key={`order-${orderCount}`}
+              count={orderCount}
+              pairs={pairs}
+              values={inUse}
+              shops={shopsUsing}
+              defaults={orderDefaults}
+              lang={lang}
+              preview={previewLoanerOrder}
+              send={orderLoanerMachines}
+            />
             {(orders || []).length > 0 && (
               <>
                 <h3>{O.history}</h3>
