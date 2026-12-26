@@ -1,5 +1,7 @@
 'use client';
 
+import AddressInput from '@/components/AddressInput';
+
 // Suzue's correction of an application (owner, 2026-12-09): the same fields and simulator as the shop's
 // form, filled in with what the shop sent. Sending emails the corrections and a re-submission link; the
 // application itself changes only when the shop re-submits.
@@ -38,7 +40,11 @@ function Fields({ id, lang, fields, R, sheet, base }) {
   const [entries, setEntries] = useState(() => pick(fields));
   const text = (name, label, extra = {}) => (
     <Row id={`edit_${name}`} label={label}>
-      <input id={`edit_${name}`} name={name} defaultValue={fields[name]} maxLength={name === 'address' || name === 'website' ? 300 : 200} {...extra} />
+      {name === 'address' ? (
+        <AddressInput id={`edit_${name}`} name={name} defaultValue={fields[name]} maxLength={300} {...extra} />
+      ) : (
+        <input id={`edit_${name}`} name={name} defaultValue={fields[name]} maxLength={name === 'website' ? 300 : 200} {...extra} />
+      )}
     </Row>
   );
   return (
