@@ -10,8 +10,9 @@ import { plainError } from '@/lib/content/admin-ask';
 import { jstToday } from '@/lib/dates';
 import { ownAddress } from '@/lib/mail';
 import LoanerOrderForm from '@/components/admin/LoanerOrderForm';
-import { freePairs, shopsInUse, valuesInUse, lastOrderFields } from '@/lib/loaner-order';
-import { saveLoanerMachine, removeLoanerMachine, saveMachineLoan, returnMachineLoan, deleteMachineLoan, orderLoanerMachines, previewLoanerOrder, receiveLoanerMachine } from './actions';
+import LoanerLend from '@/components/admin/LoanerLend';
+import { freePairs, shopsInUse, valuesInUse, lastOrderFields, valueKey } from '@/lib/loaner-order';
+import { saveLoanerMachine, removeLoanerMachine, saveMachineLoan, returnMachineLoan, deleteMachineLoan, lendLoanerMachines, orderLoanerMachines, previewLoanerOrder, receiveLoanerMachine } from './actions';
 
 export async function generateMetadata() {
   return { title: loanerText(await getAppLang()).title, robots: { index: false, follow: false } };
@@ -38,7 +39,7 @@ export default async function LoanersPage({ searchParams }) {
   const [{ data: machines, error }, { data: loans }, { data: partners }, { data: orders }, { data: storeRows }, { data: allPartners }, { data: requests }] = await Promise.all([
     supabase.from('loaner_machines').select('store_no, store_no2, model, serial_no, button1_yen, button2_yen, button1_full, button2_full, note, ordered_on, received_on').order('store_no'),
     supabase.from('machine_loans').select('id, store_no, partner_id, lent_on, returned_on, note, doc_no').order('lent_on', { ascending: false }).order('id', { ascending: false }),
-    supabase.from('partners').select('id, partner_code, name').not('partner_code', 'is', null).order('partner_code'),
+    supabase.from('partners').select('id, partner_code, name, status, terminated_at').not('partner_code', 'is', null).order('partner_code'),
     // Orders of Suzue's own machines to Amano (owner, 2026-12-22), with a copy of each email
     supabase.from('loaner_orders').select('id, at, machines, result, error, to_addr, cc_addr, subject, body').order('at', { ascending: false }).limit(20),
     // For the order form (owner, 2026-12-26): which Btn. IDs are taken, and the values the shops use
@@ -82,6 +83,22 @@ export default async function LoanersPage({ searchParams }) {
     contact: last.contact ?? O.firstOrder.contact,
     email: last.email ?? (ownAddress() || ''),
   };
+  // Lending screen (owner, 2026-12-26): shops that can borrow, with the values their buttons have today, and
+  // each loaner with where it is. A loaner is lent while a loan has no return day or covers today.
+  const lendShops = shops
+    .filter((p) => ['approved', 'active', 'suspended'].includes(p.status) && !p.terminated_at)
+    .map((p) => ({
+      id: p.id,
+      label: `${p.partner_code} ${p.name}`,
+      values: [...new Set((storeRows || []).filter((r) => r.partner_id === p.id && (!r.valid_to || r.valid_to > today)).map((r) => valueKey(r.value)).filter(Boolean))].sort(
+        (a, b) => (a === 'full' ? 1 : b === 'full' ? -1 : Number(a) - Number(b)),
+      ),
+    }));
+  const lendMachines = list.map((m) => {
+    const open = loanList.find((l) => l.store_no === m.store_no && !l.returned_on) || current(m.store_no);
+    const state = waiting(m) ? 'ordered' : !m.serial_no ? 'noSerial' : open ? 'lent' : 'free';
+    return { ...m, state, loan: open ? { id: open.id, lent_on: open.lent_on, shop: shopName(open.partner_id) } : null };
+  });
   const stamp = (at) => new Date(at).toLocaleString('ja-JP', { timeZone: 'Asia/Tokyo', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
 
   return (
@@ -277,8 +294,11 @@ export default async function LoanersPage({ searchParams }) {
             )}
           </div>
 
+          {!editLoan ? (
+            <LoanerLend shops={lendShops} machines={lendMachines} today={today} lang={lang} lend={lendLoanerMachines} giveBack={returnMachineLoan} />
+          ) : (
           <div className="card" id="lend">
-            <h2 style={{ marginTop: 0 }}>{editLoan ? L.editTitle : L.title}</h2>
+            <h2 style={{ marginTop: 0 }}>{L.editTitle}</h2>
             {lendable.length === 0 ? (
               <p className="small muted">{L.needMachine}</p>
             ) : (
@@ -319,6 +339,7 @@ export default async function LoanersPage({ searchParams }) {
               </form>
             )}
           </div>
+          )}
 
           <div className="card">
             <h2 style={{ marginTop: 0 }}>{H.title}</h2>
@@ -349,16 +370,8 @@ export default async function LoanersPage({ searchParams }) {
                           {slash(l.lent_on)}
                         </td>
                         <td className="num" data-label={H.th[3]} data-sort={l.returned_on || ''}>
-                          {l.returned_on ? (
-                            slash(l.returned_on)
-                          ) : (
-                            <form action={returnMachineLoan} style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
-                              <strong className="warn">{H.open}</strong>
-                              <input type="hidden" name="id" value={l.id} />
-                              <input name="returned_on" type="date" required defaultValue={today} min={l.lent_on} aria-label={H.returnOn} />
-                              <SubmitButton className="btn btn-line">{H.returned}</SubmitButton>
-                            </form>
-                          )}
+                          {/* Returned from the lending screen (返却済みにする, owner 2026-12-26) */}
+                          {l.returned_on ? slash(l.returned_on) : <strong className="warn">{H.open}</strong>}
                         </td>
                         <td className="small" data-label={H.th[4]}>{l.note || ''}</td>
                         <td className="c-x">

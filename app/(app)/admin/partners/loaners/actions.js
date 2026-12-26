@@ -98,6 +98,19 @@ export async function saveMachineLoan(fd) {
   done('loan');
 }
 
+// Lending screen (owner, 2026-12-26): every chosen loaner to one shop on one day, all or none (one loan row
+// and one receipt number per machine). The screen only sends this when the machines hold all the shop's values.
+export async function lendLoanerMachines(fd) {
+  const { supabase } = await requireAdmin();
+  const nos = [...new Set(fd.getAll('store_no').map(posInt))];
+  const partner = text(fd, 'partner_id', 40);
+  const lentOn = text(fd, 'lent_on', 10);
+  if (!nos.length || nos.some((n) => !n || n > 99) || !partner || !DATE.test(lentOn)) to({ err: 'lendInput' });
+  const { error } = await supabase.rpc('lend_loaner_machines', { p_store_nos: nos, p_partner: partner, p_lent_on: lentOn, p_note: text(fd, 'note', 500) });
+  if (error) fail(error);
+  done(nos.length > 1 ? 'lentMany' : 'loan');
+}
+
 // Set the collection day of a loan that is still open.
 export async function returnMachineLoan(fd) {
   const { supabase } = await requireAdmin();
