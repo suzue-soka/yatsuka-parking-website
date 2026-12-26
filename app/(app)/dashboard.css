@@ -3076,6 +3076,20 @@ details.review-fix summary { cursor: pointer; }
 .order-inuse ul { margin: var(--space-sm) 0 0; padding-left: 20px; }
 .mail-copy { white-space: pre-wrap; overflow-wrap: anywhere; font-family: inherit; font-size: var(--text-sm); background: var(--color-surface-pale); padding: var(--space-lg); border-radius: var(--radius-md); margin: 6px 0 0; }
 .order-actions { display: flex; flex-wrap: wrap; gap: var(--space-md); margin-top: var(--space-lg); }
+/* Lending screen (owner, 2026-12-26): stores on the left, loaners on the right; one column on a phone */
+.lend-grid { display: grid; grid-template-columns: 1fr; gap: var(--space-lg); margin-top: var(--space-md); }
+@media (min-width: 768px) { .lend-grid { grid-template-columns: 1fr 1fr; } }
+.lend-col { border: 0; margin: 0; padding: 0; min-width: 0; }
+.lend-col > legend { font-weight: 700; padding: 0; margin-bottom: var(--space-sm); }
+.lend-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-sm); }
+.lend-item { display: flex; gap: 10px; align-items: flex-start; min-height: 44px; padding: 10px var(--space-md); border: 1.5px solid var(--line-2); border-radius: var(--radius-md); background: var(--white); cursor: pointer; }
+.lend-item input[type='radio'], .lend-item input[type='checkbox'] { width: 20px; height: 20px; margin-top: 2px; flex: none; accent-color: var(--navy); }
+.lend-item.is-chosen { border-color: var(--navy); }
+.lend-item.is-off { cursor: default; background: var(--color-surface-pale); }
+.lend-item > span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.lend-values { display: block; }
+.lend-return { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 6px; }
+.lend-form { margin-top: var(--space-lg); }
 
 /* 7 Same layout on every page: a main button as wide as its words (not the whole card); request lists in titled panels */
 .pd-admin .form > .btn { align-self: flex-start; min-width: 12em; }
