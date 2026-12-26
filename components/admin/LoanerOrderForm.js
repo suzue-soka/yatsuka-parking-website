@@ -2,7 +2,7 @@
 
 import { useRef, useState, useTransition } from 'react';
 import SubmitButton, { NoEnter } from '@/components/SubmitButton';
-import { shopsNotMatched, valueKey } from '@/lib/loaner-order';
+import { reversedButtons, shopsNotMatched, valueKey } from '@/lib/loaner-order';
 import { loanerText } from '@/lib/content/loaners';
 
 // Order form for Suzue's own loaners (owner, 2026-12-26). Each button field shows the Btn. ID it will get and,
@@ -105,6 +105,11 @@ export default function LoanerOrderForm({ count, pairs, values, shops, defaults,
                 </div>
               );
             })}
+            {first && reversedButtons(chosen[i].b1, chosen[i].b2) && (
+              <p className="small warn" role="status" style={{ margin: '6px 0 0' }}>
+                {O.reversed(String(first).padStart(2, '0'), String(first + 1).padStart(2, '0'))}
+              </p>
+            )}
           </fieldset>
         );
       })}

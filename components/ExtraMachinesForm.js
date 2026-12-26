@@ -7,7 +7,7 @@
 import { useState } from 'react';
 import SubmitButton from '@/components/SubmitButton';
 import { nearSteps } from '@/components/PartnerSim';
-import { valueChoices, hotelStays, labelHours, FULL, MAX_MACHINES } from '@/lib/value-items';
+import { valueChoices, hotelStays, labelHours, FULL, MAX_MACHINES, valueRank } from '@/lib/value-items';
 import { applyValuesText } from '@/lib/content/apply-values';
 import { getContent } from '@/lib/content';
 
@@ -19,7 +19,7 @@ export default function ExtraMachinesForm({ action, lang = 'ja', open, close, de
   const first = ok(defaults[0]) ? defaults[0] : steps[0];
   const second = ok(defaults[1]) ? defaults[1] : '';
   const [count, setCount] = useState(1);
-  const [items, setItems] = useState(() => Array.from({ length: MAX_MACHINES }, () => [first, second]));
+  const [items, setItems] = useState(() => Array.from({ length: MAX_MACHINES }, () => (second !== '' && valueRank(first) > valueRank(second) ? [second, first] : [first, second])));
   const [all, setAll] = useState(false);
   // A hotel's stays read 「1泊（3,000円）」 (owner, 2026-12-24)
   const stays = hotel ? hotelStays(open, close) : [];
@@ -31,7 +31,9 @@ export default function ExtraMachinesForm({ action, lang = 'ja', open, close, de
   };
   const setValue = (i, j, raw) => {
     const v = raw === '' ? '' : raw === FULL ? FULL : Number(raw);
-    setItems(items.map((row, k) => (k === i ? (j === 0 ? [v, row[1]] : [row[0], v]) : row)));
+    // Lower value on button 1 (owner, 2026-12-26): a pair the other way round is swapped as soon as it is chosen
+    const inOrder = ([a, b]) => (a !== '' && b !== '' && valueRank(a) > valueRank(b) ? [b, a] : [a, b]);
+    setItems(items.map((row, k) => (k === i ? inOrder(j === 0 ? [v, row[1]] : [row[0], v]) : row)));
   };
   const options = (i, j) => (all ? steps : nearSteps(steps, first, second, items[i][j]));
 

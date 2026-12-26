@@ -6,7 +6,7 @@
 // Validation values follow the parking fee hour by hour from opening (owner, 2026-12-02).
 import { Fragment, createContext, useContext, useEffect, useRef, useState } from 'react';
 import { FREE_MINUTES } from '@/lib/fees';
-import { hotelStays, labelHours, FULL, MAX_MACHINES } from '@/lib/value-items';
+import { hotelStays, labelHours, FULL, MAX_MACHINES, sortPairs, valueRank } from '@/lib/value-items';
 import { answersOf, openTypes, simRows, cleanBuy, digitsOnly } from '@/lib/service-answers';
 import { parsePaperQty } from '@/lib/paper-order';
 import { SITE } from '@/lib/site';
@@ -177,8 +177,9 @@ export function SimProvider({ children, initial, persist, withCategory = false, 
   const { rows, steps, total, ready, max, windowMin } = simRows(types, { open, close, hotel, admin, extra: extraValues, needBuy: ans.cond === 'buy' });
   // Every period entered must be complete (days and both times) before the settings can be saved
   const filled = ready && Boolean(schedule) && answered && rows.every((r) => r.done) && rows.some((r) => !r.free);
-  // One button for each different value, in the order of the types; types with the same value share it
-  const buttons = [];
+  // One button for each different value, in the order of the types; types with the same value share it.
+  // Then each machine's two buttons are put in order, lower value on button 1 (owner, 2026-12-26)
+  let buttons = [];
   if (filled) {
     rows.forEach((r, k) => {
       if (r.free) return;
@@ -186,17 +187,19 @@ export function SimProvider({ children, initial, persist, withCategory = false, 
       if (b) b.types.push(k);
       else buttons.push({ value: r.value, types: [k] });
     });
+    buttons = sortPairs(buttons);
   }
   const buttonOf = (k) => buttons.findIndex((b) => b.types.includes(k));
   // The buttons as the machine drawing and the QR ticket samples show them (owner, 2026-12-17): a line counts as soon
   // as its discount is set (visit time, or an amount), without waiting for the number of customers
-  const ticketButtons = [];
+  const typeButtons = [];
   rows.forEach((r, k) => {
     if (!answered || !r.set || r.free) return;
-    const b = ticketButtons.find((x) => x.value === r.value);
+    const b = typeButtons.find((x) => x.value === r.value);
     if (b) b.types.push(k);
-    else ticketButtons.push({ value: r.value, types: [k] });
+    else typeButtons.push({ value: r.value, types: [k] });
   });
+  const ticketButtons = sortPairs(typeButtons);
   const needed = Math.max(Math.ceil(buttons.length / 2), 1);
   const customers = filled ? String(rows.reduce((a, r) => a + r.count, 0)) : '';
   const estimate = filled ? rows.reduce((a, r) => a + r.total, 0) : null;
@@ -218,8 +221,12 @@ export function SimProvider({ children, initial, persist, withCategory = false, 
   const clamp = (v) => ((v === FULL && hotel) || (v != null && v !== FULL && steps.includes(v)) ? v : first);
   // A button that the simulator set shows its value; the others are the shop's own choice
   const bound = (i, j) => i * 2 + j < buttons.length;
-  const machineValue = (i, j) => (bound(i, j) ? buttons[i * 2 + j].value : clamp(values[i][j]));
+  const rawValue = (i, j) => (bound(i, j) ? buttons[i * 2 + j].value : clamp(values[i][j]));
   const hasSecond = (i) => bound(i, 1) || second[i];
+  // Where button j of machine i gets its value from (owner, 2026-12-26: lower value on button 1). The simulator's
+  // pairs are already in order; a machine whose buttons the shop chooses swaps them when they are the other way round.
+  const slotOf = (i, j) => (hasSecond(i) && valueRank(rawValue(i, 0)) > valueRank(rawValue(i, 1)) ? 1 - j : j);
+  const machineValue = (i, j) => rawValue(i, slotOf(i, j));
   // `types` rides along so a later settings change can start from the same answers. A shop's visit by time is
   // saved with its button as `pick`: opened again, it keeps that button (openTypes)
   // A purchase condition: a hotel's fixed amount (owner, 2026-12-15), or a shop that answered お買い上げのお客様
@@ -324,7 +331,7 @@ export function SimProvider({ children, initial, persist, withCategory = false, 
     }
   };
   return (
-    <Sim.Provider value={{ shop, setShop, closedNote, setClosedNote, category, setCategory, hotel, kind, setKind, who, setWho, words, guestFee, setGuestFee, guestNight, setGuestNight, cardDraft, canSave, time, periods, setPeriods, schedule, longestIndex, types, setTypes, ans, answered, setCover, setCond, setTime, rows, buttons, buttonOf, ticketButtons, needed, windowMin, needConfirm, confirmed, setConfirmed, allValues, setAllValues, forget, open, close, total, steps, max, ready, estimate, count, setCount: setExtra, values, setValues, second, setSecond, bound, hasSecond, machineValue, filled, current, saved, save, dirty, paper, setPaper }}>
+    <Sim.Provider value={{ shop, setShop, closedNote, setClosedNote, category, setCategory, hotel, kind, setKind, who, setWho, words, guestFee, setGuestFee, guestNight, setGuestNight, cardDraft, canSave, time, periods, setPeriods, schedule, longestIndex, types, setTypes, ans, answered, setCover, setCond, setTime, rows, buttons, buttonOf, ticketButtons, slotOf, rawValue, needed, windowMin, needConfirm, confirmed, setConfirmed, allValues, setAllValues, forget, open, close, total, steps, max, ready, estimate, count, setCount: setExtra, values, setValues, second, setSecond, bound, hasSecond, machineValue, filled, current, saved, save, dirty, paper, setPaper }}>
       {children}
     </Sim.Provider>
   );
@@ -352,7 +359,11 @@ function MachineDiagram({ index, lang }) {
   const label = useValueLabel(lang);
   const s = useSim();
   // The machine shows as soon as the answers set a discount, before the visitors are asked (owner, 2026-12-24)
-  const slots = [0, 1].map((j) => s.ticketButtons[index * 2 + j] || null);
+  // Once the settings are complete it shows the machine's buttons as they will be sent, including a value the shop
+  // chose itself, so that the drawing and step 3 show the same order (owner, 2026-12-26: lower value on button 1)
+  const slots = s.filled && index < s.count
+    ? [0, 1].map((j) => (j === 0 || s.hasSecond(index) ? { value: s.machineValue(index, j) } : null))
+    : [0, 1].map((j) => s.ticketButtons[index * 2 + j] || null);
   return (
     <div className="simx-machine">
       <p className="simx-machine-name">{t.machine.replace('{n}', index + 1)}</p>
@@ -1120,18 +1131,18 @@ export function MachineFields({ lang = 'ja', mode = 'order', apply = false, esti
     s.setConfirmed(false);
   };
 
-  const pickOptions = (i, j) => [...(s.allValues ? s.steps : nearSteps(s.steps, value(i, j), s.buttons[0]?.value)), ...(s.hotel ? [FULL] : [])];
+  const pickOptions = (i, j) => [...(s.allValues ? s.steps : nearSteps(s.steps, s.rawValue(i, j), s.buttons[0]?.value)), ...(s.hotel ? [FULL] : [])];
   const pick = (i, j, text) =>
     chips ? (
       // Application page: every value shown as a button (owner, 2026-12-15)
       <div className="form">
         <p className="choice-head" id={`v_${i}_${j}_label`}>{text}</p>
-        <ChoiceChips name={`pick_v_${i}_${j}`} labelledBy={`v_${i}_${j}_label`} value={value(i, j)} onChange={(v) => setValue(i, j, v === FULL ? FULL : Number(v))} options={pickOptions(i, j).map((v) => ({ value: v, label: label(v) }))} />
+        <ChoiceChips name={`pick_v_${i}_${j}`} labelledBy={`v_${i}_${j}_label`} value={s.rawValue(i, j)} onChange={(v) => setValue(i, j, v === FULL ? FULL : Number(v))} options={pickOptions(i, j).map((v) => ({ value: v, label: label(v) }))} />
       </div>
     ) : (
       <div className="form">
         <label htmlFor={`v_${i}_${j}`}>{text}</label>
-        <select id={`v_${i}_${j}`} value={value(i, j)} onChange={(e) => setValue(i, j, e.target.value === FULL ? FULL : Number(e.target.value))}>
+        <select id={`v_${i}_${j}`} value={s.rawValue(i, j)} onChange={(e) => setValue(i, j, e.target.value === FULL ? FULL : Number(e.target.value))}>
           {pickOptions(i, j).map((v) => (
             <option key={v} value={v}>
               {label(v)}
@@ -1169,36 +1180,39 @@ export function MachineFields({ lang = 'ja', mode = 'order', apply = false, esti
           {Array.from({ length: count }, (_, i) => (
             <fieldset key={i} className="order-machine">
               <legend>{t.machine.replace('{n}', i + 1)}</legend>
-              {/* Buttons set by the simulator show their value; any other button is the shop's choice */}
-              {s.bound(i, 0) ? (
-                <p style={{ margin: '0 0 8px' }}>
-                  {t.value1}{lang === 'en' ? ': ' : '：'}<strong style={nowrap}>{label(value(i, 0))}</strong>
-                </p>
-              ) : (
-                pick(i, 0, t.value1)
-              )}
-              {s.bound(i, 1) ? (
-                <p style={{ margin: '0 0 8px' }}>
-                  {t.value2}{lang === 'en' ? ': ' : '：'}<strong style={nowrap}>{label(value(i, 1))}</strong>
-                </p>
-              ) : (
-                <>
-                  <label className="check">
-                    <input
-                      type="checkbox"
-                      checked={second[i]}
-                      onChange={(e) => { s.setSecond(second.map((x, k) => (k === i ? e.target.checked : x))); s.setConfirmed(false); }}
-                    />
-                    <span>{t.useSecond}</span>
-                  </label>
-                  {second[i] && pick(i, 1, t.value2)}
-                </>
-              )}
+              {/* Buttons set by the simulator show their value; any other button is the shop's choice. Button 1 always
+                  holds the lower value (owner, 2026-12-26): a choice that makes it higher moves to the other button */}
+              {[0, 1].filter((k) => k === 0 || s.hasSecond(i)).map((k) => {
+                const src = s.slotOf(i, k);
+                const text = k === 0 ? t.value1 : t.value2;
+                return (
+                  <Fragment key={src}>
+                    {s.bound(i, src) ? (
+                      <p style={{ margin: '0 0 8px' }}>
+                        {text}{lang === 'en' ? ': ' : '：'}<strong style={nowrap}>{label(value(i, k))}</strong>
+                      </p>
+                    ) : (
+                      pick(i, src, text)
+                    )}
+                    {k === 0 && !s.bound(i, 1) && (
+                      <label className="check">
+                        <input
+                          type="checkbox"
+                          checked={second[i]}
+                          onChange={(e) => { s.setSecond(second.map((x, n) => (n === i ? e.target.checked : x))); s.setConfirmed(false); }}
+                        />
+                        <span>{t.useSecond}</span>
+                      </label>
+                    )}
+                  </Fragment>
+                );
+              })}
+
               {s.hasSecond(i) && value(i, 0) === value(i, 1) && <p className="small simx-warn">{t.sameButtons}</p>}
             </fieldset>
           ))}
           {apply && ticket}
-          {Array.from({ length: count }, (_, i) => [0, 1].some((j) => !s.bound(i, j) && (j === 0 || second[i]) && value(i, j) === FULL)).some(Boolean) && (
+          {Array.from({ length: count }, (_, i) => [0, 1].some((j) => !s.bound(i, j) && (j === 0 || second[i]) && s.rawValue(i, j) === FULL)).some(Boolean) && (
             <>
               <p className="small">{t.fullHotel}</p>
               <p className="small simx-warn">{t.fullNote}</p>
