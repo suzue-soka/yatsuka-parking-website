@@ -9,6 +9,7 @@ import { createAdminClient } from '@/lib/supabase/admin';
 import { sendMail, ownAddress } from '@/lib/mail';
 import { requestApprovedMail, mfaResetMail, amanoOrderMail, applicationRejectedMail, applicationChangesMail, partnerInviteMail, machineLines } from '@/lib/content/mail';
 import { SITE } from '@/lib/site';
+import { uniqueAddresses } from '@/lib/addresses';
 import { appText } from '@/lib/content/app';
 import { onbText } from '@/lib/content/onboarding';
 import { discountText, priceLabel } from '@/lib/price-label';
@@ -113,7 +114,7 @@ async function amanoMail(supabase, partnerId, requestId) {
   try {
     const to = addressList(SITE.amanoOrderEmail);
     if (!to.length) return done('unset');
-    const cc = [...new Set([...addressList(SITE.amanoOrderCc), ownAddress()].filter(Boolean))];
+    const cc = uniqueAddresses([...addressList(SITE.amanoOrderCc), ...addressList(SITE.amanoRequestCc), ownAddress()]);
     const { data: p } = await supabase
       .from('partners')
       .select('name, company_name, partner_code, representative, contact_name, address, phone, email, open_time, close_time, ticket_name')
