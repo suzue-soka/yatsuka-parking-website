@@ -235,16 +235,8 @@ export default async function LoanersPage({ searchParams }) {
           <div className="card" id="order">
             <h2 style={{ marginTop: 0 }}>{O.title}</h2>
             <p className="small muted">{O.intro}</p>
-            <p className="small" style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
-              <span>{O.count}</span>
-              {[1, 2, 3, 4].map((n) => (
-                <Link key={n} className={`chip${n === orderCount ? ' active' : ''}`} href={`?o=${n}#order`} aria-current={n === orderCount ? 'true' : undefined}>
-                  {n}
-                </Link>
-              ))}
-            </p>
             <LoanerOrderForm
-              key={`order-${orderCount}`}
+              key={`order-${orderCount}-${(orders || []).find((o) => o.result === 'sent')?.id ?? 0}`}
               count={orderCount}
               pairs={pairs}
               values={inUse}
