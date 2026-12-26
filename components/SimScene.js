@@ -726,7 +726,7 @@ function OneMachine({ index, last, many, lang }) {
   const yen = (n) => c.yen(n.toLocaleString('ja-JP'));
   // Buttons of this machine: a value once the settings are complete
   const values = [0, 1].map((j) => (s.filled && (j === 0 || s.hasSecond(index)) ? s.machineValue(index, j) : null));
-  const types = [0, 1].map((j) => (s.filled && s.buttons[index * 2 + j] ? s.buttons[index * 2 + j].types : []));
+  const types = [0, 1].map((j) => s.buttons[index * 2 + s.slotOf(index, j)]).map((b) => (s.filled && b ? b.types : []));
   const [taps, setTaps] = useState(0);
   const press = () => setTaps((n) => n + 1);
   const on = values.some((v) => v != null);
