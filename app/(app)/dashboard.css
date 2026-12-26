@@ -3075,6 +3075,12 @@ details.review-fix summary { cursor: pointer; }
 .order-inuse { margin: 0; }
 .order-inuse ul { margin: var(--space-sm) 0 0; padding-left: 20px; }
 .mail-copy { white-space: pre-wrap; overflow-wrap: anywhere; font-family: inherit; font-size: var(--text-sm); background: var(--color-surface-pale); padding: var(--space-lg); border-radius: var(--radius-md); margin: 6px 0 0; }
+/* Order form: display: contents keeps the form's own column; the fields are locked while the email is on screen */
+.order-fields { display: contents; }
+.order-count { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.order-fields:disabled input, .order-fields:disabled .chip { cursor: not-allowed; }
+.order-fields:disabled input { background: var(--color-muted); color: var(--grey); }
+.order-fields:disabled .chip:not(.active) { background: var(--color-muted); color: var(--grey); }
 .order-actions { display: flex; flex-wrap: wrap; gap: var(--space-md); margin-top: var(--space-lg); }
 /* Lending screen (owner, 2026-12-26): stores on the left, loaners on the right; one column on a phone */
 .lend-grid { display: grid; grid-template-columns: 1fr; gap: var(--space-lg); margin-top: var(--space-md); }
