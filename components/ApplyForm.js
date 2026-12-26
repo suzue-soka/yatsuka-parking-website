@@ -1,5 +1,7 @@
 'use client';
 
+import AddressInput from '@/components/AddressInput';
+
 import { startTransition, useActionState, useCallback, useEffect, useRef, useState } from 'react';
 import { submitApplication, resubmitApplication } from '@/lib/actions/apply';
 import { programText } from '@/lib/content/program';
@@ -407,7 +409,7 @@ export default function ApplyForm({ lang = 'ja', service = null, resubmit = null
         </Field>
         <Field id="address" label={t.f.address} req t={t} changed={ch('address')}>
           <div>
-            <input id="address" name="address" required maxLength={300} autoComplete="street-address" defaultValue={pre.address} aria-describedby="address-hint" style={{ width: '100%' }} />
+            <AddressInput id="address" name="address" required maxLength={300} autoComplete="street-address" defaultValue={pre.address} aria-describedby="address-hint" style={{ width: '100%' }} />
             <p id="address-hint" className="small muted" style={{ margin: '4px 0 0' }}>{t.f.addressHint}</p>
           </div>
         </Field>

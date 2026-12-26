@@ -12,6 +12,7 @@ import { sendMail, ownAddress, mailConfigured } from '@/lib/mail';
 import { machineRequestNotice } from '@/lib/content/mail';
 import { SITE } from '@/lib/site';
 import { LOGO_BUCKET, LOGO_MAX_BYTES, sniffLogo, revalidateHome } from '@/lib/partner-logos';
+import { normalizeAddressDash } from '@/lib/address-dash';
 
 const s = (fd, k, max = 300) => String(fd.get(k) ?? '').trim().slice(0, max);
 const go = (path, params) => redirect(`${path}?${new URLSearchParams(params)}`);
@@ -48,7 +49,7 @@ export async function requestChange(fd) {
   // (billingPostcode, Claude's fallback rule)
   const billingPostal = s(fd, 'billing_postal_code', 10);
   if (billingPostal && !postcodeDigits(billingPostal)) go('/portal/company', { err: 'postal' });
-  const value = (k) => (k === 'postal_code' ? normalizePostcode(postal) || '' : k === 'billing_postal_code' ? normalizePostcode(billingPostal) || '' : s(fd, k, 300));
+  const value = (k) => (k === 'postal_code' ? normalizePostcode(postal) || '' : k === 'billing_postal_code' ? normalizePostcode(billingPostal) || '' : k === 'address' || k === 'billing_address' ? normalizeAddressDash(s(fd, k, 300)) : s(fd, k, 300));
   const now = { ...partner, billing_postal_code: billingPostcode(partner) };
   const changes = Object.fromEntries(BILLING_FIELDS.map((k) => [k, value(k)]).filter(([k, v]) => v && v !== now?.[k]));
   // Signs inside the car park: a request Suzue confirms, no longer a direct switch (owner, 2026-12-15)

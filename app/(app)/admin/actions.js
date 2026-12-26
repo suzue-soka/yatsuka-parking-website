@@ -33,6 +33,7 @@ import { sendDisableMail, mailCopy } from '@/lib/termination';
 import { untilText } from '@/lib/resubmit-dates';
 import { linkable, linkAccount } from '@/lib/partner-account';
 import { createInvite, inviteUntilText } from '@/lib/partner-invite';
+import { normalizeAddressDash } from '@/lib/address-dash';
 
 const back = (id, params) => redirect(`/admin/partners/${id}?${new URLSearchParams(params)}`);
 const s = (fd, k, max = 300) => String(fd.get(k) ?? '').trim().slice(0, max);
@@ -242,6 +243,7 @@ export async function requestResubmission(fd) {
   // The corrected entries, read and checked like the application form
   const fields = Object.fromEntries(EDIT_FIELDS.map((k) => [k, s(fd, k, k === 'address' || k === 'website' ? 300 : 200)]));
   fields.postal_code = normalizePostcode(fields.postal_code) || '';
+  fields.address = normalizeAddressDash(fields.address);
   for (const k of ['store', 'category', 'representative', 'postal_code', 'address', 'public_phone', 'contact', 'email', 'paper_roll']) {
     if (!fields[k]) back(id, { err: `${k}: required` });
   }
@@ -250,7 +252,7 @@ export async function requestResubmission(fd) {
   // Billing address (owner, 2026-12-25): Suzue types it for the shop to check; unticked = the store's 所在地 (empty)
   const billingOn = fd.get('billing_other') === 'on';
   fields.billing_postal_code = billingOn ? normalizePostcode(s(fd, 'billing_postal_code', 10)) || '' : '';
-  fields.billing_address = billingOn ? s(fd, 'billing_address', 300) : '';
+  fields.billing_address = billingOn ? normalizeAddressDash(s(fd, 'billing_address', 300)) : '';
   if (billingOn && !fields.billing_address) back(id, { err: 'billing_address: required' });
   if (billingOn && !postcodeDigits(fields.billing_postal_code)) back(id, { err: 'billing_postal_code' });
   // Suzue may set any amount (owner, 2026-12-24)

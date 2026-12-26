@@ -1,5 +1,6 @@
 import SubmitButton from '@/components/SubmitButton';
 import PostcodeInput from '@/components/PostcodeInput';
+import AddressInput from '@/components/AddressInput';
 import { postcodeText, billingPostcode } from '@/lib/postcode';
 import PageTitle from '@/components/portal/PageTitle';
 import StoreTabs from '@/components/portal/StoreTabs';
@@ -135,6 +136,8 @@ export default async function Company({ searchParams }) {
                   </label>
                   {k === 'postal_code' || k === 'billing_postal_code' ? (
                     <PostcodeInput id={k} name={k} addressName={k === 'billing_postal_code' ? 'billing_address' : 'address'} className="w-postal" defaultValue={shown[k] || ''} hint={PC.hint} bad={PC.bad} />
+                  ) : k === 'address' || k === 'billing_address' ? (
+                    <AddressInput id={k} name={k} type="text" maxLength={300} defaultValue={shown[k] || ''} aria-describedby={asked[k] ? `${k}-asked` : undefined} />
                   ) : (
                     <input id={k} name={k} type="text" maxLength={300} defaultValue={shown[k] || ''} aria-describedby={asked[k] ? `${k}-asked` : undefined} />
                   )}
